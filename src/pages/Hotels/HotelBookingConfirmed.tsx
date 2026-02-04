@@ -1,324 +1,291 @@
-import { useLocation } from 'react-router-dom';
-import { FaStar, FaCheckCircle, FaDownload, FaEnvelope, FaCalendarAlt, FaShareAlt, FaMapMarkerAlt, FaWifi, FaParking, FaUtensils, FaPhone } from 'react-icons/fa';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { FaStar, FaCheckCircle, FaDownload, FaEnvelope, FaMapMarkerAlt, FaCalendarAlt, FaPhone } from 'react-icons/fa';
 import Header from '../../components/Header';
 
 const HotelBookingConfirmed = () => {
     const location = useLocation();
-    const _ = location.state || {}; // Booking data available but not used in this demo
+    const navigate = useNavigate();
+    const bookingData = location.state || {};
 
-    const bookingId = 'WP1016312';
+    const bookingId = 'BK-2025-1247';
+    const supplierRef = 'HB-8976545';
+
+    // Calculate commission (10% of base fare)
+    const baseFare = bookingData.baseFare || 9000;
+    const markup = bookingData.markup || 1000;
+    const taxesFees = bookingData.taxesFees || 2300;
+    const gst = Math.round((baseFare + markup + taxesFees) * 0.18);
+    const serviceCharge = 180;
+    const totalPaid = baseFare + markup + taxesFees + gst + serviceCharge;
+
+    const baseCommission = 800;
+    const incentiveBonus = 50;
+    const totalCommission = baseCommission + incentiveBonus;
 
     return (
         <div className="min-h-screen bg-gray-50">
             <Header />
 
-            <div className="max-w-7xl mx-auto px-4 py-8">
-                {/* Success Header */}
-                <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-4">
-                        <FaCheckCircle className="text-green-500 text-5xl" />
+            <div className="max-w-7xl mx-auto px-4 py-6">
+                {/* Success Banner */}
+                <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-6 mb-6 text-center border border-green-200">
+                    <FaCheckCircle className="text-green-600 text-5xl mx-auto mb-3" />
+                    <h1 className="text-2xl font-bold text-gray-900 mb-2">Booking Confirmed!</h1>
+                    <p className="text-gray-600 text-sm mb-3">Your hotel reservation has been successfully completed</p>
+                    <div className="flex justify-center gap-6 text-sm mb-4">
+                        <span className="text-gray-700">
+                            <span className="font-semibold">Booking ID:</span> {bookingId}
+                        </span>
+                        <span className="text-gray-700">
+                            <span className="font-semibold">Supplier Reference:</span> {supplierRef}
+                        </span>
                     </div>
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Booking Confirmed!</h1>
-                    <p className="text-gray-600">Your booking has been confirmed. Booking ID: <span className="font-bold text-blue-600">{bookingId}</span></p>
 
-                    <div className="flex justify-center gap-4 mt-4">
-                        <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center gap-2 font-semibold text-sm transition-colors">
-                            <FaDownload /> Download Ticket
+                    <div className="flex justify-center gap-3">
+                        <button className="bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 hover:bg-[#1e1e6e] transition-colors text-sm font-semibold">
+                            <FaDownload /> Download Voucher
                         </button>
-                        <button className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg flex items-center gap-2 font-semibold text-sm transition-colors">
-                            <FaShareAlt /> Share
+                        <button className="bg-black text-white px-6 py-2.5 rounded flex items-center gap-2 hover:bg-gray-800 transition-colors text-sm font-semibold">
+                            <FaDownload /> Download GST Invoice
+                        </button>
+                        <button className="bg-white text-gray-700 px-6 py-2.5 rounded flex items-center gap-2 border-2 border-gray-300 hover:border-gray-400 transition-colors text-sm font-semibold">
+                            <FaEnvelope /> Email Confirmation
                         </button>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Main Content */}
+                    {/* Left Column */}
                     <div className="lg:col-span-2 space-y-6">
-                        {/* Hotel Booking Summary Card - Blue Gradient */}
-                        <div className="bg-gradient-to-br from-blue-600 to-blue-800 text-white rounded-xl p-6 shadow-lg">
-                            <div className="flex items-center gap-2 mb-4">
-                                <div className="bg-white/20 px-3 py-1 rounded-full text-xs font-semibold">
-                                    E-TICKET
-                                </div>
-                            </div>
-
-                            <h2 className="text-2xl font-bold mb-2">Marina Bay Sands Hotel</h2>
-                            <div className="flex items-center gap-1 mb-6">
-                                {[1, 2, 3, 4, 5].map(i => (
-                                    <FaStar key={i} className="text-yellow-400 text-sm" />
-                                ))}
-                                <span className="text-sm ml-2 text-white/90">5 Star Hotel</span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-6">
-                                <div>
-                                    <p className="text-blue-200 text-xs mb-1">CHECK-IN</p>
-                                    <p className="font-bold text-lg">January 20, 2026</p>
-                                    <p className="text-sm text-blue-100">After 3:05 PM</p>
-                                </div>
-                                <div>
-                                    <p className="text-blue-200 text-xs mb-1">CHECK-OUT</p>
-                                    <p className="font-bold text-lg">January 22, 2026</p>
-                                    <p className="text-sm text-blue-100">Before 11:00 AM</p>
-                                </div>
-                            </div>
-
-                            <div className="mt-6 pt-6 border-t border-white/20">
-                                <div className="flex justify-between items-center">
-                                    <div className="text-sm text-blue-100">Total Stay Duration</div>
-                                    <div className="text-2xl font-bold">3 Nights</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Hotel Location */}
-                        <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                            <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                <FaMapMarkerAlt className="text-red-500" />
-                                Hotel Location
-                            </h3>
-                            <p className="text-gray-700 text-sm">
-                                10 Bayfront Avenue, Marina Bay, Singapore 718956
-                            </p>
-                        </div>
-
-                        {/* Room Details */}
-                        <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                            <h3 className="font-bold text-gray-900 mb-4">Room Details</h3>
-                            <div className="space-y-3">
-                                <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Room Type</span>
-                                    <span className="font-semibold text-gray-900">Deluxe Room with City View</span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Number of Rooms</span>
-                                    <span className="font-semibold text-gray-900">1 Room</span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Guests</span>
-                                    <span className="font-semibold text-gray-900">2 Adults, 1 Child</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Amenities Included */}
-                        <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                            <h3 className="font-bold text-gray-900 mb-4">Amenities Included</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                                        <FaWifi className="text-green-600" />
+                        {/* Hotel Details */}
+                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                            <h2 className="font-bold text-gray-900 mb-4">Hotel Details</h2>
+                            <div className="flex gap-4 mb-4">
+                                <img
+                                    src="https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=120&q=80"
+                                    alt="Savoy Inn Hotel"
+                                    className="w-24 h-24 rounded object-cover"
+                                />
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <h3 className="text-lg font-bold">Savoy Inn Hotel</h3>
+                                        <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded font-semibold">B2B Rating</span>
                                     </div>
-                                    <span className="text-sm font-medium text-gray-700">Free WiFi</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                                        <FaParking className="text-green-600" />
+                                    <div className="flex items-center gap-1 mb-2">
+                                        {[1, 2, 3].map(i => (
+                                            <FaStar key={i} className="text-yellow-400 text-xs" />
+                                        ))}
                                     </div>
-                                    <span className="text-sm font-medium text-gray-700">Free Parking</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                                        <FaUtensils className="text-green-600" />
+                                    <div className="flex items-center text-xs text-gray-600 mb-1">
+                                        <FaMapMarkerAlt className="text-red-500 mr-1" />
+                                        <span>Andheri East, Mumbai, Maharashtra</span>
                                     </div>
-                                    <span className="text-sm font-medium text-gray-700">Breakfast Included</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                                        <span className="text-green-600 font-bold">🍽️</span>
+                                    <div className="flex items-center text-xs text-gray-600">
+                                        <FaPhone className="text-gray-400 mr-1" />
+                                        <span>+91 22 5346 5678/962</span>
                                     </div>
-                                    <span className="text-sm font-medium text-gray-700">Restaurant</span>
                                 </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4 mb-4">
+                                <div className="bg-gray-50 p-3 rounded">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <FaCalendarAlt className="text-gray-500 text-xs" />
+                                        <span className="text-xs text-gray-500">Check-in</span>
+                                    </div>
+                                    <p className="font-bold text-sm">December 15, 2025</p>
+                                    <p className="text-xs text-gray-500">After 2:00 PM</p>
+                                </div>
+                                <div className="bg-gray-50 p-3 rounded">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <FaCalendarAlt className="text-gray-500 text-xs" />
+                                        <span className="text-xs text-gray-500">Check-out</span>
+                                    </div>
+                                    <p className="font-bold text-sm">December 17, 2025</p>
+                                    <p className="text-xs text-gray-500">Before 11:00 AM</p>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-gray-200 pt-4">
+                                <h4 className="font-semibold text-sm mb-2">Room Details</h4>
+                                <p className="text-sm font-semibold text-gray-900">Deluxe Room - King Bed</p>
+                                <p className="text-xs text-gray-600 mt-1">
+                                    3 Nights • 1-2 guests • ₹2 supp • Breakfast Included
+                                </p>
                             </div>
                         </div>
 
-                        {/* Guest Details */}
-                        <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                            <h3 className="font-bold text-gray-900 mb-4">Guest Details</h3>
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs text-gray-500 mb-1">PRIMARY GUEST</p>
-                                    <p className="font-semibold text-gray-900">John Anderson</p>
-                                    <p className="text-sm text-gray-600">john.anderson@gmail.com</p>
+                        {/* Payment Details */}
+                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                            <h2 className="font-bold text-gray-900 mb-4">Payment Details</h2>
+                            <div className="space-y-2 text-sm mb-4">
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Room charges (3 nights)</span>
+                                    <span>₹{baseFare.toLocaleString()}</span>
                                 </div>
-                                <div>
-                                    <p className="text-xs text-gray-500 mb-1">GUEST 2</p>
-                                    <p className="font-semibold text-gray-900">Sarah Anderson</p>
-                                    <p className="text-sm text-gray-600">FEMALE, 28 Years</p>
+                                <div className="flex justify-between text-green-600">
+                                    <span>Markup</span>
+                                    <span>+₹{markup.toLocaleString()}</span>
                                 </div>
-                            </div>
-                        </div>
-
-                        {/* Important Information */}
-                        <div className="bg-orange-50 border-l-4 border-orange-400 rounded-lg p-5">
-                            <h3 className="font-bold text-orange-900 mb-3 flex items-center gap-2">
-                                <span className="text-xl">⚠️</span>
-                                Important Information
-                            </h3>
-                            <ul className="space-y-2 text-sm text-orange-900">
-                                <li>• Valid government-issued photo ID is required at check-in</li>
-                                <li>• Credit card pre-authorization may be required for incidentals</li>
-                                <li>• Early check-in/late check-out subject to availability and may incur additional charges</li>
-                                <li>• Pets are not allowed on the property</li>
-                            </ul>
-                        </div>
-
-                        {/* Payment Summary */}
-                        <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                            <h3 className="font-bold text-gray-900 mb-4">Payment Summary</h3>
-                            <div className="space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Room Price (2 nights)</span>
-                                    <span className="font-semibold">₹15,444</span>
-                                </div>
-                                <div className="flex justify-between text-sm text-green-600">
-                                    <span>Coupon Discount</span>
-                                    <span className="font-semibold">-₹2,149</span>
-                                </div>
-                                <div className="flex justify-between text-sm">
+                                <div className="flex justify-between">
                                     <span className="text-gray-600">Taxes & Fees</span>
-                                    <span className="font-semibold">Included</span>
+                                    <span>+₹{taxesFees.toLocaleString()}</span>
                                 </div>
-                                <div className="border-t border-gray-200 pt-3 mt-3">
-                                    <div className="flex justify-between items-center">
-                                        <span className="font-bold text-lg text-gray-900">Total Amount Paid</span>
-                                        <span className="font-bold text-2xl text-gray-900">₹47,250</span>
-                                    </div>
-                                    <p className="text-xs text-gray-500 mt-1 text-right">Credit Card •••• 3545</p>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">GST (18%)</span>
+                                    <span>₹{gst.toLocaleString()}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Service charge</span>
+                                    <span>₹{serviceCharge}</span>
                                 </div>
                             </div>
+                            <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
+                                <span className="font-bold text-lg">Total Paid</span>
+                                <span className="font-bold text-2xl">₹{totalPaid.toLocaleString()}</span>
+                            </div>
+                            <div className="mt-3 flex items-center gap-2 text-xs text-gray-600">
+                                <span className="bg-blue-100 p-1.5 rounded">💳</span>
+                                <span>Paid via Wallet</span>
+                            </div>
+                        </div>
+
+                        {/* Supplier Information */}
+                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                            <h2 className="font-bold text-gray-900 mb-4">Supplier Information</h2>
+                            <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Supplier</span>
+                                    <span className="font-semibold">HotelBeds</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Supplier Reference</span>
+                                    <span className="font-semibold">{supplierRef}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Rate Type</span>
+                                    <span></span>
+                                </div>
+                            </div>
+                            <div className="mt-3">
+                                <span className="bg-purple-100 text-purple-700 text-xs px-3 py-1 rounded-full font-semibold">
+                                    Corporate Negotiated
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Important Notes */}
+                        <div className="bg-blue-50 rounded-lg p-5 border border-blue-200">
+                            <h2 className="font-bold text-gray-900 mb-3 text-sm">Important Notes for Corporate Travelers</h2>
+                            <ul className="space-y-2 text-xs text-gray-700">
+                                <li>• Please carry a valid government-issued ID for check-in</li>
+                                <li>• Hotel voucher must be presented at the front desk</li>
+                                <li>• Early check-in is subject to availability</li>
+                                <li>• Additional charges (minibar, room service) will be billed separately</li>
+                                <li>• For any changes, please contact your travel coordinator</li>
+                            </ul>
                         </div>
                     </div>
 
-                    {/* Sidebar */}
+                    {/* Right Sidebar */}
                     <div className="lg:col-span-1 space-y-6">
-                        {/* Quick Actions */}
-                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200 sticky top-6">
-                            <h3 className="font-bold text-gray-900 mb-4">Quick Actions</h3>
-                            <div className="space-y-3">
-                                <button className="w-full flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                                    <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                        <FaDownload className="text-blue-600" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="font-semibold text-sm text-gray-900">Download Voucher</p>
-                                        <p className="text-xs text-gray-500">Get PDF copy</p>
-                                    </div>
-                                </button>
-
-                                <button className="w-full flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                        <FaEnvelope className="text-green-600" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="font-semibold text-sm text-gray-900">Email Voucher</p>
-                                        <p className="text-xs text-gray-500">Send to inbox</p>
-                                    </div>
-                                </button>
-
-                                <button className="w-full flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                                    <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                        <FaCalendarAlt className="text-purple-600" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="font-semibold text-sm text-gray-900">Add to Calendar</p>
-                                        <p className="text-xs text-gray-500">Set reminder</p>
-                                    </div>
-                                </button>
-
-                                <button className="w-full flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                                    <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                        <FaShareAlt className="text-orange-600" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="font-semibold text-sm text-gray-900">Share Booking</p>
-                                        <p className="text-xs text-gray-500">Send to others</p>
-                                    </div>
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Hotel Contact */}
+                        {/* Guest Information */}
                         <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-                            <h3 className="font-bold text-gray-900 mb-4">Need Help?</h3>
-                            <div className="space-y-3">
-                                <div className="flex items-start gap-3">
-                                    <FaPhone className="text-blue-600 mt-1" />
-                                    <div>
-                                        <p className="text-xs text-gray-500">Call Hotel</p>
-                                        <p className="font-semibold text-sm text-gray-900">+65 6688 8888</p>
-                                    </div>
+                            <h2 className="font-bold text-gray-900 mb-4 text-sm">Guest Information</h2>
+                            <div className="space-y-3 text-xs">
+                                <div>
+                                    <p className="text-gray-500 mb-1">Primary Guest</p>
+                                    <p className="font-semibold">Mr. John Smith</p>
                                 </div>
-                                <div className="flex items-start gap-3">
-                                    <FaPhone className="text-green-600 mt-1" />
-                                    <div>
-                                        <p className="text-xs text-gray-500">Call Support</p>
-                                        <p className="font-semibold text-sm text-gray-900">24/7 Support</p>
-                                    </div>
+                                <div>
+                                    <p className="text-gray-500 mb-1">Email</p>
+                                    <p className="text-blue-600">john.smith@company.com</p>
+                                </div>
+                                <div>
+                                    <p className="text-gray-500 mb-1">Phone</p>
+                                    <p>+91 9876543210</p>
+                                </div>
+                                <div>
+                                    <p className="text-gray-500 mb-1">Employee ID</p>
+                                    <p className="font-semibold">EMP001</p>
+                                </div>
+                                <div>
+                                    <p className="text-gray-500 mb-1">Department</p>
+                                    <p>Sales</p>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Enhance Your Stay */}
-                        <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-lg p-5 border border-purple-200">
-                            <h3 className="font-bold text-gray-900 mb-3">Enhance Your Stay</h3>
-                            <p className="text-sm text-gray-600 mb-4">Make your trip more memorable!</p>
-
-                            <div className="space-y-3">
-                                <div className="bg-white rounded-lg p-3 shadow-sm">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <div>
-                                            <p className="font-semibold text-sm text-gray-900">Airport Transfer</p>
-                                            <p className="text-xs text-gray-500">Private car service</p>
-                                        </div>
-                                        <span className="font-bold text-blue-600">₹5,400</span>
-                                    </div>
-                                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded transition-colors">
-                                        Add
-                                    </button>
+                        {/* Commission Earned */}
+                        <div className="bg-gradient-to-br from-green-400 to-green-500 rounded-lg shadow-lg p-5 text-white">
+                            <h2 className="font-bold mb-2 text-sm">Commission Earned</h2>
+                            <div className="text-center mb-4">
+                                <p className="text-xs opacity-90 mb-1">Your Commission</p>
+                                <p className="text-4xl font-bold">₹{totalCommission}</p>
+                                <p className="text-xs opacity-90 mt-1">110% commission rate</p>
+                            </div>
+                            <div className="space-y-2 text-xs bg-white/20 rounded p-3">
+                                <div className="flex justify-between">
+                                    <span>Base commission</span>
+                                    <span>₹{baseCommission}</span>
                                 </div>
-
-                                <div className="bg-white rounded-lg p-3 shadow-sm">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <div>
-                                            <p className="font-semibold text-sm text-gray-900">Dinner</p>
-                                            <p className="text-xs text-gray-500">Fine dining experience</p>
-                                        </div>
-                                        <span className="font-bold text-blue-600">₹8,000</span>
-                                    </div>
-                                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded transition-colors">
-                                        Add
-                                    </button>
+                                <div className="flex justify-between">
+                                    <span>Incentive Bonus</span>
+                                    <span>₹{incentiveBonus}</span>
                                 </div>
+                            </div>
+                        </div>
 
-                                <div className="bg-white rounded-lg p-3 shadow-sm">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <div>
-                                            <p className="font-semibold text-sm text-gray-900">Spa Package</p>
-                                            <p className="text-xs text-gray-500">Relax and rejuvenate</p>
-                                        </div>
-                                        <span className="font-bold text-blue-600">₹6,000</span>
+                        {/* Cancellation Policy */}
+                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                            <h2 className="font-bold text-gray-900 mb-4 text-sm">Cancellation Policy</h2>
+                            <div className="space-y-3 text-xs">
+                                <div className="flex items-start gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-green-500 mt-1"></span>
+                                    <div>
+                                        <p className="font-semibold">Free cancellation until Dec 14, 2025</p>
+                                        <p className="text-gray-500">Full refund available</p>
                                     </div>
-                                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded transition-colors">
-                                        Add
-                                    </button>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-orange-500 mt-1"></span>
+                                    <div>
+                                        <p className="font-semibold">50% charge if cancelled within 24 hours</p>
+                                        <p className="text-gray-500">Partial refund</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-red-500 mt-1"></span>
+                                    <div>
+                                        <p className="font-semibold">No refund for no-shows</p>
+                                        <p className="text-gray-500">Full amount charged</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Flexible Cancellation Notice */}
-                <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-5">
-                    <div className="flex items-start gap-3">
-                        <div className="text-blue-600 text-2xl">ℹ️</div>
-                        <div>
-                            <h4 className="font-bold text-blue-900 mb-2">Flexible Cancellation</h4>
-                            <p className="text-sm text-blue-800">
-                                Free cancellation available up to 48 hours before check-in. After that, cancellation charges may apply as per the hotel's policy. Check your booking details for more information.
-                            </p>
-                        </div>
-                    </div>
+                {/* Bottom Action Buttons */}
+                <div className="mt-6 flex flex-wrap gap-3 justify-center">
+                    <button
+                        onClick={() => navigate('/bookings')}
+                        className="bg-[#2c3e91] text-white px-8 py-3 rounded font-semibold hover:bg-[#1e1e6e] transition-colors"
+                    >
+                        View All Bookings
+                    </button>
+                    <button
+                        onClick={() => navigate('/dashboard')}
+                        className="bg-white text-gray-700 px-8 py-3 rounded font-semibold border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                    >
+                        Book Flight
+                    </button>
+                    <button
+                        onClick={() => navigate('/dashboard')}
+                        className="bg-white text-gray-700 px-8 py-3 rounded font-semibold border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                    >
+                        Back to Dashboard
+                    </button>
                 </div>
             </div>
         </div>
