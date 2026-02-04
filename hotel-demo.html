@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Search Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Hotel Search Page UI -->
+    <div class="min-h-screen bg-gray-50 pb-10">
+        <!-- Search Header -->
+        <div class="bg-[#1e1e6e] text-white p-4 py-6">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 items-end">
+                <div class="flex-grow grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
+                    <div class="relative">
+                        <label class="text-[10px] text-gray-300 block mb-1">City, Property Name Or Location</label>
+                        <input type="text" value="Muscat, Muscat Governorate, Oman" class="w-full bg-transparent border-b border-gray-400 pb-2 text-sm font-medium focus:outline-none" readonly />
+                    </div>
+                    <div class="relative">
+                        <label class="text-[10px] text-gray-300 block mb-1">Check In</label>
+                        <div class="flex justify-between items-center border-b border-gray-400 pb-2">
+                            <span class="text-sm font-medium">02 Dec 25</span>
+                            <i class="fas fa-calendar-alt text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <label class="text-[10px] text-gray-300 block mb-1">Check Out</label>
+                        <div class="flex justify-between items-center border-b border-gray-400 pb-2">
+                            <span class="text-sm font-medium">03 Dec 25</span>
+                            <i class="fas fa-calendar-alt text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <label class="text-[10px] text-gray-300 block mb-1">Rooms & Guests</label>
+                        <div class="flex justify-between items-center border-b border-gray-400 pb-2">
+                            <span class="text-sm font-medium">1 Room, 2 Guests</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="bg-white text-[#1e1e6e] px-8 py-2 rounded font-bold uppercase text-sm hover:bg-gray-100 transition-colors w-full md:w-auto">
+                    Search
+                </button>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <!-- Breadcrumb -->
+            <div class="flex items-center text-xs text-blue-500 mb-4">
+                <span class="cursor-pointer hover:underline">Home</span>
+                <i class="fas fa-chevron-right mx-2 text-gray-400 text-[10px]"></i>
+                <span class="text-gray-600">Hotels In Muscat</span>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6">
+                <!-- Sidebar -->
+                <div class="w-full md:w-64 flex-shrink-0">
+                    <div class="mb-4 bg-white p-3 rounded shadow-sm border border-gray-100 flex items-center gap-2">
+                        <input type="checkbox" class="rounded" />
+                        <span class="text-sm font-medium">Show Offer Price</span>
+                    </div>
+
+                    <div class="mb-4 bg-white p-3 rounded shadow-sm border border-gray-100 flex justify-between items-center">
+                        <span class="text-sm font-medium text-gray-500">Currency : ₹ INR</span>
+                        <i class="fas fa-chevron-right transform rotate-90 text-gray-400"></i>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="bg-white rounded shadow-sm border border-gray-100 p-4">
+                        <h3 class="font-bold text-sm mb-3">Price Range</h3>
+                        <input type="range" min="0" max="10000" class="w-full mb-2" />
+                        <div class="flex justify-between text-xs text-gray-600">
+                            <span>₹0</span>
+                            <span>₹10,000+</span>
+                        </div>
+                    </div>
+
+                    <button class="w-full mt-4 bg-white border border-blue-200 text-blue-500 font-bold py-3 rounded shadow-sm uppercase text-sm flex justify-center items-center hover:bg-blue-50">
+                        SCROLL TO TOP <span class="ml-2">↑</span>
+                    </button>
+                </div>
+
+                <!-- Main Content -->
+                <div class="flex-grow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-md font-bold text-gray-800">Showing 17 Properties in Muscat, Muscat Governorate, Oman</h2>
+                        <div class="flex items-center gap-2">
+                            <button class="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm">
+                                Sort By : Price ( Low to High )
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hotel Cards -->
+                    <div class="space-y-4">
+                        <!-- Hotel Card 1 -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                            <div class="flex flex-col md:flex-row">
+                                <div class="md:w-72 h-48 bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
+                                    <i class="fas fa-hotel text-white text-6xl opacity-50"></i>
+                                </div>
+                                <div class="flex-grow p-4">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <div>
+                                            <h3 class="text-lg font-bold text-gray-800">Grand Hyatt Muscat</h3>
+                                            <p class="text-xs text-gray-500">Al Khuwair, Muscat</p>
+                                            <div class="flex items-center mt-1">
+                                                <div class="flex text-yellow-400 text-xs">
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                </div>
+                                                <span class="ml-2 text-xs text-gray-600">(4.8/5 - 1,234 reviews)</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xs text-gray-500 line-through">₹12,500</div>
+                                            <div class="text-2xl font-bold text-[#1e1e6e]">₹9,999</div>
+                                            <div class="text-xs text-gray-500">per night</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 mt-3">
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Free WiFi</span>
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Pool</span>
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Spa</span>
+                                        <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded">Free Cancellation</span>
+                                    </div>
+                                    <div class="mt-3 flex justify-end">
+                                        <button class="bg-[#1e1e6e] text-white px-6 py-2 rounded text-sm font-semibold hover:bg-[#2a2a8e] transition-colors">
+                                            View Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hotel Card 2 -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                            <div class="flex flex-col md:flex-row">
+                                <div class="md:w-72 h-48 bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
+                                    <i class="fas fa-hotel text-white text-6xl opacity-50"></i>
+                                </div>
+                                <div class="flex-grow p-4">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <div>
+                                            <h3 class="text-lg font-bold text-gray-800">Al Bustan Palace</h3>
+                                            <p class="text-xs text-gray-500">Al Bustan, Muscat</p>
+                                            <div class="flex items-center mt-1">
+                                                <div class="flex text-yellow-400 text-xs">
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                </div>
+                                                <span class="ml-2 text-xs text-gray-600">(4.9/5 - 987 reviews)</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xs text-gray-500 line-through">₹15,000</div>
+                                            <div class="text-2xl font-bold text-[#1e1e6e]">₹11,499</div>
+                                            <div class="text-xs text-gray-500">per night</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 mt-3">
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Beach Access</span>
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Restaurant</span>
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Gym</span>
+                                        <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded">Breakfast Included</span>
+                                    </div>
+                                    <div class="mt-3 flex justify-end">
+                                        <button class="bg-[#1e1e6e] text-white px-6 py-2 rounded text-sm font-semibold hover:bg-[#2a2a8e] transition-colors">
+                                            View Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hotel Card 3 -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                            <div class="flex flex-col md:flex-row">
+                                <div class="md:w-72 h-48 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
+                                    <i class="fas fa-hotel text-white text-6xl opacity-50"></i>
+                                </div>
+                                <div class="flex-grow p-4">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <div>
+                                            <h3 class="text-lg font-bold text-gray-800">Shangri-La Barr Al Jissah</h3>
+                                            <p class="text-xs text-gray-500">Barr Al Jissah, Muscat</p>
+                                            <div class="flex items-center mt-1">
+                                                <div class="flex text-yellow-400 text-xs">
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star"></i>
+                                                    <i class="fas fa-star-half-alt"></i>
+                                                </div>
+                                                <span class="ml-2 text-xs text-gray-600">(4.7/5 - 756 reviews)</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xs text-gray-500 line-through">₹13,500</div>
+                                            <div class="text-2xl font-bold text-[#1e1e6e]">₹10,299</div>
+                                            <div class="text-xs text-gray-500">per night</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 mt-3">
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Private Beach</span>
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Multiple Pools</span>
+                                        <span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Kids Club</span>
+                                        <span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded">All Inclusive</span>
+                                    </div>
+                                    <div class="mt-3 flex justify-end">
+                                        <button class="bg-[#1e1e6e] text-white px-6 py-2 rounded text-sm font-semibold hover:bg-[#2a2a8e] transition-colors">
+                                            View Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
