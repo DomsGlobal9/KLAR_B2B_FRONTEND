@@ -19,6 +19,11 @@ import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
+import RecommendedPlans from '../../features/insurance/components/RecommendedPlans';
+import AddTravellers from '../../features/insurance/components/AddTravellers';
+import CoveragePlan from '../../features/insurance/components/CoveragePlan';
+
+
 
 interface DashboardProps {
   onLogout: () => void;
@@ -206,6 +211,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [visaCheckOut, setVisaCheckOut] = useState('');
   const [visaRoomsGuests, setVisaRoomsGuests] = useState('');
 
+  const [insuranceStep, setInsuranceStep] = useState<'plans' | 'travellers' | 'coverage' >('plans');
+
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (fromInputRef.current && !fromInputRef.current.contains(event.target as Node)) {
@@ -376,7 +384,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                     Visa Services
                   </button>
                   <button
-                    onClick={() => setActiveTab('insurance')}
+                    onClick={() => {  setActiveTab('insurance'); setInsuranceStep('plans'); }}
                     className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'insurance'
                       ? 'text-blue-600 border-b-2 border-blue-600'
                       : 'text-gray-600 hover:text-gray-900'
@@ -1140,19 +1148,37 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         </button>
                       </div>
                     </>
-                  ) : (
-                    <>
-                      <div className="text-center py-12">
-                        <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                        <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                          Travel Insurance Coming Soon
-                        </h3>
-                        <p className="text-gray-600">
-                          Protect your journey with comprehensive travel insurance coverage
-                        </p>
-                      </div>
-                    </>
-                  )}
+                      ) : (
+                        <>
+                          {insuranceStep === 'plans' && (
+                            <RecommendedPlans
+                              onSelectPlan={() => {
+                                setInsuranceStep('travellers');
+                              }}
+                            />
+                          )}
+
+                          {insuranceStep === 'travellers' && (
+                            <AddTravellers
+                              onContinue={() => {
+                                setInsuranceStep('coverage');
+                              }}
+                            />
+                          )}
+                          {insuranceStep === 'coverage' && (
+                            <CoveragePlan
+                              onContinue={() => {
+                                console.log('Proceed to payment');
+                              }}
+                              onBack={() => {
+                                setInsuranceStep('travellers');
+                              }}
+                                    />
+                          )}
+                        </>
+                      )
+
+                  }
                 </div>
               </div>
             </div>
