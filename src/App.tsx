@@ -39,6 +39,8 @@ const VisaDecision = lazy(() => import('./pages/Visa/VisaDecision'));
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('./pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('./pages/Hotels/HotelDetailPage'));
+const HotelReviewBooking = lazy(() => import('./pages/Hotels/HotelReviewBooking'));
+const HotelBookingConfirmed = lazy(() => import('./pages/Hotels/HotelBookingConfirmed'));
 
 
 const App = () => {
@@ -59,6 +61,8 @@ const App = () => {
             {/* Hotel Routes - Public */}
             <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
             <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+            <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+            <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
 
             {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>

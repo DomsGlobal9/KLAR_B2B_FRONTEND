@@ -16,6 +16,8 @@ export const ROUTES = {
     // Hotel routes
     HOTEL_SEARCH: '/hotels/search',
     HOTEL_DETAILS: '/hotels/:id',
+    HOTEL_REVIEW_BOOKING: '/hotels/review-booking',
+    HOTEL_BOOKING_CONFIRMED: '/hotels/booking-confirmed',
 
     // Booking routes
     TRAVELLER_INFO: '/booking/traveller-info',
