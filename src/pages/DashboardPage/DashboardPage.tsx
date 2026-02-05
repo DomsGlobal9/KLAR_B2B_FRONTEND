@@ -271,7 +271,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
         {/* Gradient overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" />
         <div className="relative z-10">
-          <LandingNavbar />
+          <LandingNavbar onLogout={onLogout} />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
             <div className="text-center mb-12">
               <h1 className="text-5xl font-bold text-white mb-4">Your Journey Begins Here</h1>
