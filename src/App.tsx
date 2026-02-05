@@ -5,6 +5,7 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
 
+
 // Loading component
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -39,6 +40,8 @@ const VisaDecision = lazy(() => import('./pages/Visa/VisaDecision'));
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('./pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('./pages/Hotels/HotelDetailPage'));
+const HotelReviewBooking = lazy(() => import('./pages/Hotels/HotelReviewBooking'));
+const HotelBookingConfirmed = lazy(() => import('./pages/Hotels/HotelBookingConfirmed'));
 
 // Tour & Package Pages
 const PackagesPage = lazy(() => import('./pages/Packages/PackagesPage'));
@@ -50,6 +53,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
+
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public Root */}
@@ -64,6 +68,8 @@ const App = () => {
             {/* Hotel Routes - Public */}
             <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
             <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+            <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+            <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
 
             {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
