@@ -18,6 +18,8 @@ import {
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
+import ToursPackagesContent from '../../features/packages/components/ToursPackagesContent';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
 
 interface DashboardProps {
@@ -299,7 +301,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
                 <div className="absolute left-1/2 transform -translate-x-1/2">
                   <img
-                    src="/images/klar-logo.png"
+                    src="/images/logo.png"
                     alt="Klar Travel"
                     className="h-12 w-auto"
                   />
@@ -1039,7 +1041,16 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       </div>
 
                       <div className="flex justify-end">
-                        <button className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
+                        <button
+                          onClick={() => navigate('/tours/search', {
+                            state: {
+                              destination: tourDestination,
+                              departure: tourDeparture,
+                              return: tourReturn
+                            }
+                          })}
+                          className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
+                        >
                           <Search className="w-5 h-5" />
                           Search Tours
                         </button>
@@ -1164,8 +1175,10 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       <div className="bg-gray-50">
         {activeTab === 'flights' && <FlightsContent />}
         {activeTab === 'hotels' && <HotelsContent />}
+        {activeTab === 'tours' && <ToursPackagesContent />}
         {activeTab === 'visa' && <VisaContent />}
       </div>
+      <PackagesFooter />
     </div>
   );
 }

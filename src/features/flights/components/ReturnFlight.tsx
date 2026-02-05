@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Plane, Hotel, FileText, Shield, ArrowRight, ArrowLeft, ChevronDown, Compass, Search } from 'lucide-react';
+import { Plane, ArrowRight, ArrowLeft, ChevronDown, Search } from 'lucide-react';
 import LocationAutocomplete from '../../search/components/LocationAutocomplete';
 import { supabase } from '../../../lib/supabase';
 interface Flight {
@@ -210,48 +210,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={onBack}>
-              <div className="bg-blue-600 p-2 rounded-lg">
-                <Compass className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <div className="text-xl font-bold text-gray-900 tracking-wide">Klar</div>
-                <div className="text-xs text-gray-500 tracking-widest -mt-1">travel</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-6">
-              <button className="flex items-center gap-2 px-4 py-2 text-gray-900 font-medium">
-                <Plane className="w-5 h-5" />
-                Flights
-              </button>
-              <button className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900">
-                <Hotel className="w-5 h-5" />
-                Hotels
-              </button>
-              <button className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900">
-                <FileText className="w-5 h-5" />
-                Visa
-              </button>
-              <button className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900">
-                <Shield className="w-5 h-5" />
-                Insurance
-              </button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-gray-100 rounded-lg">
-                <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                  <span className="text-sm font-medium text-gray-700">U</span>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
 
       <div className="bg-gradient-to-r from-blue-50 to-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">

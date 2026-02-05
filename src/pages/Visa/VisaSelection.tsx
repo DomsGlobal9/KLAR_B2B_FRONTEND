@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import VisaCard from '../../components/Visa/VisaCard';
 import RequirementCard from '../../components/Visa/RequirementCard';
 import VisaPlanModal from '../../components/Visa/VisaPlanModal';
+import PackagesHeader from '../../components/Packages/PackagesHeader';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { Plane, Briefcase, GraduationCap, Building2, Users, ArrowRightLeft, ChevronLeft } from 'lucide-react';
 
 const VISAS = [
@@ -59,7 +61,8 @@ const VisaSelection = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative">
+        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative pt-[95px]">
+            <PackagesHeader activeService="visa" />
 
             {/* Modal Overlay */}
             <VisaPlanModal
@@ -114,6 +117,9 @@ const VisaSelection = () => {
 
                 </div>
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

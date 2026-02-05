@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom';
-import Navbar from '../../components/layout/Navbar';
 import { ArrowRight, Globe, Shield, Clock } from 'lucide-react';
+import PackagesHeader from '../../components/Packages/PackagesHeader';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const LandingPage = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-white font-sans">
-            <Navbar />
+        <div className="min-h-screen bg-white font-sans flex flex-col">
+            <PackagesHeader activeService="visa" />
 
             {/* Hero Section */}
             <header className="relative bg-[#1F2A6B] text-white overflow-hidden">
@@ -72,6 +73,8 @@ const LandingPage = () => {
                     </div>
                 </div>
             </section>
+
+            <PackagesFooter />
         </div>
     );
 };

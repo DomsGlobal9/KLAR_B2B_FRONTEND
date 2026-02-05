@@ -1,12 +1,11 @@
-import React from 'react';
 import {
     FaStar, FaMapMarkerAlt, FaWifi, FaParking, FaClock,
     FaSwimmingPool, FaUtensils, FaTv, FaCamera, FaCalendarAlt,
     FaChevronRight
 } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-import Header from '../../components/Header';
-import Footer from '../../components/Footer';
+import PackagesHeader from '../../components/Packages/PackagesHeader';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 interface RoomCardProps {
     title: string;
@@ -61,7 +60,7 @@ const HotelDetailPage = () => {
 
     return (
         <div className="min-h-screen bg-white flex flex-col">
-            <Header />
+            <PackagesHeader activeService="hotels" />
 
             {/* Search Sub-Header */}
             <div className="bg-[#1e1e6e] text-white p-3 py-4 shadow-inner">
@@ -326,7 +325,7 @@ const HotelDetailPage = () => {
                 </div>
             </main>
 
-            <Footer />
+            <PackagesFooter />
         </div>
     );
 };

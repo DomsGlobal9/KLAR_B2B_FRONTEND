@@ -9,6 +9,8 @@ import {
     PartyPopper,
     HelpCircle
 } from 'lucide-react';
+import PackagesHeader from '../../components/Packages/PackagesHeader';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaDecision = () => {
     const navigate = useNavigate();
@@ -31,7 +33,8 @@ const VisaDecision = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative">
+        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative pt-[95px]">
+            <PackagesHeader activeService="visa" />
 
             {/* Header Bar */}
             <div className="w-full bg-[#1F2A6B] h-[72px] flex items-center shadow-sm">
@@ -218,6 +221,9 @@ const VisaDecision = () => {
                 </div>
 
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

@@ -7,7 +7,9 @@ const Header = () => {
     return (
         <header className="bg-white shadow-sm border-b border-gray-200">
             <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-                <div className="text-2xl font-bold text-[#1e1e6e] cursor-pointer" onClick={() => navigate('/dashboard')}>klar</div>
+                <div className="cursor-pointer" onClick={() => navigate('/dashboard')}>
+                    <img src="/images/logo.png" alt="Klar Travels" className="h-10 w-auto" />
+                </div>
                 <nav className="hidden md:flex items-center gap-8">
                     <button onClick={() => navigate('/dashboard')} className="text-gray-700 hover:text-[#1e1e6e] font-medium text-sm">Flights</button>
                     <button onClick={() => navigate('/hotels/search')} className="text-gray-700 hover:text-[#1e1e6e] font-medium text-sm">Hotels</button>
