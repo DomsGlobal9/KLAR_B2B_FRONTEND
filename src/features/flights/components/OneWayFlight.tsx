@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-import { Plane, Hotel, FileText, Shield, User, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ArrowLeft } from 'lucide-react';
+import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -237,65 +237,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={onBack}
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-                <span className="text-sm font-medium">Back</span>
-              </button>
-              <div className="flex items-center gap-2 cursor-pointer" onClick={onBack}>
-                <div className="text-3xl font-bold text-blue-600">Klar</div>
-                <div className="text-xs text-red-500">Travel</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setActiveTab('flights')}
-                className={`px-6 py-2 rounded-full flex items-center gap-2 transition-colors ${activeTab === 'flights' ? 'bg-white shadow-md' : 'hover:bg-gray-50'
-                  }`}
-              >
-                <Plane className="w-4 h-4" />
-                <span className="text-sm font-medium">Flights</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('hotels')}
-                className={`px-6 py-2 rounded-full flex items-center gap-2 transition-colors ${activeTab === 'hotels' ? 'bg-white shadow-md' : 'hover:bg-gray-50'
-                  }`}
-              >
-                <Hotel className="w-4 h-4" />
-                <span className="text-sm font-medium">Hotels</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('visa')}
-                className={`px-6 py-2 rounded-full flex items-center gap-2 transition-colors ${activeTab === 'visa' ? 'bg-white shadow-md' : 'hover:bg-gray-50'
-                  }`}
-              >
-                <FileText className="w-4 h-4" />
-                <span className="text-sm font-medium">Visa</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('insurance')}
-                className={`px-6 py-2 rounded-full flex items-center gap-2 transition-colors ${activeTab === 'insurance' ? 'bg-white shadow-md' : 'hover:bg-gray-50'
-                  }`}
-              >
-                <Shield className="w-4 h-4" />
-                <span className="text-sm font-medium">Insurance</span>
-              </button>
-            </div>
-
-            <button className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-              <User className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </header>
 
       {/* Search Summary Bar */}
       <div className="bg-blue-50 shadow-sm">

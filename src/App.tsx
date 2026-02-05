@@ -43,6 +43,11 @@ const HotelDetailPage = lazy(() => import('./pages/Hotels/HotelDetailPage'));
 const HotelReviewBooking = lazy(() => import('./pages/Hotels/HotelReviewBooking'));
 const HotelBookingConfirmed = lazy(() => import('./pages/Hotels/HotelBookingConfirmed'));
 
+// Tour & Package Pages
+const PackagesPage = lazy(() => import('./pages/Packages/PackagesPage'));
+const ToursPage = lazy(() => import('./pages/Tours/ToursPage'));
+const PackageDetailPage = lazy(() => import('./pages/Packages/PackageDetailPage'));
+
 
 const App = () => {
   return (
@@ -94,6 +99,11 @@ const App = () => {
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+
+              {/* Tour & Package Routes */}
+              <Route path="/packages/search" element={<PackagesPage />} />
+              <Route path="/tours/search" element={<ToursPage />} />
+              <Route path="/packages/:id" element={<PackageDetailPage />} />
             </Route>
 
             {/* Error Routes */}

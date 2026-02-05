@@ -3,6 +3,8 @@ import { useState } from 'react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { ChevronLeft, Search, RefreshCw, Clock, CheckCircle2, Circle, Download, ArrowRight, HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import PackagesHeader from '../../components/Packages/PackagesHeader';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 interface TimelineStep {
     id: number;
@@ -30,7 +32,8 @@ const VisaTracking = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative">
+        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative pt-[95px]">
+            <PackagesHeader activeService="visa" />
 
             {/* Header Bar */}
             <div className="w-full bg-[#1F2A6B] h-[72px] flex items-center shadow-sm">
@@ -258,6 +261,9 @@ const VisaTracking = () => {
                     </div>
                 </div>
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };
