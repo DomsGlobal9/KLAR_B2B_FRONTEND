@@ -5,6 +5,7 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
 
+
 // Loading component
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -45,6 +46,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
+
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public Root */}

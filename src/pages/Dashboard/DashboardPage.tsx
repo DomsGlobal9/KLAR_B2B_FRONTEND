@@ -19,25 +19,9 @@ import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
+import { DashboardProps, Location } from '../../types/dashboard/dashboard.types'; 
+import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
 
-interface DashboardProps {
-  onLogout: () => void;
-  onFlightSearch?: (params: {
-    tripType: string;
-    from: string;
-    to: string;
-    departure: string;
-    travelers: string;
-    class: string;
-    fareType: string;
-  }) => void;
-}
-
-interface Location {
-  city: string;
-  country: string;
-  code: string;
-}
 
 const locations: Location[] = [
   { city: 'Mumbai', country: 'India', code: 'BOM' },
@@ -272,9 +256,11 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
   return (
     <div className="min-h-screen bg-gray-50">
+  
       {/* Header Section with Airplane Wing Background */}
       <div className="relative overflow-hidden">
         {/* Background Image - Airplane Wing Sunset */}
+          <LandingNavbar/>
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
