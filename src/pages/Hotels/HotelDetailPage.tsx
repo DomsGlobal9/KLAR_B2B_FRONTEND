@@ -18,6 +18,19 @@ interface RoomCardProps {
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({ title, price, image, features, oldPrice, savePercent }) => {
+    const navigate = useNavigate();
+
+    const handleSelect = () => {
+        navigate('/hotels/review-booking', {
+            state: {
+                hotelName: 'Marina Bay Sands',
+                roomType: title,
+                price: price,
+                image: image
+            }
+        });
+    };
+
     return (
         <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
             <div className="relative h-48">
@@ -48,7 +61,10 @@ const RoomCard: React.FC<RoomCardProps> = ({ title, price, image, features, oldP
                         <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">per night</p>
                     </div>
                 </div>
-                <button className="w-full bg-[#E81919] text-white font-bold py-2.5 rounded mt-4 text-sm hover:bg-red-700 transition-colors uppercase tracking-wide">
+                <button
+                    onClick={handleSelect}
+                    className="w-full bg-[#E81919] text-white font-bold py-2.5 rounded mt-4 text-sm hover:bg-red-700 transition-colors uppercase tracking-wide"
+                >
                     Select
                 </button>
             </div>
@@ -142,7 +158,7 @@ const HotelDetailPage = () => {
                                 <div className="grid grid-rows-2 gap-2 h-full">
                                     <div className="overflow-hidden rounded-tr-lg shadow-sm h-full">
                                         <img
-                                            src="https://images.unsplash.com/photo-1582719478250-c89cae4df85b?auto=format&fit=crop&w=800&q=80"
+                                            src="https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=800&q=80"
                                             alt="Pool"
                                             className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                                         />
@@ -188,7 +204,17 @@ const HotelDetailPage = () => {
                                         <p className="text-xl font-bold text-gray-900">INR 2096 + INR 485 taxes & fees</p>
                                     </div>
                                     <div className="flex flex-col gap-3">
-                                        <button className="w-full bg-[#1e1e6e] text-white font-bold py-3 rounded-lg text-sm hover:bg-blue-900 transition-all shadow-lg active:scale-[0.98]">
+                                        <button
+                                            onClick={() => navigate('/hotels/review-booking', {
+                                                state: {
+                                                    hotelName: 'Savoy Inn Hotel',
+                                                    roomType: 'Twin Room',
+                                                    price: '2096',
+                                                    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=200&q=80'
+                                                }
+                                            })}
+                                            className="w-full bg-[#1e1e6e] text-white font-bold py-3 rounded-lg text-sm hover:bg-blue-900 transition-all shadow-lg active:scale-[0.98]"
+                                        >
                                             BOOK NOW
                                         </button>
                                         <button className="text-blue-600 text-[11px] font-bold hover:underline py-1 text-center" onClick={() => document.getElementById('rooms')?.scrollIntoView({ behavior: 'smooth' })}>

@@ -1,2 +1,2 @@
-export { default as HotelSearchPage } from './HotelSearchPage';
-export { default as HotelDetailPage } from './HotelDetailPage';
+export { default } from './HotelReviewBooking';
+export { default as HotelBookingConfirmed } from './HotelBookingConfirmed';
