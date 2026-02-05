@@ -22,6 +22,7 @@ import LocationAutocomplete from '../../features/search/components/LocationAutoc
 import RecommendedPlans from '../../features/insurance/components/RecommendedPlans';
 import AddTravellers from '../../features/insurance/components/AddTravellers';
 import CoveragePlan from '../../features/insurance/components/CoveragePlan';
+import ProtectionPlans from '../../features/insurance/components/ProtectionPlans';
 
 
 
@@ -211,7 +212,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [visaCheckOut, setVisaCheckOut] = useState('');
   const [visaRoomsGuests, setVisaRoomsGuests] = useState('');
 
-  const [insuranceStep, setInsuranceStep] = useState<'plans' | 'travellers' | 'coverage' >('plans');
+  const [insuranceStep, setInsuranceStep] = useState<'plans' | 'travellers' | 'coverage' | 'protection' >('plans');
 
 
   useEffect(() => {
@@ -1169,11 +1170,22 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                             <CoveragePlan
                               onContinue={() => {
                                 console.log('Proceed to payment');
+                                setInsuranceStep('protection')
                               }}
                               onBack={() => {
                                 setInsuranceStep('travellers');
                               }}
                                     />
+                          )}
+                          {insuranceStep === 'protection' && (
+                            <ProtectionPlans
+                              onContinue={() => {
+                                console.log('Proceed to payment');
+                              }}
+                              onBack={() => {
+                                setInsuranceStep('coverage');
+                              }}
+                            />
                           )}
                         </>
                       )
