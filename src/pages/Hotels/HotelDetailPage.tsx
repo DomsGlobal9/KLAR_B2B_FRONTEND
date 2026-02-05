@@ -4,8 +4,8 @@ import {
     FaChevronRight
 } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
+import Header from '../../components/Header';
+import Footer from '../../components/layout/Footer';
 
 interface RoomCardProps {
     title: string;
