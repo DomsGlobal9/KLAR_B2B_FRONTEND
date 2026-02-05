@@ -28,7 +28,6 @@ interface Flight {
 }
 
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
-  const [activeTab, setActiveTab] = useState('flights');
   const [segments, setSegments] = useState<FlightSegment[]>([]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, Flight>>(new Map());

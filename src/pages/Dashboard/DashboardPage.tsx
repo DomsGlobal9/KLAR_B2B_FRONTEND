@@ -23,6 +23,7 @@ import ToursPackagesContent from '../../features/packages/components/ToursPackag
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
 import { DashboardProps, Location } from '../../types/dashboard/dashboard.types'; 
 import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
+import Header from '@/components/Header';
 
 
 const locations: Location[] = [
@@ -131,7 +132,7 @@ const CityAutocomplete = ({
   );
 };
 
-export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) {
+export default function Dashboard({ onFlightSearch }: DashboardProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('flights');
   const [tripType, setTripType] = useState('return');
@@ -258,11 +259,11 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
   return (
     <div className="min-h-screen bg-gray-50">
-  
+
       {/* Header Section with Airplane Wing Background */}
       <div className="relative overflow-hidden">
         {/* Background Image - Airplane Wing Sunset */}
-          <LandingNavbar/>
+        <LandingNavbar />
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{

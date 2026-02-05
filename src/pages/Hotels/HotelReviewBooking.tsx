@@ -15,11 +15,11 @@ const HotelReviewBooking = () => {
     const [showGSTForm, setShowGSTForm] = useState(false);
 
     // Price fields
-    const [baseFare, setBaseFare] = useState(2095);
-    const [taxesFees, setTaxesFees] = useState(485);
+    const [baseFare] = useState(2095);
+    const [taxesFees] = useState(485);
     const [markup, setMarkup] = useState(0);
-    const [commission, setCommission] = useState(0);
-    const [commissionTDS, setCommissionTDS] = useState(0);
+    const [commission] = useState(0);
+    const [commissionTDS] = useState(0);
     const [additionalMarkup, setAdditionalMarkup] = useState(0);
     const [additionalDiscount, setAdditionalDiscount] = useState(0);
     const [markupActive, setMarkupActive] = useState(true);

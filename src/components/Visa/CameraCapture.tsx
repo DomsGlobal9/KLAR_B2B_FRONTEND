@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { X, Camera, RotateCw, Check } from 'lucide-react';
+import { X, RotateCw, Check } from 'lucide-react';
 
 interface CameraCaptureProps {
     isOpen: boolean;

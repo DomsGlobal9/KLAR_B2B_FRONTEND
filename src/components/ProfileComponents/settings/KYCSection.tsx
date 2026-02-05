@@ -14,7 +14,6 @@ export default function KYCSection() {
     setStatusToReadyToSubmit,
     submitKYC,
     goBack,
-    documents
   } = useKYCStatus();
 
   if (isLoading) {

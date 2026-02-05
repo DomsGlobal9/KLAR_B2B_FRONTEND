@@ -36,8 +36,7 @@ interface SearchParams {
   fareType: string;
 }
 
-export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
-  const [activeTab, setActiveTab] = useState('flights');
+export default function OneWayFlight({ onBookNow }: OneWayFlightProps) {
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [sortBy, setSortBy] = useState('cheapest');
