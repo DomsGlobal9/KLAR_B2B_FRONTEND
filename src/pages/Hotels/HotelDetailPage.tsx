@@ -1,3 +1,4 @@
+import React from 'react';
 import {
     FaStar, FaMapMarkerAlt, FaWifi, FaParking, FaClock,
     FaSwimmingPool, FaUtensils, FaTv, FaCamera, FaCalendarAlt,
@@ -60,7 +61,7 @@ const HotelDetailPage = () => {
 
     return (
         <div className="min-h-screen bg-white flex flex-col">
-            <PackagesHeader activeService="hotels" />
+            <Header />
 
             {/* Search Sub-Header */}
             <div className="bg-[#1e1e6e] text-white p-3 py-4 shadow-inner">
@@ -325,7 +326,7 @@ const HotelDetailPage = () => {
                 </div>
             </main>
 
-            <PackagesFooter />
+            <Footer />
         </div>
     );
 };
