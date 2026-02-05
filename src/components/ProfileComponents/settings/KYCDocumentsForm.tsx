@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { FileText, Upload, AlertCircle, CheckCircle2, Eye, Download, Trash2 } from 'lucide-react';
-import type { KYCDocument } from '../../hooks/useKYCStatus';
+import type { KYCDocument } from '../ProfileSections/useKYCStatus';
 
 interface UploadedFile {
     file: File;
@@ -102,7 +102,7 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
         type: 'pan' | 'aadhaar' | 'gst',
         title: string,
         uploadedFile?: UploadedFile,
-        inputRef?: React.RefObject<HTMLInputElement | null>
+        inputRef?: React.RefObject<HTMLInputElement>
     ) => (
         <div className="bg-white border border-gray-200 rounded-xl p-5 mb-4">
             {/* Header */}

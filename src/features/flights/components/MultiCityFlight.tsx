@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plane, Hotel, FileText, Shield, User, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plane, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import { searchOneWayFlights, FlightSearchParams } from '../../../services/flightSearch';
 
 interface MultiCityFlightProps {

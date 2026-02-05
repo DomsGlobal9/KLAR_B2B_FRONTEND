@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackageFilters from '../../components/Packages/PackageFilters';
 import PackageResultCard from '../../components/Packages/PackageResultCard';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
-
 import {
     Calendar,
     ChevronRight,
@@ -49,7 +46,6 @@ const PackagesPage = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <PackagesHeader activeService="holiday" />
 
 
             {/* Blue Search Header - Exact Measurements */}
@@ -195,7 +191,6 @@ const PackagesPage = () => {
                     </div>
                 </div>
             </div>
-            <PackagesFooter />
         </div>
     );
 };

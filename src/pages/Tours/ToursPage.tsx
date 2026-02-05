@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackageFilters from '../../components/Packages/PackageFilters';
 import PackageResultCard from '../../components/Packages/PackageResultCard';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
 import {
     Calendar,
     ChevronRight,
@@ -50,8 +48,7 @@ const ToursPage = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 uppercase-none">
-            <PackagesHeader activeService="holiday" />
+        <div className="min-h-screen bg-gray-50 normal-case">
 
             {/* Blue Search Header */}
             <div className="bg-[#234977] h-[95px] flex items-center">
@@ -181,7 +178,6 @@ const ToursPage = () => {
                     </div>
                 </div>
             </div>
-            <PackagesFooter />
         </div>
     );
 };

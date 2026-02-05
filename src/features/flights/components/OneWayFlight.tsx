@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-import { Plane, Hotel, FileText, Shield, User, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ArrowLeft } from 'lucide-react';
+import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface OneWayFlightProps {
   onBack?: () => void;

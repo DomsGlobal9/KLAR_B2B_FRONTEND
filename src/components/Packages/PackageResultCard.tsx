@@ -21,56 +21,53 @@ const PackageResultCard = ({
 }: PackageResultCardProps) => {
     return (
         <div
-            className="bg-white cursor-pointer hover:shadow-lg transition-all duration-300 group flex flex-col"
+            className="bg-white cursor-pointer hover:shadow-2xl transition-all duration-500 group flex flex-col overflow-hidden animate-slideUp"
             style={{
                 width: '100%',
-                maxWidth: '297.66px',
-                height: '392.72px',
-                borderRadius: '7.5px',
-                padding: '9.38px',
-                boxShadow: '0px 0px 8px 0px #00000040',
-                gap: '9.38px'
+                maxWidth: '298px',
+                height: '488px',
+                borderRadius: '10px',
+                padding: '10px',
+                boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.08)',
+                border: '1px solid #E5E7EB'
             }}
+            onClick={onClick}
         >
             {/* Image Section */}
-            <div className="relative h-[190px] w-full overflow-hidden rounded-[7.5px]">
+            <div className="relative h-[213px] w-full overflow-hidden rounded-[8px]">
                 <img
                     src={image}
                     alt={title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
             </div>
 
             {/* Content Section */}
-            <div className="flex flex-col flex-grow gap-[9.38px]">
+            <div className="flex flex-col flex-grow p-[5px] mt-[15px] gap-[12px]">
                 <div>
-                    <h3 className="text-[#1A2B48] font-bold text-[16px] leading-tight mb-1">{title}</h3>
-                    <p className="text-[#8995a1] text-[13px]">{location}</p>
+                    <h3 className="text-[#1A2B48] font-bold text-[18px] leading-tight mb-1 group-hover:text-[#0A4BB3] transition-colors">{title}</h3>
+                    <p className="text-[#8995a1] text-[15px] font-medium">{location}</p>
                 </div>
 
                 {/* Tags */}
-                <div className="flex items-center gap-3">
-                    <span className="bg-[#0b4a8e] text-white text-[11px] px-3 py-1.5 rounded-[5px] font-bold">
+                <div className="flex items-center gap-[15px]">
+                    <div className="bg-[#0b4a8e] text-white text-[13px] px-[12px] py-[6px] rounded-[5px] font-bold">
                         {duration}
-                    </span>
-                    <span className="text-[#1A2B48] text-[13px] font-medium">
+                    </div>
+                    <span className="text-[#1A2B48] text-[15px] font-medium opacity-80">
                         {stayDetails}
                     </span>
                 </div>
 
-                <div className="mt-auto">
-                    {/* Price Section as a Button-like trigger */}
+                <div className="mt-auto mb-[5px]">
+                    {/* Price Section */}
                     <div
-                        className="bg-[#f2f6f9] rounded-[7.5px] px-4 py-3 hover:bg-[#e1e9f0] transition-colors cursor-pointer"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onClick?.();
-                        }}
+                        className="bg-[#F2F6F9] rounded-[8px] px-[15px] py-[15px] flex flex-col justify-center gap-1 group-hover:bg-[#EBF1F6] transition-colors"
                     >
-                        <p className="text-[#1A2B48] text-[11px] mb-1 font-semibold">Starting Price</p>
-                        <div className="flex items-baseline gap-1">
-                            <span className="text-[#0A4BB3] font-bold text-[20px]">INR {price}</span>
-                            {perPerson && <span className="text-[#8995a1] text-[11px]">/ Per Person</span>}
+                        <p className="text-[#1A2B48] text-[14px] font-bold opacity-80">Starting Price</p>
+                        <div className="flex items-baseline gap-[5px]">
+                            <span className="text-[#0A4BB3] font-extrabold text-[24px]">INR {price}</span>
+                            {perPerson && <span className="text-[#8995a1] text-[13px] font-medium">/ Per Person</span>}
                         </div>
                     </div>
                 </div>
@@ -80,3 +77,4 @@ const PackageResultCard = ({
 };
 
 export default PackageResultCard;
+

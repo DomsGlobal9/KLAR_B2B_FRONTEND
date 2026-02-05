@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
 import {
     ChevronLeft,
     ChevronDown,
@@ -69,7 +67,6 @@ const PackageDetailPage = () => {
 
     return (
         <div className="min-h-screen bg-[#F9FBFF] flex flex-col font-[Poppins]">
-            <PackagesHeader activeService="holiday" />
 
             {/* Blue Search Header - Synchronized with Search Page (1280px) */}
             <div className="bg-[#234977] h-[95px] flex items-center">
@@ -368,7 +365,6 @@ const PackageDetailPage = () => {
                 </div>
             </div>
 
-            <PackagesFooter />
         </div>
     );
 };
