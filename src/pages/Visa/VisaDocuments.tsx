@@ -5,7 +5,6 @@ import { ChevronLeft, ArrowRight, Upload, FileText, Image, CheckCircle } from 'l
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import GuidelineModal from '../../components/Visa/GuidelineModal';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaDocuments = () => {
@@ -25,8 +24,7 @@ const VisaDocuments = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative animate-fade-in pt-[95px]">
-            <PackagesHeader activeService="visa" />
+        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative animate-fade-in">
             <GuidelineModal
                 isOpen={!!uploadGuideType}
                 type={uploadGuideType}

@@ -1,15 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Info, AlertTriangle, FileText } from 'lucide-react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaPayment = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative pt-[95px]">
-            <PackagesHeader activeService="visa" />
+        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative">
 
             {/* Header Bar */}
             <div className="w-full bg-[#1F2A6B] h-[72px] flex items-center shadow-sm">
