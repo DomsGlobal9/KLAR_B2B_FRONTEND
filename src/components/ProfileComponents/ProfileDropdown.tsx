@@ -12,6 +12,8 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 
+import { ROUTES } from '../../routes/routes.config';
+
 interface ProfileDropdownProps {
     onLogout?: () => void;
 }
@@ -26,7 +28,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
                 onLogout();
             } else {
                 await signOut();
-                navigate('/login');
+                navigate(ROUTES.LOGIN);
             }
         } catch (error) {
             console.error('Logout failed:', error);
@@ -34,14 +36,14 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
     };
 
     const menuItems = [
-        { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, active: true },
-        { name: 'Bookings', path: '/bookings', icon: BookOpen },
+        { name: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard, active: true },
+        { name: 'Bookings', path: ROUTES.MY_BOOKINGS, icon: BookOpen },
         { name: 'Wallet', path: '/wallet', icon: Wallet },
         { name: 'Customers', path: '/customers', icon: Users },
         { name: 'Leads', path: '/leads', icon: FileText },
         { name: 'Masters', path: '/masters', icon: Database },
         { name: 'Reports', path: '/reports', icon: PieChart },
-        { name: 'Settings', path: '/settings', icon: Settings },
+        { name: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
     ];
 
     return (
