@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { ChevronLeft, ArrowRight, HelpCircle, MapPin, Calendar, Fingerprint, Camera } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 interface VisaCenter {
@@ -58,8 +57,7 @@ const VisaAppointment = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative pt-[95px]">
-            <PackagesHeader activeService="visa" />
+        <div className="min-h-screen bg-[#F7F8FA] font-sans pb-20 relative">
 
             {/* Header Bar */}
             <div className="w-full bg-[#1F2A6B] h-[72px] flex items-center shadow-sm">

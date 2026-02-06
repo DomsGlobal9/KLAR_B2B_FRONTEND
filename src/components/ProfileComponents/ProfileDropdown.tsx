@@ -9,26 +9,51 @@ import {
     PieChart,
     Database
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
 
-export default function ProfileDropdown() {
+import { ROUTES } from '../../routes/routes.config';
+
+interface ProfileDropdownProps {
+    onLogout?: () => void;
+}
+
+export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
+    const { user, signOut } = useAuth();
+    const navigate = useNavigate();
+
+    const handleLogout = async () => {
+        try {
+            if (onLogout) {
+                onLogout();
+            } else {
+                await signOut();
+                navigate(ROUTES.LOGIN);
+            }
+        } catch (error) {
+            console.error('Logout failed:', error);
+        }
+    };
+
     const menuItems = [
-        { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, active: true },
-        { name: 'Bookings', path: '/bookings', icon: BookOpen },
+        { name: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard, active: true },
+        { name: 'Bookings', path: ROUTES.MY_BOOKINGS, icon: BookOpen },
         { name: 'Wallet', path: '/wallet', icon: Wallet },
         { name: 'Customers', path: '/customers', icon: Users },
         { name: 'Leads', path: '/leads', icon: FileText },
         { name: 'Masters', path: '/masters', icon: Database },
         { name: 'Reports', path: '/reports', icon: PieChart },
-        { name: 'Settings', path: '/settings', icon: Settings },
+        { name: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
     ];
 
     return (
         <div className="absolute top-16 right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             {/* User Header */}
             <div className="p-5 border-b border-gray-100 bg-gray-50/50">
-                <h3 className="text-lg font-bold text-gray-900">Rohan Mehta</h3>
-                <p className="text-sm text-gray-500">rohan.mehta@travelco.in</p>
+                <h3 className="text-lg font-bold text-gray-900">
+                    {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'}
+                </h3>
+                <p className="text-sm text-gray-500">{user?.email}</p>
             </div>
 
             {/* Menu Items */}
@@ -38,8 +63,8 @@ export default function ProfileDropdown() {
                         key={item.name}
                         to={item.path}
                         className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${item.name === 'Dashboard'
-                                ? 'bg-red-50 text-red-500'
-                                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                            ? 'bg-red-50 text-red-500'
+                            : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
                             }`}
                     >
                         <span className="flex-1">{item.name}</span>
@@ -54,7 +79,10 @@ export default function ProfileDropdown() {
 
             {/* Logout */}
             <div className="p-2 border-t border-gray-100">
-                <button className="flex items-center gap-2 w-full px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-red-600 rounded-lg transition-colors">
+                <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 w-full px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-red-600 rounded-lg transition-colors"
+                >
                     <LogOut className="w-4 h-4" />
                     Log Out
                 </button>
