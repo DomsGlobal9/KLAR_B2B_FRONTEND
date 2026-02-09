@@ -9,6 +9,7 @@ import {
     PartyPopper,
     HelpCircle
 } from 'lucide-react';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaDecision = () => {
     const navigate = useNavigate();
@@ -218,6 +219,9 @@ const VisaDecision = () => {
                 </div>
 
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

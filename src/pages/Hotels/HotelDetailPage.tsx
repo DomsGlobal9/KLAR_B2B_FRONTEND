@@ -5,7 +5,8 @@ import {
     FaUser, FaChild, FaCheckCircle, FaTag
 } from 'react-icons/fa';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import Header from '../../components/Header';
+import PackagesHeader from '../../components/Packages/PackagesHeader';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getHotelProducts } from '../../features/hotels/services/hotelSearchService';
 
 interface RoomCardProps {
@@ -330,7 +331,7 @@ const HotelDetailPage = () => {
     if (!hotelData) {
         return (
             <div className="min-h-screen bg-white flex flex-col">
-                <Header />
+                <PackagesHeader activeService="hotels" />
                 <div className="flex-grow flex items-center justify-center">
                     <div className="text-center">
                         <p className="text-gray-600 mb-4">Hotel information not found</p>
@@ -358,8 +359,8 @@ const HotelDetailPage = () => {
     const nights = calculateNights();
 
     return (
-        <div className="min-h-screen bg-gray-50 flex flex-col">
-            <Header />
+        <div className="min-h-screen bg-white flex flex-col">
+            <PackagesHeader activeService="hotels" />
 
             {/* Search Sub-Header */}
             <div className="bg-[#1e1e6e] text-white p-3 py-4 shadow-inner">
@@ -610,8 +611,8 @@ const HotelDetailPage = () => {
                                             });
                                         }}
                                         className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${isLoadingRooms || roomProducts.length === 0
-                                                ? 'bg-gray-400 cursor-not-allowed'
-                                                : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
+                                            ? 'bg-gray-400 cursor-not-allowed'
+                                            : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                                             }`}
                                     >
                                         {isLoadingRooms ? 'Loading Rooms...' : 'Book Your Stay'}
@@ -717,7 +718,7 @@ const HotelDetailPage = () => {
                 </div>
             </main>
 
-
+            <PackagesFooter />
         </div>
     );
 };
