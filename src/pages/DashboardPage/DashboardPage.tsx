@@ -10,7 +10,6 @@ import {
   Calendar,
   Users,
   Search,
-  DollarSign,
   Plus,
   Minus,
   Wallet,
@@ -178,10 +177,14 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
   const [bookForGroup, setBookForGroup] = useState(false);
   const [hotelLocation, setHotelLocation] = useState('');
+  const [hotelDestinationCode, setHotelDestinationCode] = useState('');
   const [checkInDate, setCheckInDate] = useState('');
   const [checkOutDate, setCheckOutDate] = useState('');
-  const [roomsGuests, setRoomsGuests] = useState('');
-  const [pricePerNight, setPricePerNight] = useState('');
+  const [hotelRooms, setHotelRooms] = useState<RoomOccupancy[]>([
+    { Adults: 2, Children: 0 }
+  ]);
+  const [isSearchingHotels, setIsSearchingHotels] = useState(false);
+  const [hotelSearchError, setHotelSearchError] = useState<string | null>(null);
 
   const [tourDestination, setTourDestination] = useState('');
   const [tourDeparture, setTourDeparture] = useState('');
@@ -847,9 +850,12 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                           <label className="block text-sm font-medium text-gray-700 mb-2">
                             Location
                           </label>
-                          <CityAutocomplete
+                          <DestinationAutocomplete
                             value={hotelLocation}
-                            onChange={setHotelLocation}
+                            onChange={(location, code) => {
+                              setHotelLocation(location);
+                              setHotelDestinationCode(code);
+                            }}
                             placeholder="Where are you going?"
                             className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                           />
@@ -888,59 +894,86 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Rooms & Guests
-                          </label>
-                          <div className="relative">
-                            <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                            <input
-                              type="text"
-                              value={roomsGuests}
-                              onChange={(e) => setRoomsGuests(e.target.value)}
-                              placeholder="1 Room, 2 Guests"
-                              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Price per Night
-                          </label>
-                          <div className="relative">
-                            <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                            <input
-                              type="text"
-                              value={pricePerNight}
-                              onChange={(e) => setPricePerNight(e.target.value)}
-                              placeholder="Any budget"
-                              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                            />
-                          </div>
-                        </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Rooms & Guests
+                        </label>
+                        <RoomGuestSelector
+                          rooms={hotelRooms}
+                          onChange={setHotelRooms}
+                        />
                       </div>
 
                       <div className="flex justify-end">
                         <button
-                          onClick={() => {
-                            sessionStorage.setItem('hotelSearchParams', JSON.stringify({
-                              location: hotelLocation,
-                              checkIn: checkInDate,
-                              checkOut: checkOutDate,
-                              roomsGuests: roomsGuests,
-                              pricePerNight: pricePerNight,
-                              bookForGroup: bookForGroup
-                            }));
-                            navigate('/hotels/search');
+                          onClick={async () => {
+                            // Validate inputs
+                            if (!hotelDestinationCode) {
+                              setHotelSearchError('Please select a destination');
+                              return;
+                            }
+                            if (!checkInDate || !checkOutDate) {
+                              setHotelSearchError('Please select check-in and check-out dates');
+                              return;
+                            }
+
+                            // Clear previous errors
+                            setHotelSearchError(null);
+                            setIsSearchingHotels(true);
+
+                            try {
+                              // Call the API
+                              const response = await searchHotels({
+                                destinationCode: hotelDestinationCode,
+                                checkin: checkInDate,
+                                checkout: checkOutDate,
+                                Rooms: hotelRooms
+                              });
+
+                              // Store search params and results in session storage
+                              sessionStorage.setItem('hotelSearchParams', JSON.stringify({
+                                location: hotelLocation,
+                                destinationCode: hotelDestinationCode,
+                                checkIn: checkInDate,
+                                checkOut: checkOutDate,
+                                rooms: hotelRooms,
+                                bookForGroup: bookForGroup
+                              }));
+
+                              sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
+
+                              // Navigate to results page
+                              navigate('/hotels/search');
+                            } catch (error) {
+                              console.error('Hotel search error:', error);
+                              setHotelSearchError('Failed to search hotels. Please try again.');
+                            } finally {
+                              setIsSearchingHotels(false);
+                            }
                           }}
-                          className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
+                          disabled={isSearchingHotels}
+                          className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Search className="w-5 h-5" />
-                          Search Hotels
+                          {isSearchingHotels ? (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                              Searching...
+                            </>
+                          ) : (
+                            <>
+                              <Search className="w-5 h-5" />
+                              Search Hotels
+                            </>
+                          )}
                         </button>
                       </div>
+
+                      {/* Error message */}
+                      {hotelSearchError && (
+                        <div className="mt-2 text-red-600 text-sm text-right">
+                          {hotelSearchError}
+                        </div>
+                      )}
                     </>
                   ) : activeTab === 'tours' ? (
                     <>

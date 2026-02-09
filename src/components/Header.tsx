@@ -37,36 +37,7 @@ const Header = () => {
                     <img src="/klar-logo-new.png" alt="Klar" className="h-10" />
                 </div>
 
-                {/* Navigation Buttons */}
-                <nav className="hidden md:flex items-center gap-2">
-                    <button
-                        onClick={() => navigate('/dashboard')}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
-                    >
-                        <FaPlane className="text-gray-600" size={14} />
-                        <span className="text-gray-700 font-medium text-sm">Flights</span>
-                    </button>
-                    <button
-                        onClick={() => navigate('/hotels/search')}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
-                    >
-                        <FaHotel className="text-gray-800" size={14} />
-                        <span className="text-gray-900 font-medium text-sm">Hotels</span>
-                    </button>
-                    <button
-                        onClick={() => navigate('/visa')}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
-                    >
-                        <FaPassport className="text-gray-600" size={14} />
-                        <span className="text-gray-700 font-medium text-sm">Visa</span>
-                    </button>
-                    <button
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
-                    >
-                        <FaShieldAlt className="text-gray-600" size={14} />
-                        <span className="text-gray-700 font-medium text-sm">Insurance</span>
-                    </button>
-                </nav>
+
 
                 {/* Right Side - Menu and Profile */}
                 <div className="flex items-center gap-3 relative" ref={dropdownRef}>
