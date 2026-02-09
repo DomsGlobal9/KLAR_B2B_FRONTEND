@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import klar from '../../assets/images/klar_logo1.svg';
-import ProfileDropdown from "../../ProfileComponents/ProfileDropdown";
+import klar from '@/assets/images/klar_logo1.svg';
+import ProfileDropdown from "@/components/ProfileComponents/ProfileDropdown";
 import { Menu as MenuIcon } from 'lucide-react';
 
 const MainNavbar: React.FC = () => {
