@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Plane, Hotel, FileText, Shield, ArrowRight, ArrowLeft, ChevronDown, Compass, Search } from 'lucide-react';
+import { Plane, ArrowRight, ArrowLeft, ChevronDown, Search } from 'lucide-react';
 import LocationAutocomplete from '../../search/components/LocationAutocomplete';
 import { supabase } from '../../../lib/supabase';
 interface Flight {

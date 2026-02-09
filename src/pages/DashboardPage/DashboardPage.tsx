@@ -17,6 +17,8 @@ import {
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
+import ToursPackagesContent from '../../features/packages/components/ToursPackagesContent';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
 import RoomGuestSelector from '../../features/hotels/components/RoomGuestSelector';
 import DestinationAutocomplete from '../../features/hotels/components/DestinationAutocomplete';
@@ -279,6 +281,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
   return (
     <div className="min-h-screen bg-gray-50">
+
       {/* Header Section with Airplane Wing Background */}
       <div className="relative overflow-hidden">
         {/* Background Image - Airplane Wing Sunset */}
@@ -290,46 +293,8 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
         />
         {/* Gradient overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" />
-
         <div className="relative z-10">
-          <nav className="bg-transparent backdrop-blur-sm">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex justify-between items-center h-20">
-                <div className="flex items-center gap-12">
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium">
-                    Destinations
-                  </button>
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium">
-                    Experiences
-                  </button>
-                </div>
-
-                <div className="absolute left-1/2 transform -translate-x-1/2">
-                  <img
-                    src="/images/klar-logo.png"
-                    alt="Klar Travel"
-                    className="h-12 w-auto"
-                  />
-                </div>
-
-                <div className="flex items-center gap-8">
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium">
-                    Contact Us
-                  </button>
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium">
-                    About Us
-                  </button>
-                  <button
-                    onClick={onLogout}
-                    className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
-                  >
-                    Login | Create Account
-                  </button>
-                </div>
-              </div>
-            </div>
-          </nav>
-
+          <LandingNavbar onLogout={onLogout} />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
             <div className="text-center mb-12">
               <h1 className="text-5xl font-bold text-white mb-4">Your Journey Begins Here</h1>
@@ -1076,7 +1041,16 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       </div>
 
                       <div className="flex justify-end">
-                        <button className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
+                        <button
+                          onClick={() => navigate('/tours/search', {
+                            state: {
+                              destination: tourDestination,
+                              departure: tourDeparture,
+                              return: tourReturn
+                            }
+                          })}
+                          className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
+                        >
                           <Search className="w-5 h-5" />
                           Search Tours
                         </button>
@@ -1201,8 +1175,10 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       <div className="bg-gray-50">
         {activeTab === 'flights' && <FlightsContent />}
         {activeTab === 'hotels' && <HotelsContent />}
+        {activeTab === 'tours' && <ToursPackagesContent />}
         {activeTab === 'visa' && <VisaContent />}
       </div>
+      <PackagesFooter />
     </div>
   );
 }

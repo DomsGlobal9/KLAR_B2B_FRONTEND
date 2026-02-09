@@ -5,6 +5,7 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
 
+
 // Loading component
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -23,6 +24,7 @@ const SearchResultsPage = lazy(() => import('./pages/Search'));
 const BookingPage = lazy(() => import('./pages/Booking'));
 const PaymentPage = lazy(() => import('./pages/Payment'));
 const ProfilePage = lazy(() => import('./pages/Profile'));
+const SettingsPage = lazy(() => import('./pages/Profile/SettingsPage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookings'));
 const NotFoundPage = lazy(() => import('./pages/Error'));
 
@@ -42,11 +44,17 @@ const HotelDetailPage = lazy(() => import('./pages/Hotels/HotelDetailPage'));
 const HotelReviewBooking = lazy(() => import('./pages/Hotels/HotelReviewBooking'));
 const HotelBookingConfirmed = lazy(() => import('./pages/Hotels/HotelBookingConfirmed'));
 
+// Tour & Package Pages
+const PackagesPage = lazy(() => import('./pages/Packages/PackagesPage'));
+const ToursPage = lazy(() => import('./pages/Tours/ToursPage'));
+const PackageDetailPage = lazy(() => import('./pages/Packages/PackageDetailPage'));
+
 
 const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
+
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public Root */}
@@ -92,6 +100,12 @@ const App = () => {
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+              <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+
+              {/* Tour & Package Routes */}
+              <Route path="/packages/search" element={<PackagesPage />} />
+              <Route path="/tours/search" element={<ToursPage />} />
+              <Route path="/packages/:id" element={<PackageDetailPage />} />
             </Route>
 
             {/* Error Routes */}

@@ -3,8 +3,9 @@ import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import SummaryCard from '../../components/Visa/SummaryCard';
 import { ChevronLeft, ArrowRight, Upload, FileText, Image, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react'; // Added useState import
-import GuidelineModal from '../../components/Visa/GuidelineModal'; // Added GuidelineModal import
+import { useState } from 'react';
+import GuidelineModal from '../../components/Visa/GuidelineModal';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaDocuments = () => {
     const [uploadGuideType, setUploadGuideType] = useState<'passport-front' | 'passport-back' | 'photo' | null>(null);
@@ -93,8 +94,8 @@ const VisaDocuments = () => {
                             onClick={() => navigate('/visa/form')}
                             disabled={!uploadedFiles['passport-front'] || !uploadedFiles['passport-back'] || !uploadedFiles['photo']}
                             className={`px-6 py-3 rounded-lg font-bold text-sm flex items-center gap-2 transition-all ${!uploadedFiles['passport-front'] || !uploadedFiles['passport-back'] || !uploadedFiles['photo']
-                                    ? 'bg-gray-400 text-white cursor-not-allowed opacity-70'
-                                    : 'bg-[#1F2A6B] hover:bg-[#162055] text-white shadow hover:shadow-lg hover:-translate-y-0.5'
+                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-70'
+                                : 'bg-[#1F2A6B] hover:bg-[#162055] text-white shadow hover:shadow-lg hover:-translate-y-0.5'
                                 }`}>
                             Continue to Application Form
                             <ArrowRight size={16} />
@@ -109,6 +110,9 @@ const VisaDocuments = () => {
                 </div>
 
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

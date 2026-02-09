@@ -102,7 +102,7 @@ const HotelSearchPage = () => {
 
     return (
         <>
-            <Header />
+            <PackagesHeader activeService="hotels" />
             <div className="min-h-screen bg-gray-50 pb-10">
                 {/* Search Header */}
                 <div className="bg-[#1e1e6e] text-white p-4 py-6">
@@ -205,7 +205,7 @@ const HotelSearchPage = () => {
                     </div>
                 </div>
             </div>
-            <Footer />
+            <PackagesFooter />
         </>
     );
 };

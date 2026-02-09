@@ -2,6 +2,7 @@ import { useState } from 'react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import RadioGroup from '../../components/Visa/RadioGroup';
 import DateInput from '../../components/Visa/DateInput';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 import { ChevronLeft, ArrowRight, HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -332,6 +333,9 @@ const VisaApplicationForm = () => {
                 </div>
 
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

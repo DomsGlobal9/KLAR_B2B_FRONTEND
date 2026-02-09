@@ -3,6 +3,7 @@ import { useState } from 'react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { ChevronLeft, Search, RefreshCw, Clock, CheckCircle2, Circle, Download, ArrowRight, HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 interface TimelineStep {
     id: number;
@@ -258,6 +259,9 @@ const VisaTracking = () => {
                     </div>
                 </div>
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

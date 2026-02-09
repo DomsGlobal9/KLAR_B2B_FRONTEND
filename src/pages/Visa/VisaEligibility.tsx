@@ -2,6 +2,7 @@
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { ChevronLeft, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaEligibility = () => {
     const navigate = useNavigate();
@@ -102,6 +103,9 @@ const VisaEligibility = () => {
                 </div>
 
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };
