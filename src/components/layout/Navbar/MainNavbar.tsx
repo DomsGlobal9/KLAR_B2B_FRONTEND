@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import klar from '../../assets/images/klar_logo1.svg';
 import ProfileDropdown from "../../ProfileComponents/ProfileDropdown";
 import { Menu } from 'lucide-react';
 
@@ -14,7 +13,7 @@ const MainNavbar: React.FC = () => {
                     {/* Logo */}
                     <Link to="/" className="flex-shrink-0 flex items-center gap-2 group">
                         <img
-                            src={klar}
+                            src="/images/klar-logo.png"
                             alt="Klar Travel"
                             className="h-8 w-auto transition-transform duration-300 group-hover:scale-105"
                         />
@@ -22,7 +21,7 @@ const MainNavbar: React.FC = () => {
 
                     {/* Desktop Navigation */}
                     <div className="hidden md:flex items-center space-x-1">
-                        {['Flights', 'Hotels', 'Visa', 'Insurance'].map((item) => (
+                        {['Flights', 'Hotels', 'Visa', 'Wallet'].map((item) => (
                             <Link
                                 key={item}
                                 to={`/${item.toLowerCase()}`}
@@ -33,6 +32,7 @@ const MainNavbar: React.FC = () => {
                             >
                                 <span className="flex items-center gap-2">
                                     {item === 'Flights' && <span>✈️</span>}
+                                    {item === 'Wallet' && <span>💳</span>}
                                     {item}
                                 </span>
                             </Link>
@@ -61,7 +61,7 @@ const MainNavbar: React.FC = () => {
                                 className="absolute right-0 top-full mt-2 w-72 z-50"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <ProfileDropdown />
+                                <ProfileDropdown onClose={() => setIsProfileOpen(false)} />
                             </div>
                         )}
                     </div>

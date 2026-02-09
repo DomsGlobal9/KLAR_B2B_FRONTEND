@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export type KYCStatus = 'not_started' | 'uploading' | 'ready_to_submit' | 'pending_review' | 'approved' | 'rejected';
+export type KYCStatus = 'not_started' | 'uploading' | 'ready_to_submit' | 'submitting' | 'pending_review' | 'approved' | 'rejected';
 
 export interface KYCDocument {
     type: 'pan' | 'aadhaar' | 'gst';
@@ -47,13 +47,14 @@ export function useKYCStatus(): UseKYCStatusReturn {
     };
 
     const submitKYC = async () => {
+        setStatus('submitting');
         setIsLoading(true);
 
         // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        await new Promise(resolve => setTimeout(resolve, 3000));
 
         // Generate reference ID
-        const refId = `#KYC-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        const refId = `#KYC-${new Date().getFullYear()}-23T308`; // Matching image for demo
         setReferenceId(refId);
         setStatus('pending_review');
         setIsLoading(false);

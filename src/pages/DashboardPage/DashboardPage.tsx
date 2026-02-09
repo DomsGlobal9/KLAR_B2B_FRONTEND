@@ -13,7 +13,7 @@ import {
   DollarSign,
   Plus,
   Minus,
-
+  Wallet,
 } from 'lucide-react';
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
@@ -23,6 +23,7 @@ import ToursPackagesContent from '../../features/packages/components/ToursPackag
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
 import { DashboardProps, Location } from '../../types/dashboard/dashboard.types';
 import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
+import WalletSummary from '../../features/wallet/components/WalletSummary';
 
 
 const locations: Location[] = [
@@ -325,14 +326,14 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                     Visa Services
                   </button>
                   <button
-                    onClick={() => setActiveTab('insurance')}
-                    className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'insurance'
+                    onClick={() => setActiveTab('wallet')}
+                    className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'wallet'
                       ? 'text-blue-600 border-b-2 border-blue-600'
                       : 'text-gray-600 hover:text-gray-900'
                       }`}
                   >
-                    <Shield className="w-5 h-5" />
-                    Travel Insurance
+                    <Wallet className="w-5 h-5" />
+                    Wallet
                   </button>
                 </div>
 
@@ -1098,18 +1099,15 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         </button>
                       </div>
                     </>
+                  ) : activeTab === 'wallet' ? (
+                    <WalletSummary />
                   ) : (
-                    <>
-                      <div className="text-center py-12">
-                        <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                        <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                          Travel Insurance Coming Soon
-                        </h3>
-                        <p className="text-gray-600">
-                          Protect your journey with comprehensive travel insurance coverage
-                        </p>
-                      </div>
-                    </>
+                    <div className="text-center py-12">
+                      <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                        Something went wrong
+                      </h3>
+                    </div>
                   )}
                 </div>
               </div>

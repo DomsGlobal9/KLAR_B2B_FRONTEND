@@ -1,58 +1,84 @@
-
+import React, { useState } from 'react';
 import { useKYCStatus } from '../ProfileSections/useKYCStatus';
 import KYCDocumentsForm from './KYCDocumentsForm';
-// import KYCSummarySubmit from '../flights/KycVerificiton/KYCSummarySubmit';
-// import KYCSubmissionSuccess from '../flights/KycVerificiton/KYCSubmissionSuccess';
-// import KYCApproved from '../flights/KycVerificiton/KYCApproved';
-// import KYCProcessing from '../flights/KycVerificiton/KYCProcessing';
+import KYCSummarySubmit from './kyc/KYCSummarySubmit';
+import KYCSubmissionSuccess from './kyc/KYCSubmissionSuccess';
+import KYCProcessing from './kyc/KYCProcessing';
 
-export default function KYCSection() {
+const KYCSection: React.FC = () => {
   const {
     status,
     isLoading,
+    documents,
+    referenceId,
     uploadDocument,
-    setStatusToReadyToSubmit,
     submitKYC,
-    goBack,
-    documents
   } = useKYCStatus();
 
-  if (isLoading) {
-    return <div className="p-8 text-center bg-white rounded-xl shadow-sm border border-gray-100 italic text-gray-400">Loading KYC Status...</div>;
-  }
+  const [showSummary, setShowSummary] = useState(false);
 
-  // ──────────────────────────────────────────────
-  //  Main decision tree
-  // ──────────────────────────────────────────────
+  const handleOpenSummary = () => setShowSummary(true);
+  const handleCloseSummary = () => setShowSummary(false);
 
-  // If KYC is approved, show the approved congratulations screen
-  if (status === 'approved') {
-    return <div className="p-8 text-center bg-green-50 text-green-700 rounded-xl border border-green-200 font-bold">KYC Approved! Congratulations.</div>;
-  }
+  const handleConfirmSubmit = () => {
+    setShowSummary(false);
+    submitKYC();
+  };
 
-  // If documents are submitted and pending review
-  if (status === 'pending_review') {
-    return <div className="p-8 text-center bg-blue-50 text-blue-700 rounded-xl border border-blue-200">KYC Submitted Successfully & Pending Review.</div>;
-  }
+  const renderContent = () => {
+    // If we are explicitly in the submitting state or pending_review + loading
+    if (status === 'submitting' || (status === 'pending_review' && isLoading)) {
+      return <KYCProcessing />;
+    }
 
-  // Default: show upload form (not_started or uploading)
-  // If ready_to_submit, we still show the form but with the modal on top
-  return (
-    <div className="relative">
+    // If submission is successful and we have a reference ID
+    if (status === 'pending_review') {
+      return (
+        <KYCSubmissionSuccess
+          referenceId={referenceId || '#KYC-2026-23T308'}
+          onDone={() => window.location.reload()}
+          onTrackStatus={() => console.log('Track Status')}
+        />
+      );
+    }
+
+    // If KYC is already approved
+    if (status === 'approved') {
+      return (
+        <div className="p-8 text-center bg-green-50 text-green-700 rounded-3xl border border-green-200 font-bold animate-in fade-in duration-500">
+          <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-black mb-1">KYC Approved!</h3>
+          <p className="text-sm font-medium opacity-80">Your identity has been successfully verified.</p>
+        </div>
+      );
+    }
+
+    // Default: Show the document upload form
+    return (
       <KYCDocumentsForm
         uploadDocument={uploadDocument}
-        setStatusToReadyToSubmit={setStatusToReadyToSubmit}
+        onOpenSummary={handleOpenSummary}
       />
-      {status === 'ready_to_submit' && (
-        <div className="mt-6 p-6 bg-white rounded-xl border-t-4 border-red-500 shadow-lg">
-          <h3 className="text-lg font-bold mb-4 text-gray-900 text-center">Summary & Submission</h3>
-          <p className="text-sm text-gray-600 mb-6 text-center">Please review your documents and then click Submit for verification.</p>
-          <div className="flex gap-4 justify-center">
-            <button onClick={goBack} className="px-6 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">Go Back</button>
-            <button onClick={submitKYC} className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-md">Confirm & Submit</button>
-          </div>
-        </div>
+    );
+  };
+
+  return (
+    <div className="relative min-h-[400px]">
+      {renderContent()}
+
+      {showSummary && (
+        <KYCSummarySubmit
+          documents={documents}
+          onConfirm={handleConfirmSubmit}
+          onClose={handleCloseSummary}
+        />
       )}
     </div>
   );
-}
+};
+
+export default KYCSection;

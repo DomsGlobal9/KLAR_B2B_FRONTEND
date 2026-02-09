@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/authentication/hooks/useAuth';
-import { User, LayoutDashboard } from 'lucide-react';
+import { User, LayoutDashboard, Wallet } from 'lucide-react';
 import ProfileDropdown from '../../ProfileComponents/ProfileDropdown';
 
 interface LandingNavbarProps {
@@ -73,13 +73,20 @@ const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
                                     <span>Dashboard</span>
                                 </button>
                                 <button
+                                    onClick={() => navigate('/wallet')}
+                                    className="flex items-center gap-2 text-white hover:text-gray-200 transition-colors font-medium border-l border-white/20 pl-4"
+                                >
+                                    <Wallet className="w-5 h-5" />
+                                    <span>Wallet</span>
+                                </button>
+                                <button
                                     onClick={() => setShowProfileDropdown(!showProfileDropdown)}
                                     className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-colors border border-white/30"
                                 >
                                     <User className="w-6 h-6 text-white" />
                                 </button>
 
-                                {showProfileDropdown && <ProfileDropdown onLogout={onLogout} />}
+                                {showProfileDropdown && <ProfileDropdown onLogout={onLogout} onClose={() => setShowProfileDropdown(false)} />}
                             </div>
                         ) : (
                             <button

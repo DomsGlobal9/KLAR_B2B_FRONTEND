@@ -9,6 +9,20 @@ interface AuthContextType {
     isLoading: boolean;
     signIn: (email: string, password: string) => Promise<void>;
     signOut: () => Promise<void>;
+    updateProfile: (data: {
+        full_name?: string;
+        phone?: string;
+        avatar_url?: string;
+        company_name?: string;
+        gstin?: string;
+        business_address?: string;
+        website_url?: string;
+        email_alerts?: boolean;
+        sms_alerts?: boolean;
+        whatsapp_updates?: boolean;
+        promotional_offers?: boolean;
+        two_factor_enabled?: boolean;
+    }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -58,6 +72,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         if (error) throw error;
     };
 
+    const updateProfile = async (data: any) => {
+        const { error } = await supabase.auth.updateUser({
+            data: {
+                ...user?.user_metadata,
+                ...data
+            }
+        });
+        if (error) throw error;
+    };
+
     const value = {
         user,
         session,
@@ -65,7 +89,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         isLoading,
         signIn,
         signOut,
+        updateProfile,
     };
 
-      return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

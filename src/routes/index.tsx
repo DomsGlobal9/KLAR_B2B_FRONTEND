@@ -23,6 +23,7 @@ const BookingPage = lazy(() => import('../pages/Booking'));
 const PaymentPage = lazy(() => import('../pages/Payment'));
 const ProfilePage = lazy(() => import('../pages/Profile'));
 const SettingsPage = lazy(() => import('../pages/Profile/SettingsPage'));
+const WalletPage = lazy(() => import('../pages/Wallet'));
 const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
 
@@ -71,6 +72,7 @@ export const AppRouter = () => {
                         <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
                         <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
                         <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+                        <Route path={ROUTES.WALLET} element={<WalletPage />} />
 
                         {/* Error Routes */}
                         <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

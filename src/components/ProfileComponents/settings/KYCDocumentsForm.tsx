@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { FileText, Upload, AlertCircle, CheckCircle2, Eye, Download, Trash2 } from 'lucide-react';
+import { FileText, Upload, AlertCircle, CheckCircle2, Eye, Download, Trash2, Loader2, CheckCircle } from 'lucide-react';
 import type { KYCDocument } from '../ProfileSections/useKYCStatus';
 
 interface UploadedFile {
@@ -11,10 +11,14 @@ interface UploadedFile {
 
 interface KYCDocumentsFormProps {
     uploadDocument: (doc: KYCDocument) => void;
-    setStatusToReadyToSubmit: () => void;
+    onOpenSummary?: () => void;
 }
 
-const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, setStatusToReadyToSubmit }) => {
+const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, onOpenSummary }) => {
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
+    const [errorMessage, setErrorMessage] = useState('');
+
     const [uploadedFiles, setUploadedFiles] = useState<{
         pan?: UploadedFile;
         aadhaar?: UploadedFile;
@@ -96,6 +100,25 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
         setUploadedFiles({});
     };
 
+    const handleSave = async () => {
+        setIsSaving(true);
+        setSaveStatus('idle');
+        setErrorMessage('');
+
+        try {
+            // Simulate saving progress/draft
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            setSaveStatus('success');
+            setTimeout(() => setSaveStatus('idle'), 3000);
+        } catch (error: any) {
+            console.error('Failed to save KYC draft:', error);
+            setSaveStatus('error');
+            setErrorMessage(error.message || 'Failed to save changes. Please try again.');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const allDocumentsUploaded = uploadedFiles.pan && uploadedFiles.aadhaar && uploadedFiles.gst;
 
     const renderDocumentCard = (
@@ -104,7 +127,7 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
         uploadedFile?: UploadedFile,
         inputRef?: React.RefObject<HTMLInputElement>
     ) => (
-        <div className="bg-white border border-gray-200 rounded-xl p-5 mb-4">
+        <div className="bg-white border border-gray-200 rounded-xl p-5 mb-4 relative">
             {/* Header */}
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
@@ -173,6 +196,7 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
                     <button
                         onClick={() => handleUploadClick(type)}
                         className="w-full text-center text-sm font-medium text-red-500 hover:text-red-600 py-2 transition-colors"
+                        disabled={isSaving}
                     >
                         Replace Document
                     </button>
@@ -183,7 +207,8 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
             {!uploadedFile && (
                 <button
                     onClick={() => handleUploadClick(type)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors"
+                    disabled={isSaving}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors disabled:opacity-50"
                 >
                     <Upload size={18} className="text-gray-600" />
                     <span className="text-sm font-medium text-gray-700">Upload Document</span>
@@ -202,7 +227,18 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
     );
 
     return (
-        <div className="max-w-4xl">
+        <div className="max-w-4xl relative min-h-[400px]">
+            {/* Success Overlay */}
+            {saveStatus === 'success' && (
+                <div className="absolute inset-0 bg-white/90 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center animate-in fade-in duration-300 rounded-2xl">
+                    <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4 transition-transform scale-110">
+                        <CheckCircle className="text-red-500 w-10 h-10" />
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-900">Draft Saved!</h3>
+                    <p className="text-sm text-gray-500 mt-1">Your document progress has been saved.</p>
+                </div>
+            )}
+
             {/* Page Title */}
             <h1 className="text-2xl font-bold text-gray-900 mb-6">KYC Documents</h1>
 
@@ -219,6 +255,14 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
                 </div>
             </div>
 
+            {/* Error Message */}
+            {saveStatus === 'error' && (
+                <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl flex items-center gap-3 text-red-600 text-sm animate-in slide-in-from-top-2">
+                    <AlertCircle size={18} className="flex-shrink-0" />
+                    <p>{errorMessage}</p>
+                </div>
+            )}
+
             {/* Document Cards */}
             {renderDocumentCard('pan', 'PAN Card', uploadedFiles.pan, panInputRef)}
             {renderDocumentCard('aadhaar', 'Aadhaar Card (Front & Back)', uploadedFiles.aadhaar, aadhaarInputRef)}
@@ -228,14 +272,15 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
             <div className="flex items-center justify-end gap-3 mt-8 pt-6 border-t border-gray-100">
                 <button
                     onClick={handleClearAll}
-                    className="px-6 py-3 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors"
+                    disabled={isSaving}
+                    className="px-6 py-3 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-30"
                 >
                     Clear All
                 </button>
                 <button
-                    disabled={!allDocumentsUploaded}
-                    onClick={() => allDocumentsUploaded && setStatusToReadyToSubmit()}
-                    className={`flex items-center gap-2 px-6 py-3 text-sm font-medium rounded-lg transition-all ${allDocumentsUploaded
+                    disabled={!allDocumentsUploaded || isSaving}
+                    onClick={() => allDocumentsUploaded && onOpenSummary?.()}
+                    className={`flex items-center gap-2 px-6 py-3 text-sm font-medium rounded-lg transition-all ${allDocumentsUploaded && !isSaving
                         ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-md'
                         : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                         }`}
@@ -247,11 +292,26 @@ const KYCDocumentsForm: React.FC<KYCDocumentsFormProps> = ({ uploadDocument, set
 
             {/* Secondary Actions */}
             <div className="flex items-center justify-end gap-3 mt-4">
-                <button className="px-6 py-2.5 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors">
+                <button
+                    disabled={isSaving}
+                    onClick={handleClearAll}
+                    className="px-6 py-2.5 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-30"
+                >
                     Cancel
                 </button>
-                <button className="px-6 py-2.5 text-sm font-medium bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors shadow-sm">
-                    Save Changes
+                <button
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-8 py-2.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition-all shadow-lg shadow-red-500/20 active:scale-[0.98] disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none min-w-[160px] justify-center"
+                >
+                    {isSaving ? (
+                        <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Saving...
+                        </>
+                    ) : (
+                        'Save Changes'
+                    )}
                 </button>
             </div>
         </div>

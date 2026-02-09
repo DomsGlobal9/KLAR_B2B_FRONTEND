@@ -39,6 +39,7 @@ export const ROUTES = {
     PROFILE: '/profile',
     MY_BOOKINGS: '/my-bookings',
     SETTINGS: '/settings',
+    WALLET: '/wallet',
 
     // Error routes
     NOT_FOUND: '/404',
