@@ -1,31 +1,30 @@
+export interface CreditCardInfo {
+    cardNumber: string;
+    cardHolderName: string;
+    expiryDate: string; // MM/YY
+    cvv: string;
+}
+
+export interface ChildInfo {
+    type: 'child';
+    age: number;
+}
 
 export interface BookingPayload {
-    BookReservation: any;
+    BookReservation: any; // We can make this more specific if needed
 }
 
 export interface PrecheckResponse {
-    status: string;
+    status: string | boolean;
     statusCode: number;
-    body: any;
+    body?: any;
     message?: string;
 }
 
 export interface CommitResponse {
-    status: string;
+    status: string | boolean;
     statusCode: number;
-    body: any;
+    body?: any;
     message?: string;
     dbError?: string;
-}
-
-export interface CreditCardInfo {
-    Number: string;
-    Holder: string;
-    CVC: string;
-    ExpiryDate: string;
-}
-
-export interface ChildInfo {
-    type: string;
-    age: number;
 }
