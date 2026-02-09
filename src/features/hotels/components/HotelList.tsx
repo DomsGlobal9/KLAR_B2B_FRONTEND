@@ -1,5 +1,6 @@
 import React from 'react';
 import HotelCard from './HotelCard';
+import type { Hotel } from '../types/hotelTypes';
 
 const MOCK_HOTELS = [
     {
@@ -106,27 +107,118 @@ const MOCK_HOTELS = [
     }
 ];
 
-const HotelList = () => {
-    return (
-        <div className="w-full">
-            {MOCK_HOTELS.map((hotel) => (
-                <HotelCard key={hotel.id} {...hotel} />
-            ))}
+interface HotelListProps {
+    hotels?: Hotel[];
+    isLoading?: boolean;
+    currentPage?: number;
+    totalRecords?: number;
+    onPageChange?: (page: number) => void;
+}
 
-            {/* Pagination Placeholder */}
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex justify-end items-center gap-4 text-sm text-gray-500 mt-4">
-                <span>Items per page: </span>
-                <select className="border border-gray-300 rounded px-2 py-1">
-                    <option>10</option>
-                </select>
-                <span>0 of 0</span>
-                <div className="flex gap-2">
-                    <button disabled className="text-gray-300">|&lt;</button>
-                    <button disabled className="text-gray-300">&lt;</button>
-                    <button disabled className="text-gray-300">&gt;</button>
-                    <button disabled className="text-gray-300">&gt;|</button>
+// Map API Hotel data to HotelCard props
+const mapHotelToCardProps = (hotel: Hotel, index: number) => {
+    return {
+        id: hotel.id || `hotel-${index}`,
+        name: hotel.name || 'Unnamed Hotel',
+        location: hotel.city || hotel.address || '',
+        distance: hotel.distance || '',
+        rating: hotel.starRating || hotel.rating || 5,
+        reviews: hotel.reviews || 0,
+        reviewScore: hotel.reviewScore?.toString() || '0.0',
+        reviewLabel: hotel.reviewLabel || 'No reviews',
+        price: hotel.price || 0,
+        originalPrice: hotel.originalPrice,
+        discount: hotel.discount,
+        image: hotel.images && hotel.images.length > 0
+            ? hotel.images[0]
+            : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&h=600&fit=crop',
+        images: hotel.images || [],
+        tags: hotel.amenities?.slice(0, 3) || [],
+        features: hotel.features || ['Breakfast included', 'Free cancellation'],
+        badges: hotel.badges || [],
+        propertyCode: hotel.propertyCode,
+        brandCode: hotel.brandCode,
+        city: hotel.city,
+        address: hotel.address,
+        amenities: hotel.amenities
+    };
+};
+
+const HotelList = ({ hotels, isLoading = false, currentPage = 1, totalRecords = 0, onPageChange }: HotelListProps) => {
+    // Use API hotels if available, otherwise fall back to mock data
+    // Use API hotels if available. Only fallback to mocks if explicitly desired, otherwise show empty state.
+    // For now, let's DISABLE automatic mock fallback so we can see real API results (even if empty).
+    const displayHotels = hotels; // && hotels.length > 0 ? hotels : MOCK_HOTELS;
+
+    const ITEMS_PER_PAGE = 10;
+    const totalPages = Math.ceil(totalRecords / ITEMS_PER_PAGE);
+    const startRecord = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+    const endRecord = Math.min(currentPage * ITEMS_PER_PAGE, totalRecords);
+
+    if (isLoading) {
+        return (
+            <div className="w-full flex items-center justify-center py-20">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading hotels...</p>
                 </div>
             </div>
+        );
+    }
+
+    if (!displayHotels || displayHotels.length === 0) {
+        return (
+            <div className="w-full bg-white p-8 rounded-lg shadow-sm text-center">
+                <p className="text-gray-600 text-lg">No hotels found matching your criteria.</p>
+                <p className="text-gray-500 text-sm mt-2">Try adjusting your search parameters.</p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="w-full">
+            {hotels && hotels.length > 0 ? (
+                // Map API hotels using mapper function
+                hotels.map((hotel, index) => (
+                    <HotelCard key={hotel.id || index} {...mapHotelToCardProps(hotel, index)} />
+                ))
+            ) : (
+                // Display mock hotels as-is
+                MOCK_HOTELS.map((hotel) => (
+                    <HotelCard key={hotel.id} {...hotel} />
+                ))
+            )}
+
+            {/* Pagination Controls */}
+            {totalRecords > 0 && (
+                <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-wrap justify-between items-center gap-4 text-sm text-gray-500 mt-4">
+                    <button
+                        onClick={() => onPageChange?.(1)}
+                        disabled={currentPage === 1}
+                        className={`flex items-center gap-2 font-medium ${currentPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:text-blue-600'}`}
+                    >
+                        &lt;&lt; Page 1
+                    </button>
+
+                    <button
+                        onClick={() => onPageChange?.(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        className={`flex items-center gap-2 px-4 py-2 border rounded-md font-medium transition-colors ${currentPage === 1 ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:border-blue-200'}`}
+                    >
+                        &lt; Previous
+                    </button>
+
+                    <span className="font-medium text-gray-600">Page {currentPage} of {totalPages}</span>
+
+                    <button
+                        onClick={() => onPageChange?.(currentPage + 1)}
+                        disabled={currentPage >= totalPages}
+                        className={`flex items-center gap-2 px-4 py-2 border rounded-md font-medium transition-colors ${currentPage >= totalPages ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:border-blue-200'}`}
+                    >
+                        Next &gt;
+                    </button>
+                </div>
+            )}
         </div>
     );
 };

@@ -223,7 +223,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             </div>
 
-            <div className="flex items-center gap-6">
+            {/* <div className="flex items-center gap-6">
               <button className="flex items-center gap-2 px-4 py-2 text-gray-900 font-medium">
                 <Plane className="w-5 h-5" />
                 Flights
@@ -240,15 +240,15 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 <Shield className="w-5 h-5" />
                 Insurance
               </button>
-            </div>
+            </div> */}
 
-            <div className="flex items-center gap-4">
+            {/* <div className="flex items-center gap-4">
               <button className="p-2 hover:bg-gray-100 rounded-lg">
                 <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
                   <span className="text-sm font-medium text-gray-700">U</span>
                 </div>
               </button>
-            </div>
+            </div> */}
           </div>
         </div>
       </nav>

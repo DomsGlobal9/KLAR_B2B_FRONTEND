@@ -1,0 +1,79 @@
+// Room occupancy for a single room
+export interface RoomOccupancy {
+    Adults: number;
+    Children: number;
+    childrenAges?: number[];
+}
+
+// Hotel search request parameters
+export interface HotelSearchParams {
+    destinationCode: string;
+    checkin: string; // Format: YYYY-MM-DD
+    checkout: string; // Format: YYYY-MM-DD
+    Rooms: RoomOccupancy[];
+    pageNo?: number;
+}
+
+// Destination from API
+export interface Destination {
+    code: string;
+    name: string;
+    city?: string;
+    country?: string;
+}
+
+// Hotel from search results
+export interface Hotel {
+    id: string;
+    name: string;
+    address?: string;
+    city?: string;
+    country?: string;
+    rating?: number;
+    starRating?: number;
+    images?: string[];
+    amenities?: string[];
+    minPrice?: number;
+    currency?: string;
+    propertyCode?: string;
+    brandCode?: string;
+    // Display properties
+    distance?: string;
+    reviews?: number;
+    reviewScore?: number;
+    reviewLabel?: string;
+    price?: number;
+    originalPrice?: number;
+    discount?: string;
+    features?: string[];
+    badges?: string[];
+}
+
+// Hotel search response
+export interface HotelSearchResponse {
+    hotels: Hotel[];
+    total?: number;
+}
+
+// Room product details
+export interface RoomProduct {
+    roomTypeCode: string;
+    roomTypeName: string;
+    boardName: string;
+    rate: number;
+    rateKey: string;
+    numberOfRooms: number;
+    adults: number;
+    children: number;
+}
+
+// Hotel product response
+export interface HotelProductResponse {
+    propertyId: string;
+    propertyCode: string;
+    brandCode: string;
+    rooms?: RoomProduct[];
+    // RateGain raw structures
+    body?: any;
+    products?: any[];
+}
