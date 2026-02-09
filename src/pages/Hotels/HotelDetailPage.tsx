@@ -2,7 +2,11 @@ import React, { useState, useEffect } from 'react';
 import {
     FaStar, FaMapMarkerAlt, FaWifi,
     FaCamera, FaCalendarAlt, FaChevronRight,
-    FaUser, FaChild, FaCheckCircle, FaTag
+    FaUser, FaChild, FaCheckCircle, FaTag,
+    FaSwimmingPool, FaDumbbell, FaUtensils, FaGlassMartiniAlt,
+    FaCar, FaSpa, FaBriefcase, FaSnowflake,
+    FaTv, FaTshirt, FaConciergeBell, FaBus,
+    FaCoffee
 } from 'react-icons/fa';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import Header from '../../components/Header';
@@ -122,7 +126,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 )}
 
                 {/* Features */}
-                <div className="space-y-1.5 mb-4 max-h-20 overflow-y-auto">
+                <div className="space-y-1.5 mb-4">
                     {features.map((feature, i) => (
                         <div key={i} className="flex items-start text-xs text-gray-600">
                             <FaCheckCircle className="text-green-500 mr-2 mt-0.5 flex-shrink-0" size={12} />
@@ -164,7 +168,167 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
         </div>
     );
+};
+
+interface GalleryModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    images: string[];
+    hotelName: string;
 }
+
+const GalleryModal: React.FC<GalleryModalProps> = ({ isOpen, onClose, images, hotelName }) => {
+    const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+
+    if (!isOpen) return null;
+
+    const handleNext = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (selectedImageIndex !== null) {
+            setSelectedImageIndex((selectedImageIndex + 1) % images.length);
+        }
+    };
+
+    const handlePrev = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (selectedImageIndex !== null) {
+            setSelectedImageIndex((selectedImageIndex - 1 + images.length) % images.length);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-[100] bg-white overflow-y-auto animate-in fade-in duration-300">
+            {/* Header */}
+            <div className="sticky top-0 bg-white/80 backdrop-blur-md z-10 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                    <h2 className="text-xl font-bold text-gray-900">{hotelName}</h2>
+                    <p className="text-sm text-gray-500">{images.length} Photos</p>
+                </div>
+                <button
+                    onClick={onClose}
+                    className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-600 hover:text-gray-900"
+                >
+                    <FaChevronRight className="rotate-180" size={24} />
+                </button>
+            </div>
+
+            {/* Image Grid */}
+            <div className="max-w-7xl mx-auto px-6 py-8">
+                <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+                    {images.map((img, idx) => (
+                        <div
+                            key={idx}
+                            className="break-inside-avoid relative group cursor-pointer overflow-hidden rounded-xl shadow-sm hover:shadow-xl transition-all duration-500"
+                            onClick={() => setSelectedImageIndex(idx)}
+                        >
+                            <img
+                                src={img}
+                                alt={`${hotelName} - ${idx + 1}`}
+                                className="w-full h-auto object-cover group-hover:scale-110 transition-transform duration-700"
+                            />
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Lightbox / Large View */}
+            {selectedImageIndex !== null && (
+                <div
+                    className="fixed inset-0 z-[110] bg-black/95 flex flex-col items-center justify-center p-4 animate-in zoom-in duration-300"
+                    onClick={() => setSelectedImageIndex(null)}
+                >
+                    <button
+                        className="absolute top-6 right-6 text-white/70 hover:text-white p-2 text-3xl transition-colors"
+                        onClick={() => setSelectedImageIndex(null)}
+                    >
+                        ✕
+                    </button>
+
+                    <div className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center">
+                        <button
+                            className="absolute -left-12 lg:-left-20 text-white/50 hover:text-white p-4 transition-colors"
+                            onClick={handlePrev}
+                        >
+                            <FaChevronRight className="rotate-180" size={40} />
+                        </button>
+
+                        <img
+                            src={images[selectedImageIndex]}
+                            alt="Full View"
+                            className="max-w-full max-h-[85vh] object-contain shadow-2xl rounded-lg"
+                        />
+
+                        <button
+                            className="absolute -right-12 lg:-right-20 text-white/50 hover:text-white p-4 transition-colors"
+                            onClick={handleNext}
+                        >
+                            <FaChevronRight size={40} />
+                        </button>
+                    </div>
+
+                    <div className="mt-8 text-white/70 text-sm font-medium">
+                        {selectedImageIndex + 1} / {images.length}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+// Helper for mapping amenity names to icons
+const getAmenityIcon = (name: string) => {
+    const lower = name.toLowerCase();
+    if (lower.includes('wifi') || lower.includes('internet')) return <FaWifi className="text-blue-500" />;
+    if (lower.includes('pool') || lower.includes('swimming')) return <FaSwimmingPool className="text-cyan-500" />;
+    if (lower.includes('gym') || lower.includes('fitness') || lower.includes('health club')) return <FaDumbbell className="text-gray-700" />;
+    if (lower.includes('restaurant') || lower.includes('dining') || lower.includes('breakfast') || lower.includes('buffet')) return <FaUtensils className="text-orange-500" />;
+    if (lower.includes('bar') || lower.includes('cocktail') || lower.includes('lounge')) return <FaGlassMartiniAlt className="text-purple-500" />;
+    if (lower.includes('parking') || lower.includes('valet')) return <FaCar className="text-blue-600" />;
+    if (lower.includes('spa') || lower.includes('sauna') || lower.includes('massage') || lower.includes('steam')) return <FaSpa className="text-pink-500" />;
+    if (lower.includes('business') || lower.includes('meeting') || lower.includes('conference')) return <FaBriefcase className="text-brown-600" />;
+    if (lower.includes('air conditioning') || lower.includes('ac')) return <FaSnowflake className="text-blue-300" />;
+    if (lower.includes('tv') || lower.includes('television')) return <FaTv className="text-slate-800" />;
+    if (lower.includes('laundry') || lower.includes('dry cleaning')) return <FaTshirt className="text-teal-500" />;
+    if (lower.includes('concierge') || lower.includes('reception') || lower.includes('bellboy') || lower.includes('room service')) return <FaConciergeBell className="text-amber-600" />;
+    if (lower.includes('shuttle') || lower.includes('transfer') || lower.includes('bus')) return <FaBus className="text-red-500" />;
+    if (lower.includes('coffee') || lower.includes('cafe')) return <FaCoffee className="text-amber-800" />;
+
+    return <FaCheckCircle className="text-green-500" />;
+};
+
+// Helper for categorizing amenities
+const categorizeAmenities = (amenities: string[]) => {
+    const categories: { [key: string]: string[] } = {
+        "Food & Drink": [],
+        "Wellness & Spa": [],
+        "Services & Convenience": [],
+        "Business & Meeting": [],
+        "Room Features": [],
+        "General Facilities": []
+    };
+
+    amenities.forEach(amenity => {
+        const lower = amenity.toLowerCase();
+        if (lower.includes('restaurant') || lower.includes('bar') || lower.includes('breakfast') || lower.includes('dining') || lower.includes('coffee') || lower.includes('buffet') || lower.includes('lounge')) {
+            categories["Food & Drink"].push(amenity);
+        } else if (lower.includes('pool') || lower.includes('swimming') || lower.includes('gym') || lower.includes('fitness') || lower.includes('spa') || lower.includes('sauna') || lower.includes('massage') || lower.includes('wellness')) {
+            categories["Wellness & Spa"].push(amenity);
+        } else if (lower.includes('wifi') || lower.includes('internet') || lower.includes('parking') || lower.includes('laundry') || lower.includes('reception') || lower.includes('concierge') || lower.includes('shuttle') || lower.includes('transfer')) {
+            categories["Services & Convenience"].push(amenity);
+        } else if (lower.includes('business') || lower.includes('meeting') || lower.includes('conference')) {
+            categories["Business & Meeting"].push(amenity);
+        } else if (lower.includes('air conditioning') || lower.includes('tv') || lower.includes('television') || lower.includes('safe') || lower.includes('mini bar')) {
+            categories["Room Features"].push(amenity);
+        } else {
+            categories["General Facilities"].push(amenity);
+        }
+    });
+
+    // Remove empty categories
+    return Object.fromEntries(Object.entries(categories).filter(([_, list]) => list.length > 0));
+};
+
 
 const HotelDetailPage = () => {
     const navigate = useNavigate();
@@ -176,6 +340,7 @@ const HotelDetailPage = () => {
     const [roomProducts, setRoomProducts] = useState<any[]>([]);
     const [isLoadingRooms, setIsLoadingRooms] = useState(false);
     const [roomsError, setRoomsError] = useState<string | null>(null);
+    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
     useEffect(() => {
         if (location.state?.hotel) {
@@ -199,10 +364,10 @@ const HotelDetailPage = () => {
     }, [location]);
 
     useEffect(() => {
-        if (hotelData?.propertyCode && hotelData?.brandCode && searchParams) {
+        if (hotelData?.propertyCode && hotelData?.brandCode && searchParams && !isLoadingRooms) {
             fetchRoomProducts();
         }
-    }, [hotelData, searchParams]);
+    }, [hotelData?.propertyCode, hotelData?.brandCode, searchParams]);
 
     const fetchRoomProducts = async () => {
         if (!hotelData?.propertyCode || !hotelData?.brandCode || !searchParams) {
@@ -246,6 +411,39 @@ const HotelDetailPage = () => {
             });
 
             console.log('Room products response:', response);
+
+            // RESTORE DESCRIPTION AND IMAGES FROM DETAILED RESPONSE
+            if (response.body) {
+                const detailedInfo = response.body;
+
+                // Extract a more robust list of amenities
+                let apiAmenities: string[] = [];
+                if (detailedInfo.facility) {
+                    apiAmenities = Array.isArray(detailedInfo.facility)
+                        ? detailedInfo.facility.map((f: any) => (typeof f === 'object' ? (f.name || f.description || f.code || '') : f))
+                        : [detailedInfo.facility];
+                } else if (detailedInfo.hotelAmenities) {
+                    apiAmenities = Array.isArray(detailedInfo.hotelAmenities) ? detailedInfo.hotelAmenities : [];
+                } else if (detailedInfo.hotelBoard) {
+                    apiAmenities = Array.isArray(detailedInfo.hotelBoard)
+                        ? detailedInfo.hotelBoard.map((f: any) => (typeof f === 'object' ? (f.name || f.description || '') : f))
+                        : [detailedInfo.hotelBoard];
+                }
+
+                setHotelData((prev: any) => ({
+                    ...prev,
+                    description: detailedInfo.description || prev.description,
+                    latitude: detailedInfo.latitude || prev.latitude,
+                    longitude: detailedInfo.longitude || prev.longitude,
+                    images: (detailedInfo.images && detailedInfo.images.length > 0) ? detailedInfo.images : prev.images,
+                    address: detailedInfo.address || prev.address,
+                    city: detailedInfo.city || prev.city,
+                    phoneNumber: detailedInfo.phone || prev.phoneNumber,
+                    amenities: apiAmenities.length > 0 ? apiAmenities : prev.amenities,
+                    // Restore review info if available
+                    reviewScore: detailedInfo.categoryName?.includes('STAR') ? prev.reviewScore : (detailedInfo.reviewScore || prev.reviewScore),
+                }));
+            }
 
             // RateGain Product API returns { body: { products: [ { rate: [ ... ] } ] } }
             let rawRooms = response.body?.products || response.products || response.body || response.rooms || [];
@@ -349,17 +547,12 @@ const HotelDetailPage = () => {
 
     const displayImages = hotelData.images && hotelData.images.length > 0
         ? hotelData.images
-        : [
-            'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-            'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80'
-        ];
+        : [];
 
     const nights = calculateNights();
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">
-            <Header />
 
             {/* Search Sub-Header */}
             <div className="bg-[#1e1e6e] text-white p-3 py-4 shadow-inner">
@@ -460,14 +653,22 @@ const HotelDetailPage = () => {
                         </div>
                     </div>
 
+
                     {/* Main Layout */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
                         {/* Gallery Section */}
                         <div className="lg:col-span-8">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 h-[400px] md:h-[500px]">
-                                <div className="md:col-span-2 h-full overflow-hidden rounded-l-xl shadow-md">
+                            <div
+                                className="grid grid-cols-1 md:grid-cols-[500.56px_276.62px] gap-[8.79px] h-auto md:h-[384.94px] max-w-[785.97px]"
+                                style={{ opacity: 1 }}
+                            >
+                                {/* Main Image */}
+                                <div
+                                    className="h-[300px] md:h-full overflow-hidden shadow-md"
+                                    style={{ borderRadius: '8.78px' }}
+                                >
                                     <img
-                                        src={displayImages[0]}
+                                        src={displayImages[0] || 'https://via.placeholder.com/500x385?text=No+Image'}
                                         alt="Main"
                                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                                         onError={(e) => {
@@ -477,10 +678,15 @@ const HotelDetailPage = () => {
                                         }}
                                     />
                                 </div>
-                                <div className="grid grid-rows-2 gap-2 h-full">
-                                    <div className="overflow-hidden rounded-tr-xl shadow-md h-full">
+
+                                {/* Right Column - Only show if there are more images */}
+                                <div className="grid grid-rows-2 gap-[10.26px] h-full">
+                                    <div
+                                        className="overflow-hidden shadow-md h-[187.34px] md:h-full"
+                                        style={{ borderRadius: '8.78px' }}
+                                    >
                                         <img
-                                            src={displayImages[1] || displayImages[0]}
+                                            src={displayImages[1] || displayImages[0] || 'https://via.placeholder.com/276x187?text=No+Image'}
                                             alt="Secondary"
                                             className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                                             onError={(e) => {
@@ -490,9 +696,12 @@ const HotelDetailPage = () => {
                                             }}
                                         />
                                     </div>
-                                    <div className="relative overflow-hidden rounded-br-xl shadow-md h-full">
+                                    <div
+                                        className="relative overflow-hidden shadow-md h-[187.34px] md:h-full"
+                                        style={{ borderRadius: '8.78px' }}
+                                    >
                                         <img
-                                            src={displayImages[2] || displayImages[0]}
+                                            src={displayImages[2] || displayImages[0] || 'https://via.placeholder.com/276x187?text=No+Image'}
                                             alt="Tertiary"
                                             className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                                             onError={(e) => {
@@ -501,9 +710,15 @@ const HotelDetailPage = () => {
                                                 target.style.display = 'none';
                                             }}
                                         />
-                                        <button className="absolute bottom-5 right-5 bg-black/70 backdrop-blur-md text-white px-5 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 hover:bg-black/90 transition-all border border-white/30 shadow-xl">
-                                            <FaCamera size={16} /> View All {displayImages.length} Photos
-                                        </button>
+                                        {displayImages.length > 3 && (
+                                            <button
+                                                onClick={() => setIsGalleryOpen(true)}
+                                                className="absolute inset-0 bg-black/40 hover:bg-black/50 transition-colors flex flex-col items-center justify-center text-white font-bold group"
+                                            >
+                                                <FaCamera size={24} className="mb-2 group-hover:scale-110 transition-transform" />
+                                                <span className="text-sm">View All {displayImages.length} Photos</span>
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -610,8 +825,8 @@ const HotelDetailPage = () => {
                                             });
                                         }}
                                         className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${isLoadingRooms || roomProducts.length === 0
-                                                ? 'bg-gray-400 cursor-not-allowed'
-                                                : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
+                                            ? 'bg-gray-400 cursor-not-allowed'
+                                            : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                                             }`}
                                     >
                                         {isLoadingRooms ? 'Loading Rooms...' : 'Book Your Stay'}
@@ -624,25 +839,50 @@ const HotelDetailPage = () => {
                     {/* Amenities Grid */}
                     {hotelData.amenities && hotelData.amenities.length > 0 && (
                         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
-                            <div className="flex items-center gap-3 mb-6">
+                            <div className="flex items-center gap-3 mb-8">
                                 <div className="w-1.5 h-10 bg-[#FFC107] rounded-full"></div>
                                 <h2 className="text-2xl font-bold text-gray-900">Hotel Facilities</h2>
                             </div>
 
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                {hotelData.amenities.map((amenity: string, i: number) => (
-                                    <div key={i} className="flex items-center gap-3 p-3 rounded-lg hover:bg-blue-50 transition-colors group">
-                                        <div className="p-2.5 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors border border-gray-100">
-                                            <FaWifi className="text-gray-500 group-hover:text-blue-600" size={18} />
+                            <div className="space-y-10">
+                                {Object.entries(categorizeAmenities(hotelData.amenities)).map(([category, list]) => (
+                                    <div key={category} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                        <h3 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
+                                            <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                                            {category}
+                                        </h3>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                            {list.map((amenity: string, i: number) => (
+                                                <div key={i} className="flex items-center gap-3 p-3 rounded-xl border border-gray-50 bg-gray-50/30 hover:bg-white hover:shadow-md hover:border-blue-100 transition-all group">
+                                                    <div className="p-2.5 bg-white rounded-lg shadow-sm group-hover:bg-blue-50 transition-colors border border-gray-100 group-hover:border-blue-200 flex items-center justify-center min-w-[42px]">
+                                                        {getAmenityIcon(amenity)}
+                                                    </div>
+                                                    <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-700 transition-colors leading-tight">
+                                                        {amenity}
+                                                    </span>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <span className="text-sm font-semibold text-gray-700 group-hover:text-gray-900">{amenity}</span>
                                     </div>
                                 ))}
                             </div>
                         </div>
                     )}
 
-                    {/* Available Rooms Section */}
+                    {/* Hotel Description Section */}
+                    {hotelData.description && (
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="w-1.5 h-10 bg-[#FFC107] rounded-full"></div>
+                                <h2 className="text-2xl font-bold text-gray-900">Hotel Description</h2>
+                            </div>
+                            <div className="text-gray-700 leading-relaxed text-sm">
+                                {hotelData.description}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Available Rooms Section - Restored and Positioned after Description */}
                     <div className="mb-20" id="rooms">
                         <div className="flex items-center justify-between mb-6">
                             <div>
@@ -678,7 +918,6 @@ const HotelDetailPage = () => {
                                 </button>
                             </div>
                         )}
-
                         {!isLoadingRooms && !roomsError && roomProducts.length > 0 && (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {roomProducts.map((room: any, index: number) => (
@@ -686,12 +925,16 @@ const HotelDetailPage = () => {
                                         key={index}
                                         title={room.roomTypeName || `Room ${index + 1}`}
                                         price={room.price || 0}
-                                        image={displayImages[0]}
+                                        // Prioritize room-specific images, fall back to hotel main image
+                                        image={room.images?.[0] || room.image || displayImages[0]}
                                         features={[
                                             room.boardName || 'Room Only',
                                             `Sleeps ${(room.adults || 0) + (room.children || 0)} guests`,
                                             room.adults ? `${room.adults} Adult${room.adults > 1 ? 's' : ''}` : '',
-                                            room.children ? `${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''
+                                            room.children ? `${room.children} Child${room.children > 1 ? 'ren' : ''}` : '',
+                                            // Add room amenities if available
+                                            ...(room.amenities || []),
+                                            ...(room.facilities || [])
                                         ].filter(Boolean)}
                                         rateKey={room.rateKey}
                                         boardName={room.boardName}
@@ -714,10 +957,58 @@ const HotelDetailPage = () => {
                             </div>
                         )}
                     </div>
+
+
+                    {/* Location Section */}
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-1.5 h-10 bg-[#FFC107] rounded-full"></div>
+                            <h2 className="text-2xl font-bold text-gray-900">Location</h2>
+                        </div>
+                        <div
+                            className="relative w-full h-[400px] rounded-lg overflow-hidden border border-gray-100 shadow-inner group cursor-pointer"
+                            onClick={() => {
+                                const query = hotelData.latitude && hotelData.longitude
+                                    ? `${hotelData.latitude},${hotelData.longitude}`
+                                    : encodeURIComponent(`${hotelData.name} ${hotelData.address || hotelData.city || ''}`);
+                                window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+                            }}
+                        >
+                            <iframe
+                                width="100%"
+                                height="100%"
+                                frameBorder="0"
+                                style={{ border: 0, pointerEvents: 'none' }}
+                                src={`https://www.google.com/maps/embed/v1/place?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''}&q=${hotelData.latitude && hotelData.longitude ? `${hotelData.latitude},${hotelData.longitude}` : encodeURIComponent(hotelData.name + ' ' + (hotelData.address || hotelData.city || ''))}`}
+                                allowFullScreen
+                            ></iframe>
+
+                            {/* Enlarge Overlay */}
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 flex items-center justify-center transition-all duration-300">
+                                <div className="bg-white/90 backdrop-blur-sm text-blue-600 px-4 py-3 rounded-full font-bold shadow-lg transform translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center gap-2">
+                                    <FaMapMarkerAlt size={16} />
+                                    <span>Open in Google Maps</span>
+                                </div>
+                            </div>
+                        </div>
+                        {/* <div className="mt-4 flex items-center text-sm text-gray-600 font-medium">
+                            <FaMapMarkerAlt className="text-[#E81919] mr-2" />
+                            <span>{hotelData.address || hotelData.location || hotelData.city}</span>
+                        </div> */}
+                    </div>
+
+
                 </div>
             </main>
 
 
+            {/* Modal for all images */}
+            <GalleryModal
+                isOpen={isGalleryOpen}
+                onClose={() => setIsGalleryOpen(false)}
+                images={hotelData.images || []}
+                hotelName={hotelData.name}
+            />
         </div>
     );
 };

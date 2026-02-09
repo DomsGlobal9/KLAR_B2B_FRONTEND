@@ -76,7 +76,10 @@ export const searchHotels = async (
             originalPrice: hotel.originalPrice,
             discount: hotel.discount,
             features: extractFeatures(hotel),
-            badges: hotel.badges || []
+            badges: hotel.badges || [],
+            description: hotel.description || hotel.propertyName || '',
+            latitude: hotel.latitude,
+            longitude: hotel.longitude
         }));
 
         return {
