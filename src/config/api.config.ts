@@ -1,4 +1,6 @@
 // API endpoint configuration
+export const API_BASE_URL = 'http://localhost:5000/api';
+
 export const API_ENDPOINTS = {
     // Authentication
     AUTH: {
@@ -38,3 +40,16 @@ export const API_ENDPOINTS = {
         PREFERENCES: '/users/preferences',
     },
 } as const;
+
+export const HOTEL_API_ENDPOINTS = {
+    DESTINATIONS: '/search/destinations',
+    SEARCH: '/search/hotels/search',
+    PRODUCTS: (propertyId: string) => `/search/hotels/${propertyId}/products`,
+};
+
+export const BOOKING_API_ENDPOINTS = {
+    PRECHECK: '/booking/precheck',
+    COMMIT: '/booking/commit',
+    CANCEL: '/booking/cancel',
+    SPECIAL_REQUESTS: '/booking/special-requests',
+};
