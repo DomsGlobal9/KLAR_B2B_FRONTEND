@@ -106,9 +106,9 @@ export default function DestinationAutocomplete({
             {isOpen && !isLoading && (
                 <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-xl max-h-64 overflow-y-auto">
                     {filteredDestinations.length > 0 ? (
-                        filteredDestinations.map((dest) => (
+                        filteredDestinations.map((dest, index) => (
                             <button
-                                key={dest.code}
+                                key={`${dest.code}-${index}`}
                                 onClick={() => handleSelect(dest)}
                                 className="w-full px-4 py-3 text-left hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
                             >
