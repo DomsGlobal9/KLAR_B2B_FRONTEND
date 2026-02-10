@@ -1,3 +1,7 @@
+import { config } from './env.config';
+
+export const API_BASE_URL = config.apiBaseUrl;
+
 // API endpoint configuration
 export const API_ENDPOINTS = {
     // Authentication
@@ -38,3 +42,16 @@ export const API_ENDPOINTS = {
         PREFERENCES: '/users/preferences',
     },
 } as const;
+
+export const HOTEL_API_ENDPOINTS = {
+    DESTINATIONS: '/hotels/destinations',
+    SEARCH: '/hotels/search',
+    PRODUCTS: (id: string) => `/hotels/${id}/products`,
+};
+
+export const BOOKING_API_ENDPOINTS = {
+    SPECIAL_REQUESTS: '/bookings/special-requests',
+    PRECHECK: '/bookings/precheck',
+    COMMIT: '/bookings/commit',
+    CANCEL: '/bookings/cancel',
+};

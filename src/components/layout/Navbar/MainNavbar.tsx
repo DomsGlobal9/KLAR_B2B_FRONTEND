@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import ProfileDropdown from "../../ProfileComponents/ProfileDropdown";
-import { Menu } from 'lucide-react';
+import klar from '@/assets/images/klar_logo1.svg';
+import ProfileDropdown from "@/components/ProfileComponents/ProfileDropdown";
+import { Menu as MenuIcon } from 'lucide-react';
 
 interface MainNavbarProps {
     bgColor?: string;
@@ -56,7 +57,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({
                             }}
                             className="flex items-center gap-3 pl-3 pr-1 py-1 rounded-full border border-gray-300 hover:shadow-md transition-shadow bg-white outline-none"
                         >
-                            <Menu size={20} className="text-gray-600" />
+                            <MenuIcon size={20} className="text-gray-600" />
                             <div className="bg-gray-500 text-white rounded-full p-1.5">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
