@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios';
-import { API_BASE_URL, BOOKING_API_ENDPOINTS } from '../../../config/apiConfig';
-import { BookingPayload, PrecheckResponse, CommitResponse } from '../../bookings/types/booking.types';
+import { API_BASE_URL, BOOKING_API_ENDPOINTS } from '@/config/api.config';
+import { BookingPayload, PrecheckResponse, CommitResponse } from '@/features/bookings/types/booking.types';
 
 const api = axios.create({
     baseURL: API_BASE_URL,

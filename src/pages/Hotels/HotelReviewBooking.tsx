@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaStar, FaChevronDown, FaChevronUp, FaMapMarkerAlt, FaWifi, FaClock, FaCheckCircle } from 'react-icons/fa';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getSpecialRequests, precheckBooking, commitBooking } from '../../features/hotels/services/hotelBookingService';
-import CreditCardForm from '../../features/bookings/components/CreditCardForm';
-import { CreditCardInfo, ChildInfo } from '../../features/bookings/types/booking.types';
+import PackagesHeader from '@/components/Packages/PackagesHeader';
+import PackagesFooter from '@/components/Packages/PackagesFooter';
+import { getSpecialRequests, precheckBooking, commitBooking } from '@/features/hotels/services/hotelBookingService';
+import CreditCardForm from '@/features/bookings/components/CreditCardForm';
+import { CreditCardInfo, ChildInfo } from '@/features/bookings/types/booking.types';
 
 const HotelReviewBooking = () => {
     const navigate = useNavigate();
