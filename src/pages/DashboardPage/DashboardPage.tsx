@@ -14,7 +14,7 @@ import {
   Minus,
   Wallet,
 } from 'lucide-react';
-<<<<<<< HEAD
+
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
@@ -28,20 +28,6 @@ import { RoomOccupancy } from '../../features/hotels/types/hotelTypes';
 import { DashboardProps, Location } from '../../types/dashboard/dashboard.types';
 import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
 import WalletSummary from '../../features/wallet/components/WalletSummary';
-=======
-import FlightsContent from '@/features/flights/components/FlightsContent';
-import HotelsContent from '@/features/hotels/components/HotelsContent';
-import VisaContent from '@/features/visa/components/VisaContent';
-import PackagesFooter from '@/components/Packages/PackagesFooter';
-import ToursPackagesContent from '@/features/packages/components/ToursPackagesContent';
-import LocationAutocomplete from '@/features/search/components/LocationAutocomplete';
-import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-// DestinationAutocomplete removed and replaced by LocationAutocomplete usage below
-import { searchHotels } from '@/features/hotels/services/hotelSearchService';
-import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
-import { DashboardProps, Location } from '@/types/dashboard/dashboard.types';
-import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
->>>>>>> 7a6973b2bf20a160f5fe557cd89e4d4485d0ae06
 
 
 const locations: Location[] = [
