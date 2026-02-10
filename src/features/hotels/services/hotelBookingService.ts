@@ -81,7 +81,9 @@ export const getSpecialRequests = async () => {
         const response = await api.get(BOOKING_API_ENDPOINTS.SPECIAL_REQUESTS);
 
         console.log(`[${requestId}] Special requests fetched successfully:`, response.data);
-        return response.data.body || [];
+        // API returns a direct array, but we also handle wrapped body just in case
+        const data = response.data;
+        return Array.isArray(data) ? data : (data.body || []);
     } catch (error) {
         console.error('Error fetching special requests:', error);
         const errorMessage = extractErrorMessage(error);

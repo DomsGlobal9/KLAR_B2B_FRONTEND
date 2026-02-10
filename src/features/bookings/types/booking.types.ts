@@ -64,6 +64,7 @@ export interface CommitResponse {
         reservationId?: string;
         [key: string]: any;
     };
+    dbError?: string;
 }
 
 export interface BookingPayload {

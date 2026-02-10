@@ -198,7 +198,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [checkInDate, setCheckInDate] = useState('');
   const [checkOutDate, setCheckOutDate] = useState('');
   const [hotelRooms, setHotelRooms] = useState<RoomOccupancy[]>([
-    { Adults: 2, Children: 0 }
+    { Adults: 1, Children: 0 }
   ]);
   const [isSearchingHotels, setIsSearchingHotels] = useState(false);
   const [hotelSearchError, setHotelSearchError] = useState<string | null>(null);

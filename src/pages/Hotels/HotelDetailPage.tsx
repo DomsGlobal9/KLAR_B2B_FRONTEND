@@ -358,7 +358,7 @@ const HotelDetailPage = () => {
             setSearchParams({
                 checkIn: tomorrow.toISOString().split('T')[0],
                 checkOut: dayAfter.toISOString().split('T')[0],
-                rooms: [{ Adults: 2, Children: 0, childrenAges: [] }]
+                rooms: [{ Adults: 1, Children: 0, childrenAges: [] }]
             });
         }
     }, [location]);
