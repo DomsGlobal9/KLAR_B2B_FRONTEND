@@ -10,7 +10,7 @@ interface LandingNavbarProps {
 
 const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
     const navigate = useNavigate();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, logout } = useAuth();
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -79,7 +79,7 @@ const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
                                     <User className="w-6 h-6 text-white" />
                                 </button>
 
-                                {showProfileDropdown && <ProfileDropdown onLogout={onLogout} />}
+                                {showProfileDropdown && <ProfileDropdown onLogout={onLogout ?? logout} />}
                             </div>
                         ) : (
                             <button

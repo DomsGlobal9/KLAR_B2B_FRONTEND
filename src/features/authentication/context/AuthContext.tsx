@@ -32,6 +32,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = async () => {
         try {
             await API.post('/b2b/auth/logout');
+            // Clear client-side cookies set by the server or client
+            const clearAllCookies = () => {
+                if (typeof document === 'undefined') return;
+                document.cookie.split(';').forEach((cookie) => {
+                    const name = cookie.split('=')[0].trim();
+                    // Expire the cookie for the current path and root
+                    try {
+                        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+                        document.cookie = `${name}=;Max-Age=0;path=/`;
+                    } catch (e) {
+                        // ignore
+                    }
+                });
+            };
+
+            clearAllCookies();
+            try {
+                // Also clear any common localStorage keys if used for tokens
+                localStorage.removeItem('access_token');
+                localStorage.removeItem('refresh_token');
+            } catch (e) {
+                // ignore
+            }
+
             setUser(null);
         } catch (error) {
             console.error('Logout failed:', error);
