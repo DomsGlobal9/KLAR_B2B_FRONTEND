@@ -56,6 +56,7 @@ const HotelBookingConfirmed = () => {
                     <p className="text-gray-600 text-sm mb-3">Your hotel reservation has been successfully completed</p>
                     <div className="flex justify-center flex-wrap gap-4 md:gap-6 text-sm mb-4">
                         <span className="text-gray-700">
+                            <LuParentheses> setIsAddFundsOpen</LuParentheses>
                             <span className="font-semibold">Confirmation #:</span> {bookingId}
                         </span>
                         <span className="text-gray-700">

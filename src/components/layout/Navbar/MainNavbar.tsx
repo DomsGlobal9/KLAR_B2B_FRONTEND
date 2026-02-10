@@ -3,11 +3,19 @@ import { Link } from 'react-router-dom';
 import ProfileDropdown from "../../ProfileComponents/ProfileDropdown";
 import { Menu } from 'lucide-react';
 
-const MainNavbar: React.FC = () => {
+interface MainNavbarProps {
+    bgColor?: string;
+    textColor?: string;
+}
+
+const MainNavbar: React.FC<MainNavbarProps> = ({
+    bgColor = "bg-white/90",
+    textColor = "text-gray-600"
+}) => {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
 
     return (
-        <nav className="bg-white/90 backdrop-blur-md sticky top-0 z-50 shadow-sm border-b border-gray-100" onClick={() => setIsProfileOpen(false)}>
+        <nav className={`${bgColor} backdrop-blur-md sticky top-0 z-50 shadow-sm border-b border-gray-100`} onClick={() => setIsProfileOpen(false)}>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16">
                     {/* Logo */}
@@ -27,7 +35,7 @@ const MainNavbar: React.FC = () => {
                                 to={`/${item.toLowerCase()}`}
                                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${item === 'Flights'
                                     ? 'bg-black text-white shadow-md'
-                                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                                    : `${textColor} hover:bg-gray-100 hover:text-gray-900`
                                     }`}
                             >
                                 <span className="flex items-center gap-2">

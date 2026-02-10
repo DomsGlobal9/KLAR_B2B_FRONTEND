@@ -610,8 +610,8 @@ const HotelDetailPage = () => {
                                             });
                                         }}
                                         className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${isLoadingRooms || roomProducts.length === 0
-                                                ? 'bg-gray-400 cursor-not-allowed'
-                                                : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
+                                            ? 'bg-gray-400 cursor-not-allowed'
+                                            : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                                             }`}
                                     >
                                         {isLoadingRooms ? 'Loading Rooms...' : 'Book Your Stay'}

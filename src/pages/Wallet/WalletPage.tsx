@@ -13,6 +13,7 @@ import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import Footer from '../../components/layout/Footer';
 import AddFundsModal from '../../features/wallet/components/AddFundsModal';
 import WithdrawMoneyModal from '../../features/wallet/components/WithdrawMoneyModal';
+import CardManagementModal from '../../features/wallet/components/CardManagementModal';
 
 const initialTransactions = [
     {
@@ -55,6 +56,7 @@ const WalletPage: React.FC = () => {
     const [transactions, setTransactions] = useState(initialTransactions);
     const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
     const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
+    const [isCardManagementOpen, setIsCardManagementOpen] = useState(false);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('net-banking');
 
     const getCurrentDateTime = () => {
@@ -107,7 +109,8 @@ const WalletPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-[#F9FAFB] flex flex-col">
-            <MainNavbar />
+            {/* Dark professional navbar for dashboard */}
+            <MainNavbar bgColor="bg-[#1E293B]" textColor="text-gray-200" />
 
             <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
                 {/* Header */}
@@ -217,8 +220,8 @@ const WalletPage: React.FC = () => {
                                 <div
                                     onClick={() => setSelectedPaymentMethod('hdfc')}
                                     className={`group relative flex items-center justify-between p-5 rounded-2xl border transition-all cursor-pointer ${selectedPaymentMethod === 'hdfc'
-                                            ? 'bg-red-50/10 border-red-100 shadow-sm'
-                                            : 'bg-gray-50/50 border-transparent hover:border-gray-100'
+                                        ? 'bg-red-50/10 border-red-100 shadow-sm'
+                                        : 'bg-gray-50/50 border-transparent hover:border-gray-100'
                                         }`}
                                 >
                                     <div className="flex items-center gap-4">
@@ -242,8 +245,8 @@ const WalletPage: React.FC = () => {
                                 <div
                                     onClick={() => setSelectedPaymentMethod('net-banking')}
                                     className={`group relative flex items-center justify-between p-5 rounded-2xl border transition-all cursor-pointer ${selectedPaymentMethod === 'net-banking'
-                                            ? 'bg-red-50/10 border-red-100 shadow-sm'
-                                            : 'bg-gray-50/50 border-transparent hover:border-gray-100'
+                                        ? 'bg-red-50/10 border-red-100 shadow-sm'
+                                        : 'bg-gray-50/50 border-transparent hover:border-gray-100'
                                         }`}
                                 >
                                     <div className="flex items-center gap-4">
@@ -265,7 +268,10 @@ const WalletPage: React.FC = () => {
                                 </div>
                             </div>
 
-                            <button className="w-full bg-[#111827] text-white py-4 rounded-2xl font-black text-sm tracking-wide hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-black/10">
+                            <button
+                                onClick={() => setIsCardManagementOpen(true)}
+                                className="w-full bg-[#111827] text-white py-4 rounded-2xl font-black text-sm tracking-wide hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-black/10"
+                            >
                                 Manage Cards
                             </button>
                         </div>
@@ -286,6 +292,11 @@ const WalletPage: React.FC = () => {
                 onClose={() => setIsWithdrawOpen(false)}
                 availableBalance={balance}
                 onContinue={handleWithdrawContinue}
+            />
+
+            <CardManagementModal
+                isOpen={isCardManagementOpen}
+                onClose={() => setIsCardManagementOpen(false)}
             />
         </div>
     );
