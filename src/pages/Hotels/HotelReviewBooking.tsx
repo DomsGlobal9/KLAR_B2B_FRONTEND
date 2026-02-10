@@ -259,7 +259,9 @@ const HotelReviewBooking = () => {
         } catch (error: any) {
             console.log('--- BOOKING FLOW INTERRUPTED ---');
             console.error('Booking error:', error);
-            setBookingError(error.message || error.response?.data?.message || 'Connection lost during booking. Please check your network and try again.');
+            const errorMessage = error.response?.data?.message || error.message || 'Connection lost during booking. Please check your network and try again.';
+            setBookingError(errorMessage);
+            alert(`Booking Failed: ${errorMessage}`);
         } finally {
             setIsBooking(false);
             setBookingStatus('');
