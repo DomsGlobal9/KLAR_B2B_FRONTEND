@@ -21,7 +21,6 @@ import VisaContent from '../../features/visa/components/VisaContent';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import ToursPackagesContent from '../../features/packages/components/ToursPackagesContent';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
-import DestinationAutocomplete from '../../features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '../../features/hotels/components/RoomGuestSelector';
 import { searchHotels } from '../../features/hotels/services/hotelSearchService';
 import { RoomOccupancy } from '../../features/hotels/types/hotelTypes';
