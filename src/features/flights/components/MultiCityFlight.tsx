@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Plane, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
-import { searchOneWayFlights, FlightSearchParams } from '../../../services/flightSearch';
+import { searchFlights } from '../../../api/flights.api';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -28,7 +28,6 @@ interface Flight {
 }
 
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
-  const [activeTab, setActiveTab] = useState('flights');
   const [segments, setSegments] = useState<FlightSegment[]>([]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, Flight>>(new Map());
@@ -91,60 +90,30 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       const fromCode = segs[segmentIndex].from.match(/\(([A-Z]{3})\)/)?.[1] || 'BOM';
       const toCode = segs[segmentIndex].to.match(/\(([A-Z]{3})\)/)?.[1] || 'DEL';
 
-      // Build filter params from component state
-      const stops: number[] = [];
-      if (filters.nonStop) stops.push(0);
-      if (filters.oneStop) stops.push(1);
-      if (filters.twoPlus) stops.push(2);
-
-      const airlines: string[] = [];
-      if (filters.airIndia) airlines.push('Air India');
-      if (filters.indigo || filters.indigoAlt) airlines.push('IndiGo');
-
-      const searchParams: FlightSearchParams = {
-        from: fromCode,
-        to: toCode,
-        departureDate: segs[segmentIndex].date,
-        passengers: 1,
-        class: 'economy',
-        sortBy: sortBy === 'cheapest' ? 'price' :
-          sortBy === 'fastest' ? 'duration' :
-            earliestSort === 'departure' ? 'departure' : 'arrival',
-        filters: {
-          minPrice: filters.priceMin,
-          maxPrice: filters.priceMax,
-          stops: stops.length > 0 ? stops : undefined,
-          airlines: airlines.length > 0 ? airlines : undefined,
-          departureTime: {
-            before6: filters.arrivalBefore6,
-            morning: filters.arrival6to12,
-            afternoon: filters.arrival12to6,
-            evening: filters.arrivalAfter6,
-          },
-          refundable: filters.refundable,
-          nonRefundable: filters.nonRefundable,
-        },
-      };
-
       // Call the flight search API
-      const serviceFlights = await searchOneWayFlights(searchParams);
+      const response = await searchFlights({
+        fromCode,
+        toCode,
+        departureDate: segs[segmentIndex].date,
+        travelers: 1,
+        class: 'economy',
+        fareType: 'REGULAR'
+      });
 
-      // Transform API flights to component Flight interface
-      const transformedFlights: Flight[] = serviceFlights.map((flight) => ({
-        id: flight.id,
-        airline: flight.airline.name,
-        flightNumber: flight.flightNumber,
-        departureAirport: segs[segmentIndex].from,
-        departureTime: flight.departure.time,
-        arrivalAirport: segs[segmentIndex].to,
-        arrivalTime: flight.arrival.time,
-        duration: flight.duration,
-        stops: flight.stops === 0 ? 'Non-Stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''} `,
-        price: flight.price,
-        segment: segmentIndex,
-      }));
-
-      setFlights(transformedFlights);
+      if (response.success && response.data && Array.isArray(response.data.flights)) {
+        // flights are already transformed by searchFlights
+        const transformedFlights: Flight[] = response.data.flights.map((flight: any) => ({
+          ...flight,
+          departureAirport: flight.departure.airport,
+          arrivalAirport: flight.arrival.airport,
+          departureTime: flight.departure.time,
+          arrivalTime: flight.arrival.time,
+          segment: segmentIndex,
+        }));
+        setFlights(transformedFlights);
+      } else {
+        setFlights([]);
+      }
     } catch (error) {
       console.error('Error loading flights:', error);
     } finally {

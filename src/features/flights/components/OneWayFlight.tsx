@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-
-import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { searchFlights } from '../../../api/flights.api';
+import FareOptionsModal from './modals/FareOptionsModal';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -24,6 +25,8 @@ interface FlightData {
   class: string;
   refundable: boolean;
   baggage: string;
+  searchId: string;
+  totalPriceList?: any[];
 }
 
 interface SearchParams {
@@ -74,6 +77,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [activeModalTab, setActiveModalTab] = useState('flight-details');
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
   const [selectedFareClass, setSelectedFareClass] = useState('economy');
+  const [isFetching, setIsFetching] = useState(false);
+  const [fetchError, setFetchError] = useState('');
 
   useEffect(() => {
     const params = sessionStorage.getItem('flightSearchParams');
@@ -81,52 +86,27 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       const parsedParams = JSON.parse(params);
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
-      generateMockFlights(parsedParams);
+      fetchFlights(parsedParams);
     }
   }, []);
 
-  const generateMockFlights = (params: SearchParams) => {
-    const airlines = [
-      { name: 'IndiGo', code: '6E', logo: '🛫' },
-      { name: 'Air India', code: 'AI', logo: '🛫' },
-      { name: 'Vistara', code: 'UK', logo: '🛫' },
-      { name: 'SpiceJet', code: 'SG', logo: '🛫' },
-    ];
-
-    const cities = ['DEL', 'BOM', 'BLR', 'HYD', 'CCU', 'MAA'];
-    const mockFlights: FlightData[] = [];
-
-    for (let i = 0; i < 50; i++) {
-      const airline = airlines[Math.floor(Math.random() * airlines.length)];
-      const stops = Math.floor(Math.random() * 3);
-      const viaCity = stops > 0 ? cities[Math.floor(Math.random() * cities.length)] : undefined;
-      const basePrice = 5000 + Math.floor(Math.random() * 10000);
-      const departureHour = Math.floor(Math.random() * 24);
-      const durationHours = 2 + Math.floor(Math.random() * 20);
-      const arrivalHour = (departureHour + durationHours) % 24;
-
-      mockFlights.push({
-        id: `flight-${i}`,
-        airline: airline.name,
-        flightNumber: `${airline.code}-${6000 + i}`,
-        from: params.from.split('(')[1]?.split(')')[0] || 'BOM',
-        to: params.to.split('(')[1]?.split(')')[0] || 'IXC',
-        departureTime: `${departureHour.toString().padStart(2, '0')}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
-        arrivalTime: `${arrivalHour.toString().padStart(2, '0')}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
-        departureDate: params.departureDate,
-        arrivalDate: params.departureDate,
-        duration: `${durationHours}h ${Math.floor(Math.random() * 60)}m`,
-        stops: stops,
-        viaCity: viaCity,
-        price: basePrice,
-        class: params.class,
-        refundable: Math.random() > 0.5,
-        baggage: `${15 + Math.floor(Math.random() * 20)} KG / ${7 + Math.floor(Math.random() * 8)} KG`,
-      });
+  const fetchFlights = async (params: SearchParams) => {
+    try {
+      setIsFetching(true);
+      setFetchError('');
+      const response = await searchFlights(params);
+      if (response.success && response.data && Array.isArray(response.data.flights)) {
+        setFlights(response.data.flights);
+        setFilteredFlights(response.data.flights);
+      } else {
+        setFetchError('No flights found for the selected route');
+      }
+    } catch (err) {
+      console.error('Error fetching flights:', err);
+      setFetchError('An error occurred while searching for flights');
+    } finally {
+      setIsFetching(false);
     }
-
-    setFlights(mockFlights);
-    setFilteredFlights(mockFlights);
   };
 
   useEffect(() => {
@@ -314,11 +294,16 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             <div className="bg-white rounded-lg shadow-sm p-4 sticky top-24">
               {/* Fetching Indicator */}
               <div className="flex items-center gap-2 mb-6 pb-4 border-b">
-                <svg className="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span className="text-sm font-medium">Fetching Best price</span>
+                {isFetching ? (
+                  <Loader2 className="animate-spin h-5 w-5 text-blue-600" />
+                ) : (
+                  <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
+                    <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                  </div>
+                )}
+                <span className="text-sm font-medium">
+                  {isFetching ? 'Fetching Best price' : 'Best prices found'}
+                </span>
               </div>
 
               {/* Sort By */}
@@ -648,103 +633,127 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
           {/* Flight Results */}
           <div className="flex-1">
-            <div className="space-y-4">
-              {paginatedFlights.map((flight) => (
-                <div key={flight.id} className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-6 flex-1">
-                      {/* Airline Logo */}
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="text-3xl">
-                          {flight.airline === 'IndiGo' ? '🛫' : '🛫'}
-                        </div>
-                        <div className="text-xs font-medium">{flight.airline}</div>
-                        <div className="text-xs text-gray-500">{flight.flightNumber}</div>
-                        <div className="text-xs text-gray-500">{flight.class}</div>
-                      </div>
-
-                      {/* Flight Details */}
-                      <div className="flex items-center gap-8 flex-1">
-                        <div className="text-center">
-                          <div className="text-xl font-bold">{flight.from}</div>
-                          <div className="text-sm text-gray-600">{flight.departureTime}</div>
-                          <div className="text-xs text-gray-500">{new Date(flight.departureDate).toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
-                        </div>
-
-                        <div className="flex flex-col items-center flex-1">
-                          <div className="text-sm text-gray-600 mb-1">{flight.duration}</div>
-                          <div className="w-full h-px bg-gray-300 relative">
-                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-gray-400"></div>
+            {isFetching ? (
+              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-lg shadow-sm">
+                <Loader2 className="h-12 w-12 text-blue-900 animate-spin mb-4" />
+                <p className="text-gray-600 font-medium">Searching for the best flights...</p>
+              </div>
+            ) : fetchError ? (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-8 text-center">
+                <p className="text-red-700 font-medium mb-4">{fetchError}</p>
+                <button
+                  onClick={() => searchParams && fetchFlights(searchParams)}
+                  className="bg-blue-900 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition-colors"
+                >
+                  Retry Search
+                </button>
+              </div>
+            ) : filteredFlights.length === 0 ? (
+              <div className="bg-white rounded-lg shadow-sm p-20 text-center">
+                <Plane className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-gray-900 mb-2">No flights found</h3>
+                <p className="text-gray-600">Try adjusting your filters or search for a different date.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {paginatedFlights.map((flight) => (
+                  <div key={flight.id} className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow">
+                    {/* ... existing flight item content ... */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-6 flex-1">
+                        {/* Airline Logo */}
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="text-3xl">
+                            {flight.airline === 'IndiGo' ? '🛫' : '🛫'}
                           </div>
-                          {flight.stops > 0 && (
-                            <div className="text-xs text-red-500 mt-1 font-medium">
-                              {flight.stops} Stop{flight.stops > 1 ? 's' : ''} via {flight.viaCity}
+                          <div className="text-xs font-medium">{flight.airline}</div>
+                          <div className="text-xs text-gray-500">{flight.flightNumber}</div>
+                          <div className="text-xs text-gray-500">{flight.class}</div>
+                        </div>
+
+                        {/* Flight Details */}
+                        <div className="flex items-center gap-8 flex-1">
+                          <div className="text-center">
+                            <div className="text-xl font-bold">{flight.from}</div>
+                            <div className="text-sm text-gray-600">{flight.departureTime}</div>
+                            <div className="text-xs text-gray-500">{new Date(flight.departureDate).toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+                          </div>
+
+                          <div className="flex flex-col items-center flex-1">
+                            <div className="text-sm text-gray-600 mb-1">{flight.duration}</div>
+                            <div className="w-full h-px bg-gray-300 relative">
+                              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-gray-400"></div>
                             </div>
-                          )}
+                            {flight.stops > 0 && (
+                              <div className="text-xs text-red-500 mt-1 font-medium">
+                                {flight.stops} Stop{flight.stops > 1 ? 's' : ''} via {flight.viaCity}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="text-center">
+                            <div className="text-xl font-bold">{flight.to}</div>
+                            <div className="text-sm text-gray-600">{flight.arrivalTime}</div>
+                            <div className="text-xs text-gray-500">{new Date(flight.arrivalDate).toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+                          </div>
                         </div>
+                      </div>
 
-                        <div className="text-center">
-                          <div className="text-xl font-bold">{flight.to}</div>
-                          <div className="text-sm text-gray-600">{flight.arrivalTime}</div>
-                          <div className="text-xs text-gray-500">{new Date(flight.arrivalDate).toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+                      {/* Price and Action */}
+                      <div className="flex flex-col items-end gap-3 ml-6">
+                        <div className="text-right">
+                          <div className="text-3xl font-bold">₹ {flight.price.toLocaleString('en-IN')}</div>
+                          <div className="text-xs text-gray-500">PER ADULT</div>
                         </div>
+                        <button
+                          onClick={() => {
+                            setSelectedFlight(flight);
+                            setShowFareOptionsModal(true);
+                            setSelectedFareClass('economy');
+                          }}
+                          className="bg-red-500 hover:bg-red-600 text-white px-8 py-2 rounded-lg font-semibold transition-colors"
+                        >
+                          Select
+                        </button>
+                        <button
+                          onClick={() => toggleFlightDetails(flight)}
+                          className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+                        >
+                          Flight Details
+                          <ChevronDown className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
 
-                    {/* Price and Action */}
-                    <div className="flex flex-col items-end gap-3 ml-6">
-                      <div className="text-right">
-                        <div className="text-3xl font-bold">₹ {flight.price.toLocaleString('en-IN')}</div>
-                        <div className="text-xs text-gray-500">PER ADULT</div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setSelectedFlight(flight);
-                          setShowFareOptionsModal(true);
-                          setSelectedFareClass('economy');
-                        }}
-                        className="bg-red-500 hover:bg-red-600 text-white px-8 py-2 rounded-lg font-semibold transition-colors"
-                      >
-                        Select
-                      </button>
-                      <button
-                        onClick={() => toggleFlightDetails(flight)}
-                        className="text-sm text-blue-600 hover:underline flex items-center gap-1"
-                      >
-                        Flight Details
-                        <ChevronDown className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Additional Info */}
-                  <div className="flex items-center gap-4 mt-4 pt-4 border-t">
-                    {flight.refundable ? (
-                      <div className="flex items-center gap-1 text-green-600 text-xs">
+                    {/* Additional Info */}
+                    <div className="flex items-center gap-4 mt-4 pt-4 border-t">
+                      {flight.refundable ? (
+                        <div className="flex items-center gap-1 text-green-600 text-xs">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span className="font-medium">REFUNDABLE</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 text-yellow-600 text-xs">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                          </svg>
+                          <span className="font-medium">NON-REFUNDABLE</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1 text-gray-600 text-xs">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                         </svg>
-                        <span className="font-medium">REFUNDABLE</span>
+                        <span>{flight.baggage}</span>
                       </div>
-                    ) : (
-                      <div className="flex items-center gap-1 text-yellow-600 text-xs">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
-                        <span className="font-medium">NON-REFUNDABLE</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-1 text-gray-600 text-xs">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                      </svg>
-                      <span>{flight.baggage}</span>
                     </div>
-                  </div>
 
-                </div>
-              ))}
-            </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Pagination */}
             <div className="mt-8 flex items-center justify-center gap-4">
