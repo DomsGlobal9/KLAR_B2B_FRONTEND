@@ -1,3 +1,4 @@
+import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaStar, FaCheckCircle, FaDownload, FaEnvelope, FaMapMarkerAlt, FaCalendarAlt } from 'react-icons/fa';
 import Header from '../../components/Header';
@@ -9,6 +10,22 @@ const HotelBookingConfirmed = () => {
         name, address, starRating, rating, images, city,
         selectedRoom, searchParams, bookingDetails, traveler, totalAmount
     } = location.state || {};
+
+    const [timeLeft, setTimeLeft] = useState(120); // 2 minutes
+
+    // Auto-redirect to dashboard after 2 minutes
+    useEffect(() => {
+        if (timeLeft === 0) {
+            navigate('/dashboard');
+            return;
+        }
+
+        const timer = setInterval(() => {
+            setTimeLeft((prev) => prev - 1);
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [timeLeft, navigate]);
 
     if (!location.state) {
         return (
@@ -29,8 +46,8 @@ const HotelBookingConfirmed = () => {
         );
     }
 
-    const bookingId = bookingDetails?.ConfirmationNumber || 'BK-' + Date.now().toString().slice(-8);
-    const supplierRef = bookingDetails?.ReservationId || 'SUP-' + Math.random().toString(36).substring(7).toUpperCase();
+    const bookingId = useMemo(() => bookingDetails?.ConfirmationNumber || bookingDetails?.booking?.confirmationNumber || 'BK-' + Date.now().toString().slice(-8), [bookingDetails]);
+    const supplierRef = useMemo(() => bookingDetails?.ReservationId || bookingDetails?.booking?.reservationId || 'SUP-' + Math.random().toString(36).substring(7).toUpperCase(), [bookingDetails]);
 
     // Derived prices
     const baseFare = selectedRoom?.price || 0;
@@ -62,6 +79,10 @@ const HotelBookingConfirmed = () => {
                             <span className="font-semibold">Supplier Ref:</span> {supplierRef}
                         </span>
                     </div>
+
+                    <p className="text-xs text-blue-600 font-medium mb-4 animate-pulse">
+                        Redirecting to dashboard in {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')} mins
+                    </p>
 
                     <div className="flex justify-center flex-wrap gap-3">
                         <button className="bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 hover:bg-[#1e1e6e] transition-colors text-sm font-semibold">

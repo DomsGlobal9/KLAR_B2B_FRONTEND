@@ -26,5 +26,14 @@ export interface CommitResponse {
     statusCode: number;
     body?: any;
     message?: string;
+    body?: {
+        confirmationNumber?: string;
+        reservationId?: string;
+        [key: string]: any;
+    };
     dbError?: string;
+}
+
+export interface BookingPayload {
+    BookReservation: BookingReservation;
 }

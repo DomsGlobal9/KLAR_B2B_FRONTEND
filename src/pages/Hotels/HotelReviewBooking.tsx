@@ -21,6 +21,7 @@ const HotelReviewBooking = () => {
 
     const [specialRequests, setSpecialRequests] = useState<any[]>([]);
     const [selectedRequests, setSelectedRequests] = useState<string[]>([]);
+    const [customRemark, setCustomRemark] = useState('');
     const [isLoadingRequests, setIsLoadingRequests] = useState(false);
     const [isBooking, setIsBooking] = useState(false);
     const [bookingStatus, setBookingStatus] = useState<string>('');
@@ -189,7 +190,8 @@ const HotelReviewBooking = () => {
                             }
                         ],
                         ...(childrenArray.length > 0 && { Children: childrenArray }),
-                        ...(selectedRequests.length > 0 && { SpecialRequests: selectedRequests.map(code => ({ Code: code })) })
+                        ...(selectedRequests.length > 0 && { SpecialRequest: selectedRequests.join(',') }),
+                        ...(customRemark && { Comment: customRemark })
                     }
                 ],
                 ...(creditCardDetails && { CreditCard: creditCardDetails })
@@ -258,7 +260,9 @@ const HotelReviewBooking = () => {
         } catch (error: any) {
             console.log('--- BOOKING FLOW INTERRUPTED ---');
             console.error('Booking error:', error);
-            setBookingError(error.message || error.response?.data?.message || 'Connection lost during booking. Please check your network and try again.');
+            const errorMessage = error.response?.data?.message || error.message || 'Connection lost during booking. Please check your network and try again.';
+            setBookingError(errorMessage);
+            alert(`Booking Failed: ${errorMessage}`);
         } finally {
             setIsBooking(false);
             setBookingStatus('');
@@ -359,6 +363,28 @@ const HotelReviewBooking = () => {
                                 </div>
                             </div>
 
+                            {/* Selected Special Requests Summary */}
+                            {(selectedRequests.length > 0 || customRemark) && (
+                                <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+                                    <p className="text-xs font-semibold text-gray-900 mb-2">Selected Special Requests:</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {selectedRequests.map(code => {
+                                            const req = specialRequests.find(r => r.code === code || r.code === Number(code));
+                                            return (
+                                                <span key={code} className="text-[10px] px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-100">
+                                                    {req?.specialrequest || req?.name || code}
+                                                </span>
+                                            );
+                                        })}
+                                        {customRemark && (
+                                            <span className="text-[10px] px-2 py-1 bg-yellow-50 text-yellow-700 rounded border border-yellow-100">
+                                                Note: {customRemark}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Special Requests */}
                             <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
                                 <button
@@ -376,33 +402,45 @@ const HotelReviewBooking = () => {
                                                 Loading options...
                                             </div>
                                         ) : (
-                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                                {specialRequests.map((req) => (
-                                                    <label
-                                                        key={req.code}
-                                                        className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
-                                                            ? 'bg-blue-50 border-blue-300'
-                                                            : 'hover:bg-gray-50 border-gray-100'
-                                                            }`}
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            className="hidden"
-                                                            checked={selectedRequests.includes(req.code)}
-                                                            onChange={() => handleRequestToggle(req.code)}
-                                                        />
-                                                        {selectedRequests.includes(req.code) ? (
-                                                            <FaCheckCircle className="text-blue-600" size={14} />
-                                                        ) : (
-                                                            <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
-                                                        )}
-                                                        <span className="text-xs text-gray-700 font-medium">{req.name}</span>
-                                                    </label>
-                                                ))}
-                                                {specialRequests.length === 0 && (
-                                                    <p className="col-span-full text-xs text-gray-500">No special requests available for this property.</p>
-                                                )}
-                                            </div>
+                                            <>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                                    {specialRequests.map((req) => (
+                                                        <label
+                                                            key={req.code}
+                                                            className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
+                                                                ? 'bg-blue-50 border-blue-300'
+                                                                : 'hover:bg-gray-50 border-gray-100'
+                                                                }`}
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                className="hidden"
+                                                                checked={selectedRequests.includes(req.code)}
+                                                                onChange={() => handleRequestToggle(req.code)}
+                                                            />
+                                                            {selectedRequests.includes(req.code) ? (
+                                                                <FaCheckCircle className="text-blue-600" size={14} />
+                                                            ) : (
+                                                                <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
+                                                            )}
+                                                            <span className="text-xs text-gray-700 font-medium">{req.specialrequest || req.name}</span>
+                                                        </label>
+                                                    ))}
+                                                    {specialRequests.length === 0 && (
+                                                        <p className="col-span-full text-xs text-gray-500">No special requests available for this property.</p>
+                                                    )}
+                                                </div>
+                                                <div className="mt-4 pt-4 border-t border-gray-100">
+                                                    <label className="text-xs font-semibold text-gray-900 block mb-2">Other Request (Optional)</label>
+                                                    <textarea
+                                                        value={customRemark}
+                                                        onChange={(e) => setCustomRemark(e.target.value)}
+                                                        placeholder="Any other specific requirements?"
+                                                        className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 outline-none resize-none"
+                                                        rows={2}
+                                                    />
+                                                </div>
+                                            </>
                                         )}
                                         <p className="mt-3 text-[10px] text-gray-400 italic">
                                             * Subject to availability at the time of check-in.
