@@ -1,13 +1,27 @@
+import React from "react";
 import { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { b2bLogin } from "../../../api/auth.api";
+
+
+export type LoginResult =
+  | { type: "REGISTERED"; reason?: string }
+  | { type: "VERIFICATION_PENDING"; email: string; reason?: string }
+  | { type: "VERIFIED"; reason?: string }
+  | { type: "WALLET_SETUP_PENDING"; reason?: string }
+  | { type: "ACTIVE"; user?: any }
+  | { type: "REJECTED"; reason?: string }
+  | { type: "BLOCKED"; reason?: string }
+  | { type: "TOO_MANY_ATTEMPTS"; reason?: string }
+  | { type: "DASHBOARD"; user?: any };
 
 interface LoginProps {
   onNavigateToSignup: () => void;
-  onLoginSuccess: () => void;
+  onLoginResult: (result: LoginResult) => void;
 }
 
-export default function Login({ onNavigateToSignup, onLoginSuccess }: LoginProps) {
+
+export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -18,23 +32,50 @@ export default function Login({ onNavigateToSignup, onLoginSuccess }: LoginProps
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const res = await b2bLogin({ email, password });
+      const { user } = res.data.data;
 
-      if (error) throw error;
+      console.log(res.data.data.user, "user details");
 
-      onLoginSuccess();
+      if (user.status === "VERIFICATION_PENDING") {
+        onLoginResult({ type: "VERIFICATION_PENDING", email: user.email, reason: user.pendingReason });
+        return;
+      }
+
+      if (user.status === "BLOCKED") {
+        onLoginResult({ type: "BLOCKED", reason: user.blockReason });
+        return;
+      }
+
+      if (user.status === "TOO_MANY_ATTEMPTS") {
+        onLoginResult({ type: "TOO_MANY_ATTEMPTS", reason: user.blockReason });
+        return;
+      }
+
+      if (user.status === "REJECTED") {
+        onLoginResult({ type: "REJECTED", reason: user.rejectedReason });
+        return;
+      }
+
+      if (user.status === "ACTIVE" && user.verificationStatus === "APPROVED") {
+        onLoginResult({ type: "DASHBOARD", user });
+        return;
+      }
+
+      // fallback → dashboard
+      onLoginResult({ type: "DASHBOARD", user });
+
     } catch (err: any) {
-      setError(err.message || 'Invalid login credentials');
+      setError(err.response?.data?.message || "Invalid login credentials");
     } finally {
       setLoading(false);
     }
   };
+
+
 
   return (
     <div className="min-h-screen flex">

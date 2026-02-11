@@ -1,3 +1,4 @@
+import React from "react";
 
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import SummaryCard from '../../components/Visa/SummaryCard';

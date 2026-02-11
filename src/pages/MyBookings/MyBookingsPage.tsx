@@ -1,3 +1,4 @@
+import React from "react";
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 

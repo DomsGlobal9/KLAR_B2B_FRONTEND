@@ -1,20 +1,9 @@
+import React from "react";
 import { useState } from 'react';
 import { User, Building2, Mail, Phone, Lock, Eye, EyeOff } from 'lucide-react';
+import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';
 
-interface SignupStep1Props {
-  onNext: (data: SignupStep1Data) => void;
-  onNavigateToLogin: () => void;
-}
 
-export interface SignupStep1Data {
-  businessName: string;
-  businessType: string;
-  contactPersonName: string;
-  businessEmail: string;
-  businessMobile: string;
-  password: string;
-  confirmPassword: string;
-}
 
 export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Props) {
   const [formData, setFormData] = useState<SignupStep1Data>({
@@ -34,12 +23,9 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
   const businessTypes = [
     'Travel Agency',
     'Tour Operator',
-    'Corporate Travel Management',
+    'Corporate',
     'Hotel Chain',
-    'Airlines',
-    'Transportation Service',
-    'Event Management',
-    'Other',
+   'Hotel Partner'
   ];
 
   const handleSubmit = (e: React.FormEvent) => {

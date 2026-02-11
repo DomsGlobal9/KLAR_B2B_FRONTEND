@@ -10,7 +10,29 @@ interface LandingNavbarProps {
 
 const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
     const navigate = useNavigate();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, logout } = useAuth();
+    const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setShowProfileDropdown(false);
+            }
+        };
+
+        if (showProfileDropdown) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showProfileDropdown]);
+
+    const handleLoginNavigation = () => {
+        navigate('/login');
+    };
 
     return (
         <nav className="absolute top-0 left-0 right-0 z-50">
@@ -51,6 +73,8 @@ const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
                                 >
                                     Sign up
                                 </button>
+
+                                {showProfileDropdown && <ProfileDropdown onLogout={onLogout ?? logout} />}
                             </div>
                         )}
                     </div>

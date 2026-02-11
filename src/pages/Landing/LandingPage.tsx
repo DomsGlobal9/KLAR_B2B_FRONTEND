@@ -1,3 +1,4 @@
+import React from "react";
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Globe, Shield, Clock } from 'lucide-react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';

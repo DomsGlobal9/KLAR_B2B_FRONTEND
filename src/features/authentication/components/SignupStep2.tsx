@@ -1,7 +1,8 @@
+import React from "react";
 import { useState } from 'react';
 import { MapPin, FileText, Globe } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
-import { SignupStep1Data } from './SignupStep1';
+import { SignupStep1Data } from '../types/signup.types';
+import { b2bSignup } from "../../../api/auth.api";
 
 interface SignupStep2Props {
     step1Data: SignupStep1Data;
@@ -31,39 +32,37 @@ export default function SignupStep2({ step1Data, onSuccess }: SignupStep2Props) 
         'Other',
     ];
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        setError('');
+    
 
-        try {
-            const { data: authData, error: signUpError } = await supabase.auth.signUp({
-                email: step1Data.businessEmail,
-                password: step1Data.password,
-            });
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
 
-            if (signUpError) throw signUpError;
+  try {
+    await b2bSignup({
+      businessName: step1Data.businessName,
+      businessType: step1Data.businessType,
+      contactPerson: step1Data.contactPersonName,
+      businessEmail: step1Data.businessEmail,
+      businessMobile: step1Data.businessMobile,
+      password: step1Data.password,
 
-            if (authData.user) {
-                const { error: profileError } = await supabase.from('business_accounts').insert({
-                    id: authData.user.id,
-                    business_name: step1Data.businessName,
-                    business_type: step1Data.businessType,
-                    contact_person_name: step1Data.contactPersonName,
-                    business_email: step1Data.businessEmail,
-                    business_mobile: step1Data.businessMobile,
-                });
+      gstNumber: formData.gstNumber || undefined,
+      panNumber: formData.panNumber || undefined,
+      address: formData.businessAddress,
+      city: formData.city,
+      country: formData.country,
+    });
 
-                if (profileError) throw profileError;
+    onSuccess(); // navigate to "Verification Pending" screen
+  } catch (err: any) {
+    setError(err.response?.data?.message || "Signup failed");
+  } finally {
+    setLoading(false);
+  }
+};
 
-                onSuccess();
-            }
-        } catch (err: any) {
-            setError(err.message || 'Failed to create account');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const updateField = (field: string, value: string) => {
         setFormData({ ...formData, [field]: value });
