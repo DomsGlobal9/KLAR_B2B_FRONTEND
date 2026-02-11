@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_BASE_URL, HOTEL_API_ENDPOINTS } from '../../../config/apiConfig';
+import { API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
 import type {
     HotelSearchParams,
     HotelSearchResponse,

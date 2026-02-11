@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaStar, FaChevronDown, FaChevronUp, FaMapMarkerAlt, FaWifi, FaClock, FaCheckCircle } from 'react-icons/fa';
-import Header from '../../components/Header';
-import { getSpecialRequests, precheckBooking, commitBooking } from '../../features/hotels/services/hotelBookingService';
-import CreditCardForm from '../../features/bookings/components/CreditCardForm';
-import { CreditCardInfo, ChildInfo } from '../../features/bookings/types/booking.types';
+import PackagesHeader from '@/components/Packages/PackagesHeader';
+import PackagesFooter from '@/components/Packages/PackagesFooter';
+import { getSpecialRequests, precheckBooking, commitBooking } from '@/features/hotels/services/hotelBookingService';
+import CreditCardForm from '@/features/bookings/components/CreditCardForm';
+import { CreditCardInfo, ChildInfo } from '@/features/bookings/types/booking.types';
 
 const HotelReviewBooking = () => {
     const navigate = useNavigate();
@@ -271,495 +272,498 @@ const HotelReviewBooking = () => {
     if (!hotelData || !selectedRoom) return null;
 
     return (
-        <div className="min-h-screen bg-gray-50">
-            <Header />
+        <div className="min-h-screen bg-gray-50 flex flex-col">
+            <PackagesHeader activeService="hotels" />
+            <div className="flex-grow pt-4">
 
-            {/* Blue Header Bar */}
-            <div className="bg-[#2c3e91] text-white py-3 px-6 flex justify-between items-center">
-                <h1 className="text-base font-semibold">Review your booking</h1>
-                <div className="flex items-center gap-2">
-                    <FaClock className="text-sm" />
-                    <span className="text-sm font-semibold">Time Left : {formatTime(timeLeft)}</span>
-                </div>
-            </div>
-
-            {/* Breadcrumb */}
-            <div className="bg-white border-b border-gray-200 py-2 px-6">
-                <div className="max-w-7xl mx-auto flex items-center text-xs text-blue-600">
-                    <span className="cursor-pointer hover:underline" onClick={() => navigate('/dashboard')}>Home</span>
-                    <span className="mx-2 text-gray-400">›</span>
-                    <span className="cursor-pointer hover:underline" onClick={() => navigate('/hotels/search')}>Hotels in {hotelData.city || 'Search'}</span>
-                    <span className="mx-2 text-gray-400">›</span>
-                    <span className="text-gray-600">Review Your Booking</span>
-                </div>
-            </div>
-
-            <div className="max-w-7xl mx-auto px-4 py-6">
-                {bookingError && (
-                    <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative">
-                        <span className="block sm:inline">{bookingError}</span>
+                {/* Blue Header Bar */}
+                <div className="bg-[#2c3e91] text-white py-3 px-6 flex justify-between items-center">
+                    <h1 className="text-base font-semibold">Review your booking</h1>
+                    <div className="flex items-center gap-2">
+                        <FaClock className="text-sm" />
+                        <span className="text-sm font-semibold">Time Left : {formatTime(timeLeft)}</span>
                     </div>
-                )}
+                </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Left Column */}
-                    <div className="lg:col-span-2 space-y-4">
-                        {/* Hotel Summary Card */}
-                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-                            <div className="flex gap-4">
-                                <img
-                                    src={hotelData.images?.[0] || "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=150&q=80"}
-                                    alt={hotelData.name}
-                                    className="w-24 h-24 rounded object-cover"
-                                />
-                                <div className="flex-1">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-1">{hotelData.name}</h2>
-                                    <div className="flex items-center gap-1 mb-2">
-                                        {[...Array(Math.min(hotelData.starRating || hotelData.rating || 3, 5))].map((_, i) => (
-                                            <FaStar key={i} className="text-yellow-400 text-xs" />
-                                        ))}
-                                    </div>
-                                    <div className="flex items-center text-xs text-gray-600 mb-2">
-                                        <FaMapMarkerAlt className="text-red-500 mr-1" />
-                                        <span>{hotelData.address}</span>
-                                    </div>
-                                </div>
-                            </div>
+                {/* Breadcrumb */}
+                <div className="bg-white border-b border-gray-200 py-2 px-6">
+                    <div className="max-w-7xl mx-auto flex items-center text-xs text-blue-600">
+                        <span className="cursor-pointer hover:underline" onClick={() => navigate('/dashboard')}>Home</span>
+                        <span className="mx-2 text-gray-400">›</span>
+                        <span className="cursor-pointer hover:underline" onClick={() => navigate('/hotels/search')}>Hotels in {hotelData.city || 'Search'}</span>
+                        <span className="mx-2 text-gray-400">›</span>
+                        <span className="text-gray-600">Review Your Booking</span>
+                    </div>
+                </div>
 
-                            <div className="mt-4 grid grid-cols-2 gap-3">
-                                <div className="bg-blue-50 p-3 rounded">
-                                    <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
-                                    <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                                    <p className="text-xs text-gray-500">After 2:00 PM</p>
-                                </div>
-                                <div className="bg-blue-50 p-3 rounded">
-                                    <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
-                                    <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                                    <p className="text-xs text-gray-500">Before 11:00 AM</p>
-                                </div>
-                            </div>
-
-                            <div className="mt-4 flex justify-between items-center">
-                                <div>
-                                    <p className="text-sm font-semibold text-gray-900">1x {selectedRoom.title}</p>
-                                    <div className="flex flex-wrap gap-3 mt-2">
-                                        <span className="text-xs px-2 py-1 bg-gray-100 rounded flex items-center gap-1">
-                                            <FaWifi size={10} /> Free WiFi
-                                        </span>
-                                        <span className="text-xs px-2 py-1 bg-gray-100 rounded">
-                                            {selectedRoom.boardName || 'Room Only'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-xs text-gray-500">Primary Room</p>
-                                    <p className="font-bold text-sm">
-                                        {selectedRoom.adults || 2} Adult{selectedRoom.adults > 1 ? 's' : ''}
-                                        {selectedRoom.children ? `, ${selectedRoom.children} Child` : ''}
-                                    </p>
-                                </div>
-                            </div>
+                <div className="max-w-7xl mx-auto px-4 py-6">
+                    {bookingError && (
+                        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative">
+                            <span className="block sm:inline">{bookingError}</span>
                         </div>
+                    )}
 
-                        {/* Selected Special Requests Summary */}
-                        {(selectedRequests.length > 0 || customRemark) && (
-                            <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-                                <p className="text-xs font-semibold text-gray-900 mb-2">Selected Special Requests:</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {selectedRequests.map(code => {
-                                        const req = specialRequests.find(r => r.code === code || r.code === Number(code));
-                                        return (
-                                            <span key={code} className="text-[10px] px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-100">
-                                                {req?.specialrequest || req?.name || code}
-                                            </span>
-                                        );
-                                    })}
-                                    {customRemark && (
-                                        <span className="text-[10px] px-2 py-1 bg-yellow-50 text-yellow-700 rounded border border-yellow-100">
-                                            Note: {customRemark}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Special Requests */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                            <button
-                                onClick={() => setSpecialRequestsOpen(!specialRequestsOpen)}
-                                className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50 border-b border-gray-200"
-                            >
-                                <h3 className="font-semibold text-gray-900 text-sm">Special Requests</h3>
-                                {specialRequestsOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
-                            </button>
-                            {specialRequestsOpen && (
-                                <div className="p-5">
-                                    {isLoadingRequests ? (
-                                        <div className="flex items-center gap-2 text-xs text-gray-500">
-                                            <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
-                                            Loading options...
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Left Column */}
+                        <div className="lg:col-span-2 space-y-4">
+                            {/* Hotel Summary Card */}
+                            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                                <div className="flex gap-4">
+                                    <img
+                                        src={hotelData.images?.[0] || "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=150&q=80"}
+                                        alt={hotelData.name}
+                                        className="w-24 h-24 rounded object-cover"
+                                    />
+                                    <div className="flex-1">
+                                        <h2 className="text-lg font-bold text-gray-900 mb-1">{hotelData.name}</h2>
+                                        <div className="flex items-center gap-1 mb-2">
+                                            {[...Array(Math.min(hotelData.starRating || hotelData.rating || 3, 5))].map((_, i) => (
+                                                <FaStar key={i} className="text-yellow-400 text-xs" />
+                                            ))}
                                         </div>
-                                    ) : (
-                                        <>
-                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                                {specialRequests.map((req) => (
-                                                    <label
-                                                        key={req.code}
-                                                        className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
-                                                            ? 'bg-blue-50 border-blue-300'
-                                                            : 'hover:bg-gray-50 border-gray-100'
-                                                            }`}
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            className="hidden"
-                                                            checked={selectedRequests.includes(req.code)}
-                                                            onChange={() => handleRequestToggle(req.code)}
-                                                        />
-                                                        {selectedRequests.includes(req.code) ? (
-                                                            <FaCheckCircle className="text-blue-600" size={14} />
-                                                        ) : (
-                                                            <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
-                                                        )}
-                                                        <span className="text-xs text-gray-700 font-medium">{req.specialrequest || req.name}</span>
-                                                    </label>
-                                                ))}
-                                                {specialRequests.length === 0 && (
-                                                    <p className="col-span-full text-xs text-gray-500">No special requests available for this property.</p>
-                                                )}
-                                            </div>
-                                            <div className="mt-4 pt-4 border-t border-gray-100">
-                                                <label className="text-xs font-semibold text-gray-900 block mb-2">Other Request (Optional)</label>
-                                                <textarea
-                                                    value={customRemark}
-                                                    onChange={(e) => setCustomRemark(e.target.value)}
-                                                    placeholder="Any other specific requirements?"
-                                                    className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 outline-none resize-none"
-                                                    rows={2}
-                                                />
-                                            </div>
-                                        </>
-                                    )}
-                                    <p className="mt-3 text-[10px] text-gray-400 italic">
-                                        * Subject to availability at the time of check-in.
-                                    </p>
+                                        <div className="flex items-center text-xs text-gray-600 mb-2">
+                                            <FaMapMarkerAlt className="text-red-500 mr-1" />
+                                            <span>{hotelData.address}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
 
-                        {/* Instruction Information */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-                            <button
-                                onClick={() => setInstructionOpen(!instructionOpen)}
-                                className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
-                            >
-                                <h3 className="font-semibold text-gray-900 text-sm">Instruction Information</h3>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-blue-600 text-xs">View more</span>
-                                    {instructionOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                                <div className="mt-4 grid grid-cols-2 gap-3">
+                                    <div className="bg-blue-50 p-3 rounded">
+                                        <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
+                                        <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
+                                        <p className="text-xs text-gray-500">After 2:00 PM</p>
+                                    </div>
+                                    <div className="bg-blue-50 p-3 rounded">
+                                        <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
+                                        <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
+                                        <p className="text-xs text-gray-500">Before 11:00 AM</p>
+                                    </div>
                                 </div>
-                            </button>
-                            {instructionOpen && (
-                                <div className="px-5 pb-4 text-xs text-gray-600">
-                                    <p>Check-in instructions and hotel policies will be displayed here.</p>
-                                </div>
-                            )}
-                        </div>
 
-                        {/* Booking Policy */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-                            <button
-                                onClick={() => setBookingPolicyOpen(!bookingPolicyOpen)}
-                                className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
-                            >
-                                <h3 className="font-semibold text-gray-900 text-sm">Booking Policy</h3>
-                                {bookingPolicyOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
-                            </button>
-                            {bookingPolicyOpen && (
-                                <div className="px-5 pb-4 text-xs text-gray-600 space-y-2">
-                                    <p>• Cancellation charges may apply</p>
-                                    <p>• Check-in time: After 2:00 PM</p>
-                                    <p>• Check-out time: Before 11:00 AM</p>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Traveller Details */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-                            <div className="px-5 py-3 flex justify-between items-center border-b border-gray-200">
-                                <h3 className="font-semibold text-gray-900 text-sm">Traveller Details</h3>
-                                <button
-                                    onClick={() => setShowTravelerForm(!showTravelerForm)}
-                                    className="text-blue-600 text-xs font-semibold hover:underline"
-                                >
-                                    {showTravelerForm ? 'Cancel' : 'Modify'}
-                                </button>
-                            </div>
-                            <div className="p-5">
-                                {!showTravelerForm && firstName ? (
+                                <div className="mt-4 flex justify-between items-center">
                                     <div>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <input type="checkbox" checked readOnly className="w-4 h-4" />
-                                            <span className="text-sm font-semibold">Adult - Primary</span>
+                                        <p className="text-sm font-semibold text-gray-900">1x {selectedRoom.title}</p>
+                                        <div className="flex flex-wrap gap-3 mt-2">
+                                            <span className="text-xs px-2 py-1 bg-gray-100 rounded flex items-center gap-1">
+                                                <FaWifi size={10} /> Free WiFi
+                                            </span>
+                                            <span className="text-xs px-2 py-1 bg-gray-100 rounded">
+                                                {selectedRoom.boardName || 'Room Only'}
+                                            </span>
                                         </div>
-                                        <p className="text-sm text-gray-700 ml-6">{title} {firstName} {lastName}</p>
-                                        <p className="text-xs text-gray-500 ml-6 mt-1">{email} | {mobile}</p>
                                     </div>
-                                ) : (
-                                    <div className="bg-[#2c3e91] text-white p-5 rounded-lg shadow-inner">
-                                        <h4 className="font-semibold mb-4 text-sm flex items-center gap-2">
-                                            <FaCheckCircle className="text-green-400" /> Guest Details
-                                        </h4>
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                            <div>
-                                                <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Title</label>
-                                                <select
-                                                    value={title}
-                                                    onChange={(e) => setTitle(e.target.value)}
-                                                    className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                                                >
-                                                    <option>Mr.</option>
-                                                    <option>Mrs.</option>
-                                                    <option>Ms.</option>
-                                                </select>
+                                    <div className="text-right">
+                                        <p className="text-xs text-gray-500">Primary Room</p>
+                                        <p className="font-bold text-sm">
+                                            {selectedRoom.adults || 2} Adult{selectedRoom.adults > 1 ? 's' : ''}
+                                            {selectedRoom.children ? `, ${selectedRoom.children} Child` : ''}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Selected Special Requests Summary */}
+                            {(selectedRequests.length > 0 || customRemark) && (
+                                <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+                                    <p className="text-xs font-semibold text-gray-900 mb-2">Selected Special Requests:</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {selectedRequests.map(code => {
+                                            const req = specialRequests.find(r => r.code === code || r.code === Number(code));
+                                            return (
+                                                <span key={code} className="text-[10px] px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-100">
+                                                    {req?.specialrequest || req?.name || code}
+                                                </span>
+                                            );
+                                        })}
+                                        {customRemark && (
+                                            <span className="text-[10px] px-2 py-1 bg-yellow-50 text-yellow-700 rounded border border-yellow-100">
+                                                Note: {customRemark}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Special Requests */}
+                            <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                                <button
+                                    onClick={() => setSpecialRequestsOpen(!specialRequestsOpen)}
+                                    className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50 border-b border-gray-200"
+                                >
+                                    <h3 className="font-semibold text-gray-900 text-sm">Special Requests</h3>
+                                    {specialRequestsOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                                </button>
+                                {specialRequestsOpen && (
+                                    <div className="p-5">
+                                        {isLoadingRequests ? (
+                                            <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
+                                                Loading options...
                                             </div>
-                                            <div>
-                                                <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">First & Middle Name</label>
-                                                <input
-                                                    type="text"
-                                                    value={firstName}
-                                                    onChange={(e) => setFirstName(e.target.value)}
-                                                    placeholder="As per passport"
-                                                    className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Last Name</label>
-                                                <input
-                                                    type="text"
-                                                    value={lastName}
-                                                    onChange={(e) => setLastName(e.target.value)}
-                                                    placeholder="Required"
-                                                    className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                                            <div className="md:col-span-1">
-                                                <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Nationality</label>
-                                                <input
-                                                    type="text"
-                                                    value={nationality}
-                                                    onChange={(e) => setNationality(e.target.value)}
-                                                    placeholder="e.g. Indian"
-                                                    className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                                                />
-                                            </div>
-                                            <div className="md:col-span-2 grid grid-cols-3 gap-2">
-                                                <div className="col-span-1">
-                                                    <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Code</label>
-                                                    <input
-                                                        type="text"
-                                                        value={countryCode}
-                                                        readOnly
-                                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 bg-gray-100"
+                                        ) : (
+                                            <>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                                    {specialRequests.map((req) => (
+                                                        <label
+                                                            key={req.code}
+                                                            className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
+                                                                ? 'bg-blue-50 border-blue-300'
+                                                                : 'hover:bg-gray-50 border-gray-100'
+                                                                }`}
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                className="hidden"
+                                                                checked={selectedRequests.includes(req.code)}
+                                                                onChange={() => handleRequestToggle(req.code)}
+                                                            />
+                                                            {selectedRequests.includes(req.code) ? (
+                                                                <FaCheckCircle className="text-blue-600" size={14} />
+                                                            ) : (
+                                                                <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
+                                                            )}
+                                                            <span className="text-xs text-gray-700 font-medium">{req.specialrequest || req.name}</span>
+                                                        </label>
+                                                    ))}
+                                                    {specialRequests.length === 0 && (
+                                                        <p className="col-span-full text-xs text-gray-500">No special requests available for this property.</p>
+                                                    )}
+                                                </div>
+                                                <div className="mt-4 pt-4 border-t border-gray-100">
+                                                    <label className="text-xs font-semibold text-gray-900 block mb-2">Other Request (Optional)</label>
+                                                    <textarea
+                                                        value={customRemark}
+                                                        onChange={(e) => setCustomRemark(e.target.value)}
+                                                        placeholder="Any other specific requirements?"
+                                                        className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 outline-none resize-none"
+                                                        rows={2}
                                                     />
                                                 </div>
-                                                <div className="col-span-2">
-                                                    <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Mobile number</label>
+                                            </>
+                                        )}
+                                        <p className="mt-3 text-[10px] text-gray-400 italic">
+                                            * Subject to availability at the time of check-in.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Instruction Information */}
+                            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+                                <button
+                                    onClick={() => setInstructionOpen(!instructionOpen)}
+                                    className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
+                                >
+                                    <h3 className="font-semibold text-gray-900 text-sm">Instruction Information</h3>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-blue-600 text-xs">View more</span>
+                                        {instructionOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                                    </div>
+                                </button>
+                                {instructionOpen && (
+                                    <div className="px-5 pb-4 text-xs text-gray-600">
+                                        <p>Check-in instructions and hotel policies will be displayed here.</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Booking Policy */}
+                            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+                                <button
+                                    onClick={() => setBookingPolicyOpen(!bookingPolicyOpen)}
+                                    className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
+                                >
+                                    <h3 className="font-semibold text-gray-900 text-sm">Booking Policy</h3>
+                                    {bookingPolicyOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                                </button>
+                                {bookingPolicyOpen && (
+                                    <div className="px-5 pb-4 text-xs text-gray-600 space-y-2">
+                                        <p>• Cancellation charges may apply</p>
+                                        <p>• Check-in time: After 2:00 PM</p>
+                                        <p>• Check-out time: Before 11:00 AM</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Traveller Details */}
+                            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+                                <div className="px-5 py-3 flex justify-between items-center border-b border-gray-200">
+                                    <h3 className="font-semibold text-gray-900 text-sm">Traveller Details</h3>
+                                    <button
+                                        onClick={() => setShowTravelerForm(!showTravelerForm)}
+                                        className="text-blue-600 text-xs font-semibold hover:underline"
+                                    >
+                                        {showTravelerForm ? 'Cancel' : 'Modify'}
+                                    </button>
+                                </div>
+                                <div className="p-5">
+                                    {!showTravelerForm && firstName ? (
+                                        <div>
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <input type="checkbox" checked readOnly className="w-4 h-4" />
+                                                <span className="text-sm font-semibold">Adult - Primary</span>
+                                            </div>
+                                            <p className="text-sm text-gray-700 ml-6">{title} {firstName} {lastName}</p>
+                                            <p className="text-xs text-gray-500 ml-6 mt-1">{email} | {mobile}</p>
+                                        </div>
+                                    ) : (
+                                        <div className="bg-[#2c3e91] text-white p-5 rounded-lg shadow-inner">
+                                            <h4 className="font-semibold mb-4 text-sm flex items-center gap-2">
+                                                <FaCheckCircle className="text-green-400" /> Guest Details
+                                            </h4>
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                                <div>
+                                                    <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Title</label>
+                                                    <select
+                                                        value={title}
+                                                        onChange={(e) => setTitle(e.target.value)}
+                                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                                                    >
+                                                        <option>Mr.</option>
+                                                        <option>Mrs.</option>
+                                                        <option>Ms.</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">First & Middle Name</label>
                                                     <input
-                                                        type="tel"
-                                                        value={mobile}
-                                                        onChange={(e) => setMobile(e.target.value)}
-                                                        placeholder="Number"
+                                                        type="text"
+                                                        value={firstName}
+                                                        onChange={(e) => setFirstName(e.target.value)}
+                                                        placeholder="As per passport"
+                                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Last Name</label>
+                                                    <input
+                                                        type="text"
+                                                        value={lastName}
+                                                        onChange={(e) => setLastName(e.target.value)}
+                                                        placeholder="Required"
                                                         className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                                                     />
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div className="mt-4">
-                                            <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">E-mail Address</label>
-                                            <input
-                                                type="email"
-                                                value={email}
-                                                onChange={(e) => setEmail(e.target.value)}
-                                                placeholder="Confirmation will be sent here"
-                                                className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                                            />
-                                        </div>
-                                        <div className="mt-4 flex flex-col gap-2">
-                                            <label className="flex items-center gap-2 text-xs cursor-pointer group">
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                                                <div className="md:col-span-1">
+                                                    <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Nationality</label>
+                                                    <input
+                                                        type="text"
+                                                        value={nationality}
+                                                        onChange={(e) => setNationality(e.target.value)}
+                                                        placeholder="e.g. Indian"
+                                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                                                    />
+                                                </div>
+                                                <div className="md:col-span-2 grid grid-cols-3 gap-2">
+                                                    <div className="col-span-1">
+                                                        <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Code</label>
+                                                        <input
+                                                            type="text"
+                                                            value={countryCode}
+                                                            readOnly
+                                                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 bg-gray-100"
+                                                        />
+                                                    </div>
+                                                    <div className="col-span-2">
+                                                        <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">Mobile number</label>
+                                                        <input
+                                                            type="tel"
+                                                            value={mobile}
+                                                            onChange={(e) => setMobile(e.target.value)}
+                                                            placeholder="Number"
+                                                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="mt-4">
+                                                <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">E-mail Address</label>
                                                 <input
-                                                    type="checkbox"
-                                                    checked={showGSTForm}
-                                                    onChange={(e) => setShowGSTForm(e.target.checked)}
-                                                    className="rounded"
+                                                    type="email"
+                                                    value={email}
+                                                    onChange={(e) => setEmail(e.target.value)}
+                                                    placeholder="Confirmation will be sent here"
+                                                    className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                                                 />
-                                                <span className="group-hover:text-blue-200 transition-colors">Enter GST Details ( Optional )</span>
-                                            </label>
-                                            <button
-                                                onClick={() => setShowTravelerForm(false)}
-                                                className="mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded transition-colors text-xs"
-                                            >
-                                                Save Details
-                                            </button>
+                                            </div>
+                                            <div className="mt-4 flex flex-col gap-2">
+                                                <label className="flex items-center gap-2 text-xs cursor-pointer group">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={showGSTForm}
+                                                        onChange={(e) => setShowGSTForm(e.target.checked)}
+                                                        className="rounded"
+                                                    />
+                                                    <span className="group-hover:text-blue-200 transition-colors">Enter GST Details ( Optional )</span>
+                                                </label>
+                                                <button
+                                                    onClick={() => setShowTravelerForm(false)}
+                                                    className="mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded transition-colors text-xs"
+                                                >
+                                                    Save Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {!showTravelerForm && (
+                                <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                                    <h3 className="font-semibold text-gray-900 text-sm mb-3">Confirmation Contact</h3>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="bg-gray-50 p-3 rounded">
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">E-mail</p>
+                                            <p className="text-sm font-medium">{email || 'Not provided'}</p>
+                                        </div>
+                                        <div className="bg-gray-50 p-3 rounded">
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Contact No</p>
+                                            <p className="text-sm font-medium">{mobile || 'Not provided'}</p>
                                         </div>
                                     </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
                         </div>
 
-                        {!showTravelerForm && (
-                            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-                                <h3 className="font-semibold text-gray-900 text-sm mb-3">Confirmation Contact</h3>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-gray-50 p-3 rounded">
-                                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">E-mail</p>
-                                        <p className="text-sm font-medium">{email || 'Not provided'}</p>
+                        {/* Right Column - Price Information */}
+                        <div className="lg:col-span-1">
+                            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200 sticky top-6">
+                                <h3 className="font-semibold text-gray-900 mb-4 text-sm">Price information</h3>
+
+                                <div className="space-y-2 mb-4 pb-4 border-b border-gray-200 text-xs">
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Base Fare (Room Rate)</span>
+                                        <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
                                     </div>
-                                    <div className="bg-gray-50 p-3 rounded">
-                                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Contact No</p>
-                                        <p className="text-sm font-medium">{mobile || 'Not provided'}</p>
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Taxes & Fees</span>
+                                        <span className="font-semibold">INR {taxesFees.toLocaleString()}</span>
                                     </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Right Column - Price Information */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200 sticky top-6">
-                            <h3 className="font-semibold text-gray-900 mb-4 text-sm">Price information</h3>
-
-                            <div className="space-y-2 mb-4 pb-4 border-b border-gray-200 text-xs">
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Base Fare (Room Rate)</span>
-                                    <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Taxes & Fees</span>
-                                    <span className="font-semibold">INR {taxesFees.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Admin Markup</span>
-                                    <input
-                                        type="number"
-                                        value={markup}
-                                        onChange={(e) => setMarkup(Number(e.target.value))}
-                                        className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
-                                    />
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Agent Commission</span>
-                                    <span className="font-semibold text-green-600">INR {commission}</span>
-                                </div>
-                            </div>
-
-                            {/* Additional Markup/Discount */}
-                            <div className="mb-4 pb-4 border-b border-gray-200">
-                                <div className="flex gap-2 mb-2">
-                                    <button
-                                        onClick={() => setMarkupActive(true)}
-                                        className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                                            }`}
-                                    >
-                                        Extra Markup
-                                    </button>
-                                    <button
-                                        onClick={() => setMarkupActive(false)}
-                                        className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${!markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                                            }`}
-                                    >
-                                        Extra Discount
-                                    </button>
-                                </div>
-                                <div className="flex items-center justify-center gap-3">
-                                    <button
-                                        onClick={() => markupActive ? setAdditionalMarkup(Math.max(0, additionalMarkup - 100)) : setAdditionalDiscount(Math.max(0, additionalDiscount - 100))}
-                                        className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
-                                    >
-                                        −
-                                    </button>
-                                    <span className="text-lg font-bold w-16 text-center text-gray-800">
-                                        {markupActive ? additionalMarkup : additionalDiscount}
-                                    </span>
-                                    <button
-                                        onClick={() => markupActive ? setAdditionalMarkup(additionalMarkup + 100) : setAdditionalDiscount(additionalDiscount + 100)}
-                                        className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
-                                    >
-                                        +
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="bg-blue-50 p-4 rounded-xl mb-4 border border-blue-100 shadow-inner">
-                                <div className="flex justify-between items-center">
-                                    <span className="font-bold text-gray-700 text-sm">TOTAL PAYABLE</span>
-                                    <span className="text-xl font-black text-blue-700">INR {totalAmount.toLocaleString()}</span>
-                                </div>
-                            </div>
-
-                            {/* Payment Options */}
-                            <div className="mb-6">
-                                <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">Payment Method</h4>
-                                <div className="space-y-2 text-[11px]">
-                                    {[
-                                        { id: 'credit', label: 'Credit/Debit Card', desc: 'Secure payment via card' },
-                                        { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
-                                    ].map(option => (
-                                        <label key={option.id} className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id ? 'bg-blue-50 border-blue-400 shadow-sm' : 'border-gray-100 hover:bg-gray-50'
-                                            }`}>
-                                            <input
-                                                type="radio"
-                                                name="payment"
-                                                value={option.id}
-                                                checked={selectedPayment === option.id}
-                                                onChange={() => setSelectedPayment(option.id)}
-                                                className="mt-0.5"
-                                            />
-                                            <div>
-                                                <p className="font-bold text-gray-800">{option.label}</p>
-                                                <p className="text-gray-500 leading-tight">{option.desc}</p>
-                                            </div>
-                                        </label>
-                                    ))}
-                                </div>
-
-                                {/* Credit Card Form */}
-                                {selectedPayment === 'credit' && (
-                                    <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                                        <CreditCardForm
-                                            onCardDetailsChange={setCreditCardDetails}
-                                            isValid={setIsCreditCardValid}
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-gray-600">Admin Markup</span>
+                                        <input
+                                            type="number"
+                                            value={markup}
+                                            onChange={(e) => setMarkup(Number(e.target.value))}
+                                            className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
                                         />
                                     </div>
-                                )}
-                            </div>
-                            <button
-                                onClick={handleContinueBooking}
-                                disabled={isBooking}
-                                className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${isBooking ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
-                                    }`}
-                            >
-                                {isBooking ? (
-                                    <>
-                                        <div className="flex items-center gap-2">
-                                            <div className="animate-spin h-4 w-4 border-b-2 border-white rounded-full"></div>
-                                            <span>Processing...</span>
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Agent Commission</span>
+                                        <span className="font-semibold text-green-600">INR {commission}</span>
+                                    </div>
+                                </div>
+
+                                {/* Additional Markup/Discount */}
+                                <div className="mb-4 pb-4 border-b border-gray-200">
+                                    <div className="flex gap-2 mb-2">
+                                        <button
+                                            onClick={() => setMarkupActive(true)}
+                                            className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                                                }`}
+                                        >
+                                            Extra Markup
+                                        </button>
+                                        <button
+                                            onClick={() => setMarkupActive(false)}
+                                            className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${!markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                                                }`}
+                                        >
+                                            Extra Discount
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center justify-center gap-3">
+                                        <button
+                                            onClick={() => markupActive ? setAdditionalMarkup(Math.max(0, additionalMarkup - 100)) : setAdditionalDiscount(Math.max(0, additionalDiscount - 100))}
+                                            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
+                                        >
+                                            −
+                                        </button>
+                                        <span className="text-lg font-bold w-16 text-center text-gray-800">
+                                            {markupActive ? additionalMarkup : additionalDiscount}
+                                        </span>
+                                        <button
+                                            onClick={() => markupActive ? setAdditionalMarkup(additionalMarkup + 100) : setAdditionalDiscount(additionalDiscount + 100)}
+                                            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="bg-blue-50 p-4 rounded-xl mb-4 border border-blue-100 shadow-inner">
+                                    <div className="flex justify-between items-center">
+                                        <span className="font-bold text-gray-700 text-sm">TOTAL PAYABLE</span>
+                                        <span className="text-xl font-black text-blue-700">INR {totalAmount.toLocaleString()}</span>
+                                    </div>
+                                </div>
+
+                                {/* Payment Options */}
+                                <div className="mb-6">
+                                    <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">Payment Method</h4>
+                                    <div className="space-y-2 text-[11px]">
+                                        {[
+                                            { id: 'credit', label: 'Credit/Debit Card', desc: 'Secure payment via card' },
+                                            { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
+                                        ].map(option => (
+                                            <label key={option.id} className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id ? 'bg-blue-50 border-blue-400 shadow-sm' : 'border-gray-100 hover:bg-gray-50'
+                                                }`}>
+                                                <input
+                                                    type="radio"
+                                                    name="payment"
+                                                    value={option.id}
+                                                    checked={selectedPayment === option.id}
+                                                    onChange={() => setSelectedPayment(option.id)}
+                                                    className="mt-0.5"
+                                                />
+                                                <div>
+                                                    <p className="font-bold text-gray-800">{option.label}</p>
+                                                    <p className="text-gray-500 leading-tight">{option.desc}</p>
+                                                </div>
+                                            </label>
+                                        ))}
+                                    </div>
+
+                                    {/* Credit Card Form */}
+                                    {selectedPayment === 'credit' && (
+                                        <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                            <CreditCardForm
+                                                onCardDetailsChange={setCreditCardDetails}
+                                                isValid={setIsCreditCardValid}
+                                            />
                                         </div>
-                                        <span className="text-[10px] font-medium normal-case animate-pulse">{bookingStatus}</span>
-                                    </>
-                                ) : (
-                                    'Complete Booking'
-                                )}
-                            </button>
-                            <p className="text-[10px] text-gray-400 text-center mt-3">
-                                By clicking, you agree to our Terms & Privacy Policy
-                            </p>
+                                    )}
+                                </div>
+                                <button
+                                    onClick={handleContinueBooking}
+                                    disabled={isBooking}
+                                    className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${isBooking ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
+                                        }`}
+                                >
+                                    {isBooking ? (
+                                        <>
+                                            <div className="flex items-center gap-2">
+                                                <div className="animate-spin h-4 w-4 border-b-2 border-white rounded-full"></div>
+                                                <span>Processing...</span>
+                                            </div>
+                                            <span className="text-[10px] font-medium normal-case animate-pulse">{bookingStatus}</span>
+                                        </>
+                                    ) : (
+                                        'Complete Booking'
+                                    )}
+                                </button>
+                                <p className="text-[10px] text-gray-400 text-center mt-3">
+                                    By clicking, you agree to our Terms & Privacy Policy
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+            <PackagesFooter />
         </div>
     );
 };

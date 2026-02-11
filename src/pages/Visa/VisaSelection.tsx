@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import VisaCard from '../../components/Visa/VisaCard';
 import RequirementCard from '../../components/Visa/RequirementCard';
 import VisaPlanModal from '../../components/Visa/VisaPlanModal';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { Plane, Briefcase, GraduationCap, Building2, Users, ArrowRightLeft, ChevronLeft } from 'lucide-react';
 
 const VISAS = [
@@ -114,6 +115,9 @@ const VisaSelection = () => {
 
                 </div>
             </main>
+            <div className="mt-20">
+                <PackagesFooter />
+            </div>
         </div>
     );
 };

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import HotelFilters from '../../features/hotels/components/HotelFilters';
-import HotelList from '../../features/hotels/components/HotelList';
+import HotelFilters from '@/features/hotels/components/HotelFilters';
+import HotelList from '@/features/hotels/components/HotelList';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
-import Header from '../../components/Header';
-import Footer from '../../components/Footer';
-import type { RoomOccupancy, Hotel, HotelSearchResponse } from '../../features/hotels/types/hotelTypes';
-import { searchHotels } from '../../features/hotels/services/hotelSearchService';
+import PackagesHeader from '@/components/Packages/PackagesHeader';
+import PackagesFooter from '@/components/Packages/PackagesFooter';
+import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
+import { searchHotels } from '@/features/hotels/services/hotelSearchService';
 
 const HotelSearchPage = () => {
     const [searchParams, setSearchParams] = useState<{
@@ -102,7 +102,7 @@ const HotelSearchPage = () => {
 
     return (
         <>
-            <Header />
+            <PackagesHeader activeService="hotels" />
             <div className="min-h-screen bg-gray-50 pb-10">
                 {/* Search Header */}
                 <div className="bg-[#1e1e6e] text-white p-4 py-6">
@@ -205,7 +205,7 @@ const HotelSearchPage = () => {
                     </div>
                 </div>
             </div>
-            <Footer />
+            <PackagesFooter />
         </>
     );
 };

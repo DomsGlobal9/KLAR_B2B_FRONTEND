@@ -1,40 +1,58 @@
+import { config } from './env.config';
+
 // API endpoint configuration
+export const API_BASE_URL = (config.apiBaseUrl || 'http://localhost:5000/api').replace(/\/api$/, '');
+
 export const API_ENDPOINTS = {
     // Authentication
     AUTH: {
-        LOGIN: '/auth/login',
-        LOGOUT: '/auth/logout',
-        REGISTER: '/auth/register',
-        REFRESH_TOKEN: '/auth/refresh',
-        VERIFY_EMAIL: '/auth/verify-email',
+        LOGIN: '/api/booking/auth/login',
+        LOGOUT: '/api/booking/auth/logout',
+        REGISTER: '/api/booking/auth/register',
+        REFRESH_TOKEN: '/api/booking/auth/refresh',
+        VERIFY_EMAIL: '/api/booking/auth/verify-email',
     },
 
     // Flights
     FLIGHTS: {
-        SEARCH: '/flights/search',
-        DETAILS: (id: string) => `/flights/${id}`,
-        AVAILABILITY: '/flights/availability',
+        SEARCH: '/api/search/flights/search',
+        DETAILS: (id: string) => `/api/search/flights/${id}`,
+        AVAILABILITY: '/api/search/flights/availability',
     },
 
     // Bookings
     BOOKINGS: {
-        CREATE: '/bookings',
-        LIST: '/bookings',
-        DETAILS: (id: string) => `/bookings/${id}`,
-        CANCEL: (id: string) => `/bookings/${id}/cancel`,
+        CREATE: '/api/booking/bookings',
+        LIST: '/api/booking/bookings',
+        DETAILS: (id: string) => `/api/booking/bookings/${id}`,
+        CANCEL: (id: string) => `/api/booking/bookings/${id}/cancel`,
     },
 
     // Payments
     PAYMENTS: {
-        PROCESS: '/payments/process',
-        VERIFY: '/payments/verify',
-        METHODS: '/payments/methods',
+        PROCESS: '/api/booking/payments/process',
+        VERIFY: '/api/booking/payments/verify',
+        METHODS: '/api/booking/payments/methods',
     },
 
     // Users
     USERS: {
-        PROFILE: '/users/profile',
-        UPDATE_PROFILE: '/users/profile',
-        PREFERENCES: '/users/preferences',
+        PROFILE: '/api/booking/users/profile',
+        UPDATE_PROFILE: '/api/booking/users/profile',
+        PREFERENCES: '/api/booking/users/preferences',
     },
 } as const;
+
+export const HOTEL_API_ENDPOINTS = {
+    DESTINATIONS: '/api/search/destinations',
+    SEARCH: '/api/search/hotels/search',
+    PRODUCTS: (id: string) => `/api/search/hotels/${id}/products`,
+};
+
+export const BOOKING_API_ENDPOINTS = {
+    SPECIAL_REQUESTS: '/api/booking/special-requests',
+    PRECHECK: '/api/booking/precheck',
+    COMMIT: '/api/booking/commit',
+    CANCEL: '/api/booking/cancel',
+    CREATE: '/api/booking/bookings',
+};
