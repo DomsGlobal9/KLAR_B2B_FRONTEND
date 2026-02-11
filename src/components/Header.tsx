@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useRef, useEffect } from 'react';
 import { FaUser, FaPlane, FaHotel, FaPassport, FaShieldAlt, FaBars } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';

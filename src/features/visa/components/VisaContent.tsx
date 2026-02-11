@@ -1,3 +1,4 @@
+import React from "react";
 import { ChevronRight, ChevronLeft, Check, BadgeCheck, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 

@@ -1,3 +1,4 @@
+import React from "react";
 import { Star, ArrowRight, Heart } from 'lucide-react';
 
 export default function HotelsContent() {

@@ -1,3 +1,4 @@
+import React from "react";
 import { useState } from 'react';
 import { MapPin, FileText, Globe } from 'lucide-react';
 import { SignupStep1Data } from '../types/signup.types';

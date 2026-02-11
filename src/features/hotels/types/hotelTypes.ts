@@ -47,6 +47,9 @@ export interface Hotel {
     discount?: string;
     features?: string[];
     badges?: string[];
+    description?: string;
+    latitude?: string | number;
+    longitude?: string | number;
 }
 
 // Hotel search response

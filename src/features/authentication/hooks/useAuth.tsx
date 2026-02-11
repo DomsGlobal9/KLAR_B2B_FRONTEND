@@ -1,3 +1,4 @@
+import React from "react";
 import { ReactNode } from 'react';
 import { AuthProvider as ContextAuthProvider, useAuthContext, User } from '../context/AuthContext';
 

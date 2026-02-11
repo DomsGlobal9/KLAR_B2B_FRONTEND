@@ -1,3 +1,4 @@
+import React from "react";
 import { useState } from 'react';
 import SignupStep1 from '../../features/authentication/components/SignupStep1';
 import SignupStep2 from '../../features/authentication/components/SignupStep2';

@@ -1,3 +1,4 @@
+import React from "react";
 import TravellerInfo from '../../userinfoandseatinfo/TravellerInfo';
 import SeatSelection from '../../userinfoandseatinfo/SeatSelection';
 import { useNavigate, useLocation } from 'react-router-dom';

@@ -1,69 +1,54 @@
-import PackageCarousel from '../../../components/Packages/PackageCarousel';
-import PackagesFooter from '../../../components/Packages/PackagesFooter';
+import React from 'react';
 
-const ToursPackagesContent = () => {
-    const packageData = [
-        {
-            id: '1',
-            city: 'Dubai',
-            price: 'INR 6750 Onwards',
-            imageUrl: '/packages/package_1.png'
-        },
-        {
-            id: '2',
-            city: 'Kuala Lumpur',
-            price: 'INR 6750 Onwards',
-            imageUrl: '/packages/package_2.png'
-        },
-        {
-            id: '3',
-            city: 'Pattaya',
-            price: 'INR 6750 Onwards',
-            imageUrl: '/packages/package_3.png'
-        },
-        {
-            id: '4',
-            city: 'Abu Dhabi',
-            price: 'INR 6750 Onwards',
-            imageUrl: '/packages/package_4.png'
-        },
-        {
-            id: '5',
-            city: 'Bangkok',
-            price: 'INR 6750 Onwards',
-            imageUrl: '/packages/package_5.png'
-        }
-    ];
+interface ToursPackagesContentProps {
+    destination: string;
+    departureDate: string;
+    returnDate: string;
+    onDestinationChange: (value: string) => void;
+    onDepartureChange: (value: string) => void;
+    onReturnChange: (value: string) => void;
+    onSearch: () => void;
+}
 
-    const sections = [
-        {
-            title: 'Domestic Package',
-            subtitle: "Check out this popular stay that's getting more bookings than usual",
-            items: packageData
-        },
-        {
-            title: 'International package',
-            subtitle: "Check out this popular stay that's getting more bookings than usual",
-            items: packageData
-        },
-        {
-            title: 'Top Destinations',
-            subtitle: "Check out this popular stay that's getting more bookings than usual",
-            items: packageData
-        }
-    ];
-
+const ToursPackagesContent: React.FC<ToursPackagesContentProps> = ({
+    destination,
+    departureDate,
+    returnDate,
+    onDestinationChange,
+    onDepartureChange,
+    onReturnChange,
+    onSearch
+}) => {
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            {sections.map((section, idx) => (
-                <PackageCarousel
-                    key={idx}
-                    title={section.title}
-                    subtitle={section.subtitle}
-                    items={section.items}
+        <div className="p-6 bg-white rounded-lg shadow-md">
+            <h2 className="text-2xl font-bold mb-4">Tours & Packages</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input
+                    type="text"
+                    placeholder="Destination"
+                    value={destination}
+                    onChange={(e) => onDestinationChange(e.target.value)}
+                    className="w-full p-2 border rounded"
                 />
-            ))}
-            <PackagesFooter />
+                <input
+                    type="date"
+                    value={departureDate}
+                    onChange={(e) => onDepartureChange(e.target.value)}
+                    className="w-full p-2 border rounded"
+                />
+                <input
+                    type="date"
+                    value={returnDate}
+                    onChange={(e) => onReturnChange(e.target.value)}
+                    className="w-full p-2 border rounded"
+                />
+            </div>
+            <button
+                onClick={onSearch}
+                className="mt-4 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
+            >
+                Search Packages
+            </button>
         </div>
     );
 };
