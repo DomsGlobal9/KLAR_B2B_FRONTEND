@@ -1,3 +1,4 @@
+import React from "react";
 import { Ban, XCircle, ArrowLeft, Mail, Info } from 'lucide-react';
 
 interface AccountRejectedProps {

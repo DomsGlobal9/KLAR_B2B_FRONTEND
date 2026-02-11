@@ -1,3 +1,4 @@
+import React from "react";
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Info, AlertTriangle, FileText } from 'lucide-react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';

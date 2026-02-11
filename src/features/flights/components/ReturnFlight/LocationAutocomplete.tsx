@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { searchAirports } from '../../../../services/flightApi';

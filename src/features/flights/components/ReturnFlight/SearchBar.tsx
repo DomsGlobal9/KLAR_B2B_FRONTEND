@@ -1,3 +1,4 @@
+import React from "react";
 import { ArrowLeft, Search, Loader2 } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 

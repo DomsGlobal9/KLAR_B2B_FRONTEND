@@ -1,3 +1,4 @@
+import React from "react";
 import ReturnFlight from '../../features/flights/components/ReturnFlight';
 import OneWayFlight from '../../features/flights/components/OneWayFlight';
 import MultiCityFlight from '../../features/flights/components/MultiCityFlight';

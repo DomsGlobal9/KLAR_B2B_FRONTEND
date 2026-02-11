@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useEffect } from 'react';
 import { Plane, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';

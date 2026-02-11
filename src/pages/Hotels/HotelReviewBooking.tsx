@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaStar, FaChevronDown, FaChevronUp, FaMapMarkerAlt, FaWifi, FaClock, FaCheckCircle } from 'react-icons/fa';

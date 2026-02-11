@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';

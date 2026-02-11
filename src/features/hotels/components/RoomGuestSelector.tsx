@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useRef, useEffect } from 'react';
 import { Users, Plus, Minus } from 'lucide-react';
 import type { RoomOccupancy } from '../types/hotelTypes';

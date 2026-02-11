@@ -1,3 +1,4 @@
+import React from "react";
 
 import { useKYCStatus } from '../ProfileSections/useKYCStatus';
 import KYCDocumentsForm from './KYCDocumentsForm';

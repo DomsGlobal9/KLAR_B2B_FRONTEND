@@ -1,7 +1,8 @@
+import React from "react"
 import { Bell, Plane, MapPin, Tag, Star, Heart } from 'lucide-react';
 
 export default function FlightsContent() {
-  return (
+  return (  
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-5 gap-4 mb-12">

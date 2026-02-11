@@ -1,3 +1,4 @@
+import React from "react";
 import { useState } from 'react';
 import { User, Building2, Mail, Phone, Lock, Eye, EyeOff } from 'lucide-react';
 import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';

@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useEffect } from 'react';
 import { Plane, Hotel, FileText, Shield, User, ArmchairIcon as SeatIcon, Package, Utensils } from 'lucide-react';
 import { getMealPricing, getBaggagePricing, getClassPricing, type MealPricing, type BaggagePricing } from '../services/addonsPricing';

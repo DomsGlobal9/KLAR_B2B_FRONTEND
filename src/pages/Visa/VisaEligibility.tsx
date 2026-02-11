@@ -1,3 +1,4 @@
+import React from "react";
 
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { ChevronLeft, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react';

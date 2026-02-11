@@ -1,3 +1,4 @@
+import React from "react";
 
 import { useState, useRef, useEffect } from 'react';
 import { MapPin, Loader2 } from 'lucide-react';

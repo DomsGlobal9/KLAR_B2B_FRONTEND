@@ -1,3 +1,4 @@
+import React from "react";
 import { AlertTriangle, Mail, RefreshCw, Edit3, HelpCircle } from 'lucide-react';
 
 interface AccountNotVerifiedProps {

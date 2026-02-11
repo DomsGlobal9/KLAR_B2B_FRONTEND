@@ -1,3 +1,4 @@
+import React from "react";
 import { Plane, ChevronDown } from 'lucide-react';
 import { Flight } from '../../types/types.returnFlight';
 

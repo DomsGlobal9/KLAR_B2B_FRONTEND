@@ -1,3 +1,4 @@
+import React from "react";
 import { ArrowRight, ArrowLeft, Loader2, Plane } from 'lucide-react';
 import { Flight, LocationInfo, SearchParams } from '../../types/types.returnFlight';
 import { formatDateForDisplay } from '../../utils/utils';

@@ -1,3 +1,4 @@
+import React from "react";
 import { Plane } from 'lucide-react';
 import { Flight, LocationInfo, SearchParams } from '../../types/types.returnFlight';
 

@@ -1,3 +1,4 @@
+import React from "react";
 import { ShieldAlert, AlertCircle, Clock, Info, ArrowLeft, Mail } from 'lucide-react';
 
 interface AccountBlockedProps {
