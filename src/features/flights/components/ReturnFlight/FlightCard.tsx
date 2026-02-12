@@ -21,11 +21,10 @@ export default function FlightCard({
 }: FlightCardProps) {
   return (
     <div
-      className={`bg-white rounded-lg border-2 p-6 ${
-        isSelected
+      className={`bg-white rounded-lg border-2 p-6 ${isSelected
           ? 'border-red-500'
           : 'border-gray-200 hover:border-gray-300'
-      }`}
+        }`}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
@@ -61,15 +60,14 @@ export default function FlightCard({
         </div>
 
         <div className="text-right">
-          <p className="text-2xl font-bold text-gray-900">₹ {flight.price.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900">₹ {flight.price?.toLocaleString() || '0'}</p>
           <p className="text-xs text-gray-400 mb-3">PER ADULT</p>
           <button
             onClick={isSelected ? onDeselect : onSelect}
-            className={`px-6 py-2 rounded-lg font-medium ${
-              isSelected
+            className={`px-6 py-2 rounded-lg font-medium ${isSelected
                 ? 'bg-gray-900 text-white'
                 : 'bg-red-500 hover:bg-red-600 text-white'
-            }`}
+              }`}
           >
             {isSelected ? 'Selected' : 'Select'}
           </button>

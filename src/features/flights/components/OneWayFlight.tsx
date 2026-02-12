@@ -1,8 +1,10 @@
 import React from "react";
 import { useState, useEffect } from 'react';
-import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
+import CommonSearchBar from './Common/CommonSearchBar';
 import FareOptionsModal from './modals/FareOptionsModal';
+import { parseLocation } from '../utils/utils';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -82,20 +84,36 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [fetchError, setFetchError] = useState('');
 
   useEffect(() => {
-    const params = sessionStorage.getItem('flightSearchParams');
-    if (params) {
-      const parsedParams = JSON.parse(params);
+    const paramsString = sessionStorage.getItem('flightSearchParams');
+    if (paramsString) {
+      const parsedParams = JSON.parse(paramsString);
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
-      fetchFlights(parsedParams);
+
+      const payload = {
+        searchQuery: {
+          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          paxInfo: { ADULT: "1", CHILD: "0", INFANT: "0" },
+          routeInfos: [
+            {
+              fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
+              toCityOrAirport: { code: parseLocation(parsedParams.to).code },
+              travelDate: parsedParams.departureDate
+            }
+          ],
+          searchModifiers: { isDirectFlight: false, isConnectingFlight: true }
+        }
+      };
+
+      fetchFlights(payload);
     }
   }, []);
 
-  const fetchFlights = async (params: SearchParams) => {
+  const fetchFlights = async (payload: any) => {
     try {
       setIsFetching(true);
       setFetchError('');
-      const response = await searchFlights(params);
+      const response = await searchFlights(payload);
       if (response.success && response.data && Array.isArray(response.data.flights)) {
         setFlights(response.data.flights);
         setFilteredFlights(response.data.flights);
@@ -109,6 +127,25 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setIsFetching(false);
     }
   };
+
+  const handleSearch = async (payload: any) => {
+    const sq = payload.searchQuery;
+    const firstRoute = sq.routeInfos[0];
+
+    setSearchParams({
+      tripType: 'oneway',
+      from: firstRoute.fromCityOrAirport.code,
+      to: firstRoute.toCityOrAirport.code,
+      departureDate: firstRoute.travelDate,
+      travelers: sq.paxInfo.ADULT,
+      class: sq.cabinClass,
+      fareType: 'REGULAR'
+    });
+
+    setSelectedDate(firstRoute.travelDate);
+    fetchFlights(payload);
+  };
+
 
   useEffect(() => {
     if (flights.length > 0) {
@@ -219,45 +256,32 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* Search Summary Bar */}
-      <div className="bg-blue-50 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
-            <div className="flex-1">
-              <div className="text-xs text-gray-600 mb-1">Trip Type</div>
-              <div className="text-sm font-semibold">One Way</div>
-            </div>
-            <div className="flex-1">
-              <div className="text-xs text-gray-600 mb-1">From</div>
-              <div className="text-sm font-semibold">{searchParams.from}</div>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-              </svg>
-            </div>
-            <div className="flex-1">
-              <div className="text-xs text-gray-600 mb-1">To</div>
-              <div className="text-sm font-semibold">{searchParams.to}</div>
-            </div>
-            <div className="flex-1">
-              <div className="text-xs text-gray-600 mb-1">Departure</div>
-              <div className="text-sm font-semibold">{new Date(searchParams.departureDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-            </div>
-            <div className="flex-1">
-              <div className="text-xs text-gray-600 mb-1">Return</div>
-              <div className="text-sm font-semibold">No</div>
-            </div>
-            <div className="flex-1">
-              <div className="text-xs text-gray-600 mb-1">Travellers / Class / Fare</div>
-              <div className="text-sm font-semibold">{searchParams.travelers} Pax, {searchParams.class}, {searchParams.fareType}</div>
-            </div>
-            <button className="bg-black text-white px-8 py-3 rounded-lg font-semibold hover:bg-gray-800 transition-colors">
-              Search
+      {/* Header & Common Search Bar */}
+      <div className="bg-blue-600 pb-20 pt-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4 text-white mb-8">
+            <button
+              onClick={onBack}
+              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6" />
             </button>
+            <h1 className="text-2xl font-bold">Search Results</h1>
           </div>
+          <CommonSearchBar
+            onSearch={handleSearch}
+            isLoading={isFetching}
+            initialParams={{
+              tripType: 'oneway',
+              from: searchParams?.from || '',
+              to: searchParams?.to || '',
+              departureDate: searchParams?.departureDate || '',
+              cabinClass: searchParams?.class || 'ECONOMY'
+            }}
+          />
         </div>
       </div>
+
 
       {/* Date Selector */}
       <div className="bg-white shadow-sm">

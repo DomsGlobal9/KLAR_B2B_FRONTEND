@@ -1,34 +1,30 @@
 import React from "react";
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
-import SearchBar from './ReturnFlight/SearchBar';
+import CommonSearchBar from './Common/CommonSearchBar';
 import FlightList from './ReturnFlight/FlightList';
 import BookingFooter from './ReturnFlight/BookingFooter';
 import FareOptionsModal from './modals/FareOptionsModal';
 import FlightDetailsModal from './modals/FlightDetailsModal';
+import DateStrip from "./Common/DateStrip";
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
-  const [editableFrom, setEditableFrom] = useState(searchParams.from);
-  const [editableTo, setEditableTo] = useState(searchParams.to);
-  const [editableDeparture, setEditableDeparture] = useState(searchParams.departure);
-  const [editableReturnDate, setEditableReturnDate] = useState(() => {
-    if (!searchParams.departure) return '';
-    const date = new Date(searchParams.departure);
-    date.setDate(date.getDate() + 3);
-    return date.toISOString().split('T')[0];
-  });
-  const [editableTravelers, setEditableTravelers] = useState(searchParams.travelers);
-  const [tripType, setTripType] = useState('Return');
-
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
     to: searchParams.to,
     departure: searchParams.departure,
-    returnDate: editableReturnDate,
+    returnDate: (() => {
+      if (!searchParams.departure) return '';
+      const date = new Date(searchParams.departure);
+      date.setDate(date.getDate() + 3);
+      return date.toISOString().split('T')[0];
+    })(),
     travelers: searchParams.travelers,
   });
+
 
   const fromLocation = useMemo(() => parseLocation(activeSearchParams.from), [activeSearchParams.from]);
   const toLocation = useMemo(() => parseLocation(activeSearchParams.to), [activeSearchParams.to]);
@@ -46,19 +42,17 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
 
-  const fetchFlights = useCallback(async (params: any) => {
+  const fetchFlights = useCallback(async (payload: any) => {
     setIsFetching(true);
     setFetchError('');
     try {
-      const response = await searchFlights({
-        ...params,
-        departureDate: params.departure,
-        returnDate: params.returnDate
-      });
+      const response = await searchFlights(payload);
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
         const allFlights = response.data.flights;
-        const fromCode = params.fromCode || params.from?.match(/\(([A-Z]{3})\)/)?.[1] || params.from;
+
+        // Get from code from payload
+        const fromCode = payload.searchQuery?.routeInfos[0]?.fromCityOrAirport?.code;
 
         const departure = allFlights.filter((f: any) => f.departure?.airport === fromCode);
         const returns = allFlights.filter((f: any) => f.departure?.airport !== fromCode);
@@ -77,9 +71,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   }, []);
 
   useEffect(() => {
-    const params = sessionStorage.getItem('flightSearchParams');
-    if (params) {
-      const parsedParams = JSON.parse(params);
+    const paramsString = sessionStorage.getItem('flightSearchParams');
+    if (paramsString) {
+      const parsedParams = JSON.parse(paramsString);
       const initialReturnDate = parsedParams.departure ? (() => {
         const date = new Date(parsedParams.departure);
         date.setDate(date.getDate() + 3);
@@ -87,8 +81,15 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       })() : '';
 
       fetchFlights({
-        ...parsedParams,
-        returnDate: initialReturnDate
+        searchQuery: {
+          cabinClass: 'ECONOMY',
+          paxInfo: { ADULT: "1", CHILD: "0", INFANT: "0" },
+          routeInfos: [
+            { fromCityOrAirport: { code: parseLocation(parsedParams.from).code }, toCityOrAirport: { code: parseLocation(parsedParams.to).code }, travelDate: parsedParams.departure },
+            { fromCityOrAirport: { code: parseLocation(parsedParams.to).code }, toCityOrAirport: { code: parseLocation(parsedParams.from).code }, travelDate: initialReturnDate }
+          ],
+          searchModifiers: { isDirectFlight: false, isConnectingFlight: true }
+        }
       });
     }
   }, [fetchFlights]);
@@ -99,93 +100,114 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }
   }, [departureFlights]);
 
-  const handleSearch = async () => {
-    const newReturnDate = editableReturnDate;
-    setEditableReturnDate(newReturnDate);
+  const handleSearch = async (payload: any) => {
+    const sq = payload.searchQuery;
+    const firstRoute = sq.routeInfos[0];
+    const secondRoute = sq.routeInfos[1];
+
     setActiveSearchParams({
-      from: editableFrom,
-      to: editableTo,
-      departure: editableDeparture,
-      returnDate: newReturnDate,
-      travelers: editableTravelers,
+      from: firstRoute.fromCityOrAirport.code,
+      to: firstRoute.toCityOrAirport.code,
+      departure: firstRoute.travelDate,
+      returnDate: secondRoute?.travelDate || '',
+      travelers: `${sq.paxInfo.ADULT} Adult, ${sq.cabinClass}`,
     });
+
     setSelectedDepartureFlight(null);
     setSelectedReturnFlight(null);
 
-    const travelersCount = parseInt(editableTravelers.split(' ')[0]) || 1;
-
-    fetchFlights({
-      from: editableFrom,
-      to: editableTo,
-      departure: editableDeparture,
-      returnDate: newReturnDate,
-      travelers: travelersCount,
-      class: editableTravelers.split(', ')[1]
-    });
+    fetchFlights(payload);
   };
 
   const handleBookNow = () => {
     sessionStorage.setItem('selectedFlight', JSON.stringify({
       tripType: 'return',
-      departure: selectedDepartureFlight,
-      return: selectedReturnFlight,
       airline: selectedDepartureFlight?.airline,
       flightNumber: selectedDepartureFlight?.flightNumber,
       from: fromLocation.code,
       to: toLocation.code,
       departureDate: activeSearchParams.departure,
       departureTime: selectedDepartureFlight?.departure.time,
-      arrivalDate: activeSearchParams.returnDate,
-      arrivalTime: selectedReturnFlight?.arrival.time,
+      returnDate: activeSearchParams.returnDate,
+      returnTime: selectedReturnFlight?.arrival.time,
       duration: selectedDepartureFlight?.duration,
       stops: selectedDepartureFlight?.stops,
       basefare: totalPrice,
       taxes: Math.floor(totalPrice * 0.25),
       insurance: 0,
+      // Store flight details separately for reference
+      departureFlight: {
+        airline: selectedDepartureFlight?.airline,
+        flightNumber: selectedDepartureFlight?.flightNumber,
+        departure: selectedDepartureFlight?.departure,
+        arrival: selectedDepartureFlight?.arrival,
+        price: selectedDepartureFlight?.price,
+      },
+      returnFlight: {
+        airline: selectedReturnFlight?.airline,
+        flightNumber: selectedReturnFlight?.flightNumber,
+        departure: selectedReturnFlight?.departure,
+        arrival: selectedReturnFlight?.arrival,
+        price: selectedReturnFlight?.price,
+      },
     }));
     onBookNow?.();
   };
+
 
   const totalPrice = (selectedDepartureFlight?.price || 0) + (selectedReturnFlight?.price || 0);
 
   return (
     <div className="min-h-screen bg-gray-50 mt-24">
-      <SearchBar
-        tripType={tripType}
-        setTripType={setTripType}
-        editableFrom={editableFrom}
-        setEditableFrom={setEditableFrom}
-        editableTo={editableTo}
-        setEditableTo={setEditableTo}
-        editableDeparture={editableDeparture}
-        setEditableDeparture={setEditableDeparture}
-        editableReturnDate={editableReturnDate}
-        setEditableReturnDate={setEditableReturnDate}
-        editableTravelers={editableTravelers}
-        setEditableTravelers={setEditableTravelers}
-        handleSearch={handleSearch}
-        isFetching={isFetching}
-        onBack={onBack}
-      />
+      <div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4 text-white mb-8">
+            <button
+              onClick={onBack}
+              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6" />
+            </button>
+            <h1 className="text-2xl font-bold">Search Results</h1>
+          </div>
+          <CommonSearchBar
+            onSearch={handleSearch}
+            isLoading={isFetching}
+            initialParams={{
+              tripType: 'return',
+              from: activeSearchParams.from,
+              to: activeSearchParams.to,
+              departureDate: activeSearchParams.departure,
+              returnDate: activeSearchParams.returnDate,
+              cabinClass: 'ECONOMY'
+            }}
+          />
+        </div>
+      </div>
+
+      <DateStrip />
+
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <FlightList
-          departureFlights={departureFlights}
-          returnFlights={returnFlights}
-          selectedDepartureFlight={selectedDepartureFlight}
-          selectedReturnFlight={selectedReturnFlight}
-          setSelectedDepartureFlight={setSelectedDepartureFlight}
-          setSelectedReturnFlight={setSelectedReturnFlight}
-          fromLocation={fromLocation}
-          toLocation={toLocation}
-          activeSearchParams={activeSearchParams}
-          isFetching={isFetching}
-          fetchError={fetchError}
-          setModalFlight={setModalFlight}
-          setShowFareOptionsModal={setShowFareOptionsModal}
-          setShowFlightDetailsModal={setShowFlightDetailsModal}
-          setFareModalType={setFareModalType}
-        />
+        {activeSearchParams.returnDate && (
+          <FlightList
+            departureFlights={departureFlights}
+            returnFlights={returnFlights}
+            selectedDepartureFlight={selectedDepartureFlight}
+            selectedReturnFlight={selectedReturnFlight}
+            setSelectedDepartureFlight={setSelectedDepartureFlight}
+            setSelectedReturnFlight={setSelectedReturnFlight}
+            fromLocation={fromLocation}
+            toLocation={toLocation}
+            activeSearchParams={activeSearchParams}
+            isFetching={isFetching}
+            fetchError={fetchError}
+            setModalFlight={setModalFlight}
+            setShowFareOptionsModal={setShowFareOptionsModal}
+            setShowFlightDetailsModal={setShowFlightDetailsModal}
+            setFareModalType={setFareModalType}
+          />
+        )}
 
         {selectedDepartureFlight && selectedReturnFlight && (
           <BookingFooter

@@ -23,8 +23,8 @@ interface FlightListProps {
 }
 
 export default function FlightList({
-  departureFlights,
-  returnFlights,
+  departureFlights = [],
+  returnFlights = [],
   selectedDepartureFlight,
   selectedReturnFlight,
   setSelectedDepartureFlight,
@@ -61,7 +61,8 @@ export default function FlightList({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-6 mb-8">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
       {/* Departure Flights */}
       <div>
         <div className="flex items-center gap-3 mb-4">
@@ -73,17 +74,19 @@ export default function FlightList({
             </p>
           </div>
           <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-            {formatDateForDisplay(activeSearchParams.departure)}
+     {activeSearchParams?.departure &&
+  formatDateForDisplay(activeSearchParams.departure)}
           </span>
         </div>
 
         <div className="space-y-4">
-          {Array.isArray(departureFlights) && departureFlights.map((flight) => (
+          {departureFlights.map((flight, index) => (
             <FlightCard
-              key={flight.id}
+             key={`${flight.flightNumber}-${index}`}
               flight={flight}
               isSelected={selectedDepartureFlight?.id === flight.id}
               onSelect={() => {
+                setSelectedDepartureFlight(flight);
                 setModalFlight(flight);
                 setFareModalType('departure');
                 setShowFareOptionsModal(true);
@@ -110,20 +113,22 @@ export default function FlightList({
             </p>
           </div>
           <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-            {formatDateForDisplay(activeSearchParams.returnDate)}
+           {activeSearchParams?.departure &&
+  formatDateForDisplay(activeSearchParams.departure)}
           </span>
         </div>
 
         <div className="space-y-4">
-          {returnFlights.length === 0 && !isFetching && (
+          {Array.isArray(returnFlights) && returnFlights.length === 0 && !isFetching && (
+
             <div className="p-8 text-center bg-white rounded-lg border border-gray-200">
               <Plane className="w-12 h-12 text-gray-300 mx-auto mb-3" />
               <p className="text-gray-500 font-medium">No return flights found</p>
             </div>
           )}
-          {Array.isArray(returnFlights) && returnFlights.map((flight) => (
+          {returnFlights.map((flight, index) => (
             <FlightCard
-              key={flight.id}
+               key={`${flight.flightNumber}-return-${index}`}
               flight={flight}
               isSelected={selectedReturnFlight?.id === flight.id}
               onSelect={() => {

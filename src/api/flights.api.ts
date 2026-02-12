@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const flightsAPI = axios.create({
-    baseURL: "http://localhost:5371/api",
+    baseURL: "http://localhost:5372/api",
     timeout: 20000,
     headers: {
         "Content-Type": "application/json",
@@ -16,30 +16,36 @@ const transformFlight = (flight: any) => {
         return `${h > 0 ? `${h}h ` : ''}${m}m`;
     };
 
+    const safeString = (val: any): string => {
+        if (typeof val === 'string') return val;
+        if (typeof val === 'number') return String(val);
+        return '';
+    };
+
     return {
         id: flight.flightId,
-        searchId: flight.segmentId, // Mapping segmentId to searchId for consistency
+        searchId: flight.segmentId,
         airline: flight.airline?.name || "Unknown",
         airlineCode: flight.airline?.code,
-        flightNumber: flight.flightNumber,
+        flightNumber: safeString(flight.flightNumber),
         departure: {
-            airport: flight.departure?.airportCode,
-            time: flight.departure?.time,
-            date: flight.departure?.date || ""
+            airport: safeString(flight.departure?.airportCode),
+            time: safeString(flight.departure?.time),
+            date: safeString(flight.departure?.date)
         },
         arrival: {
-            airport: flight.arrival?.airportCode,
-            time: flight.arrival?.time,
-            date: flight.arrival?.date || ""
+            airport: safeString(flight.arrival?.airportCode),
+            time: safeString(flight.arrival?.time),
+            date: safeString(flight.arrival?.date)
         },
-        duration: typeof flight.duration === 'number' ? formatDuration(flight.duration) : flight.duration,
-        price: flight.lowestFare,
+        duration: typeof flight.duration === 'number' ? formatDuration(flight.duration) : safeString(flight.duration),
+        price: typeof flight.lowestFare === 'number' ? flight.lowestFare : 0,
         stops: flight.stops === 0 ? "Non-stop" : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`,
-        stopsCount: flight.stops, // Useful for filtering
-        refundable: flight.refundable !== false, // Assuming refundable by default if not specified
-        baggage: flight.baggage || "15 Kg",
-        class: flight.cabinClass || "Economy",
-        fareOptionsCount: flight.fareOptionsCount
+        stopsCount: typeof flight.stops === 'number' ? flight.stops : 0,
+        refundable: flight.refundable !== false,
+        baggage: safeString(flight.baggage) || "15 Kg",
+        class: safeString(flight.cabinClass) || "Economy",
+        fareOptionsCount: typeof flight.fareOptionsCount === 'number' ? flight.fareOptionsCount : 0
     };
 };
 
