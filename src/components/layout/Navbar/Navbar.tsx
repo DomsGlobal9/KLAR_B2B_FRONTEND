@@ -1,4 +1,4 @@
-
+import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Plane, Building2, FileText, ShieldCheck, Menu, User } from 'lucide-react';
 
@@ -58,8 +58,8 @@ const Navbar = () => {
                                 key={item.name}
                                 onClick={() => navigate(item.path)}
                                 className={`flex items-center justify-center gap-2 h-full flex-1 rounded-full transition-all duration-200 ${active
-                                        ? 'bg-black text-white'
-                                        : 'text-gray-500 hover:bg-gray-50'
+                                    ? 'bg-black text-white'
+                                    : 'text-gray-500 hover:bg-gray-50'
                                     }`}
                             >
                                 <item.icon size={18} strokeWidth={2.5} />

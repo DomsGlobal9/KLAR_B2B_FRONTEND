@@ -34,12 +34,12 @@ const MainNavbar: React.FC<MainNavbarProps> = ({
                             <Link
                                 key={item}
                                 to={`/${item.toLowerCase()}`}
-                                className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${item === 'Flights'
+                                className={`px-4 py-2 rounded-full text-sm md-text-lg  font-medium transition-all duration-200 ${item === 'Flights'
                                     ? 'bg-black text-white shadow-md'
                                     : `${textColor} hover:bg-gray-100 hover:text-gray-900`
                                     }`}
                             >
-                                <span className="flex items-center gap-2">
+                                <span className="flex items-center gap-2 text-lg md-text-xl">
                                     {item === 'Flights' && <span>✈️</span>}
                                     {item === 'Wallet' && <span>💳</span>}
                                     {item}

@@ -1,5 +1,5 @@
 
-import { lazy, Suspense } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './features/authentication/hooks/useAuth';
 import { ProtectedRoute } from './routes/ProtectedRoute';
