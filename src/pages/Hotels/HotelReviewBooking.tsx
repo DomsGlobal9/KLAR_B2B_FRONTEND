@@ -2,7 +2,7 @@ import React from "react";
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaStar, FaChevronDown, FaChevronUp, FaMapMarkerAlt, FaWifi, FaClock, FaCheckCircle } from 'react-icons/fa';
-import PackagesHeader from '@/components/Packages/PackagesHeader';
+
 import PackagesFooter from '@/components/Packages/PackagesFooter';
 import { getSpecialRequests, precheckBooking, commitBooking } from '@/features/hotels/services/hotelBookingService';
 import CreditCardForm from '@/features/bookings/components/CreditCardForm';
@@ -274,7 +274,7 @@ const HotelReviewBooking = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">
-            <PackagesHeader activeService="hotels" />
+
             <div className="flex-grow pt-4">
 
                 {/* Blue Header Bar */}

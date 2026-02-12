@@ -2,7 +2,7 @@ import React from "react";
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaStar, FaCheckCircle, FaDownload, FaEnvelope, FaMapMarkerAlt, FaCalendarAlt } from 'react-icons/fa';
-import Header from '../../components/Header';
+
 
 const HotelBookingConfirmed = () => {
     const location = useLocation();
@@ -31,7 +31,7 @@ const HotelBookingConfirmed = () => {
     if (!location.state) {
         return (
             <div className="min-h-screen bg-white flex flex-col">
-                <Header />
+
                 <div className="flex-grow flex items-center justify-center">
                     <div className="text-center">
                         <p className="text-gray-600 mb-4">No booking information found</p>
@@ -64,7 +64,7 @@ const HotelBookingConfirmed = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Header />
+
 
             <div className="max-w-7xl mx-auto px-4 py-6">
                 {/* Success Banner */}
@@ -74,7 +74,7 @@ const HotelBookingConfirmed = () => {
                     <p className="text-gray-600 text-sm mb-3">Your hotel reservation has been successfully completed</p>
                     <div className="flex justify-center flex-wrap gap-4 md:gap-6 text-sm mb-4">
                         <span className="text-gray-700">
-                            <LuParentheses> setIsAddFundsOpen</LuParentheses>
+
                             <span className="font-semibold">Confirmation #:</span> {bookingId}
                         </span>
                         <span className="text-gray-700">

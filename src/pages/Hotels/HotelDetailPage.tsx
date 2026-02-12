@@ -9,7 +9,7 @@ import {
     FaCoffee
 } from 'react-icons/fa';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
+
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getHotelProducts } from '../../features/hotels/services/hotelSearchService';
 
@@ -529,7 +529,7 @@ const HotelDetailPage = () => {
     if (!hotelData) {
         return (
             <div className="min-h-screen bg-white flex flex-col">
-                <PackagesHeader activeService="hotels" />
+
                 <div className="flex-grow flex items-center justify-center">
                     <div className="text-center">
                         <p className="text-gray-600 mb-4">Hotel information not found</p>

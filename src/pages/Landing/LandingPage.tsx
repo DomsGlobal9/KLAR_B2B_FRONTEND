@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Globe, Shield, Clock } from 'lucide-react';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
+
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const LandingPage = () => {
@@ -9,7 +9,7 @@ const LandingPage = () => {
 
     return (
         <div className="min-h-screen bg-white font-sans flex flex-col">
-            <PackagesHeader activeService="visa" />
+
 
             {/* Hero Section */}
             <header className="relative bg-[#1F2A6B] text-white overflow-hidden">

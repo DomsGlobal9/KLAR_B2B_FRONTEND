@@ -26,7 +26,7 @@ import RoomGuestSelector from '../../features/hotels/components/RoomGuestSelecto
 import { searchHotels } from '../../features/hotels/services/hotelSearchService';
 import { RoomOccupancy } from '../../features/hotels/types/hotelTypes';
 import { DashboardProps, Location } from '../../types/dashboard/dashboard.types';
-import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
+
 import WalletSummary from '../../features/wallet/components/WalletSummary';
 
 

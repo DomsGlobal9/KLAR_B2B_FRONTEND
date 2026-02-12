@@ -19,11 +19,10 @@ interface PackageCarouselProps {
 const PackageCarousel = ({ title, subtitle, items }: PackageCarouselProps) => {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-    // simple scroll handler
     const scroll = (direction: 'left' | 'right') => {
         if (scrollContainerRef.current) {
             const container = scrollContainerRef.current;
-            const scrollAmount = 300; // approx one card width + gap
+            const scrollAmount = 300; 
             if (direction === 'left') {
                 container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
             } else {
@@ -34,7 +33,7 @@ const PackageCarousel = ({ title, subtitle, items }: PackageCarouselProps) => {
 
     return (
         <div className="py-8 relative w-full">
-            {/* Header */}
+           
             <div className="mb-6 px-4">
                 <h2 className="text-[24px] font-[700] text-black font-[Poppins] leading-tight mb-2">
                     {title}
@@ -44,19 +43,9 @@ const PackageCarousel = ({ title, subtitle, items }: PackageCarouselProps) => {
                 </p>
             </div>
 
-            {/* Carousel Container */}
+            
             <div className="relative group">
-                {/* Navigation Buttons - Absolute positioned typically, but user spec: "buttons to move left to right... width 1235... height 40"
-                   Maybe detailed below or separate?
-                   Actually the standard is buttons on sides or top right.
-                   The user provided coords: "top: 728px; left: 22px". 
-                   Let's stick to standard convenient placement for now (absolute center-y sides) or 
-                   custom placement if strictly requested.
-                   
-                   Re-reading user request: "buttons to move left to right and right to left: width: 1235; height: 40..."
-                   This looks like a container width for the buttons? Or the track?
-                   Let's put arrows on the sides for better UX.
-                */}
+               
 
                 <button
                     onClick={() => scroll('left')}
@@ -91,7 +80,7 @@ const PackageCarousel = ({ title, subtitle, items }: PackageCarouselProps) => {
                 </button>
             </div>
 
-            {/* Dots Indicator - Optional implementation based on "slider dots" spec */}
+            
             <div className="flex justify-center mt-6 gap-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-black"></div>
                 <div className="w-2.5 h-2.5 rounded-full bg-gray-400"></div>

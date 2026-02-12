@@ -9,7 +9,7 @@ interface PackageFiltersProps {
 const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
     return (
         <div className="flex flex-col gap-[15px] w-full max-w-[280px] animate-fadeIn">
-            {/* Show Offer Price Card */}
+            
             <div className="bg-white rounded-[10px] p-[15px] flex items-center gap-[10px]" style={{ boxShadow: '0px 0px 8px 0px rgba(0, 0, 0, 0.15)' }}>
                 <label className="flex items-center gap-[10px] cursor-pointer w-full">
                     <input
@@ -22,7 +22,6 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                 </label>
             </div>
 
-            {/* Main Filters Container */}
             <div className="bg-white rounded-[7.5px] p-[18px] flex flex-col gap-[20px]" style={{ boxShadow: '0px 0px 8px 0px rgba(0, 0, 0, 0.15)' }}>
                 <div className="flex justify-between items-center">
                     <h3 className="font-bold text-[#1A2B48] text-[16px]">Filters</h3>
@@ -34,7 +33,7 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                     </button>
                 </div>
 
-                {/* Search Input */}
+               
                 <div className="relative">
                     <Search className="absolute left-[15px] top-1/2 transform -translate-y-1/2 text-[#1A2B48] w-[18px] h-[18px]" />
                     <input
@@ -45,8 +44,6 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                 </div>
 
                 <div className="h-[1px] bg-[#E5E7EB] w-full" />
-
-                {/* Popular Section */}
                 <div>
                     <h3 className="font-bold text-[#1A2B48] mb-[15px] text-[18px]">Popular</h3>
                     <div className="space-y-[12px]">
@@ -67,7 +64,7 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                     </div>
                 </div>
 
-                {/* Meal Type Section */}
+    
                 <div>
                     <h3 className="font-bold text-[#1A2B48] mb-[15px] text-[18px]">Meal Type</h3>
                     <div className="space-y-[12px]">
