@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-import { ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plane } from 'lucide-react';
+import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface OneWayFlightProps {
   onBookNow?: () => void;
@@ -235,7 +235,6 @@ export default function OneWayFlight({ onBookNow }: OneWayFlightProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-
 
       {/* Search Summary Bar */}
       <div className="bg-blue-50 shadow-sm">

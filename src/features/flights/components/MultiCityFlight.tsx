@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plane, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plane, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import { searchOneWayFlights, FlightSearchParams } from '../../../services/flightSearch';
 
 interface MultiCityFlightProps {
@@ -199,8 +199,19 @@ export default function MultiCityFlight({ onBookNow }: MultiCityFlightProps) {
   return (
     <div className="min-h-screen bg-gray-50">
 
-
-
+      {/* Breadcrumb */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-6 py-3">
+          <div className="flex items-center gap-2 text-sm">
+            <button onClick={onBack} className="text-blue-600 hover:text-blue-700 flex items-center gap-1">
+              <ArrowLeft className="w-4 h-4" />
+              Home
+            </button>
+            <span className="text-gray-400">›</span>
+            <span className="text-gray-600">Flights</span>
+          </div>
+        </div>
+      </div>
 
       <div className="max-w-7xl mx-auto px-6 py-6">
         {/* Segment Tabs */}

@@ -26,6 +26,7 @@ const SearchResultsPage = lazy(() => import('./pages/Search'));
 const BookingPage = lazy(() => import('./pages/Booking'));
 const PaymentPage = lazy(() => import('./pages/Payment'));
 const ProfilePage = lazy(() => import('./pages/Profile'));
+const SettingsPage = lazy(() => import('./pages/Profile/SettingsPage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookings'));
 const NotFoundPage = lazy(() => import('./pages/Error'));
 
@@ -42,12 +43,20 @@ const VisaDecision = lazy(() => import('./pages/Visa/VisaDecision'));
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('./pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('./pages/Hotels/HotelDetailPage'));
+const HotelReviewBooking = lazy(() => import('./pages/Hotels/HotelReviewBooking'));
+const HotelBookingConfirmed = lazy(() => import('./pages/Hotels/HotelBookingConfirmed'));
+
+// Tour & Package Pages
+const PackagesPage = lazy(() => import('./pages/Packages/PackagesPage'));
+const ToursPage = lazy(() => import('./pages/Tours/ToursPage'));
+const PackageDetailPage = lazy(() => import('./pages/Packages/PackageDetailPage'));
 
 
 const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
+
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Landing Route */}
@@ -64,6 +73,8 @@ const App = () => {
             {/* Hotel Routes - Public */}
             <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
             <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+            <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+            <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
 
             {/* Protected Routes wrapped in Layout */}
             <Route element={<ProtectedRoute />}>

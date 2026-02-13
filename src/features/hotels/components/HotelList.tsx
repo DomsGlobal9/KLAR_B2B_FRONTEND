@@ -1,4 +1,3 @@
-import React from 'react';
 import HotelCard from './HotelCard';
 
 const MOCK_HOTELS = [

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Info, AlertTriangle, FileText } from 'lucide-react';
-
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
+import PackagesFooter from '../../components/Packages/PackagesFooter';
 
 const VisaPayment = () => {
     const navigate = useNavigate();
@@ -154,6 +154,9 @@ const VisaPayment = () => {
                     </div>
 
                 </div>
+            </div>
+            <div className="mt-20">
+                <PackagesFooter />
             </div>
         </div>
     );

@@ -1,4 +1,4 @@
-import Dashboard from '../../pages/Dashboard/DashboardPage';
+import Dashboard from '../DashboardPage/DashboardPage';
 import { useNavigate } from 'react-router-dom';
 
 const HomePage = () => {
