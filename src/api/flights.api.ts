@@ -22,6 +22,30 @@ const transformFlight = (flight: any) => {
         return '';
     };
 
+    // Extract fare options from the API response
+    const fareOptions = Array.isArray(flight.fareOptions) ? flight.fareOptions : [];
+
+    // Calculate the lowest fare from fareOptions
+    const lowestFare = fareOptions.length > 0
+        ? Math.min(...fareOptions.map((fo: any) => fo.totalFare || fo.netFare || Infinity))
+        : 0;
+
+    // Get the cheapest fare option for default values
+    const cheapestFare = fareOptions.length > 0
+        ? fareOptions.reduce((min: any, fo: any) => (fo.totalFare || fo.netFare || Infinity) < (min.totalFare || min.netFare || Infinity) ? fo : min, fareOptions[0])
+        : null;
+
+    // Extract departure/arrival time in HH:MM format from datetime strings
+    const extractTime = (dateTimeStr: string): string => {
+        if (!dateTimeStr) return '';
+        // Handle "2026-02-13T18:00" format
+        if (dateTimeStr.includes('T')) {
+            const timePart = dateTimeStr.split('T')[1];
+            return timePart || '';
+        }
+        return dateTimeStr;
+    };
+
     return {
         id: flight.flightId,
         searchId: flight.segmentId,
@@ -30,22 +54,47 @@ const transformFlight = (flight: any) => {
         flightNumber: safeString(flight.flightNumber),
         departure: {
             airport: safeString(flight.departure?.airportCode),
-            time: safeString(flight.departure?.time),
+            airportName: safeString(flight.departure?.airportName),
+            city: safeString(flight.departure?.city),
+            terminal: safeString(flight.departure?.terminal),
+            time: extractTime(safeString(flight.departure?.time)),
             date: safeString(flight.departure?.date)
         },
         arrival: {
             airport: safeString(flight.arrival?.airportCode),
-            time: safeString(flight.arrival?.time),
+            airportName: safeString(flight.arrival?.airportName),
+            city: safeString(flight.arrival?.city),
+            terminal: safeString(flight.arrival?.terminal),
+            time: extractTime(safeString(flight.arrival?.time)),
             date: safeString(flight.arrival?.date)
         },
         duration: typeof flight.duration === 'number' ? formatDuration(flight.duration) : safeString(flight.duration),
-        price: typeof flight.lowestFare === 'number' ? flight.lowestFare : 0,
+        durationMinutes: typeof flight.duration === 'number' ? flight.duration : 0,
+        price: lowestFare,
         stops: flight.stops === 0 ? "Non-stop" : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`,
         stopsCount: typeof flight.stops === 'number' ? flight.stops : 0,
-        refundable: flight.refundable !== false,
-        baggage: safeString(flight.baggage) || "15 Kg",
-        class: safeString(flight.cabinClass) || "Economy",
-        fareOptionsCount: typeof flight.fareOptionsCount === 'number' ? flight.fareOptionsCount : 0
+        refundable: cheapestFare?.refundable !== false,
+        baggage: safeString(cheapestFare?.baggage?.checked || cheapestFare?.baggage?.cabin) || "15 Kg",
+        cabinBaggage: safeString(cheapestFare?.baggage?.cabin) || "7 Kg",
+        class: safeString(cheapestFare?.cabinClass) || "Economy",
+        fareOptionsCount: fareOptions.length,
+        fareOptions: fareOptions.map((fo: any) => ({
+            id: fo.id,
+            fareIdentifier: fo.fareIdentifier,
+            cabinClass: fo.cabinClass,
+            bookingClass: fo.bookingClass,
+            fareBasis: fo.fareBasis,
+            baseFare: fo.baseFare,
+            taxesAndFees: fo.taxesAndFees,
+            totalFare: fo.totalFare,
+            netFare: fo.netFare,
+            refundable: fo.refundable,
+            baggage: fo.baggage,
+            seatAvailability: fo.seatAvailability,
+            isCorporateFare: fo.isCorporateFare
+        })),
+        isLcc: flight.airline?.isLcc || false,
+        isInternational: flight.isInternational || false
     };
 };
 
@@ -131,7 +180,16 @@ export const searchFlights = async (params: any) => {
             ...response.data,
             data: {
                 ...response.data.data,
-                flights: response.data.data.flights.map(transformFlight)
+                flights: response.data.data.flights.reduce((acc: any[], f: any) => {
+                    const outboundFlight = f.outbound || f.onward;
+                    if (outboundFlight && f.return) {
+                        acc.push(transformFlight(outboundFlight));
+                        acc.push(transformFlight(f.return));
+                    } else {
+                        acc.push(transformFlight(f));
+                    }
+                    return acc;
+                }, [])
             }
         };
     }

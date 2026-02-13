@@ -66,11 +66,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const checkSession = async () => {
         try {
             setIsLoading(true);
+            console.log("Checking session...");
             const res = await API.get('/b2b/auth/me');
+            console.log("Session check response:", res.data);
             if (res.data.success) {
+                console.log("Session valid, user:", res.data.data.user);
                 setUser(res.data.data.user);
+            } else {
+                console.warn("Session check returned success: false", res.data);
             }
-        } catch (error) {
+        } catch (error: any) {
+            console.error("Session check failed:", error);
+            if (error.response) {
+                console.error("Error status:", error.response.status);
+                console.error("Error data:", error.response.data);
+            }
             setUser(null);
         } finally {
             setIsLoading(false);

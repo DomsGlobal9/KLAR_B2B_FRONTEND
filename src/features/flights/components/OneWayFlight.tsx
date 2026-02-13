@@ -1,10 +1,11 @@
 import React from "react";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
 import FareOptionsModal from './modals/FareOptionsModal';
 import { parseLocation } from '../utils/utils';
+import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -14,6 +15,7 @@ interface OneWayFlightProps {
 interface FlightData {
   id: string;
   airline: string;
+  airlineCode?: string;
   flightNumber: string;
   from: string;
   to: string;
@@ -22,14 +24,44 @@ interface FlightData {
   departureDate: string;
   arrivalDate: string;
   duration: string;
+  durationMinutes?: number;
   stops: number;
+  stopsDisplay?: string;
   viaCity?: string;
   price: number;
   class: string;
   refundable: boolean;
   baggage: string;
-  searchId: string;
+  searchId?: string;
+  flightId?: string;
   totalPriceList?: any[];
+  displayDate?: string;
+  departureDisplayDate?: string;
+  arrivalDisplayDate?: string;
+  fareOptionsCount?: number;
+  fareOptions?: {
+    id: string;
+    totalFare: number;
+    fareIdentifier?: string;
+    cabinClass?: string;
+    refundable?: boolean;
+    baggage?: any;
+    [key: string]: any;
+  }[];
+  departure?: {
+    airport: string;
+    time: string;
+    date: string;
+    terminal?: string;
+    city?: string;
+  };
+  arrival?: {
+    airport: string;
+    time: string;
+    date: string;
+    terminal?: string;
+    city?: string;
+  };
 }
 
 interface SearchParams {
@@ -53,6 +85,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [showPriceFilter, setShowPriceFilter] = useState(true);
   const [showArrivalTimeFilter, setShowArrivalTimeFilter] = useState(true);
   const [showAirlinesFilter, setShowAirlinesFilter] = useState(true);
+  const [searchMetadata, setSearchMetadata] = useState({
+    searchParams: null,
+    searchType: '',
+    totalFlights: 0,
+    routeCount: 0
+  });
   const [filters, setFilters] = useState({
     refundable: false,
     nonRefundable: false,
@@ -60,11 +98,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     nonStop: false,
     oneStop: false,
     twoPlus: false,
-    priceMin: 1455,
-    priceMax: 10500,
+    priceMin: 0,
+    priceMax: 100000,
     arrivalBefore6: false,
     arrival6to12: false,
-    arrivalAfter6: true,
+    arrivalAfter6: false,
     arrival12to6: false,
     airIndia: false,
     indigo: false,
@@ -77,13 +115,18 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [selectedFlight, setSelectedFlight] = useState<FlightData | null>(null);
+  const [modalFlight, setModalFlight] = useState<FlightData | null>(null);
   const [activeModalTab, setActiveModalTab] = useState('flight-details');
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
   const [selectedFareClass, setSelectedFareClass] = useState('economy');
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
+  const initialFetchDone = useRef(false);
 
   useEffect(() => {
+    // Prevent duplicate API calls on mount
+    if (initialFetchDone.current) return;
+
     const paramsString = sessionStorage.getItem('flightSearchParams');
     if (paramsString) {
       const parsedParams = JSON.parse(paramsString);
@@ -105,18 +148,176 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         }
       };
 
+      // fetchFlights is async and stores data in state via setFlights/setFilteredFlights
       fetchFlights(payload);
+      initialFetchDone.current = true;
     }
   }, []);
-
   const fetchFlights = async (payload: any) => {
     try {
       setIsFetching(true);
       setFetchError('');
       const response = await searchFlights(payload);
+
+      console.log('=== FLIGHT SEARCH DEBUG ===');
+      console.log('1. API Response:', response);
+      console.log('2. First flight from API:', response.data?.flights?.[0]);
+
       if (response.success && response.data && Array.isArray(response.data.flights)) {
-        setFlights(response.data.flights);
-        setFilteredFlights(response.data.flights);
+
+        // The API service already transforms the data, so we just need to add display fields
+        const mappedFlights = response.data.flights.map((flight: any) => {
+          const departureDate = payload.searchQuery?.routeInfos?.[0]?.travelDate ||
+            response.data.searchParams?.travelDate || '';
+
+          // Format date for display
+          const formatDisplayDate = (dateStr: string) => {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('en-US', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric'
+            }).toUpperCase();
+          };
+
+          const formatWeekdayDate = (dateStr: string) => {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('en-US', {
+              weekday: 'short',
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric'
+            }).toUpperCase();
+          };
+
+          // Format time from "18:00" to "06:00 PM" (if needed)
+          const formatTime = (timeStr: string) => {
+            if (!timeStr) return '';
+            // If time is already in HH:MM format
+            if (timeStr.includes(':')) {
+              const [hours, minutes] = timeStr.split(':');
+              const hour = parseInt(hours);
+              const ampm = hour >= 12 ? 'PM' : 'AM';
+              const hour12 = hour % 12 || 12;
+              return `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+            }
+            return timeStr.toUpperCase();
+          };
+
+          return {
+            // Use the EXISTING transformed data from flights.api.ts
+            id: flight.id || `flight-${Math.random()}`,
+            flightId: flight.id,
+            searchId: flight.searchId,
+
+            // Airline info
+            airline: flight.airline || 'Unknown Airline',
+            airlineCode: flight.airlineCode || '',
+            flightNumber: flight.flightNumber || '',
+
+            // Route info - ALREADY in correct format
+            from: flight.departure?.airport || '',
+            to: flight.arrival?.airport || '',
+
+            // Time info - ALREADY formatted
+            departureTime: formatTime(flight.departure?.time) || '',
+            arrivalTime: formatTime(flight.arrival?.time) || '',
+            departureDate: departureDate,
+            arrivalDate: flight.arrival?.date ? flight.arrival.date.split('T')[0] : departureDate,
+
+            // Duration - ALREADY formatted
+            duration: flight.duration || '0h 0m',
+            durationMinutes: flight.durationMinutes || 0,
+
+            // Stops - ALREADY formatted
+            stops: flight.stopsCount || 0,
+            stopsDisplay: flight.stops || 'Non-stop',
+            viaCity: flight.viaCity || '',
+
+            // Pricing - ALREADY has price
+            price: Math.round(flight.price || 0),
+            fareOptionsCount: flight.fareOptionsCount || 0,
+            fareOptions: flight.fareOptions || [],
+
+            // Cabin & fare info
+            class: flight.class || payload.searchQuery?.cabinClass || 'ECONOMY',
+            refundable: flight.refundable !== false,
+            baggage: flight.baggage || '15 Kg',
+
+            // Formatted dates for display
+            displayDate: formatDisplayDate(departureDate),
+            departureDisplayDate: formatWeekdayDate(departureDate),
+            arrivalDisplayDate: flight.arrival?.date
+              ? formatWeekdayDate(flight.arrival.date.split('T')[0])
+              : formatWeekdayDate(departureDate),
+
+            // Nested structure for OneWayFlightCard
+            departure: {
+              airport: flight.departure?.airport || '',
+              time: formatTime(flight.departure?.time) || '',
+              date: formatDisplayDate(departureDate),
+              terminal: flight.departure?.terminal || '',
+              city: flight.departure?.city || ''
+            },
+            arrival: {
+              airport: flight.arrival?.airport || '',
+              time: formatTime(flight.arrival?.time) || '',
+              date: flight.arrival?.date
+                ? formatDisplayDate(flight.arrival.date.split('T')[0])
+                : formatDisplayDate(departureDate),
+              terminal: flight.arrival?.terminal || '',
+              city: flight.arrival?.city || ''
+            }
+          };
+        });
+
+        // Filter flights to only show the requested route
+        const requestedFrom = payload.searchQuery?.routeInfos?.[0]?.fromCityOrAirport?.code;
+        const requestedTo = payload.searchQuery?.routeInfos?.[0]?.toCityOrAirport?.code;
+
+        console.log('Requested route:', requestedFrom, '->', requestedTo);
+        console.log('Sample mapped flight:', mappedFlights[0]);
+
+        const filteredByRoute = mappedFlights.filter((flight: FlightData) =>
+          flight.from === requestedFrom && flight.to === requestedTo
+        );
+
+        console.log('Filtered flights by route:', filteredByRoute.length);
+
+        // Use filtered flights if any, otherwise show all with warning
+        const finalFlights = filteredByRoute.length > 0 ? filteredByRoute : mappedFlights;
+
+        if (filteredByRoute.length === 0) {
+          console.warn('No flights match the requested route. Showing all flights.');
+          setFetchError(`Showing flights to all destinations (no direct flights to ${requestedTo} found)`);
+        }
+
+        console.log('Setting state with flights:', finalFlights.length);
+
+        setFlights(finalFlights);
+        setFilteredFlights(finalFlights);
+
+        // Dynamically update price filter range based on actual data
+        if (finalFlights.length > 0) {
+          const prices = finalFlights.map((f: FlightData) => f.price).filter((p: number) => p > 0);
+          if (prices.length > 0) {
+            const minPrice = Math.floor(Math.min(...prices));
+            const maxPrice = Math.ceil(Math.max(...prices));
+            setFilters(prev => ({
+              ...prev,
+              priceMin: minPrice,
+              priceMax: maxPrice
+            }));
+          }
+        }
+
+        setSearchMetadata({
+          searchParams: response.data.searchParams,
+          searchType: response.data.searchType,
+          totalFlights: response.data.totalFlights,
+          routeCount: response.data.routeCount
+        });
+
       } else {
         setFetchError('No flights found for the selected route');
       }
@@ -126,6 +327,15 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     } finally {
       setIsFetching(false);
     }
+  };
+
+  const parseDurationToMinutes = (durationStr: string) => {
+    if (!durationStr) return 0;
+    const hMatch = durationStr.match(/(\d+)h/);
+    const mMatch = durationStr.match(/(\d+)m/);
+    const hours = hMatch ? parseInt(hMatch[1]) : 0;
+    const minutes = mMatch ? parseInt(mMatch[1]) : 0;
+    return hours * 60 + minutes;
   };
 
   const handleSearch = async (payload: any) => {
@@ -176,6 +386,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     if (filters.arrivalBefore6 || filters.arrival6to12 || filters.arrivalAfter6 || filters.arrival12to6) {
       filtered = filtered.filter(f => {
+        if (!f.arrivalTime) return false;
         const hour = parseInt(f.arrivalTime.split(':')[0]);
         if (filters.arrivalBefore6 && hour < 6) return true;
         if (filters.arrival6to12 && hour >= 6 && hour < 12) return true;
@@ -188,16 +399,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     if (sortBy === 'cheapest') {
       filtered.sort((a, b) => a.price - b.price);
     } else if (sortBy === 'quickest') {
-      filtered.sort((a, b) => {
-        const durationA = parseInt(a.duration.split('h')[0]) * 60 + parseInt(a.duration.split('h')[1]);
-        const durationB = parseInt(b.duration.split('h')[0]) * 60 + parseInt(b.duration.split('h')[1]);
-        return durationA - durationB;
-      });
+      filtered.sort((a, b) => parseDurationToMinutes(a.duration) - parseDurationToMinutes(b.duration));
     } else if (sortBy === 'earliest') {
       if (earliestSort === 'departure') {
-        filtered.sort((a, b) => a.departureTime.localeCompare(b.departureTime));
+        filtered.sort((a, b) => (a.departureTime || '').localeCompare(b.departureTime || ''));
       } else {
-        filtered.sort((a, b) => a.arrivalTime.localeCompare(b.arrivalTime));
+        filtered.sort((a, b) => (a.arrivalTime || '').localeCompare(b.arrivalTime || ''));
       }
     }
 
@@ -658,127 +865,19 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
           {/* Flight Results */}
           <div className="flex-1">
-            {isFetching ? (
-              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-lg shadow-sm">
-                <Loader2 className="h-12 w-12 text-blue-900 animate-spin mb-4" />
-                <p className="text-gray-600 font-medium">Searching for the best flights...</p>
-              </div>
-            ) : fetchError ? (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-8 text-center">
-                <p className="text-red-700 font-medium mb-4">{fetchError}</p>
-                <button
-                  onClick={() => searchParams && fetchFlights(searchParams)}
-                  className="bg-blue-900 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition-colors"
-                >
-                  Retry Search
-                </button>
-              </div>
-            ) : filteredFlights.length === 0 ? (
-              <div className="bg-white rounded-lg shadow-sm p-20 text-center">
-                <Plane className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No flights found</h3>
-                <p className="text-gray-600">Try adjusting your filters or search for a different date.</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {paginatedFlights.map((flight) => (
-                  <div key={flight.id} className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow">
-                    {/* ... existing flight item content ... */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-6 flex-1">
-                        {/* Airline Logo */}
-                        <div className="flex flex-col items-center gap-1">
-                          <div className="text-3xl">
-                            {flight.airline === 'IndiGo' ? '🛫' : '🛫'}
-                          </div>
-                          <div className="text-xs font-medium">{flight.airline}</div>
-                          <div className="text-xs text-gray-500">{flight.flightNumber}</div>
-                          <div className="text-xs text-gray-500">{flight.class}</div>
-                        </div>
-
-                        {/* Flight Details */}
-                        <div className="flex items-center gap-8 flex-1">
-                          <div className="text-center">
-                            <div className="text-xl font-bold">{flight.from}</div>
-                            <div className="text-sm text-gray-600">{flight.departureTime}</div>
-                            <div className="text-xs text-gray-500">{new Date(flight.departureDate).toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
-                          </div>
-
-                          <div className="flex flex-col items-center flex-1">
-                            <div className="text-sm text-gray-600 mb-1">{flight.duration}</div>
-                            <div className="w-full h-px bg-gray-300 relative">
-                              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-gray-400"></div>
-                            </div>
-                            {flight.stops > 0 && (
-                              <div className="text-xs text-red-500 mt-1 font-medium">
-                                {flight.stops} Stop{flight.stops > 1 ? 's' : ''} via {flight.viaCity}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="text-center">
-                            <div className="text-xl font-bold">{flight.to}</div>
-                            <div className="text-sm text-gray-600">{flight.arrivalTime}</div>
-                            <div className="text-xs text-gray-500">{new Date(flight.arrivalDate).toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Price and Action */}
-                      <div className="flex flex-col items-end gap-3 ml-6">
-                        <div className="text-right">
-                          <div className="text-3xl font-bold">₹ {flight.price.toLocaleString('en-IN')}</div>
-                          <div className="text-xs text-gray-500">PER ADULT</div>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setSelectedFlight(flight);
-                            setShowFareOptionsModal(true);
-                            setSelectedFareClass('economy');
-                          }}
-                          className="bg-red-500 hover:bg-red-600 text-white px-8 py-2 rounded-lg font-semibold transition-colors"
-                        >
-                          Select
-                        </button>
-                        <button
-                          onClick={() => toggleFlightDetails(flight)}
-                          className="text-sm text-blue-600 hover:underline flex items-center gap-1"
-                        >
-                          Flight Details
-                          <ChevronDown className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Additional Info */}
-                    <div className="flex items-center gap-4 mt-4 pt-4 border-t">
-                      {flight.refundable ? (
-                        <div className="flex items-center gap-1 text-green-600 text-xs">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                          <span className="font-medium">REFUNDABLE</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1 text-yellow-600 text-xs">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                          </svg>
-                          <span className="font-medium">NON-REFUNDABLE</span>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-1 text-gray-600 text-xs">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                        </svg>
-                        <span>{flight.baggage}</span>
-                      </div>
-                    </div>
-
-                  </div>
-                ))}
-              </div>
-            )}
+            <OneWayFlightList
+              flights={filteredFlights}
+              selectedFlight={selectedFlight}
+              setSelectedFlight={setSelectedFlight}
+              fromLocation={searchParams?.from || ''}
+              toLocation={searchParams?.to || ''}
+              departureDate={searchParams?.departureDate || ''}
+              isFetching={isFetching}
+              fetchError={fetchError}
+              setModalFlight={setModalFlight}
+              setShowFareOptionsModal={setShowFareOptionsModal}
+              setShowFlightDetailsModal={setShowFlightDetailsModal}
+            />
 
             {/* Pagination */}
             <div className="mt-8 flex items-center justify-center gap-4">
