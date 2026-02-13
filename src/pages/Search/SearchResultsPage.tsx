@@ -21,11 +21,11 @@ const SearchResultsPage = () => {
             <PackagesHeader activeService="flights" />
             <div className="flex-1">
                 {location.pathname.includes('oneway') ? (
-                    <OneWayFlight onBack={handleBack} onBookNow={handleBookNow} />
+                    <OneWayFlight onBookNow={handleBookNow} />
                 ) : location.pathname.includes('multicity') ? (
-                    <MultiCityFlight onBack={handleBack} onBookNow={handleBookNow} />
+                    <MultiCityFlight  onBookNow={handleBookNow} />
                 ) : (
-                    <ReturnFlight searchParams={searchParams} onBack={handleBack} onBookNow={handleBookNow} />
+                    <ReturnFlight searchParams={searchParams}  onBookNow={handleBookNow} />
                 )}
             </div>
             <PackagesFooter />
