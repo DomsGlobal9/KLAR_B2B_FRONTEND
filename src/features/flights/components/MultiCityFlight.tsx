@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Plane, Hotel, FileText, Shield, User, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plane, ChevronDown, ChevronUp } from 'lucide-react';
 import { searchOneWayFlights, FlightSearchParams } from '../../../services/flightSearch';
 
 interface MultiCityFlightProps {
-  onBack: () => void;
   onBookNow?: () => void;
 }
 
@@ -27,8 +26,7 @@ interface Flight {
   segment: number;
 }
 
-export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
-  const [activeTab, setActiveTab] = useState('flights');
+export default function MultiCityFlight({ onBookNow }: MultiCityFlightProps) {
   const [segments, setSegments] = useState<FlightSegment[]>([]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, Flight>>(new Map());
@@ -200,67 +198,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold text-gray-900">Klar Travel</h1>
-              <nav className="flex gap-6">
-                <button
-                  onClick={() => setActiveTab('flights')}
-                  className={`flex items - center gap - 2 px - 3 py - 2 rounded - lg transition - colors ${activeTab === 'flights' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
-                    } `}
-                >
-                  <Plane className="w-4 h-4" />
-                  <span className="text-sm font-medium">Flights</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('hotels')}
-                  className={`flex items - center gap - 2 px - 3 py - 2 rounded - lg transition - colors ${activeTab === 'hotels' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
-                    } `}
-                >
-                  <Hotel className="w-4 h-4" />
-                  <span className="text-sm font-medium">Hotels</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('visa')}
-                  className={`flex items - center gap - 2 px - 3 py - 2 rounded - lg transition - colors ${activeTab === 'visa' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
-                    } `}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span className="text-sm font-medium">Visa</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('insurance')}
-                  className={`flex items - center gap - 2 px - 3 py - 2 rounded - lg transition - colors ${activeTab === 'insurance' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
-                    } `}
-                >
-                  <Shield className="w-4 h-4" />
-                  <span className="text-sm font-medium">Insurance</span>
-                </button>
-              </nav>
-            </div>
-            <button className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
-              <User className="w-5 h-5 text-white" />
-            </button>
-          </div>
-        </div>
-      </header>
 
-      {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-3">
-          <div className="flex items-center gap-2 text-sm">
-            <button onClick={onBack} className="text-blue-600 hover:text-blue-700 flex items-center gap-1">
-              <ArrowLeft className="w-4 h-4" />
-              Home
-            </button>
-            <span className="text-gray-400">›</span>
-            <span className="text-gray-600">Flights</span>
-          </div>
-        </div>
-      </div>
+
+
 
       <div className="max-w-7xl mx-auto px-6 py-6">
         {/* Segment Tabs */}

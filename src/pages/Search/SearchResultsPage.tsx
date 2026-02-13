@@ -13,17 +13,13 @@ const SearchResultsPage = () => {
         navigate('/booking/traveller-info');
     };
 
-    const handleBack = () => {
-        navigate('/dashboard');
-    };
-
     // Determine which flight component to show based on route
     if (location.pathname.includes('oneway')) {
-        return <OneWayFlight onBack={handleBack} onBookNow={handleBookNow} />;
+        return <OneWayFlight onBookNow={handleBookNow} />;
     } else if (location.pathname.includes('multicity')) {
-        return <MultiCityFlight onBack={handleBack} onBookNow={handleBookNow} />;
+        return <MultiCityFlight onBookNow={handleBookNow} />;
     } else {
-        return <ReturnFlight searchParams={searchParams} onBack={handleBack} onBookNow={handleBookNow} />;
+        return <ReturnFlight searchParams={searchParams} onBookNow={handleBookNow} />;
     }
 };
 

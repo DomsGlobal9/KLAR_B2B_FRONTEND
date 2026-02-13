@@ -6,7 +6,7 @@ import {
 } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
-import Footer from '../../components/Footer';
+import Footer from '../../components/layout/Footer';
 
 interface RoomCardProps {
     title: string;
