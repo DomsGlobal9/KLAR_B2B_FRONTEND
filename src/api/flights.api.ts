@@ -161,7 +161,7 @@ export const searchFlights = async (params: any) => {
         searchQuery = {
             cabinClass: params.class?.toUpperCase(),
             paxInfo: {
-                ADULT: adultCount,
+                ADULT: Number(adultCount),
                 CHILD: 0,
                 INFANT: 0
             },
@@ -269,5 +269,10 @@ export const reviewFlight = async (searchId: string, priceIds: string[]) => {
 export const revalidateFlight = async (reviewId: string) => {
     const payload = { reviewId };
     const response = await flightsAPI.post("/api/flightsreview/revalidate", payload);
+    return response.data;
+};
+
+export const getFlightSegmentDetails = async (segmentId: string, payload: any) => {
+    const response = await flightsAPI.post(`/flights/segment/${segmentId.split(",")[0]}`, payload);
     return response.data;
 };

@@ -193,13 +193,7 @@ export default function OneWayFlightCard({
                         )}
                     </div>
 
-                    <div className="flex gap-3 w-full">
-                        <button
-                            onClick={onViewDetails}
-                            className="flex-1 px-4 py-2.5 border border-blue-600 text-blue-600 rounded-lg text-sm font-semibold hover:bg-blue-50 transition-colors"
-                        >
-                            Details
-                        </button>
+                    <div>
                         <button
                             onClick={isSelected ? onDeselect : onSelect}
                             className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors ${isSelected
@@ -240,19 +234,14 @@ export default function OneWayFlightCard({
                         <span className="text-xs">{flight.class}</span>
                     </div>
 
-                    {/* Flight ID */}
-                    {flight.flightId && (
-                        <div className="flex items-center gap-1.5 text-gray-500">
-                            <span className="text-xs">ID: {flight.flightId.split('_')[0]}</span>
-                        </div>
-                    )}
+                
                 </div>
 
                 <button
                     onClick={onViewDetails}
                     className="text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1"
                 >
-                    View Flight Details
+                    View Details
                     <ChevronDown className="w-3.5 h-3.5" />
                 </button>
             </div>

@@ -86,6 +86,7 @@ export interface FlightOption {
   fareOptions: FareOption[];
   isInternational?: boolean;
   isRedEye?: boolean;
+  searchId?: string;
 }
 
 export interface FlightLeg {

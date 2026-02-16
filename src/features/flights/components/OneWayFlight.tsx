@@ -90,6 +90,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       };
 
       // fetchFlights is async and stores data in state via setFlights/setFilteredFlights
+      setLastSearchPayload(payload);
       fetchFlights(payload);
       initialFetchDone.current = true;
     }
@@ -281,6 +282,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   };
 
   const handleSearch = async (payload: any) => {
+    setLastSearchPayload(payload);
     const sq = payload.searchQuery;
     const firstRoute = sq.routeInfos[0];
 
@@ -448,10 +450,38 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
-  const toggleFlightDetails = (flight: FlightData) => {
+  /* New state for storing the payload */
+  const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
+
+  const toggleFlightDetails = async (flight: FlightData) => {
     setSelectedFlight(flight);
     setShowFlightDetailsModal(true);
     setActiveModalTab('flight-details');
+
+    if (flight.searchId && lastSearchPayload) {
+      try {
+        // Import dynamically to avoid circular dependencies if any, or just import at top if confirmed safe.
+        // For now assuming existing imports.
+        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+
+        console.log('Fetching details for segment:', flight.searchId);
+        const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+        console.log('Detailed data received:', detailedData);
+
+        if (detailedData) {
+          const detailedFlight = mapSegmentResponseToFlight(detailedData);
+          // Merge detailed flight with existing flight info to preserve UI state if needed
+          // or just replace if mapper provides everything.
+          // The mapper returns 'Flight' type from 'types.returnFlight', but OneWay uses 'FlightData' from 'types.oneWayFlight'.
+          // They are similar but we should cast or ensure compatibility. 
+          // For now, let's update selectedFlight with the new data, assuming compatibility or just extra fields.
+          setSelectedFlight(detailedFlight as any);
+        }
+      } catch (err) {
+        console.error('Failed to fetch flight details:', err);
+      }
+    }
   };
 
   if (!searchParams) {

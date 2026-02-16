@@ -26,6 +26,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [legFlights, setLegFlights] = useState<Map<number, FlightOption[]>>(new Map());
   const [searchPayload, setSearchPayload] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
+  const [modalFlight, setModalFlight] = useState<any>(null);
+  const [activeModalTab, setActiveModalTab] = useState('flight-details');
+  const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,29 +45,29 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       console.log('MultiCityFlight: searchFlights response:', response);
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
-  const legs = response.data.flights; // array of leg objects
+        const legs = response.data.flights; // array of leg objects
 
-  const newLegFlights = new Map<number, FlightOption[]>();
+        const newLegFlights = new Map<number, FlightOption[]>();
 
-  legs.forEach((leg: any) => {
-    const legIndex = leg.legNumber - 1;          
-    const flightOptions = leg.flights || [];      
+        legs.forEach((leg: any) => {
+          const legIndex = leg.legNumber - 1;
+          const flightOptions = leg.flights || [];
 
-    // flightOptions.sort((a: any, b: any) => {
-    //   const priceA = a.fareOptions?.[0]?.totalFare || Infinity;
-    //   const priceB = b.fareOptions?.[0]?.totalFare || Infinity;
-    //   return priceA - priceB;
-    // });
+          // flightOptions.sort((a: any, b: any) => {
+          //   const priceA = a.fareOptions?.[0]?.totalFare || Infinity;
+          //   const priceB = b.fareOptions?.[0]?.totalFare || Infinity;
+          //   return priceA - priceB;
+          // });
 
-    newLegFlights.set(legIndex, flightOptions);
-  });
+          newLegFlights.set(legIndex, flightOptions);
+        });
 
-  setLegFlights(newLegFlights);
-  setTotalFlights(response.data.totalFlights || legs.length); 
-  console.log('Parsed legFlights map:', Object.fromEntries(newLegFlights));
-} else {
-  setLegFlights(new Map());
-}
+        setLegFlights(newLegFlights);
+        setTotalFlights(response.data.totalFlights || legs.length);
+        console.log('Parsed legFlights map:', Object.fromEntries(newLegFlights));
+      } else {
+        setLegFlights(new Map());
+      }
     } catch (err) {
       console.error('Error fetching flights:', err);
       setLegFlights(new Map());
@@ -210,10 +214,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 key={index}
                 onClick={() => setCurrentSegment(index)}
                 className={`flex-1 min-w-[200px] px-4 py-3 rounded-lg border-2 transition-all ${currentSegment === index
-                    ? 'border-blue-600 bg-blue-50'
-                    : selectedFlights.has(index)
-                      ? 'border-green-500 bg-green-50'
-                      : 'border-gray-100 hover:border-gray-200 bg-gray-50'
+                  ? 'border-blue-600 bg-blue-50'
+                  : selectedFlights.has(index)
+                    ? 'border-green-500 bg-green-50'
+                    : 'border-gray-100 hover:border-gray-200 bg-gray-50'
                   }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -265,8 +269,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                   <div
                     key={flight.flightId}
                     className={`bg-white rounded-2xl p-6 shadow-sm border-2 transition-all ${selectedFlights.get(currentSegment)?.flightId === flight.flightId
-                        ? 'border-blue-600 ring-4 ring-blue-50'
-                        : 'border-transparent hover:border-gray-200 hover:shadow-md'
+                      ? 'border-blue-600 ring-4 ring-blue-50'
+                      : 'border-transparent hover:border-gray-200 hover:shadow-md'
                       }`}
                   >
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -301,6 +305,31 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                           <div className="text-[10px] font-bold text-blue-600 mt-1 uppercase tracking-widest">
                             {flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
                           </div>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFlightDetailsModal(true);
+                              setModalFlight(flight);
+                              setActiveModalTab('flight-details');
+
+                              if (flight.searchId && searchPayload) {
+                                import('../../../api/flights.api').then(({ getFlightSegmentDetails }) => {
+                                  import('../utils/flightMapper').then(({ mapSegmentResponseToFlight }) => {
+                                    getFlightSegmentDetails(flight.searchId!, searchPayload).then(detailedData => {
+                                      if (detailedData) {
+                                        const detailedFlight = mapSegmentResponseToFlight(detailedData);
+                                        setModalFlight(detailedFlight);
+                                      }
+                                    }).catch(console.error);
+                                  });
+                                });
+                              }
+                            }}
+                            className="text-xs text-blue-600 font-semibold mt-2 hover:underline"
+                          >
+                            Flight Details
+                          </button>
                         </div>
 
                         <div className="text-center">
@@ -321,8 +350,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                         <button
                           onClick={() => handleSelectFlight(flight)}
                           className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${selectedFlights.get(currentSegment)?.flightId === flight.flightId
-                              ? 'bg-green-600 text-white shadow-lg shadow-green-100'
-                              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-100 hover:-translate-y-0.5'
+                            ? 'bg-green-600 text-white shadow-lg shadow-green-100'
+                            : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-100 hover:-translate-y-0.5'
                             }`}
                         >
                           {selectedFlights.get(currentSegment)?.flightId === flight.flightId ? 'Selected' : 'Select'}
@@ -388,8 +417,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                               key={pageNum}
                               onClick={() => handlePageChange(pageNum)}
                               className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${currentPage === pageNum
-                                  ? 'bg-blue-600 text-white shadow-md'
-                                  : 'hover:bg-gray-100 text-gray-700'
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'hover:bg-gray-100 text-gray-700'
                                 }`}
                             >
                               {pageNum}
@@ -456,64 +485,40 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 </div>
               </div>
 
-              {currentSegment < segments.length - 1 ? (
-                <button
-                  onClick={handleNextFlight}
-                  disabled={!selectedFlights.has(currentSegment)}
-                  className="bg-blue-600 hover:bg-blue-500 disabled:bg-gray-800 disabled:text-white/20 disabled:cursor-not-allowed text-white px-8 py-4 rounded-xl font-bold tracking-widest transition-all shadow-xl shadow-blue-900/40 hover:-translate-y-0.5"
-                >
-                  NEXT FLIGHT
-                </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    const firstSegment = segments[0];
-                    const lastSegment = segments[segments.length - 1];
-                    const totalCost = totalPrice;
-
-                    const firstFlight = Array.from(selectedFlights.values())[0];
-                    const lastFlight = Array.from(selectedFlights.values())[selectedFlights.size - 1];
-
-                    const flightLegs = Array.from(selectedFlights.entries()).map(([index, flight]) => ({
-                      legIndex: index,
-                      airline: flight.airline.name,
-                      flightNumber: flight.flightNumber,
-                      departure: flight.departure,
-                      arrival: flight.arrival,
-                      duration: flight.duration,
-                      price: getFlightPrice(flight),
-                    }));
-
-                    sessionStorage.setItem(
-                      'selectedFlight',
-                      JSON.stringify({
-                        tripType: 'multicity',
-                        airline: firstFlight?.airline.name,
-                        flightNumber: firstFlight?.flightNumber,
-                        from: firstSegment.from,
-                        to: lastSegment.to,
-                        departureDate: firstSegment.date,
-                        departureTime: firstFlight?.departure.time,
-                        arrivalDate: lastSegment.date,
-                        arrivalTime: lastFlight?.arrival.time,
-                        duration: firstFlight?.duration,
-                        stops: `Multi-City (${segments.length} segments)`,
-                        basefare: totalCost,
-                        taxes: 0,
-                        insurance: 0,
-                        flightLegs: flightLegs,
-                      })
-                    );
-                    onBookNow?.();
-                  }}
-                  className="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-xl font-bold tracking-widest transition-all shadow-xl shadow-green-900/40 hover:-translate-y-0.5"
-                >
-                  PROCEED TO BOOK
-                </button>
-              )}
             </div>
           </div>
         </div>
+      )}
+      {/* Flight Details Modal */}
+      {showFlightDetailsModal && modalFlight && (
+        <React.Suspense fallback={null}>
+          <FlightDetailsModal
+            modalFlight={modalFlight}
+            activeModalTab={activeModalTab}
+            setActiveModalTab={setActiveModalTab}
+            setShowFlightDetailsModal={async (show: boolean, flight?: any) => {
+              setShowFlightDetailsModal(show);
+              if (show && flight) {
+                setModalFlight(flight); // Initial set
+                setActiveModalTab('flight-details');
+                if (flight.searchId && searchPayload) {
+                  try {
+                    const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+                    const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+                    console.log('Fetching details for segment:', flight.searchId);
+                    const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
+                    if (detailedData) {
+                      const detailedFlight = mapSegmentResponseToFlight(detailedData);
+                      setModalFlight(detailedFlight);
+                    }
+                  } catch (err) {
+                    console.error('Failed to fetch flight details:', err);
+                  }
+                }
+              }
+            }}
+          />
+        </React.Suspense>
       )}
     </div>
   );

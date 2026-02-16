@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Search, MapPin, Calendar, Users, Plus, Minus, X, ArrowRightLeft, Edit2 
+import {
+  Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft,
 } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
@@ -37,7 +37,7 @@ export default function CommonSearchBarEnhanced({
   });
   const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || 'ECONOMY');
   const [fareType, setFareType] = useState('Regular');
-  
+
   // UI State
   const [showEditModal, setShowEditModal] = useState(false);
   const [showTravelerDropdown, setShowTravelerDropdown] = useState(false);
@@ -114,9 +114,9 @@ export default function CommonSearchBarEnhanced({
       searchQuery: {
         cabinClass,
         paxInfo: {
-          ADULT: String(paxInfo.ADULT),
-          CHILD: String(paxInfo.CHILD),
-          INFANT: String(paxInfo.INFANT),
+          ADULT: paxInfo.ADULT,
+          CHILD: paxInfo.CHILD,
+          INFANT: paxInfo.INFANT,
         },
         routeInfos,
         searchModifiers: {
@@ -255,11 +255,10 @@ export default function CommonSearchBarEnhanced({
                 <button
                   key={type}
                   onClick={() => setTripType(type as any)}
-                  className={`flex-1 py-3.5 px-5 text-sm font-medium transition-all ${
-                    tripType === type
+                  className={`flex-1 py-3.5 px-5 text-sm font-medium transition-all ${tripType === type
                       ? 'bg-white text-blue-600 border-b-2 border-blue-600'
                       : 'text-gray-600 hover:bg-gray-100/60'
-                  }`}
+                    }`}
                 >
                   {type === 'oneway' ? 'One Way' : type === 'return' ? 'Round Trip' : 'Multi City'}
                 </button>
@@ -482,11 +481,10 @@ export default function CommonSearchBarEnhanced({
                                   <button
                                     key={cls}
                                     onClick={() => setCabinClass(cls)}
-                                    className={`py-2 px-3 text-sm rounded-lg border-2 transition ${
-                                      cabinClass === cls
+                                    className={`py-2 px-3 text-sm rounded-lg border-2 transition ${cabinClass === cls
                                         ? 'bg-blue-600 border-blue-600 text-white'
                                         : 'border-gray-200 hover:border-gray-300'
-                                    }`}
+                                      }`}
                                   >
                                     {cls.replace('_', ' ')}
                                   </button>

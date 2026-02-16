@@ -15,7 +15,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
     to: searchParams.to,
-    departure: searchParams.departureDate || searchParams.departure, // Handle both key names if inconsistent
+    departure: searchParams.departureDate || searchParams.departure,
     returnDate: searchParams.returnDate || (() => {
       // Fallback only if returnDate is missing
       const departureDateStr = searchParams.departure || searchParams.departureDate;
@@ -49,7 +49,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalFlights, setTotalFlights] = useState(0);
 
+  /* New state for storing the payload */
+  const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
+
   const fetchFlights = useCallback(async (payload: any) => {
+    setLastSearchPayload(payload);
     setIsFetching(true);
     setFetchError('');
     try {
@@ -93,7 +97,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       const payload = {
         searchQuery: {
           cabinClass: 'ECONOMY',
-          paxInfo: { ADULT: "1", CHILD: "0", INFANT: "0" },
+          paxInfo: { ADULT: 1, CHILD: 0, INFANT: 0 },
           routeInfos: [
             { fromCityOrAirport: { code: parseLocation(parsedParams.from).code }, toCityOrAirport: { code: parseLocation(parsedParams.to).code }, travelDate: departureDate },
             { fromCityOrAirport: { code: parseLocation(parsedParams.to).code }, toCityOrAirport: { code: parseLocation(parsedParams.from).code }, travelDate: initialReturnDate }
@@ -106,7 +110,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       fetchFlights(payload);
     }
-  }, [fetchFlights, currentPage, itemsPerPage]); // Re-fetch on pagination change
+  }, [fetchFlights, currentPage, itemsPerPage]); 
 
   useEffect(() => {
     if (departureFlights.length > 0 && !selectedDepartureFlight) {
@@ -190,6 +194,28 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const totalPrice = (selectedDepartureFlight?.price || 0) + (selectedReturnFlight?.price || 0);
   const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
 
+  const handleViewFlightDetails = async (flight: Flight) => {
+    setModalFlight(flight);
+    setActiveModalTab('flight-details');
+    setShowFlightDetailsModal(true);
+
+    if (flight.searchId && lastSearchPayload) {
+      try {
+        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+
+        console.log('Fetching details for segment:', flight.searchId);
+        const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+        if (detailedData) {
+          const detailedFlight = mapSegmentResponseToFlight(detailedData);
+          setModalFlight(detailedFlight);
+        }
+      } catch (err) {
+        console.error('Failed to fetch flight details:', err);
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 mt-24">
       <div>
@@ -238,8 +264,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               fetchError={fetchError}
               setModalFlight={setModalFlight}
               setShowFareOptionsModal={setShowFareOptionsModal}
-              setShowFlightDetailsModal={setShowFlightDetailsModal}
               setFareModalType={setFareModalType}
+              onViewFlightDetails={handleViewFlightDetails}
             />
 
             {/* Pagination Controls */}
@@ -298,8 +324,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                           key={pageNum}
                           onClick={() => handlePageChange(pageNum)}
                           className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${currentPage === pageNum
-                              ? 'bg-blue-600 text-white shadow-md'
-                              : 'hover:bg-gray-100 text-gray-700'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'hover:bg-gray-100 text-gray-700'
                             }`}
                         >
                           {pageNum}
@@ -360,7 +386,38 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             modalFlight={modalFlight}
             activeModalTab={activeModalTab}
             setActiveModalTab={setActiveModalTab}
-            setShowFlightDetailsModal={setShowFlightDetailsModal}
+            setShowFlightDetailsModal={async (show: boolean, flight?: Flight) => {
+              setShowFlightDetailsModal(show);
+              if (show && flight) {
+                setModalFlight(flight);
+                setActiveModalTab('flight-details');
+
+                if (flight.searchId) {
+                  try {
+                    // Reconstruct payload as it might not be fully stored in a single object like OneWayFlight
+                    // ReturnFlight has activeSearchParams but strictly standard payload structure is safer.
+                    // Ideally we should have stored the last payload used in fetchFlights.
+                    // ReturnFlight uses fetchFlights with payload.
+                    // I need to store that payload.
+
+                    const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+                    const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+
+                    // We need the payload here. I'll add state for it.
+                    if (lastSearchPayload) {
+                      console.log('Fetching details for segment:', flight.searchId);
+                      const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+                      if (detailedData) {
+                        const detailedFlight = mapSegmentResponseToFlight(detailedData);
+                        setModalFlight(detailedFlight);
+                      }
+                    }
+                  } catch (err) {
+                    console.error('Failed to fetch flight details:', err);
+                  }
+                }
+              }
+            }}
           />
         )}
       </div>

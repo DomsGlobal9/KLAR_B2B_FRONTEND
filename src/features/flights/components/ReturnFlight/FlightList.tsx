@@ -18,8 +18,8 @@ interface FlightListProps {
   fetchError: string;
   setModalFlight: (flight: Flight) => void;
   setShowFareOptionsModal: (show: boolean) => void;
-  setShowFlightDetailsModal: (show: boolean) => void;
   setFareModalType: (type: 'departure' | 'return') => void;
+  onViewFlightDetails: (flight: Flight) => void;
 }
 
 export default function FlightList({
@@ -36,8 +36,8 @@ export default function FlightList({
   fetchError,
   setModalFlight,
   setShowFareOptionsModal,
-  setShowFlightDetailsModal,
   setFareModalType,
+  onViewFlightDetails,
 }: FlightListProps) {
   if (fetchError) {
     return (
@@ -74,15 +74,15 @@ export default function FlightList({
             </p>
           </div>
           <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-     {activeSearchParams?.departure &&
-  formatDateForDisplay(activeSearchParams.departure)}
+            {activeSearchParams?.departure &&
+              formatDateForDisplay(activeSearchParams.departure)}
           </span>
         </div>
 
         <div className="space-y-4">
           {departureFlights.map((flight, index) => (
             <FlightCard
-             key={`${flight.flightNumber}-${index}`}
+              key={`${flight.flightNumber}-${index}`}
               flight={flight}
               isSelected={selectedDepartureFlight?.id === flight.id}
               onSelect={() => {
@@ -92,10 +92,7 @@ export default function FlightList({
                 setShowFareOptionsModal(true);
               }}
               onDeselect={() => setSelectedDepartureFlight(null)}
-              onViewDetails={() => {
-                setModalFlight(flight);
-                setShowFlightDetailsModal(true);
-              }}
+              onViewDetails={() => onViewFlightDetails(flight)}
               type="departure"
             />
           ))}
@@ -113,8 +110,8 @@ export default function FlightList({
             </p>
           </div>
           <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-           {activeSearchParams?.departure &&
-  formatDateForDisplay(activeSearchParams.departure)}
+            {activeSearchParams?.departure &&
+              formatDateForDisplay(activeSearchParams.departure)}
           </span>
         </div>
 
@@ -128,7 +125,7 @@ export default function FlightList({
           )}
           {returnFlights.map((flight, index) => (
             <FlightCard
-               key={`${flight.flightNumber}-return-${index}`}
+              key={`${flight.flightNumber}-return-${index}`}
               flight={flight}
               isSelected={selectedReturnFlight?.id === flight.id}
               onSelect={() => {
@@ -137,10 +134,7 @@ export default function FlightList({
                 setShowFareOptionsModal(true);
               }}
               onDeselect={() => setSelectedReturnFlight(null)}
-              onViewDetails={() => {
-                setModalFlight(flight);
-                setShowFlightDetailsModal(true);
-              }}
+              onViewDetails={() => onViewFlightDetails(flight)}
               type="return"
             />
           ))}

@@ -80,10 +80,10 @@ export default function FlightCard({
             <span className="w-2 h-2 bg-green-500 rounded-full" />
             REFUNDABLE
           </span>
-          <span className="flex items-center gap-1">
+          {/* <span className="flex items-center gap-1">
             <span className="text-gray-400">✈</span>
             {flight.baggage}
-          </span>
+          </span> */}
         </div>
         <button
           onClick={onViewDetails}
