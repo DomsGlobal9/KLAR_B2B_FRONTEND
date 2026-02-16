@@ -9,7 +9,7 @@ const PackagesFooter = () => {
                         <h3 className="text-lg font-semibold mb-4">About Us</h3>
                         <p className="text-gray-400">Your trusted partner for travel and adventures.</p>
                     </div>
-                    {/* Add more footer content as needed */}
+                    
                 </div>
             </div>
         </footer>

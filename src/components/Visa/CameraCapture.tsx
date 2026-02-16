@@ -34,12 +34,10 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
         try {
             setError('');
 
-            // Stop any existing stream
             if (stream) {
                 stream.getTracks().forEach(track => track.stop());
             }
 
-            // Request camera access
             const mediaStream = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: facingMode,
@@ -76,20 +74,17 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
             const video = videoRef.current;
             const canvas = canvasRef.current;
 
-            // Set canvas dimensions to match video
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
 
-            // Draw video frame to canvas
             const ctx = canvas.getContext('2d');
             if (ctx) {
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-                // Get image as data URL
+                
                 const imageDataUrl = canvas.toDataURL('image/jpeg', 0.95);
                 setCapturedImage(imageDataUrl);
 
-                // Stop camera preview
                 stopCamera();
             }
         }
@@ -102,7 +97,6 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
 
     const confirmPhoto = () => {
         if (capturedImage) {
-            // Convert data URL to File
             fetch(capturedImage)
                 .then(res => res.blob())
                 .then(blob => {
@@ -121,7 +115,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
 
     return (
         <div className="fixed inset-0 z-[60] bg-black flex flex-col">
-            {/* Header */}
+            
             <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-black/70 to-transparent p-4">
                 <div className="flex items-center justify-between">
                     <button
@@ -133,11 +127,11 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
                     <h3 className="text-white font-semibold text-lg">
                         {capturedImage ? 'Review Photo' : 'Take Photo'}
                     </h3>
-                    <div className="w-10" /> {/* Spacer for centering */}
+                    <div className="w-10" /> 
                 </div>
             </div>
 
-            {/* Main Content */}
+           
             <div className="flex-1 flex items-center justify-center relative">
                 {error ? (
                     <div className="text-center p-6">
@@ -160,7 +154,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
                         className="max-w-full max-h-full object-contain"
                     />
                 ) : (
-                    // Live camera preview
+                    
                     <video
                         ref={videoRef}
                         autoPlay
@@ -170,14 +164,14 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
                     />
                 )}
 
-                {/* Hidden canvas for capturing */}
+            
                 <canvas ref={canvasRef} className="hidden" />
             </div>
 
-            {/* Footer Controls */}
+
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-6">
                 {capturedImage ? (
-                    // Captured image controls
+                
                     <div className="flex items-center justify-center gap-6">
                         <button
                             onClick={retakePhoto}
@@ -200,9 +194,8 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
                         </button>
                     </div>
                 ) : (
-                    // Camera controls
                     <div className="flex items-center justify-between">
-                        <div className="w-16" /> {/* Spacer */}
+                        <div className="w-16" /> 
 
                         <button
                             onClick={capturePhoto}
@@ -223,7 +216,6 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ isOpen, onClose, onCaptur
                 )}
             </div>
 
-            {/* Guide overlay */}
             {!capturedImage && !error && (
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                     <div className="border-2 border-white/50 rounded-xl w-[90%] h-[70%] max-w-md" />

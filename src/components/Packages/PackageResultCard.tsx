@@ -2,10 +2,10 @@ import React from "react";
 interface PackageResultCardProps {
     image: string;
     title: string;
-    location: string; // e.g., "Included 3stars Hotels"
-    duration: string; // e.g., "3N/4D"
-    stayDetails: string; // e.g., "3N Port Blair"
-    price: string; // e.g., "11791"
+    location: string; 
+    duration: string;
+    stayDetails: string; 
+    price: string; 
     perPerson?: boolean;
     onClick?: () => void;
 }
@@ -34,7 +34,7 @@ const PackageResultCard = ({
             }}
             onClick={onClick}
         >
-            {/* Image Section */}
+          
             <div className="relative h-[213px] w-full overflow-hidden rounded-[8px]">
                 <img
                     src={image}
@@ -43,14 +43,13 @@ const PackageResultCard = ({
                 />
             </div>
 
-            {/* Content Section */}
             <div className="flex flex-col flex-grow p-[5px] mt-[15px] gap-[12px]">
                 <div>
                     <h3 className="text-[#1A2B48] font-bold text-[18px] leading-tight mb-1 group-hover:text-[#0A4BB3] transition-colors">{title}</h3>
                     <p className="text-[#8995a1] text-[15px] font-medium">{location}</p>
                 </div>
 
-                {/* Tags */}
+                
                 <div className="flex items-center gap-[15px]">
                     <div className="bg-[#0b4a8e] text-white text-[13px] px-[12px] py-[6px] rounded-[5px] font-bold">
                         {duration}
@@ -60,8 +59,7 @@ const PackageResultCard = ({
                     </span>
                 </div>
 
-                <div className="mt-auto mb-[5px]">
-                    {/* Price Section */}
+                <div className="mt-auto mb-[5px]">                    
                     <div
                         className="bg-[#F2F6F9] rounded-[8px] px-[15px] py-[15px] flex flex-col justify-center gap-1 group-hover:bg-[#EBF1F6] transition-colors"
                     >

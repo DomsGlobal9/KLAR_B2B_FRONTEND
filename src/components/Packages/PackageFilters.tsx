@@ -86,7 +86,6 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                     </div>
                 </div>
 
-                {/* Price Range Slider */}
                 <div>
                     <div className="flex justify-between items-center mb-[15px]">
                         <h3 className="font-bold text-[#1A2B48] text-[16px]">Price Range</h3>
@@ -113,7 +112,6 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                     </div>
                 </div>
 
-                {/* Nights Slider */}
                 <div>
                     <div className="flex justify-between items-center mb-[15px]">
                         <h3 className="font-bold text-[#1A2B48] text-[16px]">Nights</h3>
@@ -140,7 +138,6 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                     </div>
                 </div>
 
-                {/* Hotel Category */}
                 <div>
                     <h3 className="font-bold text-[#1A2B48] mb-[15px] text-[18px]">Hotel Category</h3>
                     <div className="space-y-[12px]">
@@ -179,7 +176,6 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
                     <button className="mt-[20px] text-[14px] text-[#60a5fa] font-medium hover:underline">Show 5 More</button>
                 </div>
 
-                {/* Scroll to Top Button */}
                 <button
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                     className="w-full mt-[10px] py-[15px] border-[1.5px] border-[#234977]/30 rounded-[10px] text-[#234977] text-[16px] font-bold flex items-center justify-center gap-[10px] hover:bg-[#234977]/5 transition-all"

@@ -13,7 +13,6 @@ const GuidelineModal: React.FC<GuidelineModalProps> = ({ isOpen, onClose, type, 
     const [view, setView] = useState<'guidelines' | 'options'>('guidelines');
     const [showCamera, setShowCamera] = useState(false);
 
-    // Reset view when modal opens
     useEffect(() => {
         if (isOpen) {
             setView('guidelines');
@@ -76,23 +75,17 @@ const GuidelineModal: React.FC<GuidelineModalProps> = ({ isOpen, onClose, type, 
     const triggerFileInput = (mode: 'camera' | 'gallery' | 'drive') => {
         const input = document.getElementById('hidden-file-input') as HTMLInputElement;
         if (input) {
-            // Reset input value to ensure change event fires even if same file selected
             input.value = '';
 
             if (mode === 'camera') {
-                // For camera capture on mobile devices
-                // Using 'user' for front camera or 'environment' for rear camera
+               
                 input.setAttribute('accept', 'image/*');
-                // Set capture attribute - on mobile this forces camera to open
                 input.setAttribute('capture', 'camera');
             } else {
-                // For gallery/file selection - remove capture to allow file picking
                 input.removeAttribute('capture');
                 if (mode === 'gallery') {
                     input.setAttribute('accept', 'image/*');
                 } else {
-                    // For drive/documents - use specific extensions to trigger system file picker
-                    // This creates a broader intent that usually defaults to "Files" app instead of "Gallery"
                     input.setAttribute('accept', '.pdf,.jpg,.jpeg,.png,application/pdf,image/*');
                 }
             }

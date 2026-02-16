@@ -61,9 +61,17 @@ const App = () => {
         <Suspense fallback={<PageLoader />}>
 
           <Routes>
+            {/* Public Root - No Layout */}
+            <Route path="/" element={<HomePage />} />
+
+            {/* Dashboard - No Layout */}
+            <Route element={<ProtectedRoute />}>
+              <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+            </Route>
+
             <Route element={<MainLayout />}>
               {/* Public Root */}
-              <Route path="/" element={<HomePage />} />
+
 
               {/* Public Routes */}
               <Route element={<PublicRoute />}>
@@ -79,7 +87,7 @@ const App = () => {
 
               {/* Protected Routes */}
               <Route element={<ProtectedRoute />}>
-                <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+
 
                 {/* Flight Search Routes */}
                 <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />

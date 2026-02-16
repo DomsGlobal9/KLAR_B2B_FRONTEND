@@ -67,7 +67,7 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
                     <img src="/klar-logo-new.png" alt="Klar Travels" className="h-12 w-auto" />
                 </div>
 
-                {/* Main Navigation Pill */}
+              
                 <div className="flex-1 flex items-center justify-between">
                     <nav className="bg-gray-400/80 backdrop-blur-md rounded-full px-2 py-1.5 flex items-center gap-1 shadow-inner h-full w-full max-w-[700px]">
                         {navigationItems.map((item) => {
@@ -90,7 +90,7 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
                         })}
                     </nav>
 
-                    {/* Right Action Pill */}
+                 
                     <div className="bg-white rounded-full p-1.5 flex items-center gap-3 shadow-lg border border-gray-100 ml-auto h-full relative" ref={dropdownRef}>
                         <div className="p-1.5 hover:bg-gray-100 rounded-full cursor-pointer transition-colors">
                             <Menu className="w-5 h-5 text-gray-500" />
