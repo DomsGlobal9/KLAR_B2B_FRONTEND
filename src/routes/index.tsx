@@ -1,7 +1,8 @@
 import React from "react";
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from '../features/authentication/hooks/useAuth.tsx';
+import { AuthProvider } from '../features/authentication/context/AuthContext';
+import { ProtectedRoute } from './ProtectedRoute'; // Import this!
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
 
@@ -50,28 +51,31 @@ export const AppRouter = () => {
                             <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
                         </Route>
 
-                        {/* Hotel Routes - Public Access */}
+                        {/* Protected Routes - Require authentication */}
+                        <Route element={<ProtectedRoute />}>
+                            {/* Dashboard */}
+                            <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+                            
+                            {/* Flight Search Routes */}
+                            <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+                            <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
+                            <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
+                            <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+                            
+                            {/* Booking Routes */}
+                            <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+                            <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
+                            <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
+                            
+                            {/* Profile & Bookings */}
+                            <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+                            <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+                            <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+                        </Route>
+
+                        {/* Public Hotel Routes - Accessible without authentication */}
                         <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
                         <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
-
-                        {/* All Routes - No Authentication Required */}
-                        <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
-
-                        {/* Flight Search Routes */}
-                        <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
-                        <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
-                        <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-                        <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
-
-                        {/* Booking Routes */}
-                        <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
-                        <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
-                        <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
-
-                        {/* Profile & Bookings */}
-                        <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-                        <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
-                        <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
 
                         {/* Error Routes */}
                         <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

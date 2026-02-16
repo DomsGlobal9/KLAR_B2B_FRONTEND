@@ -2,42 +2,7 @@ import React from "react";
 import { ArrowRight, Loader2, Plane, AlertCircle } from 'lucide-react';
 import OneWayFlightCard from './OnewayFlightcard';
 
-interface FlightData {
-    id: string;
-    airline: string;
-    airlineCode?: string;
-    flightNumber: string;
-    from: string;
-    to: string;
-    departureTime: string;
-    arrivalTime: string;
-    departureDate: string;
-    arrivalDate: string;
-    duration: string;
-    durationMinutes?: number;
-    stops: number;
-    stopsDisplay?: string;
-    viaCity?: string;
-    price: number;
-    class: string;
-    refundable: boolean;
-    baggage: string;
-    displayDate?: string;
-    departureDisplayDate?: string;
-    arrivalDisplayDate?: string;
-    flightId?: string;
-    fareOptionsCount?: number;
-    departure?: {
-        airport: string;
-        time: string;
-        date: string;
-    };
-    arrival?: {
-        airport: string;
-        time: string;
-        date: string;
-    };
-}
+import { FlightData } from '../../types/types.oneWayFlight';
 
 interface OneWayFlightListProps {
     flights: FlightData[];

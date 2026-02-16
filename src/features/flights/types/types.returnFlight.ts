@@ -27,6 +27,8 @@ export interface ReturnFlightProps {
     from: string;
     to: string;
     departure: string;
+    departureDate?: string;
+    returnDate?: string;
     travelers: string;
   };
   onBack: () => void;

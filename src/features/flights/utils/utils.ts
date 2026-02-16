@@ -7,6 +7,14 @@ export const parseLocation = (locationString: string) => {
       country: match[3].trim(),
     };
   }
+
+  if (/^[A-Z]{3}$/.test(locationString.trim())) {
+    return {
+      city: locationString.trim(), 
+      code: locationString.trim(),
+      country: '',
+    }
+  }
   return {
     city: locationString || 'Unknown',
     code: 'XXX',

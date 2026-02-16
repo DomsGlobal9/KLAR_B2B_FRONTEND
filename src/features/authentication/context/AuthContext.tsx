@@ -1,5 +1,4 @@
-import React from "react";
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import API from '../../../api/api';
 
 export interface User {
@@ -25,6 +24,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const hasCheckedSession = useRef(false);
 
     const login = (userData: User) => {
         setUser(userData);
@@ -33,63 +33,44 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = async () => {
         try {
             await API.post('/b2b/auth/logout');
-            // Clear client-side cookies set by the server or client
-            const clearAllCookies = () => {
-                if (typeof document === 'undefined') return;
-                document.cookie.split(';').forEach((cookie) => {
-                    const name = cookie.split('=')[0].trim();
-                    // Expire the cookie for the current path and root
-                    try {
-                        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-                        document.cookie = `${name}=;Max-Age=0;path=/`;
-                    } catch (e) {
-                        // ignore
-                    }
-                });
-            };
-
-            clearAllCookies();
-            try {
-                // Also clear any common localStorage keys if used for tokens
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('refresh_token');
-            } catch (e) {
-                // ignore
-            }
-
+            document.cookie.split(';').forEach((cookie) => {
+                const name = cookie.split('=')[0].trim();
+                document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+            });
+            localStorage.clear();
             setUser(null);
         } catch (error) {
             console.error('Logout failed:', error);
+            setUser(null);
         }
     };
 
-    const checkSession = async () => {
+    const checkSession = useCallback(async () => {
+        if (hasCheckedSession.current) return;
+        
         try {
             setIsLoading(true);
-            console.log("Checking session...");
-            const res = await API.get('/b2b/auth/me');
-            console.log("Session check response:", res.data);
-            if (res.data.success) {
-                console.log("Session valid, user:", res.data.data.user);
+            const res = await API.get('/b2b/auth/me', { timeout: 10000 });
+            
+            if (res.data?.success && res.data?.data?.user) {
                 setUser(res.data.data.user);
             } else {
-                console.warn("Session check returned success: false", res.data);
+                setUser(null);
             }
         } catch (error: any) {
-            console.error("Session check failed:", error);
-            if (error.response) {
-                console.error("Error status:", error.response.status);
-                console.error("Error data:", error.response.data);
+            if (error.response?.status !== 401) {
+                console.error('Session check failed:', error);
             }
             setUser(null);
         } finally {
             setIsLoading(false);
+            hasCheckedSession.current = true;
         }
-    };
+    }, []);
 
     useEffect(() => {
         checkSession();
-    }, []);
+    }, [checkSession]);
 
     return (
         <AuthContext.Provider
