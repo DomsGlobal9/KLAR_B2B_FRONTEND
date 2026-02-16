@@ -59,7 +59,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [modalFlight, setModalFlight] = useState<FlightData | null>(null);
   const [activeModalTab, setActiveModalTab] = useState('flight-details');
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
-  const [selectedFareClass, setSelectedFareClass] = useState('economy');
+
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const initialFetchDone = useRef(false);
@@ -536,7 +536,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         onClose={() => setShowFlightDetailsModal(false)}
         selectedFlight={selectedFlight}
         activeTab={activeModalTab}
-        onTabChange={setActiveModalTab}
+        setActiveTab={setActiveModalTab}
       />
 
       {/* Fare Options Modal */}

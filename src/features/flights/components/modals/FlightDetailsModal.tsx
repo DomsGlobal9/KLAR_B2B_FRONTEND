@@ -24,19 +24,22 @@ export default function FlightDetailsModal({
 
   const renderFlightDetails = () => (
     <div>
-      <h3 className="text-lg font-semibold text-gray-900 mb-6">
-        {modalFlight.departure.airport} to {modalFlight.arrival.airport}
-      </h3>
+     <h3 className="text-lg font-semibold text-gray-900 mb-6">
+  {modalFlight.departure.airport} → {modalFlight.arrival.airport}
+  {modalFlight.stops > 0 && ` via ${modalFlight.segments?.[0]?.arrivalAirport || 'connecting city'}`}
+</h3>
 
-      <div className="flex items-center gap-4 mb-6 pb-6 border-b">
-        <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-          <Plane className="w-6 h-6 text-blue-600" />
-        </div>
-        <div>
-          <div className="font-semibold text-gray-900">{modalFlight.airline}</div>
-          <div className="text-sm text-gray-600">{modalFlight.flightNumber} (Airbus A321)</div>
-        </div>
-      </div>
+<div className="flex items-center gap-4 mb-6 pb-6 border-b">
+  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+    <Plane className="w-6 h-6 text-blue-600" />
+  </div>
+  <div>
+    <div className="font-semibold text-gray-900">{modalFlight.airline}</div>
+    <div className="text-sm text-gray-600">
+      {modalFlight.flightNumber} • {modalFlight.segments?.[0]?.aircraft || 'Aircraft'}
+    </div>
+  </div>
+</div>
 
       <div className="mb-6">
         <div className="flex items-start justify-between mb-8">
@@ -85,116 +88,62 @@ export default function FlightDetailsModal({
   );
 
   const renderFareSummary = () => (
-    <div>
-      <h3 className="text-lg font-semibold text-gray-900 mb-6">Fare Breakdown</h3>
-      <div className="space-y-4">
-        <div className="flex justify-between py-3 border-b">
-          <span className="text-gray-700">Base Fare (1 Adult)</span>
-          <span className="font-semibold">₹ {Math.floor(modalFlight.price * 0.75).toLocaleString('en-IN')}</span>
-        </div>
-        <div className="flex justify-between py-3 border-b">
-          <span className="text-gray-700">Taxes & Fees</span>
-          <span className="font-semibold">₹ {Math.floor(modalFlight.price * 0.25).toLocaleString('en-IN')}</span>
-        </div>
-        <div className="flex justify-between py-3 font-bold text-lg">
-          <span>Total Amount</span>
-          <span className="text-blue-600">₹ {modalFlight.price.toLocaleString('en-IN')}</span>
-        </div>
+  <div>
+    <h3 className="text-lg font-semibold mb-6">Fare Breakdown</h3>
+    <div className="space-y-4 border rounded-lg p-6 bg-gray-50">
+      <div className="flex justify-between py-3 border-b">
+        <span className="text-gray-700">Base Fare (1 Adult)</span>
+        <span className="font-semibold">₹ {modalFlight.pricePerAdult?.toLocaleString('en-IN') || '6,709'}</span>
+      </div>
+      <div className="flex justify-between py-3 border-b">
+        <span className="text-gray-700">Surcharges / Taxes</span>
+        <span className="font-semibold">₹ {modalFlight.pricePerChild?.toLocaleString('en-IN') || '828'}</span>
+      </div>
+      <div className="flex justify-between py-4 font-bold text-lg border-t">
+        <span>Total Amount</span>
+        <span className="text-blue-600">₹ {modalFlight.price.toLocaleString('en-IN') || '7,537'}</span>
       </div>
     </div>
-  );
+    <p className="text-xs text-gray-500 mt-4">
+      Prices include all applicable taxes and airline fees. Convenience fees (if any) may be extra.
+    </p>
+  </div>
+);
 
-  const renderCancellation = () => (
-    <div>
-      <div className="mb-6">
-        <h3 className="text-base font-semibold text-gray-900 mb-2">Cancellation Charges</h3>
-        <p className="text-sm text-gray-600">
-          {modalFlight.refundable
-            ? 'The following charges will be applicable for cancellation:'
-            : 'This fare is non-refundable. Cancellation will result in 100% loss of fare.'}
+ const renderCancellation = () => (
+  <div>
+    <h3 className="text-lg font-semibold mb-4">Cancellation Charges</h3>
+    {modalFlight.refundable ? (
+      // Flexi fare logic
+      <p className="text-gray-600">Lower charges apply for refundable fares...</p>
+    ) : (
+      <div className="space-y-6">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="p-3 text-left">Time frame (From departure)</th>
+              <th className="p-3 text-left">Airline Fee + MMT Fee (Per adult)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b">
+              <td className="p-3">0 hours to 3 hours*</td>
+              <td className="p-3 font-semibold text-red-600">Non Refundable</td>
+            </tr>
+            <tr className="border-b">
+              <td className="p-3">3 hours to 24 hours*</td>
+              <td className="p-3">₹4,999 + ₹350</td>
+            </tr>
+            {/* Add more rows if needed */}
+          </tbody>
+        </table>
+        <p className="text-xs text-gray-500 italic">
+          *From the Time of Departure. The Airline fee is indicative. MakeMyTrip does not guarantee the accuracy of this information. All fees mentioned are per passenger.
         </p>
       </div>
-
-      {modalFlight.refundable ? (
-        <div className="border border-gray-200 rounded-lg overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-gray-50">
-                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-b border-gray-200">
-                  Time Frame
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-b border-gray-200">
-                  Airline Charges + MMT Fee
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              <tr className="hover:bg-gray-50">
-                <td className="px-6 py-4 text-sm text-gray-900">
-                  <div className="font-medium">0 hours to 2 hours*</div>
-                  <div className="text-xs text-gray-500 mt-1">*From the time of departure</div>
-                </td>
-                <td className="px-6 py-4 text-sm">
-                  <div className="font-semibold text-red-600">Non Refundable</div>
-                </td>
-              </tr>
-              <tr className="hover:bg-gray-50">
-                <td className="px-6 py-4 text-sm text-gray-900">
-                  <div className="font-medium">2 hours to 3 days*</div>
-                  <div className="text-xs text-gray-500 mt-1">*From the time of departure</div>
-                </td>
-                <td className="px-6 py-4 text-sm">
-                  <div className="font-semibold text-gray-900">₹ 3,500 + ₹ 300</div>
-                  <div className="text-xs text-gray-500 mt-1">per passenger</div>
-                </td>
-              </tr>
-              <tr className="hover:bg-gray-50">
-                <td className="px-6 py-4 text-sm text-gray-900">
-                  <div className="font-medium">3 days to 365 days*</div>
-                  <div className="text-xs text-gray-500 mt-1">*From the time of departure</div>
-                </td>
-                <td className="px-6 py-4 text-sm">
-                  <div className="font-semibold text-gray-900">₹ 3,000 + ₹ 300</div>
-                  <div className="text-xs text-gray-500 mt-1">per passenger</div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-          <div className="flex items-start gap-3">
-            <svg className="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <div>
-              <div className="font-semibold text-red-900 mb-2">Non-Refundable Fare</div>
-              <p className="text-sm text-red-800">
-                This ticket cannot be cancelled or refunded. In case of cancellation, the entire ticket amount will be forfeited.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <div className="flex gap-2">
-          <svg className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <div className="text-sm text-blue-900">
-            <div className="font-semibold mb-1">Important Information</div>
-            <ul className="space-y-1 text-blue-800">
-              <li>• Airline cancellation charges are indicative and may vary</li>
-              <li>• Convenience fee is non-refundable</li>
-              <li>• Refund will be processed within 7-10 business days</li>
-              <li>• All refunds will be credited to the original payment method</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+    )}
+  </div>
+);
 
   const renderDateChange = () => (
     <div>

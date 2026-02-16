@@ -41,8 +41,8 @@ export default function FlightCard({
 
         <div className="flex items-center gap-6">
           <div className="text-center">
-            <p className="text-lg font-bold text-gray-900">{flight.departure.airport}</p>
-            <p className="text-sm text-gray-900">{flight.departure.time}</p>
+            <p className="text-lg font-bold text-gray-900">{flight.departure.time}</p>
+            <p className="text-sm text-gray-900">{flight.departure.airport}</p>
             <p className="text-xs text-gray-500">{flight.departure.date}</p>
           </div>
 
@@ -53,8 +53,8 @@ export default function FlightCard({
           </div>
 
           <div className="text-center">
-            <p className="text-lg font-bold text-gray-900">{flight.arrival.airport}</p>
-            <p className="text-sm text-gray-900">{flight.arrival.time}</p>
+            <p className="text-lg font-bold text-gray-900">{flight.arrival.time}</p>
+            <p className="text-sm text-gray-900"> {flight.arrival.airport}</p>
             <p className="text-xs text-gray-500">{flight.arrival.date}</p>
           </div>
         </div>

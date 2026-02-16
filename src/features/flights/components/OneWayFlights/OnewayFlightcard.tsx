@@ -77,7 +77,7 @@ export default function OneWayFlightCard({
             'IXJ': 'Jammu',
             'BBI': 'Bhubaneswar',
             'VGA': 'Vijayawada',
-            'NMI': 'Mumbai', // Navi Mumbai? 
+            'NMI': 'Mumbai', 
             'IXR': 'Ranchi',
         };
         return cities[code] || code;
