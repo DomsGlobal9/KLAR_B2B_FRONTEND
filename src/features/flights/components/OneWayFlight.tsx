@@ -460,8 +460,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     if (flight.searchId && lastSearchPayload) {
       try {
-        // Import dynamically to avoid circular dependencies if any, or just import at top if confirmed safe.
-        // For now assuming existing imports.
         const { getFlightSegmentDetails } = await import('../../../api/flights.api');
         const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
 
@@ -471,12 +469,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
         if (detailedData) {
           const detailedFlight = mapSegmentResponseToFlight(detailedData);
-          // Merge detailed flight with existing flight info to preserve UI state if needed
-          // or just replace if mapper provides everything.
-          // The mapper returns 'Flight' type from 'types.returnFlight', but OneWay uses 'FlightData' from 'types.oneWayFlight'.
-          // They are similar but we should cast or ensure compatibility. 
-          // For now, let's update selectedFlight with the new data, assuming compatibility or just extra fields.
-          setSelectedFlight(detailedFlight as any);
+          // Merge relevant details into the existing flight object for the modal
+          // The mapper returns a Flight object (from returnFlight types),
+          // while SelectedFlight is FlightData (from oneWayFlight types).
+          // We need to be careful with types here.
+          // For now, let's treat it as extending the current object with more info.
+          setSelectedFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight as any);
         }
       } catch (err) {
         console.error('Failed to fetch flight details:', err);
@@ -552,7 +550,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               fetchError={fetchError}
               setModalFlight={setModalFlight}
               setShowFareOptionsModal={setShowFareOptionsModal}
-              setShowFlightDetailsModal={setShowFlightDetailsModal}
+              setShowFlightDetailsModal={(show, flight) => {
+                if (show && flight) {
+                  toggleFlightDetails(flight);
+                } else {
+                  setShowFlightDetailsModal(show);
+                }
+              }}
             />
 
 

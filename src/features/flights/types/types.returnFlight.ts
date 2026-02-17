@@ -1,6 +1,8 @@
 export interface Flight {
   id: string;
   searchId: string;
+  flightId?: string;
+  selectedFareId?: string;
   airline: string;
   airlineCode: string;
   flightNumber: string;

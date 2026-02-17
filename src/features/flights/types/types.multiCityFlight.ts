@@ -38,6 +38,9 @@ export interface FareOption {
     child?: PassengerFare;
     infant?: PassengerFare;
   };
+  adultTotal: number;
+  childTotal: number;
+  isCorporateFare?: boolean;
   fareBreakdown?: {
     managementFee?: number;
     otherTax?: number;
@@ -45,6 +48,7 @@ export interface FareOption {
     airportTax?: number;
     fuelSurcharge?: number;
   };
+  isRecommended?: boolean;
 }
 
 export interface FlightOption {

@@ -140,22 +140,26 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setSelectedFlights(newSelected);
   };
 
-  const handleViewDetails = (flight: FlightOption) => {
+  const handleViewDetails = async (flight: FlightOption) => {
     setShowFlightDetailsModal(true);
     setModalFlight(flight);
     setActiveModalTab('flight-details');
 
     if (flight.searchId && searchPayload) {
-      import('../../../api/flights.api').then(({ getFlightSegmentDetails }) => {
-        import('../utils/flightMapper').then(({ mapSegmentResponseToFlight }) => {
-          getFlightSegmentDetails(flight.searchId!, searchPayload).then(detailedData => {
-            if (detailedData) {
-              const detailedFlight = mapSegmentResponseToFlight(detailedData);
-              setModalFlight(detailedFlight);
-            }
-          }).catch(console.error);
-        });
-      });
+      try {
+        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+
+        console.log('MultiCityFlight: Fetching details for', flight.searchId);
+        const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
+
+        if (detailedData) {
+          const detailedFlight = mapSegmentResponseToFlight(detailedData);
+          setModalFlight(detailedFlight);
+        }
+      } catch (err) {
+        console.error('MultiCityFlight: Failed to fetch details', err);
+      }
     }
   };
 
