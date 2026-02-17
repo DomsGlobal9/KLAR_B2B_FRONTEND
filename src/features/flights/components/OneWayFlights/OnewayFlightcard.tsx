@@ -1,5 +1,5 @@
 import React from "react";
-import { Plane, ChevronDown, Clock, MapPin } from 'lucide-react';
+import { ChevronDown, Clock, MapPin } from 'lucide-react';
 
 interface FlightData {
     id: string;

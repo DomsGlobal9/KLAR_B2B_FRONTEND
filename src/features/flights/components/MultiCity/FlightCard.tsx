@@ -1,5 +1,4 @@
-
-import { Plane } from 'lucide-react';
+import { Plane, ChevronDown } from 'lucide-react';
 import { FlightOption } from '../../types/types.multiCityFlight';
 
 interface FlightCardProps {
@@ -19,80 +18,128 @@ export default function FlightCard({
 }: FlightCardProps) {
     return (
         <div
-            className={`bg-white rounded-2xl p-6 shadow-sm border-2 transition-all ${isSelected
-                ? 'border-blue-600 ring-4 ring-blue-50'
-                : 'border-transparent hover:border-gray-200 hover:shadow-md'
-                }`}
+            className={`bg-white rounded-xl p-5 transition-all ${
+                isSelected
+                    ? 'border-2 border-red-500 shadow-md'
+                    : 'border border-gray-200 hover:border-gray-300 hover:shadow-sm'
+            }`}
         >
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100">
-                        <Plane className="w-6 h-6 text-gray-400" />
+            <div className="flex items-center justify-between gap-6">
+                {/* Airline Info */}
+                <div className="flex items-center gap-3 min-w-[140px]">
+                    <div className="w-10 h-10 bg-white rounded flex items-center justify-center border border-gray-200">
+                        <Plane className="w-5 h-5 text-blue-600" />
                     </div>
                     <div>
-                        <div className="font-bold text-gray-900 uppercase tracking-tight">
-                            {flight.airline?.name || 'Unknown Airline'}
+                        <div className="font-bold text-gray-900 text-sm">
+                            {flight.airline?.name || 'Unknown'}
                         </div>
-                        <div className="text-xs font-bold text-blue-600">{flight.flightNumber}</div>
+                        <div className="text-xs text-gray-500">{flight.flightNumber}</div>
+                        <div className="text-xs text-gray-600 mt-0.5">Economy</div>
                     </div>
                 </div>
 
-                <div className="flex-1 flex items-center justify-between max-w-md mx-auto w-full">
-                    <div className="text-center">
-                        <div className="text-xl font-black text-gray-900">{flight.departure?.time}</div>
-                        <div className="text-xs font-bold text-gray-400 uppercase tracking-widest leading-relaxed">
-                            {flight.departure?.airportCode}
-                        </div>
+                {/* Departure Info */}
+                <div className="flex flex-col items-start min-w-[100px]">
+                    <div className="text-xs font-semibold text-gray-500 uppercase mb-1">
+                        {flight.departure?.airportCode}
                     </div>
-
-                    <div className="flex-1 px-8 text-center">
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
-                            {Math.floor(flight.duration / 60)}h {flight.duration % 60}m
-                        </div>
-                        <div className="relative flex items-center justify-center">
-                            <div className="w-full h-[2px] bg-gray-100"></div>
-                            <div className="absolute w-2 h-2 bg-blue-600 rounded-full scale-110"></div>
-                        </div>
-                        <div className="text-[10px] font-bold text-blue-600 mt-1 uppercase tracking-widest">
-                            {flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
-                        </div>
-
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onViewDetails();
-                            }}
-                            className="text-xs text-blue-600 font-semibold mt-2 hover:underline"
-                        >
-                            Flight Details
-                        </button>
+                    <div className="text-lg font-bold text-gray-900">
+                        {flight.departure?.time}
                     </div>
-
-                    <div className="text-center">
-                        <div className="text-xl font-black text-gray-900">{flight.arrival?.time}</div>
-                        <div className="text-xs font-bold text-gray-400 uppercase tracking-widest leading-relaxed">
-                            {flight.arrival?.airportCode}
-                        </div>
+                    <div className="text-xs text-gray-500">
+                        {flight.departure?.date && new Date(flight.departure.date).toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric'
+                        })}
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between md:flex-col md:items-end gap-2 md:w-32">
+                {/* Duration & Stops */}
+                <div className="flex flex-col items-center min-w-[120px]">
+                    <div className="text-xs font-medium text-gray-500 mb-2">
+                        {Math.floor(flight.duration / 60)}h {flight.duration % 60}m
+                    </div>
+                    <div className="w-full relative flex items-center justify-center mb-2">
+                        <div className="w-full h-[1px] bg-gray-300"></div>
+                        {flight.stops > 0 && (
+                            <div className="absolute w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                        )}
+                    </div>
+                    <div className={`text-xs font-semibold ${
+                        flight.stops === 0 ? 'text-green-600' : 'text-orange-600'
+                    }`}>
+                        {flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
+                    </div>
+                </div>
+
+                {/* Arrival Info */}
+                <div className="flex flex-col items-start min-w-[100px]">
+                    <div className="text-xs font-semibold text-gray-500 uppercase mb-1">
+                        {flight.arrival?.airportCode}
+                    </div>
+                    <div className="text-lg font-bold text-gray-900">
+                        {flight.arrival?.time}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                        {flight.arrival?.date && new Date(flight.arrival.date).toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric'
+                        })}
+                    </div>
+                </div>
+
+                {/* Price & Select Button */}
+                <div className="flex flex-col items-end gap-3 min-w-[140px]">
                     <div className="text-right">
-                        <div className="text-sm font-bold text-gray-400 leading-none">Price</div>
-                        <div className="text-2xl font-black text-gray-900">
-                            ₹{getFlightPrice(flight).toLocaleString()}
+                        <div className="text-2xl font-bold text-gray-900">
+                            ₹ {getFlightPrice(flight).toLocaleString('en-IN')}
                         </div>
+                        <div className="text-xs text-gray-500">per adult</div>
                     </div>
                     <button
                         onClick={onSelect}
-                        className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${isSelected
-                            ? 'bg-green-600 text-white shadow-lg shadow-green-100'
-                            : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-100 hover:-translate-y-0.5'
-                            }`}
+                        className={`px-8 py-2.5 rounded-md font-semibold text-sm transition-all ${
+                            isSelected
+                                ? 'bg-gray-800 text-white'
+                                : 'bg-red-500 hover:bg-red-600 text-white'
+                        }`}
                     >
                         {isSelected ? 'Selected' : 'Select'}
                     </button>
                 </div>
+            </div>
+
+            {/* Bottom Row - Baggage & Flight Details */}
+            <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                <div className="flex items-center gap-6 text-xs">
+                    <div className="flex items-center gap-1.5">
+                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="text-green-600 font-medium">REFUNDABLE</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+                        <span className="text-gray-600 font-medium">15 KG / 7 KG</span>
+                    </div>
+                </div>
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails();
+                    }}
+                    className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                >
+                    Flight Details
+                    <ChevronDown className="w-3.5 h-3.5" />
+                </button>
             </div>
         </div>
     );
