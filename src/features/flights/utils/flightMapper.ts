@@ -2,8 +2,12 @@
 import { Flight } from '../types/types.returnFlight';
 
 export function mapSegmentResponseToFlight(apiData: any): Flight {
-    const { data } = apiData;
-    if (!data) throw new Error("Invalid flight data");
+    // Handle both { data: ... } and direct data object response
+    const data = apiData.data || apiData;
+
+    console.log('mapSegmentResponseToFlight: extracted data:', data);
+
+    if (!data) throw new Error("Invalid flight data: data is missing");
 
     const firstSegment = data.segments[0];
     const lastSegment = data.segments[data.segments.length - 1];
@@ -20,7 +24,10 @@ export function mapSegmentResponseToFlight(apiData: any): Flight {
         return `${h}h ${m}m`;
     };
 
-    const publishedFare = data.fareOptions?.[0]?.fd || data.tripInfo?.totalPriceList?.[0]?.fd;
+    // Use fareOptions if available (from detailed segment API), otherwise fallback to tripInfo
+    const fareOptions = data.fareOptions || data.tripInfo?.totalPriceList || [];
+    console.log('mapSegmentResponseToFlight: fareOptions found:', fareOptions?.length);
+    const publishedFare = fareOptions[0]?.fd || data.tripInfo?.totalPriceList?.[0]?.fd;
     const adultFare = publishedFare?.ADULT?.fC?.TF || 0;
     const childFare = publishedFare?.CHILD?.fC?.TF || adultFare;
 
@@ -54,6 +61,7 @@ export function mapSegmentResponseToFlight(apiData: any): Flight {
         price: adultFare + childFare,           // total for the booking (1A+1C)
         pricePerAdult: adultFare,
         pricePerChild: childFare,
+        totalPriceList: fareOptions,
         baggage: {
             checkIn: publishedFare?.ADULT?.bI?.iB || "Not specified",
             cabin: publishedFare?.ADULT?.bI?.cB || "Not specified",

@@ -16,6 +16,7 @@ interface OneWayFlightListProps {
     setModalFlight: (flight: FlightData) => void;
     setShowFareOptionsModal: (show: boolean) => void;
     setShowFlightDetailsModal: (show: boolean, flight?: FlightData) => void;
+    onSelect?: (flight: FlightData) => void;
 }
 
 export default function OneWayFlightList({
@@ -30,6 +31,7 @@ export default function OneWayFlightList({
     setModalFlight,
     setShowFareOptionsModal,
     setShowFlightDetailsModal,
+    onSelect
 }: OneWayFlightListProps) {
 
     console.log('=== ONE WAY FLIGHT LIST ===');
@@ -160,9 +162,13 @@ export default function OneWayFlightList({
                         flight={flight}
                         isSelected={selectedFlight?.id === flight.id}
                         onSelect={() => {
-                            setSelectedFlight(flight);
-                            setModalFlight(flight);
-                            setShowFareOptionsModal(true);
+                            if (onSelect) {
+                                onSelect(flight);
+                            } else {
+                                setSelectedFlight(flight);
+                                setModalFlight(flight);
+                                setShowFareOptionsModal(true);
+                            }
                         }}
                         onDeselect={() => setSelectedFlight(null)}
                         onViewDetails={() => {

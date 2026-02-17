@@ -7,6 +7,7 @@ import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
 import SegmentTabs from './MultiCity/SegmentTabs';
 import FlightList from './MultiCity/FlightList';
 import FlightSummaryFooter from './MultiCity/FlightSummaryFooter';
+import FareOptionsModal from './modals/FareOptionsModal';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -28,6 +29,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
   const [activeModalTab, setActiveModalTab] = useState('flight-details');
+  const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
+  const [selectedFareClass, setSelectedFareClass] = useState('economy');
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
 
   // Pagination State
@@ -134,9 +137,31 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setCurrentPage(1);
   };
 
-  const handleSelectFlight = (flight: FlightOption) => {
+  const handleSelectFlight = async (flight: FlightOption) => {
+    setModalFlight(flight);
+    setShowFareOptionsModal(true);
+
+    if (flight.searchId && searchPayload) {
+      try {
+        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+
+        console.log('MultiCityFlight: Fetching fare options for:', flight.searchId);
+        const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
+
+        if (detailedData) {
+          const detailedFlight = mapSegmentResponseToFlight(detailedData);
+          setModalFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+        }
+      } catch (err) {
+        console.error('MultiCityFlight: Failed to fetch fare details', err);
+      }
+    }
+  };
+
+  const onFareSelected = (updatedFlight: FlightOption) => {
     const newSelected = new Map(selectedFlights);
-    newSelected.set(currentSegment, flight);
+    newSelected.set(currentSegment, updatedFlight);
     setSelectedFlights(newSelected);
   };
 
@@ -286,6 +311,22 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         onBook={handleBookNow}
         getFlightPrice={getFlightPrice}
       />
+
+      {/* Fare Options Modal */}
+      {showFareOptionsModal && modalFlight && (
+        <FareOptionsModal
+          modalFlight={modalFlight as any}
+          title={`Select Fare for Segment ${currentSegment + 1}`}
+          selectedFareClass={selectedFareClass}
+          setSelectedFareClass={setSelectedFareClass}
+          onFareSelected={(updatedFlight) => onFareSelected(updatedFlight as any)}
+          setShowFareOptionsModal={setShowFareOptionsModal}
+          onBookNow={() => {
+            // Optional: maybe auto-advance to next segment?
+            handleNextFlight();
+          }}
+        />
+      )}
 
       {/* Flight Details Modal */}
       {showFlightDetailsModal && modalFlight && (

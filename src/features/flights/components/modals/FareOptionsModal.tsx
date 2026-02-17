@@ -1,4 +1,3 @@
-import React from "react";
 import { useState } from 'react';
 import { Flight } from '../../types/types.returnFlight';
 import { reviewFlight } from '../../../../api/flights.api';
@@ -6,22 +5,23 @@ import { Loader2 } from 'lucide-react';
 
 interface FareOptionsModalProps {
   modalFlight: Flight;
-  fareModalType: 'departure' | 'return';
+  // fareModalType is no longer strictly needed for logic if we use a generic callback, 
+  // but might be useful for display titles if we want to differentiate.
+  // We'll keep it simple for now or make it optional string.
+  title?: string;
   selectedFareClass: string;
   setSelectedFareClass: (fareClass: string) => void;
-  setSelectedDepartureFlight: (flight: Flight | null) => void;
-  setSelectedReturnFlight: (flight: Flight | null) => void;
+  onFareSelected: (flight: Flight) => void;
   setShowFareOptionsModal: (show: boolean) => void;
   onBookNow?: () => void;
 }
 
 export default function FareOptionsModal({
   modalFlight,
-  fareModalType,
+  title,
   selectedFareClass,
   setSelectedFareClass,
-  setSelectedDepartureFlight,
-  setSelectedReturnFlight,
+  onFareSelected,
   setShowFareOptionsModal,
   onBookNow
 }: FareOptionsModalProps) {
@@ -33,16 +33,25 @@ export default function FareOptionsModal({
       setIsReviewing(true);
       setReviewError('');
 
+      // We might need to ensure searchId exists
+      if (!modalFlight.searchId) {
+        setReviewError('Missing search information');
+        return;
+      }
+
       const response = await reviewFlight(modalFlight.searchId, [priceId]);
 
       if (response.success) {
-        if (fareModalType === 'departure') {
-          setSelectedDepartureFlight(modalFlight);
-        } else {
-          setSelectedReturnFlight(modalFlight);
-        }
+        // Create a new flight object with the selected fare info if needed, 
+        // OR just pass the original modalFlight and let the parent handle the "selected" state 
+        // based on the fact that this specific fare was chosen.
+        // Actually, the API review confirms the price. 
+        // We might want to attach the selected price ID to the flight object.
+        const updatedFlight = { ...modalFlight, selectedFareId: priceId };
+
+        onFareSelected(updatedFlight);
         setShowFareOptionsModal(false);
-        // If we have an onBookNow callback, we might want to trigger it or navigate to a review page
+
         if (onBookNow) onBookNow();
       } else {
         setReviewError(response.message || 'Failed to review flight');
@@ -62,7 +71,7 @@ export default function FareOptionsModal({
     business: []
   };
 
-  if (modalFlight.totalPriceList) {
+  if (modalFlight.totalPriceList && modalFlight.totalPriceList.length > 0) {
     modalFlight.totalPriceList.forEach((price: any) => {
       const fareClass = price.fareIdentifier?.toLowerCase().includes('business') ? 'business' :
         price.fareIdentifier?.toLowerCase().includes('premium') ? 'premium' : 'economy';
@@ -73,8 +82,8 @@ export default function FareOptionsModal({
         price: price.fd?.ADULT?.fC?.TF || 0,
         features: {
           baggage: [
-            { text: `${price.fd?.ADULT?.bI?.iB || '15 KG'} Check-in`, included: true },
-            { text: `${price.fd?.ADULT?.bI?.cB || '7 KG'} Cabin`, included: true },
+            { text: `${price.fd?.ADULT?.bI?.iB || '15 Kg'} Check-in`, included: true },
+            { text: `${price.fd?.ADULT?.bI?.cB || '7 Kg'} Cabin`, included: true },
           ],
           flexibility: [
             { text: price.fareIdentifier === 'REFUNDABLE' ? 'Refundable' : 'Non-Refundable', included: true },
@@ -82,6 +91,33 @@ export default function FareOptionsModal({
           amenities: [
             { text: 'Standard Seats', included: true },
           ],
+        }
+      });
+    });
+  } else if (modalFlight.fareOptions && modalFlight.fareOptions.length > 0) {
+    // Fallback to initial search data if detailed data is missing
+    modalFlight.fareOptions.forEach((option: any) => {
+      // Identify class from option or default to current selection/economy
+      // option might have cabinClass or fareIdentifier
+      let fareClass = 'economy';
+      if (option.cabinClass?.toLowerCase().includes('business') || option.fareIdentifier?.toLowerCase().includes('business')) fareClass = 'business';
+      else if (option.cabinClass?.toLowerCase().includes('premium') || option.fareIdentifier?.toLowerCase().includes('premium')) fareClass = 'premium';
+
+      mappedFareOptions[fareClass].push({
+        id: option.id,
+        name: option.fareIdentifier || 'Standard Fare',
+        price: option.totalFare,
+        features: {
+          baggage: [
+            { text: modalFlight.baggage?.checkIn || '15 Kg Check-in', included: true },
+            { text: modalFlight.baggage?.cabin || '7 Kg Cabin', included: true },
+          ],
+          flexibility: [
+            { text: option.refundable !== false ? 'Refundable' : 'Non-Refundable', included: true },
+          ],
+          amenities: [
+            { text: 'Standard Seats', included: true },
+          ]
         }
       });
     });
@@ -146,7 +182,7 @@ export default function FareOptionsModal({
       <div className="bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
         <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Fare Options</h2>
+            <h2 className="text-xl font-bold text-gray-900">{title || 'Fare Options'}</h2>
             <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
               <span className="font-medium">{modalFlight.departure.airport} → {modalFlight.arrival.airport}</span>
               <span>{modalFlight.airline} • {modalFlight.departure.time} - {modalFlight.arrival.time}</span>

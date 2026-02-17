@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowRight, ArrowLeft, Loader2, Plane } from 'lucide-react';
 import { Flight, LocationInfo, SearchParams } from '../../types/types.returnFlight';
 import { formatDateForDisplay } from '../../utils/utils';
@@ -20,6 +19,7 @@ interface FlightListProps {
   setShowFareOptionsModal: (show: boolean) => void;
   setFareModalType: (type: 'departure' | 'return') => void;
   onViewFlightDetails: (flight: Flight) => void;
+  onSelectFlight?: (flight: Flight, type: 'departure' | 'return') => void;
 }
 
 export default function FlightList({
@@ -38,6 +38,7 @@ export default function FlightList({
   setShowFareOptionsModal,
   setFareModalType,
   onViewFlightDetails,
+  onSelectFlight
 }: FlightListProps) {
   if (fetchError) {
     return (
@@ -86,10 +87,20 @@ export default function FlightList({
               flight={flight}
               isSelected={selectedDepartureFlight?.id === flight.id}
               onSelect={() => {
+                // Determine if we need to fetch details
+                // The parent handler passed via props should handle this
                 setSelectedDepartureFlight(flight);
-                setModalFlight(flight);
+                // View Details logic is handled by onViewFlightDetails passed as prop
+                // We keep it separate from selection logic which triggers the modal
+                // But previously I saw it was inside onSelect? No.
+                // The lint error was about the check `if (onViewFlightDetails)` inside onSelect.
+                // I will remove that block since I moved logic to parent via onSelectFlight.
+                // Logic moved to parent
                 setFareModalType('departure');
+                setModalFlight(flight);
                 setShowFareOptionsModal(true);
+                // We triggers the fetch in parent
+                if (onSelectFlight) onSelectFlight(flight, 'departure');
               }}
               onDeselect={() => setSelectedDepartureFlight(null)}
               onViewDetails={() => onViewFlightDetails(flight)}
@@ -132,6 +143,7 @@ export default function FlightList({
                 setModalFlight(flight);
                 setFareModalType('return');
                 setShowFareOptionsModal(true);
+                if (onSelectFlight) onSelectFlight(flight, 'return');
               }}
               onDeselect={() => setSelectedReturnFlight(null)}
               onViewDetails={() => onViewFlightDetails(flight)}

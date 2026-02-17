@@ -5,7 +5,7 @@ import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
-import OneWayFareOptionsModal from './OneWayFlights/OneWayFareOptionsModal';
+import FareOptionsModal from './modals/FareOptionsModal';
 import DateSelector from './OneWayFlights/DateSelector';
 import PaginationControls from './OneWayFlights/PaginationControls';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
@@ -59,6 +59,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [modalFlight, setModalFlight] = useState<FlightData | null>(null);
   const [activeModalTab, setActiveModalTab] = useState('flight-details');
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
+  const [selectedFareClass, setSelectedFareClass] = useState('economy');
 
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
@@ -482,6 +483,33 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
+  const handleFlightSelect = async (flight: FlightData) => {
+    setSelectedFlight(flight);
+    setModalFlight(flight);
+
+    // Optimistically open modal
+    setShowFareOptionsModal(true);
+
+    if (flight.searchId && lastSearchPayload) {
+      try {
+        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+
+        console.log('Fetching fare options for:', flight.searchId);
+        const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+
+        if (detailedData) {
+          const detailedFlight = mapSegmentResponseToFlight(detailedData);
+          // Update selected flight with detailed info (merged)
+          setSelectedFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight as any);
+          setModalFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight as any);
+        }
+      } catch (err) {
+        console.error('Failed to fetch fare options:', err);
+      }
+    }
+  };
+
   if (!searchParams) {
     return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>;
   }
@@ -550,6 +578,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               fetchError={fetchError}
               setModalFlight={setModalFlight}
               setShowFareOptionsModal={setShowFareOptionsModal}
+              onSelect={handleFlightSelect}
               setShowFlightDetailsModal={(show, flight) => {
                 if (show && flight) {
                   toggleFlightDetails(flight);
@@ -574,12 +603,19 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       />
 
       {/* Fare Options Modal */}
-      <OneWayFareOptionsModal
-        show={showFareOptionsModal}
-        onClose={() => setShowFareOptionsModal(false)}
-        selectedFlight={selectedFlight}
-        onBookNow={onBookNow}
-      />
+      {showFareOptionsModal && selectedFlight && (
+        <FareOptionsModal
+          modalFlight={selectedFlight as any}
+          title="Select Fare"
+          selectedFareClass={selectedFareClass}
+          setSelectedFareClass={setSelectedFareClass}
+          onFareSelected={(updatedFlight) => {
+            setSelectedFlight(updatedFlight as any);
+          }}
+          setShowFareOptionsModal={setShowFareOptionsModal}
+          onBookNow={onBookNow}
+        />
+      )}
     </div>
   );
 }

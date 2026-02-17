@@ -110,7 +110,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       fetchFlights(payload);
     }
-  }, [fetchFlights, currentPage, itemsPerPage]); 
+  }, [fetchFlights, currentPage, itemsPerPage]);
 
   useEffect(() => {
     if (departureFlights.length > 0 && !selectedDepartureFlight) {
@@ -266,6 +266,34 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               setShowFareOptionsModal={setShowFareOptionsModal}
               setFareModalType={setFareModalType}
               onViewFlightDetails={handleViewFlightDetails}
+              onSelectFlight={async (flight, type) => {
+                setModalFlight(flight);
+                setFareModalType(type);
+                setShowFareOptionsModal(true);
+
+                if (flight.searchId && lastSearchPayload) {
+                  try {
+                    console.log('Fetching fare options for:', flight.searchId);
+                    const { getFlightSegmentDetails } = await import('../../../api/flights.api');
+                    const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
+                    const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+
+                    if (detailedData) {
+                      const detailedFlight = mapSegmentResponseToFlight(detailedData);
+                      // Update local state if needed
+                      if (type === 'departure') {
+                        setSelectedDepartureFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+                      } else {
+                        setSelectedReturnFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+                      }
+                      // Update modal flight
+                      setModalFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+                    }
+                  } catch (e) {
+                    console.error('Failed to fetch fare details', e);
+                  }
+                }
+              }}
             />
 
             {/* Pagination Controls */}
@@ -371,11 +399,16 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         {showFareOptionsModal && modalFlight && (
           <FareOptionsModal
             modalFlight={modalFlight}
-            fareModalType={fareModalType}
+            title={fareModalType === 'departure' ? 'Select Departure Fare' : 'Select Return Fare'}
             selectedFareClass={selectedFareClass}
             setSelectedFareClass={setSelectedFareClass}
-            setSelectedDepartureFlight={setSelectedDepartureFlight}
-            setSelectedReturnFlight={setSelectedReturnFlight}
+            onFareSelected={(updatedFlight) => {
+              if (fareModalType === 'departure') {
+                setSelectedDepartureFlight(updatedFlight);
+              } else {
+                setSelectedReturnFlight(updatedFlight);
+              }
+            }}
             setShowFareOptionsModal={setShowFareOptionsModal}
             onBookNow={onBookNow}
           />
