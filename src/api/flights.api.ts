@@ -262,7 +262,7 @@ export const searchFlights = async (params: any) => {
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
     const payload = { searchId, priceIds };
-    const response = await flightsAPI.post("/api/flightsreview/review", payload);
+    const response = await flightsAPI.post("/flights/review", payload);
     return response.data;
 };
 
