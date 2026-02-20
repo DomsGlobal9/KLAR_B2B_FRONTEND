@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Plane, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { searchOneWayFlights, FlightSearchParams } from '../../../services/flightSearch';
 
 interface MultiCityFlightProps {
@@ -27,6 +28,7 @@ interface Flight {
 }
 
 export default function MultiCityFlight({ onBookNow }: MultiCityFlightProps) {
+  const navigate = useNavigate();
   const [segments, setSegments] = useState<FlightSegment[]>([]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, Flight>>(new Map());
@@ -203,7 +205,7 @@ export default function MultiCityFlight({ onBookNow }: MultiCityFlightProps) {
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-6 py-3">
           <div className="flex items-center gap-2 text-sm">
-            <button onClick={onBack} className="text-blue-600 hover:text-blue-700 flex items-center gap-1">
+            <button onClick={() => navigate('/')} className="text-blue-600 hover:text-blue-700 flex items-center gap-1">
               <ArrowLeft className="w-4 h-4" />
               Home
             </button>
