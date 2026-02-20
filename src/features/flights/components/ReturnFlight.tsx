@@ -6,7 +6,7 @@ import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
 import CommonSearchBar from './Common/CommonSearchBar';
 import FlightList from './ReturnFlight/FlightList';
-import BookingFooter from './ReturnFlight/BookingFooter';
+// import BookingFooter from './ReturnFlight/BookingFooter';
 import FareOptionsModal from './modals/FareOptionsModal';
 import FlightDetailsModal from './modals/FlightDetailsModal';
 import DateStrip from "./Common/DateStrip";
@@ -384,7 +384,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           </div>
         )}
 
-        {selectedDepartureFlight && selectedReturnFlight && (
+        {/* {selectedDepartureFlight && selectedReturnFlight && (
           <BookingFooter
             selectedDepartureFlight={selectedDepartureFlight}
             selectedReturnFlight={selectedReturnFlight}
@@ -394,7 +394,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             totalPrice={totalPrice}
             onBookNow={handleBookNow}
           />
-        )}
+        )} */}
 
         {showFareOptionsModal && modalFlight && (
           <FareOptionsModal
@@ -410,7 +410,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               }
             }}
             setShowFareOptionsModal={setShowFareOptionsModal}
-            onBookNow={onBookNow}
+              onBookNow={handleBookNow}
           />
         )}
 

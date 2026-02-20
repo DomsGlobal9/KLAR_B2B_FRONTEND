@@ -151,7 +151,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
         if (detailedData) {
           const detailedFlight = mapSegmentResponseToFlight(detailedData);
-          setModalFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+          setModalFlight((prev: any) => prev ? { ...prev, ...detailedFlight } : detailedFlight);
         }
       } catch (err) {
         console.error('MultiCityFlight: Failed to fetch fare details', err);

@@ -8,7 +8,7 @@ export interface Flight {
   flightNumber: string;
   totalPriceList?: any[];
   isLcc: boolean;
-departure: {
+  departure: {
     airport: string;             // e.g. "DEL"
     airportName?: string;
     city?: string;
@@ -24,7 +24,7 @@ departure: {
     time: string;
     date: string;
   };
- duration: string;              // e.g. "4h 5m" (format in component)
+  duration: string;              // e.g. "4h 5m" (format in component)
   totalDurationMinutes?: number;
   stops: number;                 // totalStops
   stopInfo?: string;             // "1 stop via Pune" or detailed
@@ -49,6 +49,15 @@ departure: {
     durationMinutes: number;
     layoverMinutes?: number;
     aircraft?: string;           // "737"
+  }>;
+  fareOptions?: Array<{
+    id: string;
+    totalFare: number;
+    fareIdentifier?: string;
+    cabinClass?: string;
+    refundable?: boolean;
+    baggage?: any;
+    [key: string]: any;
   }>;
 }
 

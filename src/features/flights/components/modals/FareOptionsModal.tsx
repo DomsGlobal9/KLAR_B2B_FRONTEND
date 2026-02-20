@@ -13,7 +13,7 @@ interface FareOptionsModalProps {
   setSelectedFareClass: (fareClass: string) => void;
   onFareSelected: (flight: Flight) => void;
   setShowFareOptionsModal: (show: boolean) => void;
-  onBookNow?: () => void;
+  onBookNow: () => void;
 }
 
 export default function FareOptionsModal({
@@ -23,48 +23,51 @@ export default function FareOptionsModal({
   setSelectedFareClass,
   onFareSelected,
   setShowFareOptionsModal,
-  onBookNow
+ onBookNow,
 }: FareOptionsModalProps) {
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewError, setReviewError] = useState('');
 
-  const handleSelectFlight = async (priceId: string) => {
-    try {
-      setIsReviewing(true);
-      setReviewError('');
+  // const handleSelectFlight = async (priceId: string) => {
+  //   try {
+  //     console.log('priceId', priceId);
+  //     setIsReviewing(true);
+  //     setReviewError('');
 
-      // We might need to ensure searchId exists
-      if (!modalFlight.searchId) {
-        setReviewError('Missing search information');
-        return;
-      }
+  //     // We might need to ensure searchId exists
+  //     if (!modalFlight.searchId) {
+  //       setReviewError('Missing search information');
+  //       return;
+  //     }
 
-      const response = await reviewFlight(modalFlight.searchId, [priceId]);
+  //     const response = await reviewFlight(modalFlight.searchId, [priceId]);
 
-      if (response.success) {
-        // Create a new flight object with the selected fare info if needed, 
-        // OR just pass the original modalFlight and let the parent handle the "selected" state 
-        // based on the fact that this specific fare was chosen.
-        // Actually, the API review confirms the price. 
-        // We might want to attach the selected price ID to the flight object.
-        const updatedFlight = { ...modalFlight, selectedFareId: priceId };
+  //     if (response.success) {
+  //       // Create a new flight object with the selected fare info if needed, 
+  //       // OR just pass the original modalFlight and let the parent handle the "selected" state 
+  //       // based on the fact that this specific fare was chosen.
+  //       // Actually, the API review confirms the price. 
+  //       // We might want to attach the selected price ID to the flight object.
+  //       const updatedFlight = { ...modalFlight, selectedFareId: priceId };
 
-        onFareSelected(updatedFlight);
-        setShowFareOptionsModal(false);
+  //       onFareSelected(updatedFlight);
+  //       setShowFareOptionsModal(false);
 
-        if (onBookNow) onBookNow();
-      } else {
-        setReviewError(response.message || 'Failed to review flight');
-      }
-    } catch (err) {
-      console.error('Error reviewing flight:', err);
-      setReviewError('An error occurred during flight review');
-    } finally {
-      setIsReviewing(false);
-    }
-  };
+  //       if (onBookNow) onBookNow();
+  //     } else {
+  //       setReviewError(response.message || 'Failed to review flight');
+  //     }
+  //   } catch (err) {
+  //     console.error('Error reviewing flight:', err);
+  //     setReviewError('An error occurred during flight review');
+  //   } finally {
+  //     setIsReviewing(false);
+  //   }
+  // };
 
   // Map totalPriceList from backend to fareOptions
+ 
+ 
   const mappedFareOptions: any = {
     economy: [],
     premium: [],
@@ -165,9 +168,17 @@ export default function FareOptionsModal({
       </div>
 
       <div className="flex gap-2">
+       <button
+          disabled={isReviewing}
+          onClick={() => console.log('fare', fare)}
+          className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {isReviewing && <Loader2 className="w-4 h-4 animate-spin" />}
+          {isReviewing ? 'SELECTING...' : 'LOCK'}
+        </button>
         <button
           disabled={isReviewing}
-          onClick={() => handleSelectFlight(fare.id)}
+          onClick={onBookNow}
           className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {isReviewing && <Loader2 className="w-4 h-4 animate-spin" />}

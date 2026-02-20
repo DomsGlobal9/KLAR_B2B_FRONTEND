@@ -613,7 +613,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             setSelectedFlight(updatedFlight as any);
           }}
           setShowFareOptionsModal={setShowFareOptionsModal}
-          onBookNow={onBookNow}
+          onBookNow={onBookNow ?? (() => { })}
         />
       )}
     </div>
