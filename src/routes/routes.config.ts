@@ -1,6 +1,7 @@
 // Route configuration constants
 export const ROUTES = {
     // Public routes
+    LANDING: '/',
     LOGIN: '/login',
     SIGNUP: '/signup',
 

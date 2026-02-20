@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { Plane, ArrowUpCircle, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface OneWayFlightProps {
-  onBack?: () => void;
   onBookNow?: () => void;
 }
 

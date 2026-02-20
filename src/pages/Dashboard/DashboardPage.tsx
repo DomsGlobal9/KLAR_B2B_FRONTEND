@@ -21,9 +21,9 @@ import VisaContent from '../../features/visa/components/VisaContent';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import ToursPackagesContent from '../../features/packages/components/ToursPackagesContent';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
-import { DashboardProps, Location } from '../../types/dashboard/dashboard.types'; 
-import LandingNavbar from '@/components/layout/Navbar/LandingNavbar';
-import Header from '@/components/Header';
+import { DashboardProps, Location } from '../../types/dashboard/dashboard.types';
+import LandingNavbar from '../../components/layout/Navbar/LandingNavbar';
+
 
 
 const locations: Location[] = [
@@ -274,7 +274,7 @@ export default function Dashboard({ onFlightSearch }: DashboardProps) {
         <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" />
 
         <div className="relative z-10">
-          <LandingNavbar onLogout={onLogout} />
+          <LandingNavbar onLogout={() => navigate('/login')} />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
             <div className="text-center mb-12">
               <h1 className="text-5xl font-bold text-white mb-4">Your Journey Begins Here</h1>

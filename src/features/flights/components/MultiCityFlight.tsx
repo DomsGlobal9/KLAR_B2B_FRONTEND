@@ -3,7 +3,6 @@ import { Plane, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import { searchOneWayFlights, FlightSearchParams } from '../../../services/flightSearch';
 
 interface MultiCityFlightProps {
-  onBack: () => void;
   onBookNow?: () => void;
 }
 
@@ -27,7 +26,7 @@ interface Flight {
   segment: number;
 }
 
-export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
+export default function MultiCityFlight({ onBookNow }: MultiCityFlightProps) {
   const [segments, setSegments] = useState<FlightSegment[]>([]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, Flight>>(new Map());

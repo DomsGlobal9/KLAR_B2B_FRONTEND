@@ -4,7 +4,7 @@ import { AuthProvider } from './features/authentication/hooks/useAuth';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
-
+import Layout from './components/layout/Layout';
 
 // Loading component
 const PageLoader = () => (
@@ -20,6 +20,8 @@ const PageLoader = () => (
 const LoginPage = lazy(() => import('./pages/Auth').then(m => ({ default: m.default })));
 const SignupPage = lazy(() => import('./pages/Auth').then(m => ({ default: m.SignupPage })));
 const HomePage = lazy(() => import('./pages/Home'));
+const LandingPage = lazy(() => import('./pages/Landing/LandingPage'));
+const LandingLayout = lazy(() => import('./components/layout/LandingLayout'));
 const SearchResultsPage = lazy(() => import('./pages/Search'));
 const BookingPage = lazy(() => import('./pages/Booking'));
 const PaymentPage = lazy(() => import('./pages/Payment'));
@@ -57,8 +59,10 @@ const App = () => {
 
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            {/* Public Root */}
-            <Route path="/" element={<HomePage />} />
+            {/* Landing Route */}
+            <Route element={<LandingLayout />}>
+              <Route path={ROUTES.LANDING} element={<LandingPage />} />
+            </Route>
 
             {/* Public Routes */}
             <Route element={<PublicRoute />}>
@@ -72,40 +76,36 @@ const App = () => {
             <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
             <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
 
-            {/* Protected Routes */}
+            {/* Protected Routes wrapped in Layout */}
             <Route element={<ProtectedRoute />}>
-              <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+              <Route element={<Layout />}>
+                <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
 
-              {/* Flight Search Routes */}
-              <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+                {/* Flight Search Routes */}
+                <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
 
-              {/* Booking Routes */}
-              <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
-              <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
-              <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
+                {/* Booking Routes */}
+                <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+                <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
+                <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
 
-              {/* Visa Routes */}
-              <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
-              <Route path={ROUTES.VISA_ELIGIBILITY} element={<VisaEligibility />} />
-              <Route path={ROUTES.VISA_DOCUMENTS} element={<VisaDocuments />} />
-              <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
-              <Route path={ROUTES.VISA_APPOINTMENT} element={<VisaAppointment />} />
-              <Route path={ROUTES.VISA_PAYMENT} element={<VisaPayment />} />
-              <Route path={ROUTES.VISA_TRACKING} element={<VisaTracking />} />
-              <Route path={ROUTES.VISA_DECISION} element={<VisaDecision />} />
+                {/* Visa Routes */}
+                <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
+                <Route path={ROUTES.VISA_ELIGIBILITY} element={<VisaEligibility />} />
+                <Route path={ROUTES.VISA_DOCUMENTS} element={<VisaDocuments />} />
+                <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
+                <Route path={ROUTES.VISA_APPOINTMENT} element={<VisaAppointment />} />
+                <Route path={ROUTES.VISA_PAYMENT} element={<VisaPayment />} />
+                <Route path={ROUTES.VISA_TRACKING} element={<VisaTracking />} />
+                <Route path={ROUTES.VISA_DECISION} element={<VisaDecision />} />
 
-              {/* Profile & Bookings */}
-              <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-              <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
-              <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
-
-              {/* Tour & Package Routes */}
-              <Route path="/packages/search" element={<PackagesPage />} />
-              <Route path="/tours/search" element={<ToursPage />} />
-              <Route path="/packages/:id" element={<PackageDetailPage />} />
+                {/* Profile & Bookings */}
+                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+              </Route>
             </Route>
 
             {/* Error Routes */}

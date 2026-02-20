@@ -1,0 +1,27 @@
+﻿
+> vite-react-typescript-starter@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.app.json
+
+src/components/Visa/CameraCapture.tsx(2,13): error TS6133: 'Camera' is declared but its value is never read.
+src/features/hotels/components/HotelList.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/pages/flights/FlightCard.tsx(3,29): error TS2307: Cannot find module '../../data/mockFlights' or its corresponding type declarations.
+src/pages/flights/FlightDetailsModal.tsx(3,29): error TS2307: Cannot find module '../../data/mockFlights' or its corresponding type declarations.
+src/pages/flights/KYCStepper.tsx(2,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/flights/KYCStepper.tsx(7,38): error TS2307: Cannot find module './KycVerificiton/' or its corresponding type declarations.
+src/pages/flights/KYCStepper.tsx(25,10): error TS6133: 'status' is declared but its value is never read.
+src/pages/flights/KYCStepper.tsx(65,39): error TS2322: Type '{ onConfirm: () => void; }' is not assignable to type 'IntrinsicAttributes & KYCSummarySubmitProps'.
+  Property 'onConfirm' does not exist on type 'IntrinsicAttributes & KYCSummarySubmitProps'.
+src/pages/flights/KYCStepper.tsx(73,13): error TS2322: Type '{ referenceId: string; onContinue: () => void; }' is not assignable to type 'IntrinsicAttributes'.
+  Property 'referenceId' does not exist on type 'IntrinsicAttributes'.
+src/pages/flights/KYCStepper.tsx(81,13): error TS2322: Type '{ referenceId: string; onContinue: () => void; }' is not assignable to type 'IntrinsicAttributes'.
+  Property 'referenceId' does not exist on type 'IntrinsicAttributes'.
+src/pages/flights/KycVerificiton/KYCApproved.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+src/pages/flights/KycVerificiton/KYCApproved.tsx(3,41): error TS6133: 'Headphones' is declared but its value is never read.
+src/pages/flights/KycVerificiton/KYCApproved.tsx(3,53): error TS6133: 'Percent' is declared but its value is never read.
+src/pages/flights/KycVerificiton/KYCProcessing.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+src/pages/flights/KycVerificiton/KYCSubmissionSuccess.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+src/pages/flights/KycVerificiton/KYCSummarySubmit.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/flights/KycVerificiton/KYCSummarySubmit.tsx(3,34): error TS2307: Cannot find module '../../../hooks/useKYCStatus' or its corresponding type declarations.
+src/pages/footer/Footer.tsx(6,8): error TS7016: Could not find a declaration file for module './footerData'. 'C:/Users/konal/OneDrive/Desktop/klar/KLAR_B2B_FRONTEND/src/pages/footer/footerData.js' implicitly has an 'any' type.
+src/pages/Hotels/HotelSearchPage.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/routes/index.tsx(4,1): error TS6133: 'ProtectedRoute' is declared but its value is never read.

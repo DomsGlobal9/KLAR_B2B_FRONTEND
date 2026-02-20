@@ -1,8 +1,8 @@
 import HotelFilters from '../../features/hotels/components/HotelFilters';
 import HotelList from '../../features/hotels/components/HotelList';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
+import Header from '../../components/Header';
+import Footer from '../../components/Footer';
 
 const HotelSearchPage = () => {
     return (

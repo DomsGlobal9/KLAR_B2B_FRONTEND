@@ -32,7 +32,6 @@ interface ReturnFlightProps {
     departure: string;
     travelers: string;
   };
-  onBack: () => void;
   onBookNow?: () => void;
 }
 
@@ -122,7 +121,7 @@ const generateFlights = (fromCode: string, toCode: string, dateString: string, i
   });
 };
 
-export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
+export default function ReturnFlight({ searchParams, onBookNow }: ReturnFlightProps) {
   const [editableFrom, setEditableFrom] = useState(searchParams.from);
   const [editableTo, setEditableTo] = useState(searchParams.to);
   const [editableDeparture, setEditableDeparture] = useState(searchParams.departure);
@@ -328,14 +327,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
-          <button onClick={onBack} className="hover:text-gray-900 flex items-center gap-1">
-            <ArrowLeft className="w-4 h-4" />
-            Home
-          </button>
-          <span>›</span>
-          <span className="text-gray-900 font-medium">Flights</span>
-        </div>
+
 
         <div className="grid grid-cols-2 gap-6 mb-8">
           <div>
