@@ -154,18 +154,7 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
     const [departureDate, setDepartureDate] = useState('');
     const [returnDate, setReturnDate] = useState('');
     const [travelers, setTravelers] = useState('1 Traveler');
-
-    const handleStartDateChange = (
-        newStartDate: string,
-        currentEndDate: string,
-        setStartDate: (d: string) => void,
-        setEndDate: (d: string) => void
-    ) => {
-        setStartDate(newStartDate);
-        if (currentEndDate && new Date(newStartDate) > new Date(currentEndDate)) {
-            setEndDate(newStartDate);
-        }
-    };
+    const [validationErrors, setValidationErrors] = useState<{ [key: string]: string }>({});
 
     const [showFromDropdown, setShowFromDropdown] = useState(false);
     const [showToDropdown, setShowToDropdown] = useState(false);
@@ -226,9 +215,36 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
     }, []);
 
     useEffect(() => {
+    setFromLocation('');
+    setToLocation('');
+    setDepartureDate('');
+    setReturnDate('');
+    setValidationErrors({});
+    
+    if (tripType === 'multi-city') {
+        setMultiCitySegments([
+            { from: '', to: '', date: '' },
+            { from: '', to: '', date: '' },
+        ]);
+    }
+}, [tripType]);
+
+    useEffect(() => {
         const total = adults + children + infants;
         setTravelers(`${total} Traveler${total > 1 ? 's' : ''}, ${travelClass}`);
     }, [adults, children, infants, travelClass]);
+
+    const handleStartDateChange = (
+        newStartDate: string,
+        currentEndDate: string,
+        setStartDate: (d: string) => void,
+        setEndDate: (d: string) => void
+    ) => {
+        setStartDate(newStartDate);
+        if (currentEndDate && new Date(newStartDate) > new Date(currentEndDate)) {
+            setEndDate(newStartDate);
+        }
+    };
 
     const handleFromLocationChange = (value: string) => {
         setFromLocation(value);
@@ -272,10 +288,48 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
         setShowToDropdown(false);
     };
 
+    const validateFlightSearch = () => {
+        const errors: { [key: string]: string } = {};
+
+        if (tripType === 'multi-city') {
+            multiCitySegments.forEach((segment, index) => {
+                if (!segment.from.trim()) {
+                    errors[`multi_from_${index}`] = 'Departure city is required';
+                }
+                if (!segment.to.trim()) {
+                    errors[`multi_to_${index}`] = 'Arrival city is required';
+                }
+                if (!segment.date) {
+                    errors[`multi_date_${index}`] = 'Departure date is required';
+                }
+            });
+        } else {
+            if (!fromLocation.trim()) {
+                errors.from = 'Departure city is required';
+            }
+            if (!toLocation.trim()) {
+                errors.to = 'Arrival city is required';
+            }
+            if (!departureDate) {
+                errors.departure = 'Departure date is required';
+            }
+            if (tripType === 'return' && !returnDate) {
+                errors.return = 'Return date is required';
+            }
+        }
+
+        setValidationErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
             <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl p-8 mb-12">
+
+                {/* Tab Section Button */}
                 <div className="flex gap-4 mb-6 border-b border-gray-200">
+
+                    {/* Flight Segment button */}
                     <button
                         onClick={() => onTabChange('flights')}
                         className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'flights'
@@ -286,6 +340,8 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                         <Plane className="w-5 h-5" />
                         Flights
                     </button>
+
+                    {/* Hotels Segment Button */}
                     <button
                         onClick={() => onTabChange('hotels')}
                         className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'hotels'
@@ -296,6 +352,8 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                         <Hotel className="w-5 h-5" />
                         Hotels
                     </button>
+
+                    {/* Tour & Package Button */}
                     <button
                         onClick={() => onTabChange('tours')}
                         className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'tours'
@@ -306,6 +364,8 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                         <Package className="w-5 h-5" />
                         Tours & Packages
                     </button>
+
+                    {/* Visa Process Button */}
                     <button
                         onClick={() => onTabChange('visa')}
                         className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'visa'
@@ -316,6 +376,8 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                         <FileText className="w-5 h-5" />
                         Visa Services
                     </button>
+
+                    {/* Travel Insurance Button */}
                     <button
                         onClick={() => onTabChange('insurance')}
                         className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'insurance'
@@ -329,6 +391,7 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                 </div>
 
                 <div className="space-y-6">
+
                     {activeTab === 'flights' ? (
                         <>
                             <div className="flex gap-4">
@@ -382,11 +445,18 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                                                 const newSegments = [...multiCitySegments];
                                                                 newSegments[index].from = value;
                                                                 setMultiCitySegments(newSegments);
+                                                                if (validationErrors[`multi_from_${index}`]) {
+                                                                    setValidationErrors(prev => ({ ...prev, [`multi_from_${index}`]: '' }));
+                                                                }
                                                             }}
                                                             placeholder="Mumbai"
-                                                            className="w-full text-base font-normal text-gray-900 bg-transparent border-0 outline-none focus:outline-none"
+                                                            className={`w-full text-base font-normal bg-transparent border-0 outline-none focus:outline-none ${validationErrors[`multi_from_${index}`] ? 'text-red-600' : 'text-gray-900'
+                                                                }`}
                                                         />
                                                     </div>
+                                                    {validationErrors[`multi_from_${index}`] && (
+                                                        <p className="mt-1 text-xs text-red-600">{validationErrors[`multi_from_${index}`]}</p>
+                                                    )}
                                                 </div>
 
                                                 {/* To */}
@@ -587,6 +657,8 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
 
                             ) : (
                                 <div className={`grid gap-4 ${tripType === 'return' ? 'grid-cols-5' : 'grid-cols-4'}`}>
+
+                                    {/* From Input Field */}
                                     <div className="relative" ref={fromInputRef}>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">From</label>
                                         <div className="relative">
@@ -594,15 +666,24 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                             <input
                                                 type="text"
                                                 value={fromLocation}
-                                                onChange={(e) => handleFromLocationChange(e.target.value)}
+                                                onChange={(e) => {
+                                                    handleFromLocationChange(e.target.value);
+                                                    if (validationErrors.from) {
+                                                        setValidationErrors(prev => ({ ...prev, from: '' }));
+                                                    }
+                                                }}
                                                 onFocus={() => {
                                                     setShowFromDropdown(true);
                                                     setFilteredFromLocations(locations);
                                                 }}
                                                 placeholder="Enter city or airport"
-                                                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                                className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.from ? 'border-red-500' : 'border-gray-300'
+                                                    }`}
                                             />
                                         </div>
+                                        {validationErrors.from && (
+                                            <p className="mt-1 text-sm text-red-600">{validationErrors.from}</p>
+                                        )}
                                         {showFromDropdown && (
                                             <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-xl max-h-64 overflow-y-auto">
                                                 {filteredFromLocations.map((location, index) => (
@@ -626,6 +707,7 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                         )}
                                     </div>
 
+                                    {/* To Input field */}
                                     <div className="relative" ref={toInputRef}>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">To</label>
                                         <div className="relative">
@@ -633,15 +715,25 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                             <input
                                                 type="text"
                                                 value={toLocation}
-                                                onChange={(e) => handleToLocationChange(e.target.value)}
+                                                onChange={(e) => {
+                                                    handleToLocationChange(e.target.value);
+                                                    if (validationErrors.to) {
+                                                        setValidationErrors(prev => ({ ...prev, to: '' }));
+                                                    }
+                                                }}
                                                 onFocus={() => {
                                                     setShowToDropdown(true);
                                                     setFilteredToLocations(locations);
                                                 }}
                                                 placeholder="Enter city or airport"
-                                                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                                className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.to ? 'border-red-500' : 'border-gray-300'
+                                                    }`}
                                             />
                                         </div>
+                                        {validationErrors.to && (
+                                            <p className="mt-1 text-sm text-red-600">{validationErrors.to}</p>
+                                        )}
+
                                         {showToDropdown && (
                                             <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-xl max-h-64 overflow-y-auto">
                                                 {filteredToLocations.map((location, index) => (
@@ -665,20 +757,28 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                         )}
                                     </div>
 
+                                    {/* Departure Date input field */}
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Departure
-                                        </label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Departure</label>
                                         <div className="relative">
                                             <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
                                             <input
                                                 type="date"
                                                 min={new Date().toISOString().split('T')[0]}
                                                 value={departureDate}
-                                                onChange={(e) => handleStartDateChange(e.target.value, returnDate, setDepartureDate, setReturnDate)}
-                                                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                                onChange={(e) => {
+                                                    handleStartDateChange(e.target.value, returnDate, setDepartureDate, setReturnDate);
+                                                    if (validationErrors.departure) {
+                                                        setValidationErrors(prev => ({ ...prev, departure: '' }));
+                                                    }
+                                                }}
+                                                className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.departure ? 'border-red-500' : 'border-gray-300'
+                                                    }`}
                                             />
                                         </div>
+                                        {validationErrors.departure && (
+                                            <p className="mt-1 text-sm text-red-600">{validationErrors.departure}</p>
+                                        )}
                                     </div>
 
                                     {tripType === 'return' && (
@@ -692,10 +792,19 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                                     type="date"
                                                     min={departureDate || new Date().toISOString().split('T')[0]}
                                                     value={returnDate}
-                                                    onChange={(e) => setReturnDate(e.target.value)}
-                                                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                                    onChange={(e) => {
+                                                        setReturnDate(e.target.value);
+                                                        if (validationErrors.return) {
+                                                            setValidationErrors(prev => ({ ...prev, return: '' }));
+                                                        }
+                                                    }}
+                                                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.return ? 'border-red-500' : 'border-gray-300'
+                                                        }`}
                                                 />
                                             </div>
+                                            {validationErrors.return && (
+                                                <p className="mt-1 text-sm text-red-600">{validationErrors.return}</p>
+                                            )}
                                         </div>
                                     )}
 
@@ -842,6 +951,10 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                 <p className="text-sm text-gray-600">Live prices • Best deals guaranteed</p>
                                 <button
                                     onClick={() => {
+                                        if (!validateFlightSearch()) {
+                                            return;
+                                        }
+
                                         if (tripType === 'multi-city') {
                                             sessionStorage.setItem('multiCitySearchParams', JSON.stringify({
                                                 segments: multiCitySegments,
@@ -854,7 +967,7 @@ export default function DashboardSearchCard({ activeTab, onTabChange, onFlightSe
                                             from: fromLocation,
                                             to: toLocation,
                                             departureDate: departureDate,
-                                            returnDate: returnDate,   
+                                            returnDate: returnDate,
                                             travelers: travelers,
                                             class: travelClass,
                                             fareType: 'Regular',
