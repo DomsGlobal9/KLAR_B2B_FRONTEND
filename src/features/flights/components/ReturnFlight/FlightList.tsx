@@ -87,15 +87,7 @@ export default function FlightList({
               flight={flight}
               isSelected={selectedDepartureFlight?.id === flight.id}
               onSelect={() => {
-                // Determine if we need to fetch details
-                // The parent handler passed via props should handle this
                 setSelectedDepartureFlight(flight);
-                // View Details logic is handled by onViewFlightDetails passed as prop
-                // We keep it separate from selection logic which triggers the modal
-                // But previously I saw it was inside onSelect? No.
-                // The lint error was about the check `if (onViewFlightDetails)` inside onSelect.
-                // I will remove that block since I moved logic to parent via onSelectFlight.
-                // Logic moved to parent
                 setFareModalType('departure');
                 setModalFlight(flight);
                 setShowFareOptionsModal(true);
