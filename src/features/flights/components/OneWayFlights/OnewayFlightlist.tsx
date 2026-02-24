@@ -8,6 +8,7 @@ interface OneWayFlightListProps {
 
 export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
   
+  
   const [expandedFlightId, setExpandedFlightId] = useState<string | null>(null);
 
   if (!flights || flights.length === 0) {
@@ -69,6 +70,7 @@ export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
           onToggleExpand={toggleExpand}
         />
       ))}
+      
     </div>
   );
 }

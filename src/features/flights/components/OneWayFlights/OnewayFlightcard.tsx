@@ -3,6 +3,7 @@ import { FlightData } from '../../types/types.oneWayFlight';
 import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import FlightDetailsModal from '../FlightDetailsModal';
+import FareDetailsCard from "./FareDetailsCard";
 
 interface OneWayFlightCardProps {
   flight: FlightData;
@@ -15,6 +16,8 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [flightDetails, setFlightDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedFare, setSelectedFare] = useState<any>(null);
+  const [showFareCard, setShowFareCard] = useState(false);
 
   /**
    * Format duration from minutes to hours and minutes
@@ -69,7 +72,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       setIsLoading(true);
       console.log('Fetching details for Segment ID:', flight.segmentId);
       const details = await getFlightDetailsBySegmentId(flight.segmentId);
-      console.log('******************** Specific Flight details:', details);
+      
 
       setFlightDetails(details);
       setShowDetailsModal(true);
@@ -81,6 +84,35 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       setIsLoading(false);
     }
   };
+
+ /**
+* Handle select button click
+*/
+/**
+* Handle select button click
+*/
+const handleSelectFare = async () => {
+  try {
+    setIsLoading(true);
+    console.log('Fetching details for selected fare, Segment ID:', flight.segmentId);
+
+    // Call the same API as view details
+    const details = await getFlightDetailsBySegmentId(flight.segmentId);
+    console.log("#$#$#$#$##$#$#$#",details);
+    
+    // Pass all data without any filtering
+    setSelectedFare(details);
+    setShowFareCard(true);
+  } catch (error) {
+    console.error('Error fetching fare details:', error);
+    // Fallback to existing flight data
+    setSelectedFare(flight);
+    setShowFareCard(true);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   const cheapestFare = flight.fareOptions!.reduce(
     (min, fare) => (fare.totalFare < min.totalFare ? fare : min),
@@ -159,8 +191,12 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
               </div>
               <div className="flex flex-col gap-2">
                 {/* Select Button */}
-                <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium">
-                  Select
+                <button
+                  onClick={() => handleSelectFare()}
+                  disabled={isLoading}
+                  className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? 'Processing...' : 'Select'}
                 </button>
 
                 {/* View Details Button */}
@@ -204,9 +240,9 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
 
         {/* Expanded Details Section */}
         {/* {isExpanded && ( */}
-          {/* <div className="border-t border-gray-200 bg-gray-50 p-6 rounded-b-lg"> */}
-            {/* <h4 className="font-medium mb-4">All Fare Options</h4> */}
-            {/* <div className="space-y-3">
+        {/* <div className="border-t border-gray-200 bg-gray-50 p-6 rounded-b-lg"> */}
+        {/* <h4 className="font-medium mb-4">All Fare Options</h4> */}
+        {/* <div className="space-y-3">
               {flight.fareOptions?.map((fare) => (
                 <div
                   key={fare.id}
@@ -256,8 +292,8 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
               ))}
             </div> */}
 
-            {/* Additional Flight Details */}
-            {/* <div className="mt-6 grid grid-cols-2 gap-4">
+        {/* Additional Flight Details */}
+        {/* <div className="mt-6 grid grid-cols-2 gap-4">
               <div className="bg-white p-3 rounded-lg border border-gray-200">
                 <h5 className="font-medium text-sm mb-2">Flight Information</h5>
                 <div className="space-y-1 text-sm">
@@ -303,9 +339,22 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
                 </div>
               </div>
             </div> */}
-           </div>
-        {/* )} */}
+      </div>
+      {/* )} */}
       {/* </div> */}
+
+      {/* Fare Details Card - Shows when select button is clicked */}
+      {showFareCard && selectedFare && (
+        <FareDetailsCard
+          fare={selectedFare}
+          onClose={() => setShowFareCard(false)}
+          onConfirm={() => {
+            // Handle final booking confirmation
+            console.log('Booking confirmed for:', selectedFare);
+            setShowFareCard(false);
+          }}
+        />
+      )}
 
       {/* Flight Details Modal */}
       <FlightDetailsModal
