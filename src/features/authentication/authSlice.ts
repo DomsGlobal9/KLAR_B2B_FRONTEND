@@ -9,12 +9,15 @@ interface AuthState {
     isError: boolean;
     isSuccess: boolean;
     message: string;
-    loginResult: any; 
+    loginResult: any;
+    _persist?: any; // Redux persist adds this
 }
 
+// Initial state - don't read from localStorage directly anymore
+// Redux persist will handle this
 const initialState: AuthState = {
     user: null,
-    token: localStorage.getItem("token"),
+    token: null, // Don't read from localStorage here
     isLoading: false,
     isError: false,
     isSuccess: false,
@@ -33,14 +36,9 @@ export const login = createAsyncThunk(
             console.log(" &&&&&&&&&&&&&&&&&&&&&& Login response data data:", response.data.user);
             console.log(" &&&&&&&&&&&&&&&&&&&&&& Login response data user token:", response.data.user.token);
             
-            // Check the actual response structure from your API
-            // Based on your authService, the token is in response.data.data.token
-            if (response?.data?.user?.token) {
-                localStorage.setItem("token", response.data.user.token);
-                localStorage.setItem("user", JSON.stringify(response.data.user));
-            }
-            
-            return response.data; // Return the data part
+            // Don't store in localStorage here - Redux persist will handle it
+            // Just return the data
+            return response.data;
         } catch (error: any) {
             const message = error.response?.data?.message || "Login failed";
             return thunkAPI.rejectWithValue(message);
@@ -53,9 +51,7 @@ const authSlice = createSlice({
     initialState,
     reducers: {
         logout: (state) => {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-            localStorage.removeItem("rememberedEmail");
+            // Just clear the state - no need to remove from localStorage manually
             state.user = null;
             state.token = null;
             state.loginResult = null;
@@ -83,9 +79,9 @@ const authSlice = createSlice({
                 state.isLoading = false;
                 state.isSuccess = true;
                 
-                // Get user data from response - adjust based on your API response structure
+                // Get user data from response
                 const responseData = action.payload;
-                console.log("!@!@!@!@!@@!@!@ in reducer",responseData);
+                console.log("!@!@!@!@!@@!@!@ in reducer", responseData);
                 const userData = responseData?.user;
                 const tokenData = responseData?.user?.token;
                 

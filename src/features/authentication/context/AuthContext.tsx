@@ -1,3 +1,4 @@
+// src/features/authentication/context/AuthContext.tsx
 import React, { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../../../app/store';
@@ -27,17 +28,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const dispatch = useDispatch();
     const hasCheckedSession = useRef(false);
     
-    // Get auth state from Redux
-    const { user, isLoading } = useSelector((state: RootState) => state.auth);
+    // Get auth state from Redux (now persisted)
+    const { user, token, isLoading } = useSelector((state: RootState) => state.auth);
 
     const logout = async () => {
         try {
             await API.post('/b2b/auth/logout');
-            document.cookie.split(';').forEach((cookie) => {
-                const name = cookie.split('=')[0].trim();
-                document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-            });
-            localStorage.clear();
             dispatch(reduxLogout());
         } catch (error) {
             console.error('Logout failed:', error);
@@ -49,16 +45,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (hasCheckedSession.current) return;
         
         try {
-            // This will be handled by your Redux auth slice
-            // You can either dispatch a Redux thunk here or rely on your existing auth slice's session check
             const res = await API.get('/b2b/auth/me', { timeout: 10000 });
             
             if (res.data?.success && res.data?.data?.user) {
-                // If you have a Redux action to set user, dispatch it here
-                // dispatch(setUser(res.data.data.user));
+                // Session is valid, state is already persisted
+                console.log('Session is valid');
             }
         } catch (error: any) {
-            if (error.response?.status !== 401) {
+            if (error.response?.status === 401) {
+                // Token expired or invalid, logout
+                dispatch(reduxLogout());
+            } else if (error.response?.status !== 401) {
                 console.error('Session check failed:', error);
             }
         } finally {
@@ -74,7 +71,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         <AuthContext.Provider
             value={{
                 user,
-                isAuthenticated: !!user,
+                isAuthenticated: !!token && !!user,
                 isLoading,
                 logout,
                 checkSession,
