@@ -2,13 +2,15 @@ import { formatFlightSearchPayload } from '@/utils/searchFlightPayload.helper';
 import axios from 'axios';
 
 const flightsAPI = axios.create({
-  baseURL: 'http://localhost:5372/api',
+  baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
   timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
     apikey: '312879d86166f2-27d9-4b96-ae2b-292a8d0108f8',
   },
 });
+
+let latestPayload: any = null;
 
 const transformFlight = (flight: any) => {
   const formatDuration = (mins: number) => {
@@ -36,12 +38,12 @@ const transformFlight = (flight: any) => {
   const cheapestFare =
     fareOptions.length > 0
       ? fareOptions.reduce(
-          (min: any, fo: any) =>
-            (fo.totalFare || fo.netFare || Infinity) < (min.totalFare || min.netFare || Infinity)
-              ? fo
-              : min,
-          fareOptions[0],
-        )
+        (min: any, fo: any) =>
+          (fo.totalFare || fo.netFare || Infinity) < (min.totalFare || min.netFare || Infinity)
+            ? fo
+            : min,
+        fareOptions[0],
+      )
       : null;
 
   // Extract departure/arrival time in HH:MM format from datetime strings
@@ -111,17 +113,61 @@ const transformFlight = (flight: any) => {
 };
 
 export const searchFlights = async (params: any) => {
+
+  latestPayload = params;
+
   const page = params.page || 1;
   const limit = params.limit || 10;
 
   const payload = formatFlightSearchPayload(params);
 
-  const response = await flightsAPI.post(`/flights/search?page=${page}&limit=${limit}`, payload);
+  const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
 
-  console.log('API Response Raw:', JSON.stringify(response.data, null, 2));
+  
 
   return response.data;
 };
+
+/**
+ * Flight details by segment id
+ */
+export async function getFlightDetailsBySegmentId(
+  segmentId: string,
+) {
+
+  if (!latestPayload) {
+    throw new Error('No search payload found. Please search flights first.');
+  }
+
+  const apiUrl = import.meta.env.VITE_BACKEND_FLIGHT_URL;
+
+  const payload = formatFlightSearchPayload(latestPayload);
+
+  try {
+    const response = await fetch(
+      `${apiUrl}/api/flights/segment/${segmentId}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch flight details');
+    }
+
+    const data = await response.json();
+
+    return data;
+  } catch (error: any) {
+    console.warn('Segment API failed, returning mock details:', error);
+    return error;
+
+  }
+}
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
   const payload = { searchId, priceIds };

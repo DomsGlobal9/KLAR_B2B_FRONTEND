@@ -1,6 +1,3 @@
-// API Service for Flight and Airport Data
-// Supports multiple API providers with fallback to local data
-
 export interface Airport {
   city: string;
   code: string;
@@ -128,6 +125,7 @@ const localAirports: Airport[] = [
 const cache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
+
 function getCachedData<T>(key: string): T | null {
   const cached = cache.get(key);
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
@@ -206,6 +204,7 @@ export async function searchAirports(query: string): Promise<Airport[]> {
  * Currently returns mock data, can be enhanced with real API
  */
 export async function searchFlights(params: FlightSearchParams): Promise<Flight[]> {
+
   const cacheKey = `flights:${params.from}:${params.to}:${params.date}`;
   const cached = getCachedData<Flight[]>(cacheKey);
   if (cached) {
@@ -290,3 +289,5 @@ export function getAirportByCode(code: string): Airport | undefined {
 export function clearCache(): void {
   cache.clear();
 }
+
+
