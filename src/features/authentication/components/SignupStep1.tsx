@@ -1,9 +1,7 @@
-import React from "react";
-import { useState } from 'react';
+// src/features/authentication/components/SignupStep1.tsx
+import React, { useState } from 'react';
 import { User, Building2, Mail, Phone, Lock, Eye, EyeOff } from 'lucide-react';
 import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';
-
-
 
 export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Props) {
   const [formData, setFormData] = useState<SignupStep1Data>({
@@ -25,13 +23,14 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
     'Tour Operator',
     'Corporate',
     'Hotel Chain',
-   'Hotel Partner'
+    'Hotel Partner'
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: string[] = [];
 
+    // Validation
     if (formData.password !== formData.confirmPassword) {
       newErrors.push('Passwords do not match');
     }
@@ -40,12 +39,25 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
       newErrors.push('Password must be at least 6 characters');
     }
 
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.businessEmail)) {
+      newErrors.push('Please enter a valid email address');
+    }
+
+    // Mobile validation (basic)
+    const mobileRegex = /^[0-9+\-\s]{10,15}$/;
+    if (!mobileRegex.test(formData.businessMobile)) {
+      newErrors.push('Please enter a valid mobile number');
+    }
+
     if (newErrors.length > 0) {
       setErrors(newErrors);
       return;
     }
 
     setErrors([]);
+    // Call the onNext prop with the form data
     onNext(formData);
   };
 
@@ -106,7 +118,7 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none appearance-none bg-white"
                   required
                 >
-                  <option value="">Enter business type</option>
+                  <option value="">Select business type</option>
                   {businessTypes.map((type) => (
                     <option key={type} value={type}>
                       {type}
