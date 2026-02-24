@@ -1,3 +1,4 @@
+import { formatFlightSearchPayload } from "@/utils/searchFlightPayload.helper";
 import axios from "axios";
 
 const flightsAPI = axios.create({
@@ -98,164 +99,18 @@ const transformFlight = (flight: any) => {
     };
 };
 
+
+
 export const searchFlights = async (params: any) => {
-    // If caller passes a pre-built `searchQuery`, use it but coerce types.
-    let searchQuery: any;
-    let requestedSearchType: string | undefined;
-
-    if (params && params.searchQuery) {
-        const sq = params.searchQuery;
-        requestedSearchType = sq.searchType;
-        const toNumber = (v: any) => {
-            if (typeof v === 'number') return v;
-            if (typeof v === 'string') return parseInt(v) || 0;
-            return 0;
-        };
-
-        searchQuery = {
-            cabinClass: sq.cabinClass?.toUpperCase(),
-            paxInfo: {
-                ADULT: toNumber(sq.paxInfo?.ADULT),
-                CHILD: toNumber(sq.paxInfo?.CHILD),
-                INFANT: toNumber(sq.paxInfo?.INFANT)
-            },
-            routeInfos: Array.isArray(sq.routeInfos)
-                ? sq.routeInfos.map((r: any) => ({
-                    fromCityOrAirport: { code: r.fromCityOrAirport?.code },
-                    toCityOrAirport: { code: r.toCityOrAirport?.code },
-                    travelDate: r.travelDate
-                }))
-                : [],
-            searchModifiers: {
-                isDirectFlight: Boolean(sq.searchModifiers?.isDirectFlight),
-                isConnectingFlight: Boolean(sq.searchModifiers?.isConnectingFlight),
-                pft: sq.searchModifiers?.pft?.toUpperCase() || sq.pft || 'REGULAR'
-            },
-            searchType: sq.searchType
-        };
-    } else {
-        const adultCount = typeof params.travelers === 'string'
-            ? (parseInt(params.travelers.split(' ')[0]) || 1)
-            : (params.travelers || 1);
-
-        const fromCode = params.fromCode || params.from?.split('(')[1]?.split(')')[0] || "BOM";
-        const toCode = params.toCode || params.to?.split('(')[1]?.split(')')[0] || "DEL";
-
-        const routeInfos = [
-            {
-                fromCityOrAirport: { code: fromCode },
-                toCityOrAirport: { code: toCode },
-                travelDate: params.departureDate
-            }
-        ];
-
-        // If returnDate is provided, add the return journey
-        if (params.returnDate) {
-            routeInfos.push({
-                fromCityOrAirport: { code: toCode },
-                toCityOrAirport: { code: fromCode },
-                travelDate: params.returnDate
-            });
-        }
-
-        searchQuery = {
-            cabinClass: params.class?.toUpperCase(),
-            paxInfo: {
-                ADULT: Number(adultCount),
-                CHILD: 0,
-                INFANT: 0
-            },
-            routeInfos,
-            searchModifiers: {
-                isDirectFlight: false,
-                isConnectingFlight: true,
-                pft: params.fareType?.toUpperCase() || "REGULAR"
-            }
-        };
-    }
-
+    
     const page = params.page || 1;
     const limit = params.limit || 10;
-    const payload = { searchQuery };
+    
+    const payload = formatFlightSearchPayload(params);
 
     const response = await flightsAPI.post(`/flights/search?page=${page}&limit=${limit}`, payload);
 
     console.log('API Response Raw:', JSON.stringify(response.data, null, 2));
-
-    if (response.data && response.data.data && Array.isArray(response.data.data.flights)) {
-        const responseData = response.data.data;
-        const searchType = responseData.searchType;
-        const flights = responseData.flights;
-
-        // If explicitly requested MULTICITY but got RETURN structure (onward/return combinations)
-        // OR if it's a native MULTICITY response
-        // A Leg has 'legNumber' or 'flights' array inside it.
-        const isNativeMultiCity = searchType === 'MULTICITY' || (flights.length > 0 && (flights[0].legNumber !== undefined || Array.isArray(flights[0].flights)));
-
-        // Check if we have Return-style bundled flights (onward + return) but want MultiCity Legs
-        const isBundledReturn = (searchType === 'RETURN' || (flights.length > 0 && flights[0].onward && flights[0].return));
-
-        if (isNativeMultiCity) {
-            return response.data;
-        }
-
-        if (isBundledReturn && requestedSearchType === 'MULTICITY') {
-            // Manually split bundled combinations into Legs
-            // Use filtering to get unique flights for each leg
-            const leg0Flights = new Map<string, any>();
-            const leg1Flights = new Map<string, any>();
-
-            flights.forEach((combo: any) => {
-                const onward = combo.onward || combo.outbound;
-                const ret = combo.return;
-
-                if (onward) {
-                    const tFlight = transformFlight(onward);
-                    // Use flightNumber + departure time as unique key
-                    const key = `${tFlight.flightNumber}-${tFlight.departure?.time}`;
-                    if (!leg0Flights.has(key)) {
-                        leg0Flights.set(key, tFlight);
-                    }
-                }
-                if (ret) {
-                    const tFlight = transformFlight(ret);
-                    const key = `${tFlight.flightNumber}-${tFlight.departure?.time}`;
-                    if (!leg1Flights.has(key)) {
-                        leg1Flights.set(key, tFlight);
-                    }
-                }
-            });
-
-            return {
-                ...response.data,
-                data: {
-                    ...response.data.data,
-                    searchType: 'MULTICITY', // Force type to MULTICITY so UI renders it
-                    flights: [
-                        { legNumber: 0, flights: Array.from(leg0Flights.values()) },
-                        { legNumber: 1, flights: Array.from(leg1Flights.values()) }
-                    ]
-                }
-            };
-        }
-
-        return {
-            ...response.data,
-            data: {
-                ...response.data.data,
-                flights: response.data.data.flights.reduce((acc: any[], f: any) => {
-                    const outboundFlight = f.outbound || f.onward;
-                    if (outboundFlight && f.return) {
-                        acc.push(transformFlight(outboundFlight));
-                        acc.push(transformFlight(f.return));
-                    } else {
-                        acc.push(transformFlight(f));
-                    }
-                    return acc;
-                }, [])
-            }
-        };
-    }
 
     return response.data;
 };

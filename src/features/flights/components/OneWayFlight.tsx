@@ -16,16 +16,11 @@ interface OneWayFlightProps {
 }
 
 export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
-  const [activeTab, setActiveTab] = useState('flights');
+
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [sortBy, setSortBy] = useState('cheapest');
   const [earliestSort, setEarliestSort] = useState('departure');
-  const [showStopsFilter, setShowStopsFilter] = useState(true);
-  const [showStopsCountFilter, setShowStopsCountFilter] = useState(true);
-  const [showPriceFilter, setShowPriceFilter] = useState(true);
-  const [showArrivalTimeFilter, setShowArrivalTimeFilter] = useState(true);
-  const [showAirlinesFilter, setShowAirlinesFilter] = useState(true);
   const [searchMetadata, setSearchMetadata] = useState({
     searchParams: null,
     searchType: '',
@@ -56,17 +51,17 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [selectedFlight, setSelectedFlight] = useState<FlightData | null>(null);
-  const [modalFlight, setModalFlight] = useState<FlightData | null>(null);
+
   const [activeModalTab, setActiveModalTab] = useState('flight-details');
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
   const [selectedFareClass, setSelectedFareClass] = useState('economy');
+  const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
 
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const initialFetchDone = useRef(false);
 
   useEffect(() => {
-    // Prevent duplicate API calls on mount
     if (initialFetchDone.current) return;
 
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -90,198 +85,60 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         }
       };
 
-      // fetchFlights is async and stores data in state via setFlights/setFilteredFlights
       setLastSearchPayload(payload);
       fetchFlights(payload);
       initialFetchDone.current = true;
     }
   }, []);
 
+  /**
+   * Fetch flight from API 
+   * @param payload 
+   */
   const fetchFlights = async (payload: any) => {
     try {
       setIsFetching(true);
       setFetchError('');
+
       const response = await searchFlights(payload);
 
-      console.log('=== FLIGHT SEARCH DEBUG ===');
-      console.log('1. API Response:', response);
-      console.log('2. First flight from API:', response.data?.flights?.[0]);
+      if (response.success === true) {
+        const flightsData = response.data.flights || [];
 
-      if (response.success && response.data && Array.isArray(response.data.flights)) {
-
-        // The API service already transforms the data, so we just need to add display fields
-        const mappedFlights = response.data.flights.map((flight: any) => {
-          const departureDate = payload.searchQuery?.routeInfos?.[0]?.travelDate ||
-            response.data.searchParams?.travelDate || '';
-
-          // Format date for display
-          const formatDisplayDate = (dateStr: string) => {
-            if (!dateStr) return '';
-            return new Date(dateStr).toLocaleDateString('en-US', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric'
-            }).toUpperCase();
-          };
-
-          const formatWeekdayDate = (dateStr: string) => {
-            if (!dateStr) return '';
-            return new Date(dateStr).toLocaleDateString('en-US', {
-              weekday: 'short',
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric'
-            }).toUpperCase();
-          };
-
-          // Format time from "18:00" to "06:00 PM" (if needed)
-          const formatTime = (timeStr: string) => {
-            if (!timeStr) return '';
-            // If time is already in HH:MM format
-            if (timeStr.includes(':')) {
-              const [hours, minutes] = timeStr.split(':');
-              const hour = parseInt(hours);
-              const ampm = hour >= 12 ? 'PM' : 'AM';
-              const hour12 = hour % 12 || 12;
-              return `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
-            }
-            return timeStr.toUpperCase();
-          };
-
-          return {
-            // Use the EXISTING transformed data from flights.api.ts
-            id: flight.id || `flight-${Math.random()}`,
-            flightId: flight.id,
-            searchId: flight.searchId,
-
-            // Airline info
-            airline: flight.airline || 'Unknown Airline',
-            airlineCode: flight.airlineCode || '',
-            flightNumber: flight.flightNumber || '',
-
-            // Route info - ALREADY in correct format
-            from: flight.departure?.airport || '',
-            to: flight.arrival?.airport || '',
-
-            // Time info - ALREADY formatted
-            departureTime: formatTime(flight.departure?.time) || '',
-            arrivalTime: formatTime(flight.arrival?.time) || '',
-            departureDate: departureDate,
-            arrivalDate: flight.arrival?.date ? flight.arrival.date.split('T')[0] : departureDate,
-
-            // Duration - ALREADY formatted
-            duration: flight.duration || '0h 0m',
-            durationMinutes: flight.durationMinutes || 0,
-
-            // Stops - ALREADY formatted
-            stops: flight.stopsCount || 0,
-            stopsDisplay: flight.stops || 'Non-stop',
-            viaCity: flight.viaCity || '',
-
-            // Pricing - ALREADY has price
-            price: Math.round(flight.price || 0),
-            fareOptionsCount: flight.fareOptionsCount || 0,
-            fareOptions: flight.fareOptions || [],
-
-            // Cabin & fare info
-            class: flight.class || payload.searchQuery?.cabinClass || 'ECONOMY',
-            refundable: flight.refundable !== false,
-            baggage: flight.baggage || '15 Kg',
-
-            // Formatted dates for display
-            displayDate: formatDisplayDate(departureDate),
-            departureDisplayDate: formatWeekdayDate(departureDate),
-            arrivalDisplayDate: flight.arrival?.date
-              ? formatWeekdayDate(flight.arrival.date.split('T')[0])
-              : formatWeekdayDate(departureDate),
-
-            // Nested structure for OneWayFlightCard
-            departure: {
-              airport: flight.departure?.airport || '',
-              time: formatTime(flight.departure?.time) || '',
-              date: formatDisplayDate(departureDate),
-              terminal: flight.departure?.terminal || '',
-              city: flight.departure?.city || ''
-            },
-            arrival: {
-              airport: flight.arrival?.airport || '',
-              time: formatTime(flight.arrival?.time) || '',
-              date: flight.arrival?.date
-                ? formatDisplayDate(flight.arrival.date.split('T')[0])
-                : formatDisplayDate(departureDate),
-              terminal: flight.arrival?.terminal || '',
-              city: flight.arrival?.city || ''
-            }
-          };
-        });
-
-        // Filter flights to only show the requested route
-        const requestedFrom = payload.searchQuery?.routeInfos?.[0]?.fromCityOrAirport?.code;
-        const requestedTo = payload.searchQuery?.routeInfos?.[0]?.toCityOrAirport?.code;
-
-        console.log('Requested route:', requestedFrom, '->', requestedTo);
-        console.log('Sample mapped flight:', mappedFlights[0]);
-
-        const filteredByRoute = mappedFlights.filter((flight: FlightData) =>
-          flight.from === requestedFrom && flight.to === requestedTo
-        );
-
-        console.log('Filtered flights by route:', filteredByRoute.length);
-
-        // Use filtered flights if any, otherwise show all with warning
-        const finalFlights = filteredByRoute.length > 0 ? filteredByRoute : mappedFlights;
-
-        if (filteredByRoute.length === 0) {
-          console.warn('No flights match the requested route. Showing all flights.');
-          setFetchError(`Showing flights to all destinations (no direct flights to ${requestedTo} found)`);
-        }
-
-        console.log('Setting state with flights:', finalFlights.length);
-
-        setFlights(finalFlights);
-        setFilteredFlights(finalFlights);
-
-        // Dynamically update price filter range based on actual data
-        if (finalFlights.length > 0) {
-          const prices = finalFlights.map((f: FlightData) => f.price).filter((p: number) => p > 0);
-          if (prices.length > 0) {
-            const minPrice = Math.floor(Math.min(...prices));
-            const maxPrice = Math.ceil(Math.max(...prices));
-            setFilters(prev => ({
-              ...prev,
-              priceMin: minPrice,
-              priceMax: maxPrice
-            }));
-          }
+        if (flightsData.length > 0) {
+          setFlights(flightsData);
+          setFilteredFlights(flightsData);
+        } else {
+          setFlights([]);
+          setFilteredFlights([]);
         }
 
         setSearchMetadata({
           searchParams: response.data.searchParams,
           searchType: response.data.searchType,
-          totalFlights: response.data.totalFlights,
-          routeCount: response.data.routeCount
+          totalFlights: response.data.totalFlights || flightsData.length,
+          routeCount: response.data.routeCount || 1
         });
 
       } else {
         setFetchError('No flights found for the selected route');
+        setFlights([]);
+        setFilteredFlights([]);
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
       setFetchError('An error occurred while searching for flights');
+      setFlights([]);
+      setFilteredFlights([]);
     } finally {
       setIsFetching(false);
     }
   };
 
-  const parseDurationToMinutes = (durationStr: string) => {
-    if (!durationStr) return 0;
-    const hMatch = durationStr.match(/(\d+)h/);
-    const mMatch = durationStr.match(/(\d+)m/);
-    const hours = hMatch ? parseInt(hMatch[1]) : 0;
-    const minutes = mMatch ? parseInt(mMatch[1]) : 0;
-    return hours * 60 + minutes;
-  };
-
+  /**
+   * Function for handle search
+   * @param payload 
+   */
   const handleSearch = async (payload: any) => {
     setLastSearchPayload(payload);
     const sq = payload.searchQuery;
@@ -298,18 +155,32 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
-    fetchFlights(payload);
+    const payloadWithPagination = {
+      ...payload,
+      page: currentPage,
+      limit: itemsPerPage
+    };
+
+    fetchFlights(payloadWithPagination);
   };
 
 
   useEffect(() => {
     if (flights.length > 0) {
-      applyFiltersAndSort();
+      const isPageChange = false;
+      applyFiltersAndSort(isPageChange);
     }
   }, [sortBy, earliestSort, filters, flights]);
 
-  const applyFiltersAndSort = () => {
+  const applyFiltersAndSort = (skipPageReset = false) => {
+
+    if (!flights || flights.length === 0) {
+      setFilteredFlights([]);
+      return;
+    }
+
     let filtered = [...flights];
+
 
     if (filters.refundable) {
       filtered = filtered.filter(f => f.refundable);
@@ -327,34 +198,93 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       filtered = filtered.filter(f => f.stops >= 2);
     }
 
-    filtered = filtered.filter(f => f.price >= filters.priceMin && f.price <= filters.priceMax);
+    filtered = filtered.filter(f => {
+      const cheapestFare = f.fareOptions?.reduce((min, fare) =>
+        fare.totalFare < min.totalFare ? fare : min, f.fareOptions[0]);
+
+      return cheapestFare ?
+        (cheapestFare.totalFare >= filters.priceMin && cheapestFare.totalFare <= filters.priceMax)
+        : false;
+    });
 
     if (filters.arrivalBefore6 || filters.arrival6to12 || filters.arrivalAfter6 || filters.arrival12to6) {
       filtered = filtered.filter(f => {
-        if (!f.arrivalTime) return false;
-        const hour = parseInt(f.arrivalTime.split(':')[0]);
-        if (filters.arrivalBefore6 && hour < 6) return true;
-        if (filters.arrival6to12 && hour >= 6 && hour < 12) return true;
-        if (filters.arrival12to6 && hour >= 12 && hour < 18) return true;
-        if (filters.arrivalAfter6 && hour >= 18) return true;
+        if (!f.arrival?.date || !f.arrival?.time) return false;
+
+        const arrivalDateTime = `${f.arrival.date}T${f.arrival.time}`;
+        const arrivalHour = new Date(arrivalDateTime).getHours();
+
+        if (filters.arrivalBefore6 && arrivalHour < 6) return true;
+        if (filters.arrival6to12 && arrivalHour >= 6 && arrivalHour < 12) return true;
+        if (filters.arrival12to6 && arrivalHour >= 12 && arrivalHour < 18) return true;
+        if (filters.arrivalAfter6 && arrivalHour >= 18) return true;
         return false;
       });
     }
 
     if (sortBy === 'cheapest') {
-      filtered.sort((a, b) => a.price - b.price);
+      filtered.sort((a, b) => {
+        // Handle potentially undefined fareOptions
+        if (!a.fareOptions || !b.fareOptions || a.fareOptions.length === 0 || b.fareOptions.length === 0) {
+          return 0;
+        }
+        const aPrice = Math.min(...a.fareOptions.map(f => f.totalFare));
+        const bPrice = Math.min(...b.fareOptions.map(f => f.totalFare));
+        return aPrice - bPrice;
+      });
     } else if (sortBy === 'quickest') {
-      filtered.sort((a, b) => parseDurationToMinutes(a.duration) - parseDurationToMinutes(b.duration));
+      filtered.sort((a, b) => {
+        const parseDuration = (duration: string): number => {
+          if (!duration) return 0;
+
+          const hours = duration.match(/(\d+)h/);
+          const minutes = duration.match(/(\d+)m/);
+
+          let totalMinutes = 0;
+          if (hours) totalMinutes += parseInt(hours[1]) * 60;
+          if (minutes) totalMinutes += parseInt(minutes[1]);
+
+          if (totalMinutes === 0 && !isNaN(parseInt(duration))) {
+            totalMinutes = parseInt(duration);
+          }
+
+          return totalMinutes;
+        };
+
+        const aDuration = parseDuration(a.duration);
+        const bDuration = parseDuration(b.duration);
+        return aDuration - bDuration;
+      });
     } else if (sortBy === 'earliest') {
       if (earliestSort === 'departure') {
-        filtered.sort((a, b) => (a.departureTime || '').localeCompare(b.departureTime || ''));
+        filtered.sort((a, b) => {
+          if (!a.departure?.date || !a.departure?.time || !b.departure?.date || !b.departure?.time) {
+            return 0;
+          }
+          const aDateTime = `${a.departure.date}T${a.departure.time}`;
+          const bDateTime = `${b.departure.date}T${b.departure.time}`;
+          return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
+        });
       } else {
-        filtered.sort((a, b) => (a.arrivalTime || '').localeCompare(b.arrivalTime || ''));
+        filtered.sort((a, b) => {
+          if (!a.arrival?.date || !a.arrival?.time || !b.arrival?.date || !b.arrival?.time) {
+            return 0;
+          }
+          const aDateTime = `${a.arrival.date}T${a.arrival.time}`;
+          const bDateTime = `${b.arrival.date}T${b.arrival.time}`;
+          return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
+        });
       }
     }
 
-    setFilteredFlights(filtered);
-    setCurrentPage(1);
+    setFilteredFlights(prev => {
+      if (prev.length !== filtered.length) return filtered;
+      return filtered;
+    });
+
+    if (!skipPageReset) {
+      setCurrentPage(1);
+    }
   };
 
   const getDatesWithPrices = () => {
@@ -394,29 +324,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
-      // Trigger fetch with new page
-      // We need to re-construct payload or store it. 
-      // Best way is to use the existing `searchMetadata.searchParams` if available, 
-      // or re-use the initial payload construction logic.
-      // For now, let's rely on the fact that `fetchFlights` will be called if we add `currentPage` 
-      // to a useEffect dependency, OR we call it directly here.
-      // Given existing structure, let's call it directly with current filters/params.
 
-      // Construct payload similar to initial fetch
-      if (searchParams) {
+      if (searchParams && lastSearchPayload) {
         const payload = {
-          searchQuery: {
-            cabinClass: searchParams.class?.toUpperCase() || 'ECONOMY',
-            paxInfo: { ADULT: String(searchParams.travelers), CHILD: "0", INFANT: "0" },
-            routeInfos: [
-              {
-                fromCityOrAirport: { code: parseLocation(searchParams.from).code },
-                toCityOrAirport: { code: parseLocation(searchParams.to).code },
-                travelDate: searchParams.departureDate
-              }
-            ],
-            searchModifiers: { isDirectFlight: false, isConnectingFlight: true }
-          },
+          ...lastSearchPayload,
           page: newPage,
           limit: itemsPerPage
         };
@@ -429,21 +340,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newLimit = parseInt(e.target.value);
     setItemsPerPage(newLimit);
-    setCurrentPage(1); // Reset to first page
-    if (searchParams) {
+    setCurrentPage(1);
+
+    if (searchParams && lastSearchPayload) {
       const payload = {
-        searchQuery: {
-          cabinClass: searchParams.class?.toUpperCase() || 'ECONOMY',
-          paxInfo: { ADULT: String(searchParams.travelers), CHILD: "0", INFANT: "0" },
-          routeInfos: [
-            {
-              fromCityOrAirport: { code: parseLocation(searchParams.from).code },
-              toCityOrAirport: { code: parseLocation(searchParams.to).code },
-              travelDate: searchParams.departureDate
-            }
-          ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true }
-        },
+        ...lastSearchPayload,
         page: 1,
         limit: newLimit
       };
@@ -452,63 +353,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   };
 
   /* New state for storing the payload */
-  const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
-
-  const toggleFlightDetails = async (flight: FlightData) => {
-    setSelectedFlight(flight);
-    setShowFlightDetailsModal(true);
-    setActiveModalTab('flight-details');
-
-    if (flight.searchId && lastSearchPayload) {
-      try {
-        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
-        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
-
-        console.log('Fetching details for segment:', flight.searchId);
-        const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
-        console.log('Detailed data received:', detailedData);
-
-        if (detailedData) {
-          const detailedFlight = mapSegmentResponseToFlight(detailedData);
-          // Merge relevant details into the existing flight object for the modal
-          // The mapper returns a Flight object (from returnFlight types),
-          // while SelectedFlight is FlightData (from oneWayFlight types).
-          // We need to be careful with types here.
-          // For now, let's treat it as extending the current object with more info.
-          setSelectedFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight as any);
-        }
-      } catch (err) {
-        console.error('Failed to fetch flight details:', err);
-      }
-    }
-  };
-
-  const handleFlightSelect = async (flight: FlightData) => {
-    setSelectedFlight(flight);
-    setModalFlight(flight);
-
-    // Optimistically open modal
-    setShowFareOptionsModal(true);
-
-    if (flight.searchId && lastSearchPayload) {
-      try {
-        const { getFlightSegmentDetails } = await import('../../../api/flights.api');
-        const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
-
-        console.log('Fetching fare options for:', flight.searchId);
-        const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
-
-        if (detailedData) {
-          const detailedFlight = mapSegmentResponseToFlight(detailedData);
-          // Update selected flight with detailed info (merged)
-          setSelectedFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight as any);
-          setModalFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight as any);
-        }
-      } catch (err) {
-        console.error('Failed to fetch fare options:', err);
-      }
-    }
-  };
 
   if (!searchParams) {
     return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>;
@@ -567,29 +411,16 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
           {/* Flight Results */}
           <div className="flex-1">
-            <OneWayFlightList
-              flights={filteredFlights}
-              selectedFlight={selectedFlight}
-              setSelectedFlight={setSelectedFlight}
-              fromLocation={searchParams?.from || ''}
-              toLocation={searchParams?.to || ''}
-              departureDate={searchParams?.departureDate || ''}
-              isFetching={isFetching}
-              fetchError={fetchError}
-              setModalFlight={setModalFlight}
-              setShowFareOptionsModal={setShowFareOptionsModal}
-              onSelect={handleFlightSelect}
-              setShowFlightDetailsModal={(show, flight) => {
-                if (show && flight) {
-                  toggleFlightDetails(flight);
-                } else {
-                  setShowFlightDetailsModal(show);
-                }
-              }}
-            />
-
-
+            {isFetching ? (
+              <div className="flex justify-center items-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              </div>
+            ) : (
+              <OneWayFlightList flights={filteredFlights} />
+            )}
           </div>
+
+
         </div>
       </div>
 

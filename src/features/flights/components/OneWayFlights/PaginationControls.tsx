@@ -72,10 +72,13 @@ export default function PaginationControls({
                         return (
                             <button
                                 key={pageNum}
-                                onClick={() => onPageChange(pageNum)}
+                                onClick={() => {
+                                    console.log('Clicked page:', pageNum); 
+                                    onPageChange(pageNum);
+                                }}
                                 className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${currentPage === pageNum
-                                    ? 'bg-blue-600 text-white shadow-md'
-                                    : 'hover:bg-gray-100 text-gray-700'
+                                        ? 'bg-blue-600 text-white shadow-md'
+                                        : 'hover:bg-gray-100 text-gray-700'
                                     }`}
                             >
                                 {pageNum}
