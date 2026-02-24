@@ -1,4 +1,3 @@
-import React from 'react';
 import { Plane, ChevronDown } from 'lucide-react';
 import { Flight } from '../../types/types.returnFlight';
 
@@ -16,9 +15,22 @@ export default function FlightCard({
   isSelected,
   onSelect,
   onDeselect,
-  onViewDetails,
-  type,
+  onViewDetails
 }: FlightCardProps) {
+  // Format duration from minutes to hours and minutes
+  const formatDuration = (minutes: number) => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours}h ${mins}m`;
+  };
+
+  // Format stops text
+  const getStopsText = (stops: number) => {
+    if (stops === 0) return 'Non-stop';
+    if (stops === 1) return '1 Stop';
+    return `${stops} Stops`;
+  };
+
   return (
     <div
       className={`bg-white rounded-lg border-2 p-6 ${
@@ -29,12 +41,12 @@ export default function FlightCard({
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-center">
             <Plane className="w-8 h-8 text-blue-600 mb-1" />
-            <span className="text-xs font-semibold text-blue-600">{flight.airline}</span>
+            <span className="text-xs font-semibold text-blue-600">{flight.airlineCode || flight.airline}</span>
           </div>
           <div>
             <p className="text-sm font-semibold text-gray-900">{flight.airline}</p>
             <p className="text-xs text-gray-500">{flight.flightNumber}</p>
-            <p className="text-xs text-gray-500">{flight.class}</p>
+            {flight.class && <p className="text-xs text-gray-500">{flight.class}</p>}
           </div>
         </div>
 
@@ -43,24 +55,30 @@ export default function FlightCard({
             <p className="text-lg font-bold text-gray-900">{flight.departure.time}</p>
             <p className="text-sm text-gray-900">{flight.departure.airport}</p>
             <p className="text-xs text-gray-500">{flight.departure.date}</p>
+            {flight.departure.terminal && (
+              <p className="text-xs text-gray-400">Terminal {flight.departure.terminal}</p>
+            )}
           </div>
 
           <div className="text-center">
-            <p className="text-xs text-gray-500">{flight.duration}</p>
+            <p className="text-xs text-gray-500">{formatDuration(flight.duration)}</p>
             <div className="w-16 h-px bg-gray-300 my-1" />
-            <p className="text-xs text-red-500 font-medium">{flight.stops}</p>
+            <p className="text-xs text-red-500 font-medium">{getStopsText(flight.stops)}</p>
           </div>
 
           <div className="text-center">
             <p className="text-lg font-bold text-gray-900">{flight.arrival.time}</p>
-            <p className="text-sm text-gray-900"> {flight.arrival.airport}</p>
+            <p className="text-sm text-gray-900">{flight.arrival.airport}</p>
             <p className="text-xs text-gray-500">{flight.arrival.date}</p>
+            {flight.arrival.terminal && (
+              <p className="text-xs text-gray-400">Terminal {flight.arrival.terminal}</p>
+            )}
           </div>
         </div>
 
         <div className="text-right">
           <p className="text-2xl font-bold text-gray-900">
-            ₹ {flight.price?.toLocaleString() || '0'}
+            {flight.currency || '₹'} {flight.price?.toLocaleString() || '0'}
           </p>
           <p className="text-xs text-gray-400 mb-3">PER ADULT</p>
           <button
@@ -77,13 +95,15 @@ export default function FlightCard({
       <div className="flex items-center justify-between pt-4 border-t border-gray-200">
         <div className="flex items-center gap-4 text-xs text-gray-600">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-green-500 rounded-full" />
-            REFUNDABLE
+            <span className={`w-2 h-2 rounded-full ${flight.isRefundable ? 'bg-green-500' : 'bg-red-500'}`} />
+            {flight.isRefundable ? 'REFUNDABLE' : 'NON-REFUNDABLE'}
           </span>
-          {/* <span className="flex items-center gap-1">
-            <span className="text-gray-400">✈</span>
-            {flight.baggage}
-          </span> */}
+          {flight.baggage?.checkin && (
+            <span className="flex items-center gap-1">
+              <span className="text-gray-400">✈</span>
+              {flight.baggage.checkin}
+            </span>
+          )}
         </div>
         <button
           onClick={onViewDetails}
