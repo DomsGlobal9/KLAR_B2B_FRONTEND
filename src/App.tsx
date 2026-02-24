@@ -59,6 +59,7 @@ const App = () => {
           <Routes>
             {/* Public Root */}
             <Route path="/" element={<HomePage />} />
+            
 
             {/* Public Routes - Auth Container handles both login and signup */}
             <Route element={<PublicRoute />}>
