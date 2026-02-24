@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     Authorization: `Bearer ${token}`
                 }
             });
-            console.log("*&*&*&*&*&*&*",token);
+            
 
             if (res.data?.success && res.data?.data?.user) {
                 console.log('Session is valid');

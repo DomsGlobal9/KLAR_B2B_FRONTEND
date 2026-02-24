@@ -29,12 +29,9 @@ export const login = createAsyncThunk(
     "auth/login",
     async (data: { email: string; password: string }, thunkAPI) => {
         try {
-            console.log("@@@@@@@@@@@@@@@Login data we get in auth slice", data);
+            
             const response = await b2bLoginUser(data);
-            console.log(" ************************ Login response:", response);
-            console.log(" @###################### Login response data:", response.data);
-            console.log(" &&&&&&&&&&&&&&&&&&&&&& Login response data data:", response.data.user);
-            console.log(" &&&&&&&&&&&&&&&&&&&&&& Login response data user token:", response.data.user.token);
+           
             
             // Don't store in localStorage here - Redux persist will handle it
             // Just return the data
@@ -81,7 +78,7 @@ const authSlice = createSlice({
                 
                 // Get user data from response
                 const responseData = action.payload;
-                console.log("!@!@!@!@!@@!@!@ in reducer", responseData);
+                
                 const userData = responseData?.user;
                 const tokenData = responseData?.user?.token;
                 
