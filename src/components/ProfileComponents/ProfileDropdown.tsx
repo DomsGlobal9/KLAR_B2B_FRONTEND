@@ -1,4 +1,3 @@
-import React from "react";
 import {
     LayoutDashboard,
     BookOpen,
@@ -12,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
+import { useDispatch } from 'react-redux';
+import { logout as reduxLogout } from '../../features/authentication/authSlice';
 
 import { ROUTES } from '../../routes/routes.config';
 
@@ -20,20 +21,46 @@ interface ProfileDropdownProps {
 }
 
 export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
-    const { user, signOut } = useAuth();
+    const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const dispatch = useDispatch();
 
     const handleLogout = async () => {
         try {
             if (onLogout) {
                 onLogout();
             } else {
-                await signOut();
-                navigate(ROUTES.LOGIN);
+                await logout();
+                // Clear Redux state
+                dispatch(reduxLogout());
+                // Reload the page to clear any remaining state
+                window.location.reload();
+                // Navigate to login after reload
+                setTimeout(() => {
+                    navigate(ROUTES.LOGIN);
+                }, 100);
             }
         } catch (error) {
             console.error('Logout failed:', error);
+            // Even if signOut fails, clear Redux state and reload
+            dispatch(reduxLogout());
+            window.location.reload();
+            setTimeout(() => {
+                navigate(ROUTES.LOGIN);
+            }, 100);
         }
+    };
+
+    // Helper function to get user display name
+    const getUserDisplayName = () => {
+        if (!user) return 'User';
+        
+        // Try to get name from email (username part)
+        if (user.email) {
+            return user.email.split('@')[0];
+        }
+        
+        return 'User';
     };
 
     const menuItems = [
@@ -52,9 +79,9 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
             {/* User Header */}
             <div className="p-5 border-b border-gray-100 bg-gray-50/50">
                 <h3 className="text-lg font-bold text-gray-900">
-                    {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'}
+                    {getUserDisplayName()}
                 </h3>
-                <p className="text-sm text-gray-500">{user?.email}</p>
+                <p className="text-sm text-gray-500">{user?.email || 'No email'}</p>
             </div>
 
             {/* Menu Items */}
