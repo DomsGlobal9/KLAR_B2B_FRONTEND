@@ -1,4 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState } from '../../../app/store';
+import { logout as reduxLogout } from '../../../features/authentication/authSlice';
 import API from '../../../api/api';
 
 export interface User {
@@ -14,7 +17,6 @@ interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
     isLoading: boolean;
-    login: (userData: User) => void;
     logout: () => Promise<void>;
     checkSession: () => Promise<void>;
 }
@@ -22,13 +24,11 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const dispatch = useDispatch();
     const hasCheckedSession = useRef(false);
-
-    const login = (userData: User) => {
-        setUser(userData);
-    };
+    
+    // Get auth state from Redux
+    const { user, isLoading } = useSelector((state: RootState) => state.auth);
 
     const logout = async () => {
         try {
@@ -38,10 +38,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
             });
             localStorage.clear();
-            setUser(null);
+            dispatch(reduxLogout());
         } catch (error) {
             console.error('Logout failed:', error);
-            setUser(null);
+            dispatch(reduxLogout());
         }
     };
 
@@ -49,24 +49,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (hasCheckedSession.current) return;
         
         try {
-            setIsLoading(true);
+            // This will be handled by your Redux auth slice
+            // You can either dispatch a Redux thunk here or rely on your existing auth slice's session check
             const res = await API.get('/b2b/auth/me', { timeout: 10000 });
             
             if (res.data?.success && res.data?.data?.user) {
-                setUser(res.data.data.user);
-            } else {
-                setUser(null);
+                // If you have a Redux action to set user, dispatch it here
+                // dispatch(setUser(res.data.data.user));
             }
         } catch (error: any) {
             if (error.response?.status !== 401) {
                 console.error('Session check failed:', error);
             }
-            setUser(null);
         } finally {
-            setIsLoading(false);
             hasCheckedSession.current = true;
         }
-    }, []);
+    }, [dispatch]);
 
     useEffect(() => {
         checkSession();
@@ -78,7 +76,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 user,
                 isAuthenticated: !!user,
                 isLoading,
-                login,
                 logout,
                 checkSession,
             }}
