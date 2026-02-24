@@ -1,4 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
+// src/features/authentication/context/AuthContext.tsx
+import React, { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState } from '../../../app/store';
+import { logout as reduxLogout } from '../../../features/authentication/authSlice';
 import API from '../../../api/api';
 
 export interface User {
@@ -14,7 +18,6 @@ interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
     isLoading: boolean;
-    login: (userData: User) => void;
     logout: () => Promise<void>;
     checkSession: () => Promise<void>;
 }
@@ -22,26 +25,19 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const dispatch = useDispatch();
     const hasCheckedSession = useRef(false);
-
-    const login = (userData: User) => {
-        setUser(userData);
-    };
+    
+    // Get auth state from Redux (now persisted)
+    const { user, token, isLoading } = useSelector((state: RootState) => state.auth);
 
     const logout = async () => {
         try {
             await API.post('/b2b/auth/logout');
-            document.cookie.split(';').forEach((cookie) => {
-                const name = cookie.split('=')[0].trim();
-                document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-            });
-            localStorage.clear();
-            setUser(null);
+            dispatch(reduxLogout());
         } catch (error) {
             console.error('Logout failed:', error);
-            setUser(null);
+            dispatch(reduxLogout());
         }
     };
 
@@ -49,24 +45,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (hasCheckedSession.current) return;
         
         try {
-            setIsLoading(true);
             const res = await API.get('/b2b/auth/me', { timeout: 10000 });
             
             if (res.data?.success && res.data?.data?.user) {
-                setUser(res.data.data.user);
-            } else {
-                setUser(null);
+                // Session is valid, state is already persisted
+                console.log('Session is valid');
             }
         } catch (error: any) {
-            if (error.response?.status !== 401) {
+            if (error.response?.status === 401) {
+                // Token expired or invalid, logout
+                dispatch(reduxLogout());
+            } else if (error.response?.status !== 401) {
                 console.error('Session check failed:', error);
             }
-            setUser(null);
         } finally {
-            setIsLoading(false);
             hasCheckedSession.current = true;
         }
-    }, []);
+    }, [dispatch]);
 
     useEffect(() => {
         checkSession();
@@ -76,9 +71,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         <AuthContext.Provider
             value={{
                 user,
-                isAuthenticated: !!user,
+                isAuthenticated: !!token && !!user,
                 isLoading,
-                login,
                 logout,
                 checkSession,
             }}

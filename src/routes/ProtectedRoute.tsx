@@ -12,7 +12,8 @@ interface ProtectedRouteProps {
  */
 export const ProtectedRoute = ({ redirectTo = '/login' }: ProtectedRouteProps) => {
     const { isAuthenticated, isLoading } = useAuth();
-
+    console.log("!!!!!!!!!!!!!!!!",isAuthenticated);
+    console.log("&&&&&&&&&&&",isLoading);
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-50">

@@ -1,11 +1,14 @@
 import React from "react";
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate  } from 'react-router-dom';
 import { AuthProvider } from './features/authentication/hooks/useAuth';
+import { Provider } from 'react-redux';
 import { ProtectedRoute } from './routes/ProtectedRoute';
+import { store } from './app/store';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
-
+import AuthContainer from './features/authentication/AuthContainer';
+import Dashboard from "./pages/DashboardPage/DashboardPage";
 
 // Loading component
 const PageLoader = () => (
@@ -18,8 +21,6 @@ const PageLoader = () => (
 );
 
 // Lazy load pages
-const LoginPage = lazy(() => import('./pages/Auth').then(m => ({ default: m.default })));
-const SignupPage = lazy(() => import('./pages/Auth').then(m => ({ default: m.SignupPage })));
 const HomePage = lazy(() => import('./pages/Home'));
 const SearchResultsPage = lazy(() => import('./pages/Search'));
 const BookingPage = lazy(() => import('./pages/Booking'));
@@ -50,21 +51,19 @@ const PackagesPage = lazy(() => import('./pages/Packages/PackagesPage'));
 const ToursPage = lazy(() => import('./pages/Tours/ToursPage'));
 const PackageDetailPage = lazy(() => import('./pages/Packages/PackageDetailPage'));
 
-
 const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public Root */}
             <Route path="/" element={<HomePage />} />
 
-            {/* Public Routes */}
+            {/* Public Routes - Auth Container handles both login and signup */}
             <Route element={<PublicRoute />}>
-              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-              <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+              <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
             </Route>
 
             {/* Hotel Routes - Public */}

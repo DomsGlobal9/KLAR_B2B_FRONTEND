@@ -1,8 +1,10 @@
-import React from "react";
-import { useState } from 'react';
+// src/features/authentication/components/Login.tsx
+import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { b2bLogin } from "../../../api/auth.api";
-
+import { useAppDispatch, useAppSelector } from "../hooks/reduxHooks";
+import { login, clearMessages, clearLoginResult } from "../authSlice";
+import { RootState } from "../../../app/store";
+import { useNavigate } from "react-router-dom";
 
 export type LoginResult =
   | { type: "REGISTERED"; reason?: string }
@@ -20,81 +22,177 @@ interface LoginProps {
   onLoginResult: (result: LoginResult) => void;
 }
 
-
 export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps) {
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const { isLoading, isError, isSuccess, message, user, token } = useAppSelector((state: RootState) => state.auth);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [redirectTimer, setRedirectTimer] = useState<NodeJS.Timeout | null>(null);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await b2bLogin({ email, password });
-      const { user } = res.data.data;
-
-      console.log(res.data.data.user, "user details");
-
-      if (user.status === "VERIFICATION_PENDING") {
-        onLoginResult({ type: "VERIFICATION_PENDING", email: user.email, reason: user.pendingReason });
-        return;
+  // Clear messages when component mounts
+  useEffect(() => {
+    dispatch(clearMessages());
+    dispatch(clearLoginResult());
+    
+    // Cleanup timer on unmount
+    return () => {
+      if (redirectTimer) {
+        clearTimeout(redirectTimer);
       }
+    };
+  }, [dispatch]);
 
-      if (user.status === "BLOCKED") {
-        onLoginResult({ type: "BLOCKED", reason: user.blockReason });
-        return;
-      }
+  // Handle successful login and redirect to dashboard
+  useEffect(() => {
+    if (isSuccess && user && token) {
 
-      if (user.status === "TOO_MANY_ATTEMPTS") {
-        onLoginResult({ type: "TOO_MANY_ATTEMPTS", reason: user.blockReason });
-        return;
-      }
+    console.log("Login successful - User:", user);
+    console.log("Login successful - Token:", token);
+    console.log("Login successful - isAuthenticated:", !!token);
+      // First, handle user status for any specific flows
+      handleUserStatus(user);
+      
+      // Then redirect to dashboard after a short delay (for better UX)
+      const timer = setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 1500);
+      
+      setRedirectTimer(timer);
+    }
+  }, [isSuccess, user, token, navigate]);
 
-      if (user.status === "REJECTED") {
-        onLoginResult({ type: "REJECTED", reason: user.rejectedReason });
-        return;
-      }
+  // Handle error from Redux
+  useEffect(() => {
+    if (isError && message) {
+      setError(message);
+    }
+  }, [isError, message]);
 
-      if (user.status === "ACTIVE" && user.verificationStatus === "APPROVED") {
+  const handleUserStatus = (user: any) => {
+    console.log(user, "user details");
+
+    // Check if user needs to go through any specific flow before dashboard
+    switch (user.status) {
+      case "VERIFICATION_PENDING":
+        onLoginResult({ 
+          type: "VERIFICATION_PENDING", 
+          email: user.email, 
+          reason: user.pendingReason 
+        });
+        break;
+
+      case "BLOCKED":
+        onLoginResult({ 
+          type: "BLOCKED", 
+          reason: user.blockReason 
+        });
+        break;
+
+      case "TOO_MANY_ATTEMPTS":
+        onLoginResult({ 
+          type: "TOO_MANY_ATTEMPTS", 
+          reason: user.blockReason 
+        });
+        break;
+
+      case "REJECTED":
+        onLoginResult({ 
+          type: "REJECTED", 
+          reason: user.rejectedReason 
+        });
+        break;
+
+      case "ACTIVE":
+        if (user.verificationStatus === "APPROVED") {
+          // This will go to dashboard via the useEffect above
+          onLoginResult({ type: "DASHBOARD", user });
+        } else {
+          // Handle case where active but not approved
+          onLoginResult({ type: "VERIFICATION_PENDING", email: user.email });
+        }
+        break;
+
+      default:
+        // Fallback to dashboard
         onLoginResult({ type: "DASHBOARD", user });
-        return;
-      }
-
-      // fallback → dashboard
-      onLoginResult({ type: "DASHBOARD", user });
-
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Invalid login credentials");
-    } finally {
-      setLoading(false);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    
+    // Validate inputs
+    if (!email.trim()) {
+      setError("Email is required");
+      return;
+    }
+    
+    if (!password.trim()) {
+      setError("Password is required");
+      return;
+    }
 
+    // Handle remember me - could store email in localStorage
+    if (rememberMe) {
+      localStorage.setItem("rememberedEmail", email);
+    } else {
+      localStorage.removeItem("rememberedEmail");
+    }
+
+    // Clear any existing timer
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
+    }
+    console.log("################trying to login",{email,password});
+    // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
+    dispatch(login({ email, password }));
+    console.log("$$$$$$$$$$$$$Login successfull");
+
+  };
+
+  // Load remembered email on component mount
+  useEffect(() => {
+    const rememberedEmail = localStorage.getItem("rememberedEmail");
+    if (rememberedEmail) {
+      setEmail(rememberedEmail);
+      setRememberMe(true);
+    }
+  }, []);
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden md:block md:w-1/2 relative">
+      {/* Left side image */}
+      <div className="hidden md:block md:w-1/2 relative bg-blue-900">
         <img
           src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
           alt="Travel"
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover opacity-80"
         />
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
+        <div className="absolute bottom-0 left-0 p-12 text-white">
+          <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
+          <p className="text-lg opacity-90">Access your B2B travel portal and manage your business efficiently.</p>
+        </div>
       </div>
 
+      {/* Right side form */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="max-w-md w-full">
+          {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">B2B Partner Login</h1>
             <p className="text-gray-600">Access your business travel dashboard</p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-6">
+          {/* Login Form */}
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Email Field */}
             <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
                 Email or Mobile Number <span className="text-red-500">*</span>
@@ -106,12 +204,15 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email or mobile"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
                   required
+                  disabled={isLoading}
+                  autoComplete="email"
                 />
               </div>
             </div>
 
+            {/* Password Field */}
             <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
                 Password <span className="text-red-500">*</span>
@@ -123,70 +224,128 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
                   required
+                  disabled={isLoading}
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                  disabled={isLoading}
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
             </div>
 
+            {/* Remember Me & Forgot Password */}
             <div className="flex items-center justify-between">
-              <label className="flex items-center">
+              <label className="flex items-center cursor-pointer">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                  disabled={isLoading}
                 />
                 <span className="ml-2 text-sm text-gray-700">Remember me</span>
               </label>
-              <button type="button" className="text-sm text-blue-700 hover:underline">
+              <button 
+                type="button" 
+                className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
+                disabled={isLoading}
+              >
                 Forgot password?
               </button>
             </div>
 
+            {/* Security Notice */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <p className="text-sm text-gray-700">
-                <span className="font-semibold">Security Notice:</span> For admin-level access, enhanced security measures are
-                in place. Contact support if you experience any login issues.
+                <span className="font-semibold">Security Notice:</span> For admin-level access, 
+                enhanced security measures are in place. Contact support if you experience any login issues.
               </p>
             </div>
 
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-sm text-red-700">{error}</p>
+            {/* Error Message */}
+            {(error || (isError && message)) && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 animate-fadeIn">
+                <p className="text-sm text-red-700">{error || message}</p>
               </div>
             )}
 
+            {/* Success Message with Redirect */}
+            {isSuccess && user && token && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
+                <p className="text-sm text-green-700">
+                  Login successful! Redirecting to dashboard...
+                </p>
+              </div>
+            )}
+
+            {/* Submit Button */}
             <button
               type="submit"
-              disabled={loading}
-              className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isLoading}
+              className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             >
-              {loading ? 'Logging in...' : 'Login'}
+              {isLoading ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Logging in...
+                </span>
+              ) : 'Login'}
             </button>
 
+            {/* Signup Link */}
             <div className="text-center">
               <p className="text-gray-600">
-                Don't have an Business account?{' '}
+                Don't have a Business account?{' '}
                 <button
                   type="button"
                   onClick={onNavigateToSignup}
-                  className="text-blue-700 font-medium hover:underline"
+                  className="text-blue-700 font-medium hover:text-blue-800 hover:underline focus:outline-none"
+                  disabled={isLoading}
                 >
                   Create New Account
                 </button>
               </p>
             </div>
           </form>
+
+          {/* Demo Credentials (Optional - remove in production) */}
+          <div className="mt-6 text-center border-t pt-6">
+            <p className="text-xs text-gray-400 mb-2">Demo Credentials:</p>
+            <div className="flex gap-4 justify-center text-xs text-gray-500">
+              <span>Email: demo@business.com</span>
+              <span>Password: password123</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
+
+// Add this CSS to your global styles or component
+const styles = `
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  .animate-fadeIn {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+`;
