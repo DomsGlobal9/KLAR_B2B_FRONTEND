@@ -167,10 +167,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   useEffect(() => {
     if (flights.length > 0) {
-      const isPageChange = false;
-      applyFiltersAndSort(isPageChange);
+      applyFiltersAndSort(true); 
     }
-  }, [sortBy, earliestSort, filters, flights]);
+  }, [sortBy, earliestSort, filters]);
 
   const applyFiltersAndSort = (skipPageReset = false) => {
 
