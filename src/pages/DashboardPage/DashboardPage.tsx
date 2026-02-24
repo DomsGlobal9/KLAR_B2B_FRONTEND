@@ -48,11 +48,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                 </div>
 
                 <div className="absolute left-1/2 transform -translate-x-1/2">
-                  <img
-                    src="/images/klar-logo.png"
-                    alt="Klar Travel"
-                    className="h-12 w-auto"
-                  />
+                  <img src="/images/klar-logo.png" alt="Klar Travel" className="h-12 w-auto" />
                 </div>
 
                 <div className="flex items-center gap-8">

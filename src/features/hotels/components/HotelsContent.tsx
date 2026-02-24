@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 import { Star, ArrowRight, Heart } from 'lucide-react';
 
 export default function HotelsContent() {
@@ -12,19 +12,34 @@ export default function HotelsContent() {
               <div className="bg-blue-600 text-white rounded-full w-16 h-16 flex items-center justify-center text-2xl font-bold mx-auto mb-4">
                 96%
               </div>
-              <p className="text-gray-900 font-semibold">Best deals &<br />prices on hotels</p>
+              <p className="text-gray-900 font-semibold">
+                Best deals &<br />
+                prices on hotels
+              </p>
             </div>
             <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-6 text-center">
               <div className="text-6xl mb-2">📞</div>
-              <p className="text-gray-900 font-semibold">24x7<br />customer support</p>
+              <p className="text-gray-900 font-semibold">
+                24x7
+                <br />
+                customer support
+              </p>
             </div>
             <div className="bg-gradient-to-br from-green-50 to-teal-50 rounded-2xl p-6 text-center">
               <div className="text-6xl mb-2">🏨</div>
-              <p className="text-gray-900 font-semibold">Largest selection<br />of hotels</p>
+              <p className="text-gray-900 font-semibold">
+                Largest selection
+                <br />
+                of hotels
+              </p>
             </div>
             <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-2xl p-6 text-center">
               <div className="text-6xl mb-2">🏪</div>
-              <p className="text-gray-900 font-semibold">Pay at hotel<br />option available</p>
+              <p className="text-gray-900 font-semibold">
+                Pay at hotel
+                <br />
+                option available
+              </p>
             </div>
           </div>
         </section>
@@ -44,12 +59,47 @@ export default function HotelsContent() {
           </div>
           <div className="grid grid-cols-4 gap-6">
             {[
-              { name: 'Super Townhouse Rohini ...', location: 'New Delhi', rating: 3.8, reviews: 5, price: '1,767', image: 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Bloom Hotel - CR Park', location: 'New Delhi', rating: 4.0, reviews: 117, price: '5,578', image: 'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Hotel Pearl', location: 'New Delhi', rating: 3.5, reviews: 34, price: '5,335', image: 'https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Hotel Sapphire House Pa...', location: 'New Delhi', rating: 4.0, reviews: 54, price: '2,258', image: 'https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=400' },
+              {
+                name: 'Super Townhouse Rohini ...',
+                location: 'New Delhi',
+                rating: 3.8,
+                reviews: 5,
+                price: '1,767',
+                image:
+                  'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Bloom Hotel - CR Park',
+                location: 'New Delhi',
+                rating: 4.0,
+                reviews: 117,
+                price: '5,578',
+                image:
+                  'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Hotel Pearl',
+                location: 'New Delhi',
+                rating: 3.5,
+                reviews: 34,
+                price: '5,335',
+                image:
+                  'https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Hotel Sapphire House Pa...',
+                location: 'New Delhi',
+                rating: 4.0,
+                reviews: 54,
+                price: '2,258',
+                image:
+                  'https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
             ].map((hotel, index) => (
-              <div key={index} className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow">
+              <div
+                key={index}
+                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+              >
                 <div className="relative">
                   <img src={hotel.image} alt={hotel.name} className="w-full h-48 object-cover" />
                   <button className="absolute top-3 right-3 w-8 h-8 bg-white rounded-full flex items-center justify-center hover:bg-gray-100">
@@ -62,7 +112,9 @@ export default function HotelsContent() {
                   <p className="text-xs text-gray-500 mb-3">Published: India</p>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="bg-blue-600 text-white text-sm font-semibold px-2 py-0.5 rounded">{hotel.rating}</span>
+                      <span className="bg-blue-600 text-white text-sm font-semibold px-2 py-0.5 rounded">
+                        {hotel.rating}
+                      </span>
                       <span className="text-sm text-gray-600">{hotel.reviews} Reviews</span>
                     </div>
                   </div>
@@ -85,14 +137,46 @@ export default function HotelsContent() {
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Popular Destinations</h2>
           <div className="grid grid-cols-5 gap-6">
             {[
-              { name: 'New Delhi', properties: '4688', image: 'https://images.pexels.com/photos/1583339/pexels-photo-1583339.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Mumbai', properties: '1766', image: 'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Goa', properties: '4728', image: 'https://images.pexels.com/photos/3601425/pexels-photo-3601425.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Chennai', properties: '1401', image: 'https://images.pexels.com/photos/2261165/pexels-photo-2261165.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Kolkata', properties: '968', image: 'https://images.pexels.com/photos/2846217/pexels-photo-2846217.jpeg?auto=compress&cs=tinysrgb&w=400' },
+              {
+                name: 'New Delhi',
+                properties: '4688',
+                image:
+                  'https://images.pexels.com/photos/1583339/pexels-photo-1583339.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Mumbai',
+                properties: '1766',
+                image:
+                  'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Goa',
+                properties: '4728',
+                image:
+                  'https://images.pexels.com/photos/3601425/pexels-photo-3601425.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Chennai',
+                properties: '1401',
+                image:
+                  'https://images.pexels.com/photos/2261165/pexels-photo-2261165.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Kolkata',
+                properties: '968',
+                image:
+                  'https://images.pexels.com/photos/2846217/pexels-photo-2846217.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
             ].map((destination, index) => (
-              <div key={index} className="relative rounded-2xl overflow-hidden h-64 group cursor-pointer">
-                <img src={destination.image} alt={destination.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+              <div
+                key={index}
+                className="relative rounded-2xl overflow-hidden h-64 group cursor-pointer"
+              >
+                <img
+                  src={destination.image}
+                  alt={destination.name}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
                 <div className="absolute bottom-6 left-6 right-6 text-white">
                   <h3 className="text-2xl font-bold mb-2">{destination.name}</h3>
@@ -123,7 +207,8 @@ export default function HotelsContent() {
               </span>
               <h2 className="text-5xl font-bold text-white mb-4">Stay in Australia</h2>
               <p className="text-xl text-white/90 mb-8 max-w-xl">
-                Enjoy exclusive hotel deals that combine the best<br />
+                Enjoy exclusive hotel deals that combine the best
+                <br />
                 of comfort, premium booking experience.
               </p>
               <button className="bg-white hover:bg-gray-100 text-gray-900 px-8 py-3 rounded-lg font-semibold w-fit transition-colors">
@@ -137,16 +222,44 @@ export default function HotelsContent() {
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Browse by Property Type</h2>
           <div className="grid grid-cols-6 gap-6">
             {[
-              { name: 'Resorts', image: 'https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Villas', image: 'https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Apartments', image: 'https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Cabins', image: 'https://images.pexels.com/photos/247763/pexels-photo-247763.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Beachfront', image: 'https://images.pexels.com/photos/237272/pexels-photo-237272.jpeg?auto=compress&cs=tinysrgb&w=400' },
-              { name: 'Luxury', image: 'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=400' },
+              {
+                name: 'Resorts',
+                image:
+                  'https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Villas',
+                image:
+                  'https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Apartments',
+                image:
+                  'https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Cabins',
+                image:
+                  'https://images.pexels.com/photos/247763/pexels-photo-247763.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Beachfront',
+                image:
+                  'https://images.pexels.com/photos/237272/pexels-photo-237272.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
+              {
+                name: 'Luxury',
+                image:
+                  'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=400',
+              },
             ].map((type, index) => (
               <div key={index} className="group cursor-pointer">
                 <div className="relative rounded-2xl overflow-hidden h-40 mb-3">
-                  <img src={type.image} alt={type.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                  <img
+                    src={type.image}
+                    alt={type.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors"></div>
                 </div>
                 <h3 className="text-center font-semibold text-gray-900">{type.name}</h3>
@@ -176,14 +289,49 @@ export default function HotelsContent() {
           </div>
           <div className="grid grid-cols-4 gap-6">
             {[
-              { name: 'Maldives', details: '5 Nights · Flight + Hotel', price: '45000', image: 'https://images.pexels.com/photos/3250613/pexels-photo-3250613.jpeg?auto=compress&cs=tinysrgb&w=400', rating: '4.8' },
-              { name: 'Bali', details: '5 Nights · Flight + Hotel', price: '57000', image: 'https://images.pexels.com/photos/2166559/pexels-photo-2166559.jpeg?auto=compress&cs=tinysrgb&w=400', rating: '4.9' },
-              { name: 'Greece', details: '4 Nights · Flight + Hotel', price: '69000', image: 'https://images.pexels.com/photos/1010657/pexels-photo-1010657.jpeg?auto=compress&cs=tinysrgb&w=400', rating: '5.0' },
-              { name: 'Paris', details: '4 Nights · Flight + Hotel', price: '81000', image: 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400', rating: '5.0' },
+              {
+                name: 'Maldives',
+                details: '5 Nights · Flight + Hotel',
+                price: '45000',
+                image:
+                  'https://images.pexels.com/photos/3250613/pexels-photo-3250613.jpeg?auto=compress&cs=tinysrgb&w=400',
+                rating: '4.8',
+              },
+              {
+                name: 'Bali',
+                details: '5 Nights · Flight + Hotel',
+                price: '57000',
+                image:
+                  'https://images.pexels.com/photos/2166559/pexels-photo-2166559.jpeg?auto=compress&cs=tinysrgb&w=400',
+                rating: '4.9',
+              },
+              {
+                name: 'Greece',
+                details: '4 Nights · Flight + Hotel',
+                price: '69000',
+                image:
+                  'https://images.pexels.com/photos/1010657/pexels-photo-1010657.jpeg?auto=compress&cs=tinysrgb&w=400',
+                rating: '5.0',
+              },
+              {
+                name: 'Paris',
+                details: '4 Nights · Flight + Hotel',
+                price: '81000',
+                image:
+                  'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400',
+                rating: '5.0',
+              },
             ].map((destination, index) => (
-              <div key={index} className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow">
+              <div
+                key={index}
+                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+              >
                 <div className="relative">
-                  <img src={destination.image} alt={destination.name} className="w-full h-64 object-cover" />
+                  <img
+                    src={destination.image}
+                    alt={destination.name}
+                    className="w-full h-64 object-cover"
+                  />
                   <div className="absolute top-3 right-3 bg-white rounded-full px-3 py-1 flex items-center gap-1">
                     <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
                     <span className="text-sm font-semibold">{destination.rating}</span>
@@ -213,7 +361,8 @@ export default function HotelsContent() {
                 nights: '5 Nights',
                 features: ['4-Star Stay', 'Airport Transfers'],
                 price: '68000',
-                image: 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=600',
+                image:
+                  'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=600',
               },
               {
                 name: 'Paris for Two',
@@ -222,7 +371,8 @@ export default function HotelsContent() {
                 nights: '4 Nights',
                 features: ['Return Flights', 'Airport Transfers'],
                 price: '72000',
-                image: 'https://images.pexels.com/photos/1174732/pexels-photo-1174732.jpeg?auto=compress&cs=tinysrgb&w=600',
+                image:
+                  'https://images.pexels.com/photos/1174732/pexels-photo-1174732.jpeg?auto=compress&cs=tinysrgb&w=600',
               },
               {
                 name: 'Manali Hills',
@@ -231,10 +381,14 @@ export default function HotelsContent() {
                 nights: '4 Nights',
                 features: ['4-Star Stay', 'Airport Transfers'],
                 price: '76000',
-                image: 'https://images.pexels.com/photos/1680140/pexels-photo-1680140.jpeg?auto=compress&cs=tinysrgb&w=600',
+                image:
+                  'https://images.pexels.com/photos/1680140/pexels-photo-1680140.jpeg?auto=compress&cs=tinysrgb&w=600',
               },
             ].map((bundle, index) => (
-              <div key={index} className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow">
+              <div
+                key={index}
+                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+              >
                 <div className="relative">
                   <img src={bundle.image} alt={bundle.name} className="w-full h-48 object-cover" />
                   <div className="absolute top-3 left-3 bg-gray-900/80 backdrop-blur-sm text-white text-sm font-medium px-3 py-1 rounded-full">

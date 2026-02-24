@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Loader2 } from 'lucide-react';
 import { searchAirports, Airport } from '../../../services/flightApi';
@@ -18,7 +18,7 @@ export default function LocationAutocomplete({
   placeholder,
   className,
   onSelect,
-  disabled = false
+  disabled = false,
 }: LocationAutocompleteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [filteredAirports, setFilteredAirports] = useState<Airport[]>([]);
@@ -101,9 +101,7 @@ export default function LocationAutocomplete({
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < filteredAirports.length - 1 ? prev + 1 : prev
-        );
+        setSelectedIndex((prev) => (prev < filteredAirports.length - 1 ? prev + 1 : prev));
         break;
       case 'ArrowUp':
         e.preventDefault();
@@ -156,10 +154,9 @@ export default function LocationAutocomplete({
             <button
               key={airport.code}
               onClick={() => handleSelect(airport)}
-              className={`w-full px-4 py-3 text-left flex items-start gap-3 border-b border-gray-100 last:border-b-0 transition-colors ${index === selectedIndex
-                ? 'bg-blue-100'
-                : 'hover:bg-blue-50'
-                }`}
+              className={`w-full px-4 py-3 text-left flex items-start gap-3 border-b border-gray-100 last:border-b-0 transition-colors ${
+                index === selectedIndex ? 'bg-blue-100' : 'hover:bg-blue-50'
+              }`}
             >
               <MapPin className="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" />
               <div className="flex-1 min-w-0">

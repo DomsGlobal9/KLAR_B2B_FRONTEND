@@ -1,61 +1,77 @@
 export interface FlightData {
+  flightId: string;
+  segmentId: string;
+  flightNumber: string;
+  aircraftType: string;
+  isInternational: boolean;
+  isOutbound: boolean;
+  isRedEye: boolean;
+  stops: number;
+  airline: {
+    code: string;
+    name: string;
+    isLcc: boolean;
+  };
+  departure: {
+    airportCode: string;
+    airportName: string;
+    city: string;
+    cityCode: string;
+    date: string;
+    datetime: string;
+    time: string;
+    terminal?: string;
+  };
+  arrival: {
+    airportCode: string;
+    airportName: string;
+    city: string;
+    cityCode: string;
+    date: string;
+    datetime: string;
+    time: string;
+    terminal?: string;
+  };
+  duration: number;
+  fareOptions: Array<{
     id: string;
-    airline: string;
-    airlineCode?: string;
-    flightNumber: string;
-    from: string;
-    to: string;
-    departureTime: string;
-    arrivalTime: string;
-    departureDate: string;
-    arrivalDate: string;
-    duration: string;
-    durationMinutes?: number;
-    stops: number;
-    stopsDisplay?: string;
-    viaCity?: string;
-    price: number;
-    class: string;
+    totalFare: number;
+    baseFare: number;
+    netFare: number;
+    taxesAndFees: number;
+    fareIdentifier: string;
+    cabinClass: string;
+    bookingClass: string;
+    fareBasis: string;
     refundable: boolean;
-    baggage: string;
-    searchId?: string;
-    flightId?: string;
-    totalPriceList?: any[];
-    displayDate?: string;
-    departureDisplayDate?: string;
-    arrivalDisplayDate?: string;
-    fareOptionsCount?: number;
-    fareOptions?: {
-        id: string;
-        totalFare: number;
-        fareIdentifier?: string;
-        cabinClass?: string;
-        refundable?: boolean;
-        baggage?: any;
-        [key: string]: any; // Allow other properties
-    }[];
-    departure?: {
-        airport: string;
-        time: string;
-        date: string;
-        terminal?: string;
-        city?: string;
+    isCorporateFare: boolean;
+    seatAvailability: number;
+    baggage: {
+      checked: string;
+      cabin: string;
     };
-    arrival?: {
-        airport: string;
-        time: string;
-        date: string;
-        terminal?: string;
-        city?: string;
-    };
+  }>;
+
+  id?: string;
+  airlineCode?: string;
+  from?: string;
+  to?: string;
+  departureTime?: string;
+  arrivalTime?: string;
+  departureDate?: string;
+  arrivalDate?: string;
+  price?: number;
+  class?: string;
+  refundable?: boolean;
+  baggage?: string;
 }
 
 export interface SearchParams {
-    tripType: string;
-    from: string;
-    to: string;
-    departureDate: string;
-    travelers: number;
-    class: string;
-    fareType: string;
+  tripType: string;
+  from: string;
+  to: string;
+  departureDate: string;
+  travelers: number;
+  class: string;
+  fareType: string;
 }

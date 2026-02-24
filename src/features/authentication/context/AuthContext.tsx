@@ -6,86 +6,86 @@ import { logout as reduxLogout } from '../../../features/authentication/authSlic
 import API from '../../../api/api';
 
 export interface User {
-    id: string;
-    email: string;
-    roles: string[];
-    clientType: string;
-    status: string;
-    verificationStatus?: string;
+  id: string;
+  email: string;
+  roles: string[];
+  clientType: string;
+  status: string;
+  verificationStatus?: string;
 }
 
 interface AuthContextType {
-    user: User | null;
-    isAuthenticated: boolean;
-    isLoading: boolean;
-    logout: () => Promise<void>;
-    checkSession: () => Promise<void>;
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  logout: () => Promise<void>;
+  checkSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const dispatch = useDispatch();
-    const hasCheckedSession = useRef(false);
-    
-    // Get auth state from Redux (now persisted)
-    const { user, token, isLoading } = useSelector((state: RootState) => state.auth);
+  const dispatch = useDispatch();
+  const hasCheckedSession = useRef(false);
 
-    const logout = async () => {
-        try {
-            await API.post('/b2b/auth/logout');
-            dispatch(reduxLogout());
-        } catch (error) {
-            console.error('Logout failed:', error);
-            dispatch(reduxLogout());
-        }
-    };
+  // Get auth state from Redux (now persisted)
+  const { user, token, isLoading } = useSelector((state: RootState) => state.auth);
 
-    const checkSession = useCallback(async () => {
-        if (hasCheckedSession.current) return;
-        
-        try {
-            const res = await API.get('/b2b/auth/me', { timeout: 10000 });
-            
-            if (res.data?.success && res.data?.data?.user) {
-                // Session is valid, state is already persisted
-                console.log('Session is valid');
-            }
-        } catch (error: any) {
-            if (error.response?.status === 401) {
-                // Token expired or invalid, logout
-                dispatch(reduxLogout());
-            } else if (error.response?.status !== 401) {
-                console.error('Session check failed:', error);
-            }
-        } finally {
-            hasCheckedSession.current = true;
-        }
-    }, [dispatch]);
+  const logout = async () => {
+    try {
+      await API.post('/b2b/auth/logout');
+      dispatch(reduxLogout());
+    } catch (error) {
+      console.error('Logout failed:', error);
+      dispatch(reduxLogout());
+    }
+  };
 
-    useEffect(() => {
-        checkSession();
-    }, [checkSession]);
+  const checkSession = useCallback(async () => {
+    if (hasCheckedSession.current) return;
 
-    return (
-        <AuthContext.Provider
-            value={{
-                user,
-                isAuthenticated: !!token && !!user,
-                isLoading,
-                logout,
-                checkSession,
-            }}
-        >
-            {children}
-        </AuthContext.Provider>
-    );
+    try {
+      const res = await API.get('/b2b/auth/me', { timeout: 10000 });
+
+      if (res.data?.success && res.data?.data?.user) {
+        // Session is valid, state is already persisted
+        console.log('Session is valid');
+      }
+    } catch (error: any) {
+      if (error.response?.status === 401) {
+        // Token expired or invalid, logout
+        dispatch(reduxLogout());
+      } else if (error.response?.status !== 401) {
+        console.error('Session check failed:', error);
+      }
+    } finally {
+      hasCheckedSession.current = true;
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!token && !!user,
+        isLoading,
+        logout,
+        checkSession,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuthContext = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuthContext must be used within an AuthProvider');
-    }
-    return context;
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuthContext must be used within an AuthProvider');
+  }
+  return context;
 };

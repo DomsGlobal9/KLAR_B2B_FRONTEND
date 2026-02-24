@@ -1,6 +1,6 @@
-import React from "react";
+import React from 'react';
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate  } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './features/authentication/hooks/useAuth';
 import { Provider } from 'react-redux';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -8,7 +8,7 @@ import { store } from './app/store';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
 import AuthContainer from './features/authentication/AuthContainer';
-import Dashboard from "./pages/DashboardPage/DashboardPage";
+import Dashboard from './pages/DashboardPage/DashboardPage';
 
 // Loading component
 const PageLoader = () => (

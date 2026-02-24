@@ -1,15 +1,15 @@
 // app/store.ts
-import { configureStore } from "@reduxjs/toolkit";
-import { persistStore, persistReducer } from "redux-persist";
-import storage from "redux-persist/lib/storage"; // defaults to localStorage for web
-import { combineReducers } from "redux";
-import authReducer from "../features/authentication/authSlice";
+import { configureStore } from '@reduxjs/toolkit';
+import { persistStore, persistReducer } from 'redux-persist';
+import storage from 'redux-persist/lib/storage'; // defaults to localStorage for web
+import { combineReducers } from 'redux';
+import authReducer from '../features/authentication/authSlice';
 
 // Configuration for redux-persist
 const persistConfig = {
-  key: "root", // key for the persist storage
+  key: 'root', // key for the persist storage
   storage, // storage engine (localStorage)
-  whitelist: ["auth"], // only auth reducer will be persisted
+  whitelist: ['auth'], // only auth reducer will be persisted
   blacklist: [], // reducers we don't want to persist
 };
 
@@ -27,7 +27,7 @@ export const store = configureStore({
     getDefaultMiddleware({
       serializableCheck: {
         // Ignore these action types from redux-persist
-        ignoredActions: ["persist/PERSIST", "persist/REHYDRATE"],
+        ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
       },
     }),
 });

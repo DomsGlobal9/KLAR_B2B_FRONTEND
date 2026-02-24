@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, ArrowUpCircle } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
@@ -9,26 +9,30 @@ import FlightList from './ReturnFlight/FlightList';
 // import BookingFooter from './ReturnFlight/BookingFooter';
 import FareOptionsModal from './modals/FareOptionsModal';
 import FlightDetailsModal from './modals/FlightDetailsModal';
-import DateStrip from "./Common/DateStrip";
+import DateStrip from './Common/DateStrip';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
     to: searchParams.to,
     departure: searchParams.departureDate || searchParams.departure,
-    returnDate: searchParams.returnDate || (() => {
-      // Fallback only if returnDate is missing
-      const departureDateStr = searchParams.departure || searchParams.departureDate;
-      if (!departureDateStr) return '';
-      const date = new Date(departureDateStr);
-      date.setDate(date.getDate() + 3);
-      return date.toISOString().split('T')[0];
-    })(),
+    returnDate:
+      searchParams.returnDate ||
+      (() => {
+        // Fallback only if returnDate is missing
+        const departureDateStr = searchParams.departure || searchParams.departureDate;
+        if (!departureDateStr) return '';
+        const date = new Date(departureDateStr);
+        date.setDate(date.getDate() + 3);
+        return date.toISOString().split('T')[0];
+      })(),
     travelers: searchParams.travelers,
   });
 
-
-  const fromLocation = useMemo(() => parseLocation(activeSearchParams.from), [activeSearchParams.from]);
+  const fromLocation = useMemo(
+    () => parseLocation(activeSearchParams.from),
+    [activeSearchParams.from],
+  );
   const toLocation = useMemo(() => parseLocation(activeSearchParams.to), [activeSearchParams.to]);
 
   const [departureFlights, setDepartureFlights] = useState<Flight[]>([]);
@@ -88,24 +92,36 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       const parsedParams = JSON.parse(paramsString);
       const departureDate = parsedParams.departureDate || parsedParams.departure;
 
-      const initialReturnDate = parsedParams.returnDate || (departureDate ? (() => {
-        const date = new Date(departureDate);
-        date.setDate(date.getDate() + 3);
-        return date.toISOString().split('T')[0];
-      })() : '');
+      const initialReturnDate =
+        parsedParams.returnDate ||
+        (departureDate
+          ? (() => {
+              const date = new Date(departureDate);
+              date.setDate(date.getDate() + 3);
+              return date.toISOString().split('T')[0];
+            })()
+          : '');
 
       const payload = {
         searchQuery: {
           cabinClass: 'ECONOMY',
           paxInfo: { ADULT: 1, CHILD: 0, INFANT: 0 },
           routeInfos: [
-            { fromCityOrAirport: { code: parseLocation(parsedParams.from).code }, toCityOrAirport: { code: parseLocation(parsedParams.to).code }, travelDate: departureDate },
-            { fromCityOrAirport: { code: parseLocation(parsedParams.to).code }, toCityOrAirport: { code: parseLocation(parsedParams.from).code }, travelDate: initialReturnDate }
+            {
+              fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
+              toCityOrAirport: { code: parseLocation(parsedParams.to).code },
+              travelDate: departureDate,
+            },
+            {
+              fromCityOrAirport: { code: parseLocation(parsedParams.to).code },
+              toCityOrAirport: { code: parseLocation(parsedParams.from).code },
+              travelDate: initialReturnDate,
+            },
           ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true }
+          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
         },
         page: currentPage,
-        limit: itemsPerPage
+        limit: itemsPerPage,
       };
 
       fetchFlights(payload);
@@ -156,40 +172,42 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   const handleBookNow = () => {
-    sessionStorage.setItem('selectedFlight', JSON.stringify({
-      tripType: 'return',
-      airline: selectedDepartureFlight?.airline,
-      flightNumber: selectedDepartureFlight?.flightNumber,
-      from: fromLocation.code,
-      to: toLocation.code,
-      departureDate: activeSearchParams.departure,
-      departureTime: selectedDepartureFlight?.departure.time,
-      returnDate: activeSearchParams.returnDate,
-      returnTime: selectedReturnFlight?.arrival.time,
-      duration: selectedDepartureFlight?.duration,
-      stops: selectedDepartureFlight?.stops,
-      basefare: totalPrice,
-      taxes: Math.floor(totalPrice * 0.25),
-      insurance: 0,
-      // Store flight details separately for reference
-      departureFlight: {
+    sessionStorage.setItem(
+      'selectedFlight',
+      JSON.stringify({
+        tripType: 'return',
         airline: selectedDepartureFlight?.airline,
         flightNumber: selectedDepartureFlight?.flightNumber,
-        departure: selectedDepartureFlight?.departure,
-        arrival: selectedDepartureFlight?.arrival,
-        price: selectedDepartureFlight?.price,
-      },
-      returnFlight: {
-        airline: selectedReturnFlight?.airline,
-        flightNumber: selectedReturnFlight?.flightNumber,
-        departure: selectedReturnFlight?.departure,
-        arrival: selectedReturnFlight?.arrival,
-        price: selectedReturnFlight?.price,
-      },
-    }));
+        from: fromLocation.code,
+        to: toLocation.code,
+        departureDate: activeSearchParams.departure,
+        departureTime: selectedDepartureFlight?.departure.time,
+        returnDate: activeSearchParams.returnDate,
+        returnTime: selectedReturnFlight?.arrival.time,
+        duration: selectedDepartureFlight?.duration,
+        stops: selectedDepartureFlight?.stops,
+        basefare: totalPrice,
+        taxes: Math.floor(totalPrice * 0.25),
+        insurance: 0,
+        // Store flight details separately for reference
+        departureFlight: {
+          airline: selectedDepartureFlight?.airline,
+          flightNumber: selectedDepartureFlight?.flightNumber,
+          departure: selectedDepartureFlight?.departure,
+          arrival: selectedDepartureFlight?.arrival,
+          price: selectedDepartureFlight?.price,
+        },
+        returnFlight: {
+          airline: selectedReturnFlight?.airline,
+          flightNumber: selectedReturnFlight?.flightNumber,
+          departure: selectedReturnFlight?.departure,
+          arrival: selectedReturnFlight?.arrival,
+          price: selectedReturnFlight?.price,
+        },
+      }),
+    );
     onBookNow?.();
   };
-
 
   const totalPrice = (selectedDepartureFlight?.price || 0) + (selectedReturnFlight?.price || 0);
   const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
@@ -238,14 +256,13 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               to: activeSearchParams.to,
               departureDate: activeSearchParams.departure,
               returnDate: activeSearchParams.returnDate,
-              cabinClass: 'ECONOMY'
+              cabinClass: 'ECONOMY',
             }}
           />
         </div>
       </div>
 
       <DateStrip />
-
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {activeSearchParams.returnDate && (
@@ -276,18 +293,27 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     console.log('Fetching fare options for:', flight.searchId);
                     const { getFlightSegmentDetails } = await import('../../../api/flights.api');
                     const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
-                    const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+                    const detailedData = await getFlightSegmentDetails(
+                      flight.searchId,
+                      lastSearchPayload,
+                    );
 
                     if (detailedData) {
                       const detailedFlight = mapSegmentResponseToFlight(detailedData);
                       // Update local state if needed
                       if (type === 'departure') {
-                        setSelectedDepartureFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+                        setSelectedDepartureFlight((prev) =>
+                          prev ? { ...prev, ...detailedFlight } : detailedFlight,
+                        );
                       } else {
-                        setSelectedReturnFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+                        setSelectedReturnFlight((prev) =>
+                          prev ? { ...prev, ...detailedFlight } : detailedFlight,
+                        );
                       }
                       // Update modal flight
-                      setModalFlight(prev => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+                      setModalFlight((prev) =>
+                        prev ? { ...prev, ...detailedFlight } : detailedFlight,
+                      );
                     }
                   } catch (e) {
                     console.error('Failed to fetch fare details', e);
@@ -313,7 +339,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 </div>
 
                 <div className="text-sm text-gray-600">
-                  Page <span className="font-bold">{currentPage}</span> of <span className="font-bold">{totalPages}</span>
+                  Page <span className="font-bold">{currentPage}</span> of{' '}
+                  <span className="font-bold">{totalPages}</span>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -351,10 +378,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                         <button
                           key={pageNum}
                           onClick={() => handlePageChange(pageNum)}
-                          className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${currentPage === pageNum
-                            ? 'bg-blue-600 text-white shadow-md'
-                            : 'hover:bg-gray-100 text-gray-700'
-                            }`}
+                          className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${
+                            currentPage === pageNum
+                              ? 'bg-blue-600 text-white shadow-md'
+                              : 'hover:bg-gray-100 text-gray-700'
+                          }`}
                         >
                           {pageNum}
                         </button>
@@ -410,7 +438,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               }
             }}
             setShowFareOptionsModal={setShowFareOptionsModal}
-              onBookNow={handleBookNow}
+            onBookNow={handleBookNow}
           />
         )}
 
@@ -439,7 +467,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     // We need the payload here. I'll add state for it.
                     if (lastSearchPayload) {
                       console.log('Fetching details for segment:', flight.searchId);
-                      const detailedData = await getFlightSegmentDetails(flight.searchId, lastSearchPayload);
+                      const detailedData = await getFlightSegmentDetails(
+                        flight.searchId,
+                        lastSearchPayload,
+                      );
                       if (detailedData) {
                         const detailedFlight = mapSegmentResponseToFlight(detailedData);
                         setModalFlight(detailedFlight);

@@ -1,9 +1,7 @@
-import React from "react";
+import React from 'react';
 import { useState } from 'react';
 import { User, Building2, Mail, Phone, Lock, Eye, EyeOff } from 'lucide-react';
 import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';
-
-
 
 export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Props) {
   const [formData, setFormData] = useState<SignupStep1Data>({
@@ -25,7 +23,7 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
     'Tour Operator',
     'Corporate',
     'Hotel Chain',
-   'Hotel Partner'
+    'Hotel Partner',
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -72,7 +70,8 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
 
           <div className="bg-orange-50 border-l-4 border-orange-400 p-4 mb-6">
             <p className="text-sm text-orange-800">
-              <span className="font-semibold">Note:</span> Account will be subject to verification before activation
+              <span className="font-semibold">Note:</span> Account will be subject to verification
+              before activation
             </p>
           </div>
 
@@ -114,8 +113,18 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
                   ))}
                 </select>
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <svg
+                    className="w-5 h-5 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </div>
               </div>
@@ -215,7 +224,11 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"
                 >
-                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
             </div>

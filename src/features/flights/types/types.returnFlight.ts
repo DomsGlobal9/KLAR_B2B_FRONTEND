@@ -9,12 +9,12 @@ export interface Flight {
   totalPriceList?: any[];
   isLcc: boolean;
   departure: {
-    airport: string;             // e.g. "DEL"
+    airport: string; // e.g. "DEL"
     airportName?: string;
     city?: string;
     terminal?: string;
-    time: string;                // "04:15 PM" (pre-formatted)
-    date: string;                // "10/19/2026"
+    time: string; // "04:15 PM" (pre-formatted)
+    date: string; // "10/19/2026"
   };
   arrival: {
     airport: string;
@@ -24,21 +24,21 @@ export interface Flight {
     time: string;
     date: string;
   };
-  duration: string;              // e.g. "4h 5m" (format in component)
+  duration: string; // e.g. "4h 5m" (format in component)
   totalDurationMinutes?: number;
-  stops: number;                 // totalStops
-  stopInfo?: string;             // "1 stop via Pune" or detailed
-  price: number;                 // adult total fare (or total trip price)
+  stops: number; // totalStops
+  stopInfo?: string; // "1 stop via Pune" or detailed
+  price: number; // adult total fare (or total trip price)
   pricePerAdult: number;
   pricePerChild?: number;
   baggage: {
-    checkIn: string;             // "15 Kg"
-    cabin: string;               // "7 Kg"
+    checkIn: string; // "15 Kg"
+    cabin: string; // "7 Kg"
     // optional: perPaxType if differs
   };
-  class: string;                 // "ECONOMY"
-  fareBasis?: string;            // "UOWSAVER"
-  refundable: boolean;           // derive from rT === 0 → usually non-refundable
+  class: string; // "ECONOMY"
+  fareBasis?: string; // "UOWSAVER"
+  refundable: boolean; // derive from rT === 0 → usually non-refundable
   segments?: Array<{
     flightNumber: string;
     airline: string;
@@ -48,7 +48,7 @@ export interface Flight {
     arrivalTime: string;
     durationMinutes: number;
     layoverMinutes?: number;
-    aircraft?: string;           // "737"
+    aircraft?: string; // "737"
   }>;
   fareOptions?: Array<{
     id: string;

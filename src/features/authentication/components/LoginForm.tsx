@@ -1,21 +1,21 @@
 // src/features/authentication/components/Login.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { useAppDispatch, useAppSelector } from "../hooks/reduxHooks";
-import { login, clearMessages, clearLoginResult } from "../authSlice";
-import { RootState } from "../../../app/store";
-import { useNavigate } from "react-router-dom";
+import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
+import { login, clearMessages, clearLoginResult } from '../authSlice';
+import { RootState } from '../../../app/store';
+import { useNavigate } from 'react-router-dom';
 
 export type LoginResult =
-  | { type: "REGISTERED"; reason?: string }
-  | { type: "VERIFICATION_PENDING"; email: string; reason?: string }
-  | { type: "VERIFIED"; reason?: string }
-  | { type: "WALLET_SETUP_PENDING"; reason?: string }
-  | { type: "ACTIVE"; user?: any }
-  | { type: "REJECTED"; reason?: string }
-  | { type: "BLOCKED"; reason?: string }
-  | { type: "TOO_MANY_ATTEMPTS"; reason?: string }
-  | { type: "DASHBOARD"; user?: any };
+  | { type: 'REGISTERED'; reason?: string }
+  | { type: 'VERIFICATION_PENDING'; email: string; reason?: string }
+  | { type: 'VERIFIED'; reason?: string }
+  | { type: 'WALLET_SETUP_PENDING'; reason?: string }
+  | { type: 'ACTIVE'; user?: any }
+  | { type: 'REJECTED'; reason?: string }
+  | { type: 'BLOCKED'; reason?: string }
+  | { type: 'TOO_MANY_ATTEMPTS'; reason?: string }
+  | { type: 'DASHBOARD'; user?: any };
 
 interface LoginProps {
   onNavigateToSignup: () => void;
@@ -25,7 +25,9 @@ interface LoginProps {
 export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { isLoading, isError, isSuccess, message, user, token } = useAppSelector((state: RootState) => state.auth);
+  const { isLoading, isError, isSuccess, message, user, token } = useAppSelector(
+    (state: RootState) => state.auth,
+  );
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +40,7 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
   useEffect(() => {
     dispatch(clearMessages());
     dispatch(clearLoginResult());
-    
+
     // Cleanup timer on unmount
     return () => {
       if (redirectTimer) {
@@ -50,18 +52,17 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
   // Handle successful login and redirect to dashboard
   useEffect(() => {
     if (isSuccess && user && token) {
-
-    console.log("Login successful - User:", user);
-    console.log("Login successful - Token:", token);
-    console.log("Login successful - isAuthenticated:", !!token);
+      console.log('Login successful - User:', user);
+      console.log('Login successful - Token:', token);
+      console.log('Login successful - isAuthenticated:', !!token);
       // First, handle user status for any specific flows
       handleUserStatus(user);
-      
+
       // Then redirect to dashboard after a short delay (for better UX)
       const timer = setTimeout(() => {
         navigate('/dashboard', { replace: true });
       }, 1500);
-      
+
       setRedirectTimer(timer);
     }
   }, [isSuccess, user, token, navigate]);
@@ -74,91 +75,90 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
   }, [isError, message]);
 
   const handleUserStatus = (user: any) => {
-    console.log(user, "user details");
+    console.log(user, 'user details');
 
     // Check if user needs to go through any specific flow before dashboard
     switch (user.status) {
-      case "VERIFICATION_PENDING":
-        onLoginResult({ 
-          type: "VERIFICATION_PENDING", 
-          email: user.email, 
-          reason: user.pendingReason 
+      case 'VERIFICATION_PENDING':
+        onLoginResult({
+          type: 'VERIFICATION_PENDING',
+          email: user.email,
+          reason: user.pendingReason,
         });
         break;
 
-      case "BLOCKED":
-        onLoginResult({ 
-          type: "BLOCKED", 
-          reason: user.blockReason 
+      case 'BLOCKED':
+        onLoginResult({
+          type: 'BLOCKED',
+          reason: user.blockReason,
         });
         break;
 
-      case "TOO_MANY_ATTEMPTS":
-        onLoginResult({ 
-          type: "TOO_MANY_ATTEMPTS", 
-          reason: user.blockReason 
+      case 'TOO_MANY_ATTEMPTS':
+        onLoginResult({
+          type: 'TOO_MANY_ATTEMPTS',
+          reason: user.blockReason,
         });
         break;
 
-      case "REJECTED":
-        onLoginResult({ 
-          type: "REJECTED", 
-          reason: user.rejectedReason 
+      case 'REJECTED':
+        onLoginResult({
+          type: 'REJECTED',
+          reason: user.rejectedReason,
         });
         break;
 
-      case "ACTIVE":
-        if (user.verificationStatus === "APPROVED") {
+      case 'ACTIVE':
+        if (user.verificationStatus === 'APPROVED') {
           // This will go to dashboard via the useEffect above
-          onLoginResult({ type: "DASHBOARD", user });
+          onLoginResult({ type: 'DASHBOARD', user });
         } else {
           // Handle case where active but not approved
-          onLoginResult({ type: "VERIFICATION_PENDING", email: user.email });
+          onLoginResult({ type: 'VERIFICATION_PENDING', email: user.email });
         }
         break;
 
       default:
         // Fallback to dashboard
-        onLoginResult({ type: "DASHBOARD", user });
+        onLoginResult({ type: 'DASHBOARD', user });
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    
+    setError('');
+
     // Validate inputs
     if (!email.trim()) {
-      setError("Email is required");
+      setError('Email is required');
       return;
     }
-    
+
     if (!password.trim()) {
-      setError("Password is required");
+      setError('Password is required');
       return;
     }
 
     // Handle remember me - could store email in localStorage
     if (rememberMe) {
-      localStorage.setItem("rememberedEmail", email);
+      localStorage.setItem('rememberedEmail', email);
     } else {
-      localStorage.removeItem("rememberedEmail");
+      localStorage.removeItem('rememberedEmail');
     }
 
     // Clear any existing timer
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
-    console.log("################trying to login",{email,password});
+    console.log('################trying to login', { email, password });
     // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
     dispatch(login({ email, password }));
-    console.log("$$$$$$$$$$$$$Login successfull");
-
+    console.log('$$$$$$$$$$$$$Login successfull');
   };
 
   // Load remembered email on component mount
   useEffect(() => {
-    const rememberedEmail = localStorage.getItem("rememberedEmail");
+    const rememberedEmail = localStorage.getItem('rememberedEmail');
     if (rememberedEmail) {
       setEmail(rememberedEmail);
       setRememberMe(true);
@@ -177,7 +177,9 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
         <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
         <div className="absolute bottom-0 left-0 p-12 text-white">
           <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
-          <p className="text-lg opacity-90">Access your B2B travel portal and manage your business efficiently.</p>
+          <p className="text-lg opacity-90">
+            Access your B2B travel portal and manage your business efficiently.
+          </p>
         </div>
       </div>
 
@@ -252,8 +254,8 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
                 />
                 <span className="ml-2 text-sm text-gray-700">Remember me</span>
               </label>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
                 disabled={isLoading}
               >
@@ -264,8 +266,9 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
             {/* Security Notice */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <p className="text-sm text-gray-700">
-                <span className="font-semibold">Security Notice:</span> For admin-level access, 
-                enhanced security measures are in place. Contact support if you experience any login issues.
+                <span className="font-semibold">Security Notice:</span> For admin-level access,
+                enhanced security measures are in place. Contact support if you experience any login
+                issues.
               </p>
             </div>
 
@@ -293,13 +296,31 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
             >
               {isLoading ? (
                 <span className="flex items-center justify-center">
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   Logging in...
                 </span>
-              ) : 'Login'}
+              ) : (
+                'Login'
+              )}
             </button>
 
             {/* Signup Link */}
