@@ -60,10 +60,10 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
   * Handle view details click
   */
   const handleViewDetails = async () => {
-    if (isExpanded) {
-      onToggleExpand(flight.flightId);
-      return;
-    }
+    // if (isExpanded) {
+    //   onToggleExpand(flight.flightId);
+    //   return;
+    // }
 
     try {
       setIsLoading(true);
@@ -73,10 +73,10 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
 
       setFlightDetails(details);
       setShowDetailsModal(true);
-      onToggleExpand(flight.flightId);
+      // onToggleExpand(flight.flightId);
     } catch (error) {
       console.error('Error fetching flight details:', error);
-      onToggleExpand(flight.flightId);
+      // onToggleExpand(flight.flightId);
     } finally {
       setIsLoading(false);
     }
@@ -170,8 +170,10 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
                   className={`text-blue-600 border border-blue-600 px-6 py-2 rounded-lg hover:bg-blue-50 transition-colors text-sm flex items-center justify-center gap-1 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                 >
-                  {isLoading ? 'Loading...' : (isExpanded ? 'Hide Details' : 'View Details')}
-                  {!isLoading && (isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />)}
+                  {/* {isLoading ? 'Loading...' : (isExpanded ? 'Hide Details' : 'View Details')} */}
+                  {isLoading ? 'Loading...' : 'View Details'}
+                  {/* {!isLoading && (isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />)} */}
+                  {!isLoading && <ChevronDown className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -201,10 +203,10 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
         </div>
 
         {/* Expanded Details Section */}
-        {isExpanded && (
-          <div className="border-t border-gray-200 bg-gray-50 p-6 rounded-b-lg">
-            <h4 className="font-medium mb-4">All Fare Options</h4>
-            <div className="space-y-3">
+        {/* {isExpanded && ( */}
+          {/* <div className="border-t border-gray-200 bg-gray-50 p-6 rounded-b-lg"> */}
+            {/* <h4 className="font-medium mb-4">All Fare Options</h4> */}
+            {/* <div className="space-y-3">
               {flight.fareOptions?.map((fare) => (
                 <div
                   key={fare.id}
@@ -252,10 +254,10 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
                   </div>
                 </div>
               ))}
-            </div>
+            </div> */}
 
             {/* Additional Flight Details */}
-            <div className="mt-6 grid grid-cols-2 gap-4">
+            {/* <div className="mt-6 grid grid-cols-2 gap-4">
               <div className="bg-white p-3 rounded-lg border border-gray-200">
                 <h5 className="font-medium text-sm mb-2">Flight Information</h5>
                 <div className="space-y-1 text-sm">
@@ -300,10 +302,10 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
                   )}
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-      </div>
+            </div> */}
+           </div>
+        {/* )} */}
+      {/* </div> */}
 
       {/* Flight Details Modal */}
       <FlightDetailsModal
