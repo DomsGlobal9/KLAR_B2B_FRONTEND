@@ -38,13 +38,18 @@ export default function FlightList({
   setShowFareOptionsModal,
   setFareModalType,
   onViewFlightDetails,
-  onSelectFlight
+  onSelectFlight,
 }: FlightListProps) {
   if (fetchError) {
     return (
       <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-3">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
         </svg>
         <span>{fetchError}</span>
       </div>
@@ -63,7 +68,6 @@ export default function FlightList({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-
       {/* Departure Flights */}
       <div>
         <div className="flex items-center gap-3 mb-4">
@@ -75,8 +79,7 @@ export default function FlightList({
             </p>
           </div>
           <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-            {activeSearchParams?.departure &&
-              formatDateForDisplay(activeSearchParams.departure)}
+            {activeSearchParams?.departure && formatDateForDisplay(activeSearchParams.departure)}
           </span>
         </div>
 
@@ -113,14 +116,12 @@ export default function FlightList({
             </p>
           </div>
           <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-            {activeSearchParams?.departure &&
-              formatDateForDisplay(activeSearchParams.departure)}
+            {activeSearchParams?.departure && formatDateForDisplay(activeSearchParams.departure)}
           </span>
         </div>
 
         <div className="space-y-4">
           {Array.isArray(returnFlights) && returnFlights.length === 0 && !isFetching && (
-
             <div className="p-8 text-center bg-white rounded-lg border border-gray-200">
               <Plane className="w-12 h-12 text-gray-300 mx-auto mb-3" />
               <p className="text-gray-500 font-medium">No return flights found</p>

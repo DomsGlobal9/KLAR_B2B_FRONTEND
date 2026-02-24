@@ -10,10 +10,10 @@ export const parseLocation = (locationString: string) => {
 
   if (/^[A-Z]{3}$/.test(locationString.trim())) {
     return {
-      city: locationString.trim(), 
+      city: locationString.trim(),
       code: locationString.trim(),
       country: '',
-    }
+    };
   }
   return {
     city: locationString || 'Unknown',

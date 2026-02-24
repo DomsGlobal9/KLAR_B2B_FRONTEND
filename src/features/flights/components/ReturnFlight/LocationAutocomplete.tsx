@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { searchAirports } from '../../../../services/flightApi';
@@ -112,9 +112,7 @@ export default function LocationAutocomplete({
       {showSuggestions && (suggestions.length > 0 || isLoading) && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-80 overflow-y-auto">
           {isLoading ? (
-            <div className="p-4 text-center text-gray-500">
-              Loading...
-            </div>
+            <div className="p-4 text-center text-gray-500">Loading...</div>
           ) : suggestions.length > 0 ? (
             <ul className="py-1">
               {suggestions.map((location) => (
@@ -127,9 +125,24 @@ export default function LocationAutocomplete({
                     <div className="flex items-start gap-3">
                       <div className="flex-shrink-0 mt-1">
                         <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
-                          <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <svg
+                            className="w-3 h-3 text-blue-600"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                            />
                           </svg>
                         </div>
                       </div>
@@ -142,15 +155,13 @@ export default function LocationAutocomplete({
                             {location.code}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-500 truncate">
-                          {location.name}
-                        </p>
-                        <p className="text-xs text-gray-400 mt-1">
-                          {location.country}
-                        </p>
+                        <p className="text-xs text-gray-500 truncate">{location.name}</p>
+                        <p className="text-xs text-gray-400 mt-1">{location.country}</p>
                       </div>
                       <div className="flex-shrink-0 ml-2">
-                        <span className={`text-xs px-2 py-1 rounded ${location.type === 'airport' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}>
+                        <span
+                          className={`text-xs px-2 py-1 rounded ${location.type === 'airport' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`}
+                        >
                           {location.type === 'airport' ? 'Airport' : 'City'}
                         </span>
                       </div>
@@ -160,9 +171,7 @@ export default function LocationAutocomplete({
               ))}
             </ul>
           ) : query.length >= 2 ? (
-            <div className="p-4 text-center text-gray-500">
-              No locations found
-            </div>
+            <div className="p-4 text-center text-gray-500">No locations found</div>
           ) : null}
         </div>
       )}

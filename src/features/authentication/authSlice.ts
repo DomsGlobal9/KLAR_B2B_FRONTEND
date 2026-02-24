@@ -1,28 +1,28 @@
 // src/features/authentication/authSlice.ts
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import { b2bLoginUser } from "./authService";
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { b2bLoginUser } from './authService';
 
 interface AuthState {
-    user: any;
-    token: string | null;
-    isLoading: boolean;
-    isError: boolean;
-    isSuccess: boolean;
-    message: string;
-    loginResult: any;
-    _persist?: any; // Redux persist adds this
+  user: any;
+  token: string | null;
+  isLoading: boolean;
+  isError: boolean;
+  isSuccess: boolean;
+  message: string;
+  loginResult: any;
+  _persist?: any; // Redux persist adds this
 }
 
 // Initial state - don't read from localStorage directly anymore
 // Redux persist will handle this
 const initialState: AuthState = {
-    user: null,
-    token: null, // Don't read from localStorage here
-    isLoading: false,
-    isError: false,
-    isSuccess: false,
-    message: "",
-    loginResult: null,
+  user: null,
+  token: null, // Don't read from localStorage here
+  isLoading: false,
+  isError: false,
+  isSuccess: false,
+  message: '',
+  loginResult: null,
 };
 
 export const login = createAsyncThunk(
@@ -41,6 +41,7 @@ export const login = createAsyncThunk(
             return thunkAPI.rejectWithValue(message);
         }
     }
+  },
 );
 
 const authSlice = createSlice({

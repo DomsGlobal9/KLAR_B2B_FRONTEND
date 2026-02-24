@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '../features/authentication/context/AuthContext';
@@ -8,17 +8,17 @@ import { ROUTES } from './routes.config';
 
 // Loading component
 const PageLoader = () => (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading...</p>
-        </div>
+  <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900 mx-auto"></div>
+      <p className="mt-4 text-gray-600">Loading...</p>
     </div>
+  </div>
 );
 
 // Lazy load pages for code splitting
 const LoginPage = lazy(() => import('../pages/Auth'));
-const SignupPage = lazy(() => import('../pages/Auth').then(m => ({ default: m.SignupPage })));
+const SignupPage = lazy(() => import('../pages/Auth').then((m) => ({ default: m.SignupPage })));
 const HomePage = lazy(() => import('../pages/Home'));
 const SearchResultsPage = lazy(() => import('../pages/Search'));
 const BookingPage = lazy(() => import('../pages/Booking'));
@@ -37,52 +37,52 @@ const HotelDetailPage = lazy(() => import('../pages/Hotels/HotelDetailPage'));
  * Implements React Router v6 with code splitting and protected routes
  */
 export const AppRouter = () => {
-    return (
-        <BrowserRouter>
-            <AuthProvider>
-                <Suspense fallback={<PageLoader />}>
-                    <Routes>
-                        {/* Root redirect */}
-                        <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            {/* Root redirect */}
+            <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
 
-                        {/* Public Routes - Only accessible when NOT authenticated */}
-                        <Route element={<PublicRoute />}>
-                            <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-                            <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
-                        </Route>
+            {/* Public Routes - Only accessible when NOT authenticated */}
+            <Route element={<PublicRoute />}>
+              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+              <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+            </Route>
 
-                        {/* Protected Routes - Require authentication */}
-                        <Route element={<ProtectedRoute />}>
-                            {/* Dashboard */}
-                            <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
-                            
-                            {/* Flight Search Routes */}
-                            <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
-                            <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
-                            <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-                            <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
-                            
-                            {/* Booking Routes */}
-                            <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
-                            <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
-                            <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
-                            
-                            {/* Profile & Bookings */}
-                            <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-                            <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
-                            <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
-                        </Route>
+            {/* Protected Routes - Require authentication */}
+            <Route element={<ProtectedRoute />}>
+              {/* Dashboard */}
+              <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
 
-                        {/* Public Hotel Routes - Accessible without authentication */}
-                        <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
-                        <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+              {/* Flight Search Routes */}
+              <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
 
-                        {/* Error Routes */}
-                        <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
-                        <Route path="*" element={<NotFoundPage />} />
-                    </Routes>
-                </Suspense>
-            </AuthProvider>
-        </BrowserRouter>
-    );
+              {/* Booking Routes */}
+              <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+              <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
+              <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
+
+              {/* Profile & Bookings */}
+              <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+              <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+              <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+            </Route>
+
+            {/* Public Hotel Routes - Accessible without authentication */}
+            <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
+            <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+
+            {/* Error Routes */}
+            <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 };

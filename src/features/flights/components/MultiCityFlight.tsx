@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -17,7 +17,7 @@ interface MultiCityFlightProps {
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
   const [segments, setSegments] = useState<FlightSegment[]>([
     { from: '', to: '', date: '' },
-    { from: '', to: '', date: '' }
+    { from: '', to: '', date: '' },
   ]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, FlightOption>>(new Map());
@@ -39,7 +39,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [totalFlights, setTotalFlights] = useState(0);
 
   const loadFlights = useCallback(async (payload: any) => {
-    console.log('MultiCityFlight: invoke loadFlights with payload:', JSON.stringify(payload, null, 2));
+    console.log(
+      'MultiCityFlight: invoke loadFlights with payload:',
+      JSON.stringify(payload, null, 2),
+    );
     setIsLoading(true);
     setLegFlights(new Map());
     try {
@@ -83,9 +86,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             routeInfos: parsedParams.segments.map((s: any) => ({
               fromCityOrAirport: { code: parseLocation(s.from).code },
               toCityOrAirport: { code: parseLocation(s.to).code },
-              travelDate: s.date
+              travelDate: s.date,
             })),
-            searchModifiers: { isDirectFlight: false, isConnectingFlight: true }
+            searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
           },
         };
         setSearchPayload(payload);
@@ -99,7 +102,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         ...searchPayload,
         searchQuery: { ...searchPayload.searchQuery, searchType: 'MULTICITY' },
         page: currentPage,
-        limit: itemsPerPage
+        limit: itemsPerPage,
       });
     }
   }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
@@ -110,7 +113,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const newSegments = sq.routeInfos.map((r: any) => ({
       from: r.fromCityOrAirport.code,
       to: r.toCityOrAirport.code,
-      date: r.travelDate
+      date: r.travelDate,
     }));
 
     setSegments(newSegments);
@@ -118,9 +121,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setSelectedFlights(new Map());
     setCurrentPage(1);
 
-    sessionStorage.setItem('multiCitySearchParams', JSON.stringify({
-      segments: newSegments
-    }));
+    sessionStorage.setItem(
+      'multiCitySearchParams',
+      JSON.stringify({
+        segments: newSegments,
+      }),
+    );
 
     setSearchPayload(payload);
   };
@@ -151,7 +157,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
         if (detailedData) {
           const detailedFlight = mapSegmentResponseToFlight(detailedData);
-          setModalFlight((prev: any) => prev ? { ...prev, ...detailedFlight } : detailedFlight);
+          setModalFlight((prev: any) => (prev ? { ...prev, ...detailedFlight } : detailedFlight));
         }
       } catch (err) {
         console.error('MultiCityFlight: Failed to fetch fare details', err);
@@ -201,7 +207,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     return 0;
   };
 
-  const totalPrice = Array.from(selectedFlights.values()).reduce((sum, flight) => sum + getFlightPrice(flight), 0);
+  const totalPrice = Array.from(selectedFlights.values()).reduce(
+    (sum, flight) => sum + getFlightPrice(flight),
+    0,
+  );
 
   const handleBookNow = () => {
     const firstSegment = segments[0];
@@ -238,7 +247,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         taxes: 0, // Taxes should ideally come from API
         insurance: 0,
         flightLegs: flightLegs,
-      })
+      }),
     );
     onBookNow?.();
   };
@@ -264,12 +273,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             isLoading={isLoading}
             initialParams={{
               tripType: 'multicity',
-              segments: segments.map(s => ({
+              segments: segments.map((s) => ({
                 from: s.from,
                 to: s.to,
-                date: s.date
+                date: s.date,
               })),
-              cabinClass: 'ECONOMY'
+              cabinClass: 'ECONOMY',
             }}
           />
         </div>
@@ -345,7 +354,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                   try {
                     const { getFlightSegmentDetails } = await import('../../../api/flights.api');
                     const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
-                    const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
+                    const detailedData = await getFlightSegmentDetails(
+                      flight.searchId,
+                      searchPayload,
+                    );
                     if (detailedData) {
                       const detailedFlight = mapSegmentResponseToFlight(detailedData);
                       setModalFlight(detailedFlight);

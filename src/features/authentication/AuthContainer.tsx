@@ -15,24 +15,24 @@ const AuthContainer: React.FC = () => {
 
   const handleLoginResult = (result: LoginResult) => {
     setLoginState(result);
-    
+
     // Handle different login states
     switch (result.type) {
       case 'DASHBOARD':
         console.log('Redirecting to dashboard...', result.user);
         navigate('/');
         break;
-        
+
       case 'VERIFICATION_PENDING':
         console.log('Verification pending for:', result.email);
         break;
-        
+
       case 'BLOCKED':
       case 'REJECTED':
       case 'TOO_MANY_ATTEMPTS':
         console.log('Login failed:', result.reason);
         break;
-        
+
       default:
         console.log('Login state:', result);
     }
@@ -94,24 +94,24 @@ const AuthContainer: React.FC = () => {
           />
         </div>
       )}
-      
+
       {/* Optional: Display login state messages */}
       {loginState && loginState.type !== 'DASHBOARD' && (
         <div className="fixed bottom-4 right-4 max-w-md">
           {loginState.type === 'VERIFICATION_PENDING' && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <p className="text-yellow-800">
-                Verification pending for {loginState.email}. 
+                Verification pending for {loginState.email}.
                 {loginState.reason && ` Reason: ${loginState.reason}`}
               </p>
             </div>
           )}
-          
-          {(loginState.type === 'BLOCKED' || loginState.type === 'REJECTED' || loginState.type === 'TOO_MANY_ATTEMPTS') && (
+
+          {(loginState.type === 'BLOCKED' ||
+            loginState.type === 'REJECTED' ||
+            loginState.type === 'TOO_MANY_ATTEMPTS') && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-red-800">
-                {loginState.reason || 'Login failed'}
-              </p>
+              <p className="text-red-800">{loginState.reason || 'Login failed'}</p>
             </div>
           )}
         </div>

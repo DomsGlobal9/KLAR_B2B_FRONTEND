@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 import { ChevronRight, ChevronLeft, Check, BadgeCheck, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -195,7 +195,9 @@ export default function VisaContent() {
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">United Arab Emirates</h3>
               <p className="text-sm text-gray-700">
-                UAE Embassies and the UAE visa/Immigration Department are expected to begin from 29th November 2025 and continue until 2nd December 2025. This may lead to longer visa processing time.
+                UAE Embassies and the UAE visa/Immigration Department are expected to begin from
+                29th November 2025 and continue until 2nd December 2025. This may lead to longer
+                visa processing time.
               </p>
             </div>
 
@@ -205,7 +207,9 @@ export default function VisaContent() {
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">Canada</h3>
               <p className="text-sm text-gray-700">
-                Approved visa duration may vary from your Application. Once approved, receive the full 10-year validity. Officers can issue visas for shorter periods if deemed necessary.
+                Approved visa duration may vary from your Application. Once approved, receive the
+                full 10-year validity. Officers can issue visas for shorter periods if deemed
+                necessary.
               </p>
             </div>
           </div>
@@ -229,7 +233,9 @@ export default function VisaContent() {
               <p className="text-xs text-gray-500 mb-2">UNITED ARAB EMIRATES</p>
               <h3 className="text-base font-bold text-gray-900 mb-3">Quick & Smooth Visa</h3>
               <p className="text-sm text-gray-600 mb-4">
-                The experience was very nice. The customer care representative called me right on time to guide me on the documents which I didn't upload. Then I emailed him the same and I got the visa much before the time mentioned. Thanks
+                The experience was very nice. The customer care representative called me right on
+                time to guide me on the documents which I didn't upload. Then I emailed him the same
+                and I got the visa much before the time mentioned. Thanks
               </p>
               <p className="text-xs text-gray-500">Charanjay Mangat • 30/01/2025</p>
             </div>
@@ -238,16 +244,20 @@ export default function VisaContent() {
               <p className="text-xs text-gray-500 mb-2">GEORGIA</p>
               <h3 className="text-base font-bold text-gray-900 mb-3">Seamless Visa Process</h3>
               <p className="text-sm text-gray-600 mb-4">
-                Georgia visa is a bit difficult to get, but MMT visa processing team was very smoothly. Thanks
+                Georgia visa is a bit difficult to get, but MMT visa processing team was very
+                smoothly. Thanks
               </p>
               <p className="text-xs text-gray-500">Ruchir Sanghavi • 29/01/2025</p>
             </div>
 
             <div className="bg-gray-50 rounded-lg p-6">
               <p className="text-xs text-gray-500 mb-2">INDONESIA</p>
-              <h3 className="text-base font-bold text-gray-900 mb-3">Easy Process & Fair Pricing</h3>
+              <h3 className="text-base font-bold text-gray-900 mb-3">
+                Easy Process & Fair Pricing
+              </h3>
               <p className="text-sm text-gray-600 mb-4">
-                It was a very smooth hassle free process... reasonably priced compared to other sites and i would definitely consider again upon my next travel
+                It was a very smooth hassle free process... reasonably priced compared to other
+                sites and i would definitely consider again upon my next travel
               </p>
               <p className="text-xs text-gray-500">Neerame Mujawar • 21/01/2025</p>
             </div>
@@ -255,9 +265,7 @@ export default function VisaContent() {
             <div className="bg-gray-50 rounded-lg p-6">
               <p className="text-xs text-gray-500 mb-2">VIETNAM</p>
               <h3 className="text-base font-bold text-gray-900 mb-3">Visa at Best Price</h3>
-              <p className="text-sm text-gray-600 mb-4">
-                It was great experience Industry.
-              </p>
+              <p className="text-sm text-gray-600 mb-4">It was great experience Industry.</p>
               <p className="text-xs text-gray-500">Rajesh Dhawan • 01/01/2025</p>
             </div>
           </div>
@@ -274,7 +282,8 @@ export default function VisaContent() {
                 <div>
                   <h3 className="text-lg font-bold text-gray-900 mb-2">99.3% Approval Rate</h3>
                   <p className="text-sm text-gray-600">
-                    With a visa approval rate of 99.3%, we have processed over 3,00,000 visas in just 1 year
+                    With a visa approval rate of 99.3%, we have processed over 3,00,000 visas in
+                    just 1 year
                   </p>
                 </div>
               </div>
@@ -288,7 +297,8 @@ export default function VisaContent() {
                 <div>
                   <h3 className="text-lg font-bold text-gray-900 mb-2">Dedicated Visa Team</h3>
                   <p className="text-sm text-gray-600">
-                    A specialized team of visa consultants assists you on every step of the visa application process
+                    A specialized team of visa consultants assists you on every step of the visa
+                    application process
                   </p>
                 </div>
               </div>
@@ -302,7 +312,8 @@ export default function VisaContent() {
                 <div>
                   <h3 className="text-lg font-bold text-gray-900 mb-2">Transparent Pricing</h3>
                   <p className="text-sm text-gray-600">
-                    Transparent & clearly marked fare breakdowns ensure that there are no hidden costs
+                    Transparent & clearly marked fare breakdowns ensure that there are no hidden
+                    costs
                   </p>
                 </div>
               </div>
@@ -326,7 +337,9 @@ export default function VisaContent() {
           <div className="grid grid-cols-3 gap-6">
             <div className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
               <div className="p-6">
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Increase Your Visa Approval Chances</h3>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">
+                  Increase Your Visa Approval Chances
+                </h3>
                 <p className="text-xs text-gray-500 mb-3">2 min read</p>
                 <p className="text-sm text-gray-600 mb-4">
                   Tips to strengthen your visa application & avoid common mistakes

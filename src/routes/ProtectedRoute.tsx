@@ -1,9 +1,9 @@
-import React from "react";
+import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../features/authentication/hooks/useAuth.tsx';
 
 interface ProtectedRouteProps {
-    redirectTo?: string;
+  redirectTo?: string;
 }
 
 /**
@@ -24,9 +24,9 @@ export const ProtectedRoute = ({ redirectTo = '/login' }: ProtectedRouteProps) =
         );
     }
 
-    if (!isAuthenticated) {
-        return <Navigate to={redirectTo} replace />;
-    }
+  if (!isAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
 
-    return <Outlet />;
+  return <Outlet />;
 };

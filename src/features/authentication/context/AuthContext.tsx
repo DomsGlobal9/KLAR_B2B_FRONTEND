@@ -7,20 +7,20 @@ import { logout as reduxLogout } from '../../../features/authentication/authSlic
 import API from '../../../api/api';
 
 export interface User {
-    id: string;
-    email: string;
-    roles: string[];
-    clientType: string;
-    status: string;
-    verificationStatus?: string;
+  id: string;
+  email: string;
+  roles: string[];
+  clientType: string;
+  status: string;
+  verificationStatus?: string;
 }
 
 interface AuthContextType {
-    user: User | null;
-    isAuthenticated: boolean;
-    isLoading: boolean;
-    logout: () => Promise<void>;
-    checkSession: () => Promise<void>;
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  logout: () => Promise<void>;
+  checkSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -83,29 +83,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [dispatch, token, navigate]);
 
-    useEffect(() => {
-        checkSession();
-    }, [checkSession]);
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
 
-    return (
-        <AuthContext.Provider
-            value={{
-                user,
-                isAuthenticated: !!token && !!user,
-                isLoading,
-                logout,
-                checkSession,
-            }}
-        >
-            {children}
-        </AuthContext.Provider>
-    );
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!token && !!user,
+        isLoading,
+        logout,
+        checkSession,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuthContext = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuthContext must be used within an AuthProvider');
-    }
-    return context;
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuthContext must be used within an AuthProvider');
+  }
+  return context;
 };

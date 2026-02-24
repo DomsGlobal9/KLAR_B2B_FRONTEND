@@ -1,8 +1,8 @@
-import React from "react"
+import React from 'react';
 import { Bell, Plane, MapPin, Tag, Star, Heart } from 'lucide-react';
 
 export default function FlightsContent() {
-  return (  
+  return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-5 gap-4 mb-12">
@@ -36,7 +36,9 @@ export default function FlightsContent() {
         <div className="mb-12">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">Recent searches</h2>
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">Clear all</button>
+            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
+              Clear all
+            </button>
           </div>
           <div className="grid grid-cols-3 gap-6">
             <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
@@ -84,7 +86,9 @@ export default function FlightsContent() {
         <div className="mb-12">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">Trending Flights</h2>
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">View All</button>
+            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
+              View All
+            </button>
           </div>
           <div className="grid grid-cols-4 gap-4">
             <div className="bg-gradient-to-br from-red-600 to-red-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
@@ -92,7 +96,9 @@ export default function FlightsContent() {
                 <Heart className="w-5 h-5 text-white" />
               </div>
               <div className="mb-2">
-                <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">POPULAR</span>
+                <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
+                  POPULAR
+                </span>
               </div>
               <div className="mb-3">
                 <div className="text-sm opacity-90">Delhi to Bangalore</div>
@@ -107,7 +113,9 @@ export default function FlightsContent() {
                 <Heart className="w-5 h-5 text-white" />
               </div>
               <div className="mb-2">
-                <span className="bg-purple-500 text-white text-xs px-2 py-1 rounded-full">POPULAR</span>
+                <span className="bg-purple-500 text-white text-xs px-2 py-1 rounded-full">
+                  POPULAR
+                </span>
               </div>
               <div className="mb-3">
                 <div className="text-sm opacity-90">Chennai to Bangalore</div>
@@ -122,7 +130,9 @@ export default function FlightsContent() {
                 <Heart className="w-5 h-5 text-white" />
               </div>
               <div className="mb-2">
-                <span className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full">POPULAR</span>
+                <span className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                  POPULAR
+                </span>
               </div>
               <div className="mb-3">
                 <div className="text-sm opacity-90">Delhi to Kochi</div>
@@ -501,8 +511,8 @@ export default function FlightsContent() {
                 Start your journey by one click, explore beautiful world!
               </h2>
               <p className="text-gray-700 mb-6">
-                Use our tools and you can find the best travel insurance, there are also a number of different
-                tour packages and attractive offers.
+                Use our tools and you can find the best travel insurance, there are also a number of
+                different tour packages and attractive offers.
               </p>
             </div>
             <div className="flex justify-end">

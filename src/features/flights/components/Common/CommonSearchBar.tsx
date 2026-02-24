@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft,
-} from 'lucide-react';
+import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
 
@@ -12,7 +10,7 @@ export default function CommonSearchBarEnhanced({
   className = '',
 }: CommonSearchBarProps) {
   const [tripType, setTripType] = useState<'oneway' | 'return' | 'multicity'>(
-    initialParams?.tripType || 'oneway'
+    initialParams?.tripType || 'oneway',
   );
 
   // One Way / Return
@@ -26,7 +24,7 @@ export default function CommonSearchBarEnhanced({
     initialParams?.segments || [
       { from: '', to: '', date: '' },
       { from: '', to: '', date: '' },
-    ]
+    ],
   );
 
   // Travelers & Class
@@ -152,7 +150,11 @@ export default function CommonSearchBarEnhanced({
                 onClick={() => setShowEditModal(true)}
                 className="text-sm font-medium border-b border-gray-800 pb-0.5 hover:text-blue-600 transition-colors"
               >
-                {tripType === 'oneway' ? 'One Way' : tripType === 'return' ? 'Round Trip' : 'Multi City'}
+                {tripType === 'oneway'
+                  ? 'One Way'
+                  : tripType === 'return'
+                    ? 'Round Trip'
+                    : 'Multi City'}
               </button>
             </div>
 
@@ -216,7 +218,9 @@ export default function CommonSearchBarEnhanced({
               onClick={() => setShowEditModal(true)}
               className="flex-1 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
             >
-              <div className="text-xs font-medium text-gray-600 mb-2">Travellers / Class / Fare</div>
+              <div className="text-xs font-medium text-gray-600 mb-2">
+                Travellers / Class / Fare
+              </div>
               <div className="text-sm font-medium">{travelersLabel}</div>
             </button>
 
@@ -255,10 +259,11 @@ export default function CommonSearchBarEnhanced({
                 <button
                   key={type}
                   onClick={() => setTripType(type as any)}
-                  className={`flex-1 py-3.5 px-5 text-sm font-medium transition-all ${tripType === type
+                  className={`flex-1 py-3.5 px-5 text-sm font-medium transition-all ${
+                    tripType === type
                       ? 'bg-white text-blue-600 border-b-2 border-blue-600'
                       : 'text-gray-600 hover:bg-gray-100/60'
-                    }`}
+                  }`}
                 >
                   {type === 'oneway' ? 'One Way' : type === 'return' ? 'Round Trip' : 'Multi City'}
                 </button>
@@ -274,7 +279,9 @@ export default function CommonSearchBarEnhanced({
                       className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-gray-50 p-5 rounded-xl relative"
                     >
                       <div className="md:col-span-5 space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">From</label>
+                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                          From
+                        </label>
                         <LocationAutocomplete
                           value={segment.from}
                           onChange={(val) => updateSegment(index, 'from', val)}
@@ -287,7 +294,9 @@ export default function CommonSearchBarEnhanced({
                       </div>
 
                       <div className="md:col-span-5 space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">To</label>
+                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                          To
+                        </label>
                         <LocationAutocomplete
                           value={segment.to}
                           onChange={(val) => updateSegment(index, 'to', val)}
@@ -296,7 +305,9 @@ export default function CommonSearchBarEnhanced({
                       </div>
 
                       <div className="md:col-span-1 space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Date</label>
+                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                          Date
+                        </label>
                         <input
                           type="date"
                           value={segment.date}
@@ -330,7 +341,9 @@ export default function CommonSearchBarEnhanced({
                   {/* Locations Row */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4 items-end">
                     <div className="lg:col-span-3 space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">From</label>
+                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                        From
+                      </label>
                       <LocationAutocomplete
                         value={from}
                         onChange={setFrom}
@@ -348,7 +361,9 @@ export default function CommonSearchBarEnhanced({
                     </div>
 
                     <div className="lg:col-span-3 space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">To</label>
+                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                        To
+                      </label>
                       <LocationAutocomplete
                         value={to}
                         onChange={setTo}
@@ -360,7 +375,9 @@ export default function CommonSearchBarEnhanced({
                   {/* Dates and Travelers Row */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Departure</label>
+                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                        Departure
+                      </label>
                       <div className="relative">
                         <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-500 pointer-events-none" />
                         <input
@@ -375,7 +392,9 @@ export default function CommonSearchBarEnhanced({
 
                     {tripType === 'return' && (
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Return</label>
+                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                          Return
+                        </label>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-500 pointer-events-none" />
                           <input
@@ -390,7 +409,9 @@ export default function CommonSearchBarEnhanced({
                     )}
 
                     <div className="lg:col-span-2 space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Travelers & Class</label>
+                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                        Travelers & Class
+                      </label>
                       <div className="relative" ref={travelerRef}>
                         <button
                           onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
@@ -412,14 +433,23 @@ export default function CommonSearchBarEnhanced({
                               </div>
                               <div className="flex items-center gap-3">
                                 <button
-                                  onClick={() => setPaxInfo({ ...paxInfo, ADULT: Math.max(1, paxInfo.ADULT - 1) })}
+                                  onClick={() =>
+                                    setPaxInfo({
+                                      ...paxInfo,
+                                      ADULT: Math.max(1, paxInfo.ADULT - 1),
+                                    })
+                                  }
                                   className="w-9 h-9 rounded-full border hover:bg-gray-100"
                                 >
                                   <Minus className="w-4 h-4 mx-auto" />
                                 </button>
-                                <span className="w-8 text-center font-semibold">{paxInfo.ADULT}</span>
+                                <span className="w-8 text-center font-semibold">
+                                  {paxInfo.ADULT}
+                                </span>
                                 <button
-                                  onClick={() => setPaxInfo({ ...paxInfo, ADULT: paxInfo.ADULT + 1 })}
+                                  onClick={() =>
+                                    setPaxInfo({ ...paxInfo, ADULT: paxInfo.ADULT + 1 })
+                                  }
                                   className="w-9 h-9 rounded-full border hover:bg-gray-100"
                                 >
                                   <Plus className="w-4 h-4 mx-auto" />
@@ -435,14 +465,23 @@ export default function CommonSearchBarEnhanced({
                               </div>
                               <div className="flex items-center gap-3">
                                 <button
-                                  onClick={() => setPaxInfo({ ...paxInfo, CHILD: Math.max(0, paxInfo.CHILD - 1) })}
+                                  onClick={() =>
+                                    setPaxInfo({
+                                      ...paxInfo,
+                                      CHILD: Math.max(0, paxInfo.CHILD - 1),
+                                    })
+                                  }
                                   className="w-9 h-9 rounded-full border hover:bg-gray-100"
                                 >
                                   <Minus className="w-4 h-4 mx-auto" />
                                 </button>
-                                <span className="w-8 text-center font-semibold">{paxInfo.CHILD}</span>
+                                <span className="w-8 text-center font-semibold">
+                                  {paxInfo.CHILD}
+                                </span>
                                 <button
-                                  onClick={() => setPaxInfo({ ...paxInfo, CHILD: paxInfo.CHILD + 1 })}
+                                  onClick={() =>
+                                    setPaxInfo({ ...paxInfo, CHILD: paxInfo.CHILD + 1 })
+                                  }
                                   className="w-9 h-9 rounded-full border hover:bg-gray-100"
                                 >
                                   <Plus className="w-4 h-4 mx-auto" />
@@ -458,14 +497,23 @@ export default function CommonSearchBarEnhanced({
                               </div>
                               <div className="flex items-center gap-3">
                                 <button
-                                  onClick={() => setPaxInfo({ ...paxInfo, INFANT: Math.max(0, paxInfo.INFANT - 1) })}
+                                  onClick={() =>
+                                    setPaxInfo({
+                                      ...paxInfo,
+                                      INFANT: Math.max(0, paxInfo.INFANT - 1),
+                                    })
+                                  }
                                   className="w-9 h-9 rounded-full border hover:bg-gray-100"
                                 >
                                   <Minus className="w-4 h-4 mx-auto" />
                                 </button>
-                                <span className="w-8 text-center font-semibold">{paxInfo.INFANT}</span>
+                                <span className="w-8 text-center font-semibold">
+                                  {paxInfo.INFANT}
+                                </span>
                                 <button
-                                  onClick={() => setPaxInfo({ ...paxInfo, INFANT: paxInfo.INFANT + 1 })}
+                                  onClick={() =>
+                                    setPaxInfo({ ...paxInfo, INFANT: paxInfo.INFANT + 1 })
+                                  }
                                   className="w-9 h-9 rounded-full border hover:bg-gray-100"
                                 >
                                   <Plus className="w-4 h-4 mx-auto" />
@@ -481,10 +529,11 @@ export default function CommonSearchBarEnhanced({
                                   <button
                                     key={cls}
                                     onClick={() => setCabinClass(cls)}
-                                    className={`py-2 px-3 text-sm rounded-lg border-2 transition ${cabinClass === cls
+                                    className={`py-2 px-3 text-sm rounded-lg border-2 transition ${
+                                      cabinClass === cls
                                         ? 'bg-blue-600 border-blue-600 text-white'
                                         : 'border-gray-200 hover:border-gray-300'
-                                      }`}
+                                    }`}
                                   >
                                     {cls.replace('_', ' ')}
                                   </button>
