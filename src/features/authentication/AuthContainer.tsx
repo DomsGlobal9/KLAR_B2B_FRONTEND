@@ -1,12 +1,15 @@
 // src/features/authentication/AuthContainer.tsx
 import React, { useState } from 'react';
 import Login, { LoginResult } from './components/LoginForm';
-import Signup from './components/SignupStep1'; // You'll need to create this
+import Signup from './components/SignupStep1';
+import SignupStep2 from './components/SignupStep2';
+import VerificationPending from './components/Auth/VerificationPending';
 import { SignupStep1Data } from './types/signup.types';
 import { useNavigate } from 'react-router-dom';
 
 const AuthContainer: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'login' | 'signup'>('login');
+  const [currentView, setCurrentView] = useState<'login' | 'signup' | 'signup-step2' | 'verification-pending'>('login');
+  const [step1Data, setStep1Data] = useState<SignupStep1Data | null>(null);
   const [loginState, setLoginState] = useState<LoginResult | null>(null);
   const navigate = useNavigate();
 
@@ -16,27 +19,32 @@ const AuthContainer: React.FC = () => {
     // Handle different login states
     switch (result.type) {
       case 'DASHBOARD':
-        // Redirect to dashboard or show dashboard
         console.log('Redirecting to dashboard...', result.user);
-        // You can use react-router to navigate
         navigate('/');
         break;
 
       case 'VERIFICATION_PENDING':
-        // Show verification pending message
         console.log('Verification pending for:', result.email);
         break;
 
       case 'BLOCKED':
       case 'REJECTED':
       case 'TOO_MANY_ATTEMPTS':
-        // Show error message
         console.log('Login failed:', result.reason);
         break;
 
       default:
         console.log('Login state:', result);
     }
+  };
+
+  const handleSignupStep1 = (data: SignupStep1Data) => {
+    setStep1Data(data);
+    setCurrentView('signup-step2');
+  };
+
+  const handleSignupStep2Success = () => {
+    setCurrentView('verification-pending');
   };
 
   const handleNavigateToSignup = () => {
@@ -46,21 +54,45 @@ const AuthContainer: React.FC = () => {
 
   const handleNavigateToLogin = () => {
     setCurrentView('login');
+    setStep1Data(null);
+    setLoginState(null);
+  };
+
+  const handleGoToLogin = () => {
+    setCurrentView('login');
+    setStep1Data(null);
     setLoginState(null);
   };
 
   return (
     <div>
-      {currentView === 'login' ? (
-        <Login onNavigateToSignup={handleNavigateToSignup} onLoginResult={handleLoginResult} />
-      ) : (
-        // Create a Signup component similar to Login
-        <Signup
-          onNavigateToLogin={handleNavigateToLogin}
-          onNext={function (data: SignupStep1Data): void {
-            throw new Error('Function not implemented.');
-          }}
+      {currentView === 'login' && (
+        <Login 
+          onNavigateToSignup={handleNavigateToSignup}
+          onLoginResult={handleLoginResult}
         />
+      )}
+      
+      {currentView === 'signup' && (
+        <Signup 
+          onNext={handleSignupStep1}
+          onNavigateToLogin={handleNavigateToLogin}
+        />
+      )}
+      
+      {currentView === 'signup-step2' && step1Data && (
+        <SignupStep2
+          step1Data={step1Data}
+          onSuccess={handleSignupStep2Success}
+        />
+      )}
+      
+      {currentView === 'verification-pending' && (
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <VerificationPending
+            onGoToDashboard={handleGoToLogin}
+          />
+        </div>
       )}
 
       {/* Optional: Display login state messages */}

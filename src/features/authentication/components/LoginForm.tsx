@@ -1,5 +1,5 @@
 // src/features/authentication/components/Login.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback  } from "react";
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { login, clearMessages, clearLoginResult } from '../authSlice';

@@ -12,3 +12,8 @@ export interface SignupStep1Props {
   onNext: (data: SignupStep1Data) => void;
   onNavigateToLogin: () => void;
 }
+
+export interface SignupStep2Props {
+    step1Data: SignupStep1Data;
+    onSuccess: () => void;
+}
