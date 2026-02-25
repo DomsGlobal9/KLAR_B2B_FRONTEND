@@ -5,6 +5,8 @@ import {
     Utensils, Wifi, ArrowRight, ArrowLeft, Coffee,
     Info, AlertCircle
 } from 'lucide-react';
+import { getFareRule } from '@/api/flights.api';
+import FareRuleCard from './returnFareRuleCardProp';
 
 interface ReturnFareDetailsCardProps {
     isOpen: boolean;
@@ -34,6 +36,9 @@ export default function ReturnFareDetailsCard({
     const [selectedDepartureFare, setSelectedDepartureFare] = useState<string | null>(null);
     const [selectedReturnFare, setSelectedReturnFare] = useState<string | null>(null);
     const [activeFlightTab, setActiveFlightTab] = useState<'departure' | 'return'>('departure');
+    const [showFareRuleCard, setShowFareRuleCard] = useState(false);
+    const [selectedFareRuleData, setSelectedFareRuleData] = useState<any>(null);
+    const [selectedFareType, setSelectedFareType] = useState<string>('');
 
     if (!isOpen) return null;
     if (!departureFlight?.data || !returnFlight?.data) return null;
@@ -43,6 +48,8 @@ export default function ReturnFareDetailsCard({
 
     const departureFareOptions = departureData.fareOptions || [];
     const returnFareOptions = returnData.fareOptions || [];
+    const [departureFareRule, setDepartureFareRule] = useState<any>(null);
+    const [returnFareRule, setReturnFareRule] = useState<any>(null);
 
     /**
      * Format duration from minutes to hours and minutes
@@ -179,7 +186,25 @@ export default function ReturnFareDetailsCard({
     /**
      * Handle fare selection
      */
-    const handleFareSelect = (flightType: 'departure' | 'return', fareId: string) => {
+    const handleFareSelect = async (flightType: 'departure' | 'return', fareId: string) => {
+
+        try {
+            const fareRuleResponse = await getFareRule(fareId);
+
+            setSelectedFareRuleData(fareRuleResponse);
+            setSelectedFareType(flightType === 'departure' ? 'Departure' : 'Return');
+            setShowFareRuleCard(true);
+
+            if (flightType === 'departure') {
+                setDepartureFareRule(fareRuleResponse);
+            } else {
+                setReturnFareRule(fareRuleResponse);
+            }
+
+        } catch (error) {
+            console.error(`Failed to fetch fare rule for ${flightType}:`, error);
+        }
+
         if (flightType === 'departure') {
             setSelectedDepartureFare(fareId);
         } else {
@@ -550,6 +575,34 @@ export default function ReturnFareDetailsCard({
                     </div>
                 </div>
             </div>
+
+            {showFareRuleCard && selectedFareRuleData && (
+                <FareRuleCard
+                    isOpen={showFareRuleCard}
+                    onClose={() => setShowFareRuleCard(false)}
+                    fareRuleData={selectedFareRuleData}
+                    onSelect={() => {
+                        // Handle select - this will keep the fare selected
+                        console.log('Fare selected and confirmed');
+                        setShowFareRuleCard(false);
+                    }}
+                    onCancel={() => {
+                        // Handle cancel - this will deselect the fare
+                        if (activeFlightTab === 'departure') {
+                            setSelectedDepartureFare(null);
+                            setDepartureFareRule(null);
+                        } else {
+                            setSelectedReturnFare(null);
+                            setReturnFareRule(null);
+                        }
+                        setShowFareRuleCard(false);
+                    }}
+                    fareType={selectedFareType}
+                    currency={currency}
+                />
+            )}
+
+
         </div>
     );
 }
