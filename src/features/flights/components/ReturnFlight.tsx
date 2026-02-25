@@ -9,6 +9,7 @@ import FareOptionsModal from './modals/FareOptionsModal';
 import FlightDetailsModal from './modals/FlightDetailsModal';
 import DateStrip from './Common/DateStrip';
 import PairedFlightCard from './ReturnFlight/PairedFlightCard';
+import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const [activeSearchParams, setActiveSearchParams] = useState({
@@ -368,27 +369,18 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   }}
 
                   onViewDetails={async (flight: Flight) => {
-                    console.log('Details clicked for flight:', flight);
-                    console.log('Flight searchId:', flight.searchId);
-
                     try {
-
-                      const { getFlightDetailsBySegmentId } = await import('../../../api/flights.api');
                       const segmentId = flight.searchId?.toString().split(',')[0];
 
                       if (!segmentId) {
                         console.error("Segment ID not found");
                         return;
                       }
-
                       const response = await getFlightDetailsBySegmentId(segmentId);
 
-
-                      console.log('Flight details API response:', response);
-
-
-                      setModalFlight(flight);
+                      setModalFlight(response);
                       setShowFlightDetailsModal(true);
+                      setActiveModalTab('flight-details');
 
                     } catch (error) {
                       console.error('Error fetching flight details:', error);
@@ -544,8 +536,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
         {showFlightDetailsModal && modalFlight && (
           <FlightDetailsModal
-            flight={modalFlight}
+            isOpen={showFlightDetailsModal}
             onClose={() => setShowFlightDetailsModal(false)}
+            flightDetails={modalFlight}
+            flightType={activeModalTab === 'departure' ? 'departure' : 'return'}
           />
           // <FlightDetailsModal
           //   modalFlight={modalFlight}

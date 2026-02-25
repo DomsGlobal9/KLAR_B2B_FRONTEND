@@ -1,131 +1,172 @@
 import React, { useState } from 'react';
-import {
-  X, Plane, Clock, MapPin, Calendar,
-  Luggage, Wifi, Coffee, Briefcase,
-  CreditCard, Info, ChevronRight
-} from 'lucide-react';
-import { Flight } from '../../types/types.returnFlight';
+import { X, Clock, Plane, MapPin, Luggage, User, CreditCard, Shield, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface FlightDetailsModalProps {
-  flight: Flight;
+  isOpen: boolean;
   onClose: () => void;
+  flightDetails: any; // The API response data
+  flightType?: 'departure' | 'return'; // To indicate which flight we're viewing
 }
 
-interface Segment {
-  id: string;
-  fD: {
-    aI: { code: string; name: string; isLcc: boolean };
-    fN: string;
-    eT: string;
-  };
-  stops: number;
-  duration: number;
-  da: {
-    code: string;
-    name: string;
-    city: string;
-    terminal: string;
-  };
-  aa: {
-    code: string;
-    name: string;
-    city: string;
-    terminal: string;
-  };
-  dt: string;
-  at: string;
-}
+export default function FlightDetailsModal({
+  isOpen,
+  onClose,
+  flightDetails,
+  flightType = 'departure'
+}: FlightDetailsModalProps) {
+  const [expandedSegments, setExpandedSegments] = useState<number[]>([]);
 
-interface FareOption {
-  id: string;
-  fareIdentifier: string;
-  fd: {
-    ADULT: {
-      fC: {
-        NF: number;
-        TAF: number;
-        BF: number;
-        TF: number;
-      };
-      afC: {
-        TAF: {
-          OT: number;
-          MF: number;
-          MFT: number;
-        };
-      };
-      bI: {
-        iB: string;
-        cB: string;
-      };
-      rT: number;
-      cc: string;
-      cB: string;
-      fB: string;
+  if (!isOpen || !flightDetails) return null;
+
+  console.log("Flight Details we are getting", flightDetails);
+
+  // Extract data from the response structure
+  const { data } = flightDetails;
+
+  // Check if data exists
+  if (!data) return null;
+
+  const {
+    departure,
+    arrival,
+    airlines,
+    segments,
+    totalDuration,
+    totalStops,
+    fareOptions,
+    tripInfo,
+    flightNumbers
+  } = data;
+
+  /**
+   * Toggle segment expansion
+   */
+  const toggleSegment = (index: number) => {
+    setExpandedSegments(prev =>
+      prev.includes(index)
+        ? prev.filter(i => i !== index)
+        : [...prev, index]
+    );
+  };
+
+  /**
+   * Get fare option display name
+   */
+  const getFareDisplayName = (fareIdentifier: string) => {
+    const fareMap: Record<string, string> = {
+      'UPFRONT': 'Upfront Fare',
+      'PUBLISHED': 'Published Fare',
+      'SME': 'SME Fare',
+      'FLEXI_PLUS': 'Flexi Plus'
     };
+    return fareMap[fareIdentifier] || fareIdentifier;
   };
-}
 
-export default function FlightDetailsModal({ flight, onClose }: FlightDetailsModalProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'fare-details' | 'baggage'>('overview');
-
-  // Parse the flight data from the API response
-  const flightData = (flight as any).data || flight;
-  const segments = flightData?.segments || [];
-  const fareOptions = flightData?.fareOptions || [];
-  const tripInfo = flightData?.tripInfo || {};
-
-  // Format time function
+  /**
+   * Format time from ISO string or return as is
+   */
   const formatTime = (timeString: string) => {
-    try {
+    if (!timeString) return 'N/A';
+
+    // Handle both "11:30 pm" format and ISO format
+    if (timeString.includes('T')) {
       const date = new Date(timeString);
       return date.toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true
       });
-    } catch {
+    }
+
+    // Handle "11:30 pm" format
+    if (timeString.match(/\d{1,2}:\d{2}\s*(am|pm)/i)) {
       return timeString;
     }
+
+    return timeString;
   };
 
-  // Format date function
+  /**
+   * Format date from various formats
+   */
   const formatDate = (dateString: string) => {
-    try {
+    if (!dateString) return 'N/A';
+
+    // Handle ISO format
+    if (dateString.includes('T')) {
       const date = new Date(dateString);
       return date.toLocaleDateString('en-US', {
-        day: 'numeric',
-        month: 'short',
+        day: '2-digit',
+        month: '2-digit',
         year: 'numeric'
       });
-    } catch {
-      return dateString;
     }
+
+    // Handle "27/2/2026" format
+    if (dateString.includes('/')) {
+      const [day, month, year] = dateString.split('/');
+      return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+    }
+
+    return dateString;
   };
 
-  // Format duration
+  /**
+   * Extract fare details from the complex fare structure
+   */
+  const extractFareDetails = (fare: any) => {
+    if (!fare) return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A' };
+
+    // Try to get from fd.ADULT.fC structure
+    if (fare.fd?.ADULT?.fC) {
+      const fC = fare.fd.ADULT.fC;
+      return {
+        baseFare: fC.BF || 0,
+        taxesAndFees: fC.TAF || 0,
+        totalFare: fC.TF || (fC.BF + fC.TAF) || 0,
+        baggage: fare.fd.ADULT.bI || null,
+        cabinClass: fare.fd.ADULT.cc || 'ECONOMY',
+        fareBasis: fare.fd.ADULT.fB || 'N/A',
+        isRefundable: fare.fd.ADULT.rT === 1,
+        bookingClass: fare.fd.ADULT.cB || 'N/A'
+      };
+    }
+
+    // Try alternative structures
+    if (fare.fd?.ADULT) {
+      return {
+        baseFare: fare.fd.ADULT.baseFare || 0,
+        taxesAndFees: fare.fd.ADULT.taxesAndFees || 0,
+        totalFare: fare.fd.ADULT.totalFare || 0,
+        baggage: fare.fd.ADULT.baggage || fare.fd.ADULT.bI || null,
+        cabinClass: fare.fd.ADULT.cabinClass || fare.fd.ADULT.cc || 'ECONOMY',
+        fareBasis: fare.fd.ADULT.fareBasis || fare.fd.ADULT.fB || 'N/A',
+        isRefundable: fare.fd.ADULT.isRefundable || fare.fd.ADULT.rT === 1,
+        bookingClass: fare.fd.ADULT.bookingClass || fare.fd.ADULT.cB || 'N/A'
+      };
+    }
+
+    return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A' };
+  };
+
+  /**
+   * Format duration from minutes to hours and minutes
+   */
   const formatDuration = (minutes: number) => {
+    if (!minutes) return 'N/A';
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
     return `${hours}h ${mins}m`;
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center">
-              <Plane className="w-5 h-5 text-blue-600" />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold">Flight Details</h2>
-              <p className="text-sm text-gray-500">
-                {flight.airline} • {flight.flightNumber}
-              </p>
-            </div>
-          </div>
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold text-gray-900">
+            {flightType === 'departure' ? 'Departure' : 'Return'} Flight Details
+          </h2>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors"
@@ -134,504 +175,320 @@ export default function FlightDetailsModal({ flight, onClose }: FlightDetailsMod
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b px-6">
-          {[
-            { id: 'overview', label: 'Overview', icon: Info },
-            { id: 'fare-details', label: 'Fare Details', icon: CreditCard },
-            { id: 'baggage', label: 'Baggage', icon: Luggage },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab.id
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-                }`}
-            >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
         {/* Content */}
-        <div className="overflow-y-auto p-6" style={{ maxHeight: 'calc(90vh - 180px)' }}>
-          {/* Overview Tab */}
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              {/* Flight Route Overview */}
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl">
-                <div className="flex items-center justify-between">
+        <div className="p-6">
+          {/* Route Summary */}
+          {departure && arrival && (
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 mb-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4 flex-1">
                   <div className="text-center">
-                    <p className="text-2xl font-bold text-gray-900">
-                      {formatTime(flight.departure.time)}
-                    </p>
-                    <p className="text-lg font-medium text-gray-900">{flight.departure.airport}</p>
-                    <p className="text-sm text-gray-500">{flight.departure.city || ''}</p>
-                    <p className="text-xs text-gray-400 mt-1">{formatDate(flight.departure.date)}</p>
+                    <p className="text-3xl font-bold text-gray-900">{formatTime(departure.time)}</p>
+                    <p className="text-xl font-semibold text-gray-800">{departure.airportCode}</p>
+                    <p className="text-sm text-gray-600">{departure.city || ''}</p>
+                    <p className="text-xs text-gray-500 mt-1">{formatDate(departure.date)}</p>
+                    {departure.terminal && (
+                      <p className="text-xs font-medium text-blue-600 mt-1">Terminal {departure.terminal}</p>
+                    )}
                   </div>
 
-                  <div className="flex-1 mx-8">
-                    <div className="relative">
-                      <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-blue-200 -translate-y-1/2"></div>
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-blue-600 rounded-full"></div>
+                  <div className="flex-1 px-4">
+                    <div className="relative flex items-center justify-center">
+                      <div className="w-full border-t-2 border-gray-300 border-dashed"></div>
+                      <div className="absolute bg-blue-50 px-3 py-1 rounded-full flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <Clock className="w-4 h-4" />
+                        <span>{formatDuration(totalDuration)}</span>
+                      </div>
                     </div>
-                    <p className="text-center text-sm text-gray-500 mt-2">
-                      {formatDuration(flight.duration)} • {flight.stops === 0 ? 'Non-stop' : `${flight.stops} stop${flight.stops > 1 ? 's' : ''}`}
+                    <p className="text-center text-sm font-medium text-gray-600 mt-3">
+                      {totalStops === 0 ? '✈️ Non-stop' : `✈️ ${totalStops} Stop${totalStops > 1 ? 's' : ''}`}
                     </p>
+                    {flightNumbers && flightNumbers.length > 0 && (
+                      <p className="text-center text-xs text-gray-500 mt-1">
+                        Flight: {flightNumbers.join(', ')}
+                      </p>
+                    )}
                   </div>
 
                   <div className="text-center">
-                    <p className="text-2xl font-bold text-gray-900">
-                      {formatTime(flight.arrival.time)}
-                    </p>
-                    <p className="text-lg font-medium text-gray-900">{flight.arrival.airport}</p>
-                    <p className="text-sm text-gray-500">{flight.arrival.city || ''}</p>
-                    <p className="text-xs text-gray-400 mt-1">{formatDate(flight.arrival.date)}</p>
+                    <p className="text-3xl font-bold text-gray-900">{formatTime(arrival.time)}</p>
+                    <p className="text-xl font-semibold text-gray-800">{arrival.airportCode}</p>
+                    <p className="text-sm text-gray-600">{arrival.city || ''}</p>
+                    <p className="text-xs text-gray-500 mt-1">{formatDate(arrival.date)}</p>
+                    {arrival.terminal && (
+                      <p className="text-xs font-medium text-green-600 mt-1">Terminal {arrival.terminal}</p>
+                    )}
                   </div>
                 </div>
               </div>
-
-              {/* Segments (for connecting flights) */}
-              {segments.length > 0 && (
-                <div className="space-y-4">
-                  <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                    <Plane className="w-4 h-4" />
-                    Flight Segments
-                  </h3>
-                  {segments.map((segment: Segment, idx: number) => (
-                    <div key={segment.id} className="border rounded-lg p-4">
-                      <div className="flex items-center gap-3 mb-3">
-                        <span className="text-xs font-medium bg-blue-100 text-blue-600 px-2 py-1 rounded">
-                          Segment {idx + 1}
-                        </span>
-                        <span className="text-sm text-gray-600">
-                          {segment.fD.aI.name} • {segment.fD.fN}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-4">
-                        <div>
-                          <p className="text-xs text-gray-500">Departure</p>
-                          <p className="font-medium">{formatTime(segment.dt)}</p>
-                          <p className="text-sm">{segment.da.code}</p>
-                          <p className="text-xs text-gray-500">Terminal {segment.da.terminal}</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-xs text-gray-500">Duration</p>
-                          <p className="font-medium">{formatDuration(segment.duration)}</p>
-                          <p className="text-xs text-gray-500">{segment.stops === 0 ? 'Direct' : `${segment.stops} stop`}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs text-gray-500">Arrival</p>
-                          <p className="font-medium">{formatTime(segment.at)}</p>
-                          <p className="text-sm">{segment.aa.code}</p>
-                          <p className="text-xs text-gray-500">Terminal {segment.aa.terminal}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
-          {/* Fare Details Tab */}
-          {activeTab === 'fare-details' && (
-            <div className="space-y-6">
-              <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                <CreditCard className="w-4 h-4" />
-                Available Fare Options
+          {/* Airline Information */}
+          {airlines && airlines.length > 0 && (
+            <div className="mb-6">
+              <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                <Plane className="w-5 h-5 text-blue-600" />
+                Airline Information
               </h3>
+              <div className="bg-gray-50 rounded-lg p-4">
+                {airlines.map((airline: any, index: number) => (
+                  <div key={index} className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                      <span className="font-bold text-blue-600 text-lg">{airline.code}</span>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900">{airline.name}</p>
+                      <p className="text-sm text-gray-500">Airline Code: {airline.code}</p>
+                      {airline.isLcc && (
+                        <span className="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full mt-1 inline-block">
+                          Low Cost Carrier
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-              {fareOptions.length > 0 ? (
-                <div className="space-y-4">
-                  {fareOptions.map((fare: FareOption) => {
-                    // Add null check for fd and ADULT
-                    if (!fare?.fd?.ADULT) {
-                      console.warn('Invalid fare option structure:', fare);
-                      return null;
-                    }
+          {/* Segments Details */}
+          {segments && segments.length > 0 && (
+            <div className="mb-6">
+              <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-blue-600" />
+                Flight Segments {segments.length > 1 && `(${segments.length} segments)`}
+              </h3>
+              <div className="space-y-3">
+                {segments.map((segment: any, index: number) => {
+                  const isExpanded = expandedSegments.includes(index);
+                  const departureCode = segment.da?.code || segment.departure?.airportCode;
+                  const arrivalCode = segment.aa?.code || segment.arrival?.airportCode;
+                  const departureTime = segment.dt || segment.departure?.time;
+                  const arrivalTime = segment.at || segment.arrival?.time;
 
-                    const adultFare = fare.fd.ADULT;
+                  return (
+                    <div key={segment.id || index} className="border border-gray-200 rounded-lg overflow-hidden">
+                      <div
+                        className={`bg-gray-50 px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-100 transition-colors ${segments.length > 1 ? '' : 'cursor-default'}`}
+                        onClick={() => segments.length > 1 && toggleSegment(index)}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-medium text-gray-700 bg-white px-3 py-1 rounded-full">
+                            Segment {index + 1}
+                          </span>
+                          <span className="text-sm font-medium text-gray-900">
+                            {departureCode} → {arrivalCode}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {formatDuration(segment.duration || 0)}
+                          </span>
+                        </div>
+                        {segments.length > 1 && (
+                          <button className="text-gray-500">
+                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                        )}
+                      </div>
 
-                    return (
-                      <div key={fare.id} className="border rounded-lg p-5 hover:shadow-md transition-shadow">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <div className="flex items-center gap-2 mb-2">
-                              <span className="font-semibold text-lg">{fare.fareIdentifier || 'N/A'}</span>
-                              <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-                                {adultFare.cc || 'ECONOMY'}
-                              </span>
+                      {(isExpanded || segments.length === 1) && (
+                        <div className="p-4">
+                          <div className="grid grid-cols-3 gap-4">
+                            <div>
+                              <p className="text-xs text-gray-500 mb-1">Departure</p>
+                              <p className="font-semibold text-gray-900">{departureCode}</p>
+                              <p className="text-sm text-gray-600">{segment.da?.city || segment.departure?.city || ''}</p>
+                              <p className="text-xs text-gray-500 mt-1">{formatTime(departureTime)}</p>
+                              <p className="text-xs text-gray-500">{formatDate(departureTime)}</p>
+                              {segment.da?.terminal && (
+                                <p className="text-xs font-medium text-blue-600 mt-1">Terminal {segment.da.terminal}</p>
+                              )}
                             </div>
-                            <p className="text-sm text-gray-600">Fare Basis: {adultFare.fB || 'N/A'}</p>
-                            <p className="text-sm text-gray-600">Booking Class: {adultFare.cB || 'N/A'}</p>
 
-                            <div className="mt-3 grid grid-cols-2 gap-4">
-                              <div>
-                                <p className="text-xs text-gray-500">Base Fare</p>
-                                <p className="font-medium">₹ {adultFare.fC?.BF?.toLocaleString() || '0'}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">Taxes & Fees</p>
-                                <p className="font-medium">₹ {adultFare.fC?.TAF?.toLocaleString() || '0'}</p>
-                              </div>
+                            <div className="text-center">
+                              <p className="text-xs text-gray-500 mb-1">Duration</p>
+                              <p className="font-semibold text-gray-900">{formatDuration(segment.duration || 0)}</p>
+                              <p className="text-xs text-gray-500 mt-2">
+                                {segment.stops === 0 ? 'Direct' : `${segment.stops} stop${segment.stops > 1 ? 's' : ''}`}
+                              </p>
+                            </div>
+
+                            <div className="text-right">
+                              <p className="text-xs text-gray-500 mb-1">Arrival</p>
+                              <p className="font-semibold text-gray-900">{arrivalCode}</p>
+                              <p className="text-sm text-gray-600">{segment.aa?.city || segment.arrival?.city || ''}</p>
+                              <p className="text-xs text-gray-500 mt-1">{formatTime(arrivalTime)}</p>
+                              <p className="text-xs text-gray-500">{formatDate(arrivalTime)}</p>
+                              {segment.aa?.terminal && (
+                                <p className="text-xs font-medium text-green-600 mt-1">Terminal {segment.aa.terminal}</p>
+                              )}
                             </div>
                           </div>
 
-                          <div className="text-right">
-                            <p className="text-xs text-gray-500">Total Fare</p>
-                            <p className="text-2xl font-bold text-blue-600">
-                              ₹ {adultFare.fC?.TF?.toLocaleString() || '0'}
-                            </p>
-                            <p className="text-xs text-gray-500 mt-2">per adult</p>
+                          {/* Flight details for this segment */}
+                          {segment.fD && (
+                            <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-500 grid grid-cols-2 gap-2">
+                              <div>
+                                <span className="font-medium">Aircraft:</span> {segment.fD.eT || 'N/A'}
+                              </div>
+                              <div>
+                                <span className="font-medium">Flight Number:</span> {segment.fN || segment.fD.fN || 'N/A'}
+                              </div>
+                              {segment.fD.aI && (
+                                <>
+                                  <div>
+                                    <span className="font-medium">Operated by:</span> {segment.fD.aI.name}
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">Airline Code:</span> {segment.fD.aI.code}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-                            {adultFare.rT === 1 ? (
-                              <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full mt-2 inline-block">
-                                Refundable
-                              </span>
-                            ) : (
-                              <span className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded-full mt-2 inline-block">
-                                Non-refundable
-                              </span>
+          {/* Fare Options */}
+          {fareOptions && fareOptions.length > 0 && (
+            <div className="mb-6">
+              <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-blue-600" />
+                Available Fare Options
+              </h3>
+              <div className="space-y-3">
+                {fareOptions.map((fare: any, index: number) => {
+                  const fareDetails = extractFareDetails(fare);
+
+                  return (
+                    <div key={fare.id || index} className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:shadow-sm transition-all">
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-semibold text-blue-600 text-lg">{getFareDisplayName(fare.fareIdentifier)}</span>
+                            <span className="text-xs bg-gray-100 px-2 py-0.5 rounded-full text-gray-600">
+                              {fareDetails.cabinClass}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">Fare Basis: {fareDetails.fareBasis}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm text-gray-500">Total Fare</p>
+                          <p className="text-2xl font-bold text-blue-600">
+                            ₹{fareDetails.totalFare?.toFixed(2) || 'N/A'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4 mb-3">
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          <p className="text-xs text-gray-500 mb-1">Base Fare</p>
+                          <p className="text-lg font-semibold text-gray-900">₹{fareDetails.baseFare?.toFixed(2) || 'N/A'}</p>
+                        </div>
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          <p className="text-xs text-gray-500 mb-1">Taxes & Fees</p>
+                          <p className="text-lg font-semibold text-gray-900">₹{fareDetails.taxesAndFees?.toFixed(2) || 'N/A'}</p>
+                        </div>
+                      </div>
+
+                      {/* Baggage Info */}
+                      {fareDetails.baggage && (
+                        <div className="mt-3 pt-3 border-t border-gray-100">
+                          <p className="text-xs font-medium text-gray-700 mb-2">Baggage Allowance</p>
+                          <div className="flex flex-wrap gap-4">
+                            {fareDetails.baggage.iB && (
+                              <div className="flex items-center gap-2">
+                                <Luggage className="w-4 h-4 text-gray-500" />
+                                <div>
+                                  <p className="text-xs text-gray-500">Check-in</p>
+                                  <p className="text-sm font-medium">{fareDetails.baggage.iB}</p>
+                                </div>
+                              </div>
+                            )}
+                            {fareDetails.baggage.cB && (
+                              <div className="flex items-center gap-2">
+                                <Luggage className="w-4 h-4 text-gray-500" />
+                                <div>
+                                  <p className="text-xs text-gray-500">Cabin</p>
+                                  <p className="text-sm font-medium">{fareDetails.baggage.cB}</p>
+                                </div>
+                              </div>
                             )}
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-gray-500">No fare options available</p>
-              )}
-            </div>
-          )}
+                      )}
 
-          {/* Baggage Tab */}
-          {activeTab === 'baggage' && (
-            <div className="space-y-6">
-              <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                <Luggage className="w-4 h-4" />
-                Baggage Information
-              </h3>
-
-              {fareOptions.length > 0 && (
-                <div className="space-y-4">
-                  {fareOptions.map((fare: FareOption) => {
-                    // Add null check for fd and ADULT
-                    if (!fare?.fd?.ADULT) {
-                      console.warn('Invalid fare option structure:', fare);
-                      return null;
-                    }
-
-                    const adultFare = fare.fd.ADULT;
-
-                    return (
-                      <div key={fare.id} className="border rounded-lg p-5">
-                        <div className="flex items-center gap-3 mb-4">
-                          <span className="font-medium">{fare.fareIdentifier || 'N/A'}</span>
-                          <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-                            {adultFare.cc || 'ECONOMY'}
+                      {/* Refundability Status */}
+                      <div className="mt-3 flex items-center gap-2">
+                        {fareDetails.isRefundable ? (
+                          <span className="text-xs bg-green-100 text-green-600 px-2 py-0.5 rounded-full">
+                            Refundable
                           </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-6">
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex items-center gap-2 mb-2">
-                              <Briefcase className="w-4 h-4 text-gray-600" />
-                              <span className="font-medium">Check-in Baggage</span>
-                            </div>
-                            <p className="text-lg font-semibold">{adultFare.bI?.iB || 'Not specified'}</p>
-                            <p className="text-xs text-gray-500 mt-1">Per adult</p>
-                          </div>
-
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex items-center gap-2 mb-2">
-                              <Briefcase className="w-4 h-4 text-gray-600" />
-                              <span className="font-medium">Cabin Baggage</span>
-                            </div>
-                            <p className="text-lg font-semibold">{adultFare.bI?.cB || 'Not specified'}</p>
-                            <p className="text-xs text-gray-500 mt-1">Per adult</p>
-                          </div>
-                        </div>
-
-                        {/* Tax Breakdown - Add null check for afC */}
-                        {adultFare.afC?.TAF && (
-                          <div className="mt-4 pt-4 border-t">
-                            <p className="text-sm font-medium mb-2">Tax Breakdown</p>
-                            <div className="grid grid-cols-3 gap-2 text-sm">
-                              <div>
-                                <p className="text-xs text-gray-500">Other Taxes</p>
-                                <p>₹ {adultFare.afC.TAF.OT?.toLocaleString() || '0'}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">Misc Fees</p>
-                                <p>₹ {adultFare.afC.TAF.MF?.toLocaleString() || '0'}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">MFT</p>
-                                <p>₹ {adultFare.afC.TAF.MFT?.toLocaleString() || '0'}</p>
-                              </div>
-                            </div>
-                          </div>
+                        ) : (
+                          <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">
+                            Non-refundable
+                          </span>
                         )}
+                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                          Booking Class: {fareDetails.bookingClass}
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Footer */}
-        <div className="sticky bottom-0 bg-white border-t px-6 py-4 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors"
-          >
-            Close
-          </button>
+          {/* Price Summary from tripInfo */}
+          {tripInfo?.totalPriceList && tripInfo.totalPriceList.length > 0 && (
+            <div className="mb-6">
+              <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                <User className="w-5 h-5 text-blue-600" />
+                Price Summary
+              </h3>
+              <div className="bg-gray-50 rounded-lg p-4">
+                {tripInfo.totalPriceList.map((price: any, index: number) => {
+                  const fareDetails = extractFareDetails(price);
+
+                  return (
+                    <div key={index} className="mb-3 pb-3 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-medium text-gray-800">{getFareDisplayName(price.fareIdentifier)}</span>
+                        <span className="font-bold text-lg">₹{fareDetails.totalFare?.toFixed(2) || 'N/A'}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-gray-500">
+                        <span>Base Fare: ₹{fareDetails.baseFare?.toFixed(2)}</span>
+                        <span>Taxes & Fees: ₹{fareDetails.taxesAndFees?.toFixed(2)}</span>
+                      </div>
+                      {fareDetails.cabinClass && (
+                        <div className="text-xs text-gray-500 mt-1">
+                          Cabin Class: {fareDetails.cabinClass}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Additional Info */}
+          <div className="flex items-start gap-3 text-sm text-gray-600 bg-blue-50 rounded-lg p-4">
+            <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium text-gray-900 mb-1">Important Information</p>
+              <p>All fares include taxes and fees. Baggage allowances may vary by fare type. Please check the fare rules before booking.</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
-
-// import React from 'react';
-// import { Plane } from 'lucide-react';
-// import { Flight } from '../../types/types.returnFlight';
-
-// interface FlightDetailsModalProps {
-//   modalFlight: Flight;
-//   activeModalTab: string;
-//   setActiveModalTab: (tab: string) => void;
-//   setShowFlightDetailsModal: (show: boolean) => void;
-// }
-
-// export default function FlightDetailsModal({
-//   modalFlight,
-//   activeModalTab,
-//   setActiveModalTab,
-//   setShowFlightDetailsModal,
-// }: FlightDetailsModalProps) {
-//   const tabs = [
-//     { id: 'flight-details', label: 'FLIGHT DETAILS' },
-//     { id: 'fare-summary', label: 'FARE SUMMARY' },
-//     { id: 'cancellation', label: 'CANCELLATION' },
-//     { id: 'date-change', label: 'DATE CHANGE' },
-//   ];
-
-//   const renderFlightDetails = () => (
-//     <div>
-//       <h3 className="text-lg font-semibold text-gray-900 mb-6">
-//         {modalFlight.departure.airport} → {modalFlight.arrival.airport}
-//         {modalFlight.stops > 0 &&
-//           ` via ${modalFlight.segments?.[0]?.arrivalAirport || 'connecting city'}`}
-//       </h3>
-
-//       <div className="flex items-center gap-4 mb-6 pb-6 border-b">
-//         <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-//           <Plane className="w-6 h-6 text-blue-600" />
-//         </div>
-//         <div>
-//           <div className="font-semibold text-gray-900">{modalFlight.airline}</div>
-//           <div className="text-sm text-gray-600">
-//             {modalFlight.flightNumber} • {modalFlight.segments?.[0]?.aircraft || 'Aircraft'}
-//           </div>
-//         </div>
-//       </div>
-
-//       <div className="mb-6">
-//         <div className="flex items-start justify-between mb-8">
-//           <div className="flex-1">
-//             <div className="text-3xl font-bold text-gray-900 mb-1">
-//               {modalFlight.departure.time}
-//             </div>
-//             <div className="text-sm text-gray-600 mb-1">{modalFlight.departure.date}</div>
-//             <div className="text-sm font-medium text-gray-700">Terminal 1T</div>
-//             <div className="text-sm text-gray-600">{modalFlight.departure.airport}, India</div>
-//           </div>
-
-//           <div className="flex-1 flex flex-col items-center px-8">
-//             <div className="text-sm text-gray-600 mb-2">{modalFlight.duration}</div>
-//             <div className="w-full relative">
-//               <div className="h-1 bg-green-500 rounded-full"></div>
-//               <div className="absolute top-1/2 left-0 w-2 h-2 bg-green-500 rounded-full transform -translate-y-1/2"></div>
-//               <div className="absolute top-1/2 right-0 w-2 h-2 bg-green-500 rounded-full transform -translate-y-1/2"></div>
-//             </div>
-//             <div className="text-xs text-gray-500 mt-2">{modalFlight.stops}</div>
-//           </div>
-
-//           <div className="flex-1 text-right">
-//             <div className="text-3xl font-bold text-gray-900 mb-1">{modalFlight.arrival.time}</div>
-//             <div className="text-sm text-gray-600 mb-1">{modalFlight.arrival.date}</div>
-//             <div className="text-sm font-medium text-gray-700">Terminal 1T</div>
-//             <div className="text-sm text-gray-600">{modalFlight.arrival.airport}, India</div>
-//           </div>
-//         </div>
-
-//         <div className="grid grid-cols-3 gap-4 pt-6 border-t">
-//           <div>
-//             <div className="text-xs text-gray-500 mb-1">BAGGAGE :</div>
-//             <div className="text-sm font-medium text-gray-900">ADULT</div>
-//             <div className="text-sm text-gray-600">15 Kgs (1 piece only)</div>
-//           </div>
-//           <div>
-//             <div className="text-xs text-gray-500 mb-1">CHECK-IN</div>
-//             <div className="text-sm text-gray-600">7 Kgs (1 piece only)</div>
-//           </div>
-//           <div>
-//             <div className="text-xs text-gray-500 mb-1">CABIN</div>
-//             <div className="text-sm text-gray-600">{modalFlight.class}</div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-
-//   const renderFareSummary = () => (
-//     <div>
-//       <h3 className="text-lg font-semibold mb-6">Fare Breakdown</h3>
-//       <div className="space-y-4 border rounded-lg p-6 bg-gray-50">
-//         <div className="flex justify-between py-3 border-b">
-//           <span className="text-gray-700">Base Fare (1 Adult)</span>
-//           <span className="font-semibold">
-//             ₹ {modalFlight.pricePerAdult?.toLocaleString('en-IN') || '6,709'}
-//           </span>
-//         </div>
-//         <div className="flex justify-between py-3 border-b">
-//           <span className="text-gray-700">Surcharges / Taxes</span>
-//           <span className="font-semibold">
-//             ₹ {modalFlight.pricePerChild?.toLocaleString('en-IN') || '828'}
-//           </span>
-//         </div>
-//         <div className="flex justify-between py-4 font-bold text-lg border-t">
-//           <span>Total Amount</span>
-//           <span className="text-blue-600">
-//             ₹ {modalFlight.price.toLocaleString('en-IN') || '7,537'}
-//           </span>
-//         </div>
-//       </div>
-//       <p className="text-xs text-gray-500 mt-4">
-//         Prices include all applicable taxes and airline fees. Convenience fees (if any) may be
-//         extra.
-//       </p>
-//     </div>
-//   );
-
-//   const renderCancellation = () => (
-//     <div>
-//       <h3 className="text-lg font-semibold mb-4">Cancellation Charges</h3>
-//       {modalFlight.refundable ? (
-//         // Flexi fare logic
-//         <p className="text-gray-600">Lower charges apply for refundable fares...</p>
-//       ) : (
-//         <div className="space-y-6">
-//           <table className="w-full text-sm">
-//             <thead className="bg-gray-100">
-//               <tr>
-//                 <th className="p-3 text-left">Time frame (From departure)</th>
-//                 <th className="p-3 text-left">Airline Fee + MMT Fee (Per adult)</th>
-//               </tr>
-//             </thead>
-//             <tbody>
-//               <tr className="border-b">
-//                 <td className="p-3">0 hours to 3 hours*</td>
-//                 <td className="p-3 font-semibold text-red-600">Non Refundable</td>
-//               </tr>
-//               <tr className="border-b">
-//                 <td className="p-3">3 hours to 24 hours*</td>
-//                 <td className="p-3">₹4,999 + ₹350</td>
-//               </tr>
-//               {/* Add more rows if needed */}
-//             </tbody>
-//           </table>
-//           <p className="text-xs text-gray-500 italic">
-//             *From the Time of Departure. The Airline fee is indicative. MakeMyTrip does not
-//             guarantee the accuracy of this information. All fees mentioned are per passenger.
-//           </p>
-//         </div>
-//       )}
-//     </div>
-//   );
-
-//   const renderDateChange = () => (
-//     <div>
-//       <h3 className="text-lg font-semibold text-gray-900 mb-6">Date Change Policy</h3>
-//       <div className="space-y-4">
-//         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-//           <p className="text-sm text-gray-700">
-//             Date changes are subject to availability and fare difference. Additional charges may
-//             apply.
-//           </p>
-//         </div>
-//         <div className="space-y-3">
-//           <div className="flex justify-between py-2">
-//             <span className="text-gray-700">0-2 hours before departure</span>
-//             <span className="font-semibold text-red-600">Not allowed</span>
-//           </div>
-//           <div className="flex justify-between py-2">
-//             <span className="text-gray-700">2-24 hours before departure</span>
-//             <span className="font-semibold">₹ 3,500 + fare difference</span>
-//           </div>
-//           <div className="flex justify-between py-2">
-//             <span className="text-gray-700">More than 24 hours before departure</span>
-//             <span className="font-semibold">₹ 2,500 + fare difference</span>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-
-//   const renderTabContent = () => {
-//     switch (activeModalTab) {
-//       case 'flight-details':
-//         return renderFlightDetails();
-//       case 'fare-summary':
-//         return renderFareSummary();
-//       case 'cancellation':
-//         return renderCancellation();
-//       case 'date-change':
-//         return renderDateChange();
-//       default:
-//         return renderFlightDetails();
-//     }
-//   };
-
-//   return (
-//     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-//       <div className="bg-white rounded-lg shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden">
-//         <div className="border-b border-gray-200">
-//           <div className="flex">
-//             {tabs.map((tab) => (
-//               <button
-//                 key={tab.id}
-//                 onClick={() => setActiveModalTab(tab.id)}
-//                 className={`flex-1 px-6 py-4 text-sm font-semibold transition-colors ${
-//                   activeModalTab === tab.id
-//                     ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
-//                     : 'text-gray-600 hover:bg-gray-50'
-//                 }`}
-//               >
-//                 {tab.label}
-//               </button>
-//             ))}
-//           </div>
-//         </div>
-
-//         <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">{renderTabContent()}</div>
-
-//         <div className="border-t border-gray-200 px-6 py-4 flex justify-end">
-//           <button
-//             onClick={() => setShowFlightDetailsModal(false)}
-//             className="px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-medium transition-colors"
-//           >
-//             Close
-//           </button>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }

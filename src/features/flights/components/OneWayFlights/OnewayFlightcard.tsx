@@ -67,9 +67,16 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
 
     try {
       setIsLoading(true);
-      console.log('Fetching details for Segment ID:', flight.segmentId);
-      const details = await getFlightDetailsBySegmentId(flight.segmentId);
-      console.log('******************** Specific Flight details:', details);
+
+      const segmentId = flight.segmentId?.split(',')[0] ?? '';
+      console.log("Segment id@@@@@@@@@@@@@@", segmentId);
+
+      if (!segmentId) {
+        console.error("Segment ID not found");
+        return;
+      }
+      const details = await getFlightDetailsBySegmentId(segmentId);
+
 
       setFlightDetails(details);
       setShowDetailsModal(true);
