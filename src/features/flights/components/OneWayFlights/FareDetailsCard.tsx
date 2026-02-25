@@ -1,6 +1,8 @@
-// components/FareDetailsCard.tsx
+
 import { X, BaggageClaim, Briefcase, Clock, Check, Coffee, Users, CreditCard, Info, ChevronDown, ChevronUp, Wifi, Utensils, Luggage, Plane } from 'lucide-react';
 import { useState } from 'react';
+import { getFareRule } from '../../../../api/flights.api';
+import FareRuleDetails from '../../components/OneWayFlights/FareRuleDetails';
 
 interface FareDetailsCardProps {
     fare: any;
@@ -9,6 +11,7 @@ interface FareDetailsCardProps {
 }
 
 export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetailsCardProps) {
+    
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
 
     const formatDuration = (minutes: number) => {
@@ -43,8 +46,8 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
     };
 
     const toggleSection = (sectionId: string) => {
-        setExpandedSections(prev => 
-            prev.includes(sectionId) 
+        setExpandedSections(prev =>
+            prev.includes(sectionId)
                 ? prev.filter(id => id !== sectionId)
                 : [...prev, sectionId]
         );
@@ -52,9 +55,28 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
 
     const isSectionExpanded = (sectionId: string) => expandedSections.includes(sectionId);
 
-    const handleFareSelect = (fareId: string) => {
-        // onConfirm(fareId);
-        console.log('Selected fare:', fareId);
+    const handleFareSelect = async (fareId: string) => {
+        console.log("!!!!!!!!!!!!!!", fareId);
+        try {
+            setLoadingFareId(fareId);
+
+            const response = await getFareRule(fareId);
+            console.log("***********************Getting one way flight fare details*******************", response)
+
+            // Store the fare rule data
+            setFareRuleData(response);
+            setShowFareRule(true);
+
+            // If you want to proceed with confirmation after getting fare rules
+            // onConfirm(fareId);
+
+        } catch (error) {
+            console.error('Error fetching fare rule:', error);
+            
+            alert('Failed to fetch fare rules. Please try again.');
+        } finally {
+            setLoadingFareId(null);
+        }
     };
 
     if (!fare?.data) return null;
@@ -62,10 +84,13 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
     const { data } = fare;
     const fareOptions = data.fareOptions || [];
     const tripBaggageInfo = data.tai?.tbi;
+    const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
+    const [fareRuleData, setFareRuleData] = useState<any>(null);
+    const [showFareRule, setShowFareRule] = useState(false);
 
     // Get fare badge color based on type
     const getFareBadgeColor = (fareIdentifier: string) => {
-        switch(fareIdentifier) {
+        switch (fareIdentifier) {
             case 'UPFRONT': return 'bg-purple-100 text-purple-800';
             case 'PUBLISHED': return 'bg-blue-100 text-blue-800';
             case 'SME': return 'bg-green-100 text-green-800';
@@ -95,7 +120,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                     </div>
 
                     {/* Flight Summary - Always visible */}
-                    <div 
+                    <div
                         className="bg-blue-50 p-4 rounded-lg mb-6 cursor-pointer"
                         onClick={() => toggleSection('flight-summary')}
                     >
@@ -103,8 +128,8 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                             <div className="flex items-center gap-2">
                                 <Plane className="w-5 h-5 text-blue-600" />
                                 <h3 className="font-semibold">Flight Summary</h3>
-                                {isSectionExpanded('flight-summary') ? 
-                                    <ChevronUp className="w-4 h-4" /> : 
+                                {isSectionExpanded('flight-summary') ?
+                                    <ChevronUp className="w-4 h-4" /> :
                                     <ChevronDown className="w-4 h-4" />
                                 }
                             </div>
@@ -112,7 +137,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                                 {data.airlines?.[0]?.name} • {data.flightNumbers?.join(', ')}
                             </div>
                         </div>
-                        
+
                         {isSectionExpanded('flight-summary') && (
                             <div className="mt-4">
                                 <div className="flex justify-between items-center">
@@ -154,11 +179,10 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                             const badgeColor = getFareBadgeColor(fareOption.fareIdentifier);
 
                             return (
-                                <div 
+                                <div
                                     key={fareOption.id || index}
-                                    className={`border rounded-lg overflow-hidden transition-all cursor-pointer transform hover:scale-[1.02] hover:shadow-lg ${
-                                        'hover:border-blue-300'
-                                    }`}
+                                    className={`border rounded-lg overflow-hidden transition-all cursor-pointer transform hover:scale-[1.02] hover:shadow-lg ${loadingFareId === fareOption.id ? 'opacity-50 pointer-events-none' : 'hover:border-blue-300'
+                                        }`}
                                     onClick={() => handleFareSelect(fareOption.id)}
                                 >
                                     {/* Fare Card Content */}
@@ -173,6 +197,16 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                                                     <Check className="w-3 h-3" /> Refundable
                                                 </span>
                                             )}
+                                        </div>
+                                        {/* Loading indicator */}
+                                        {loadingFareId === fareOption.id && (
+                                            <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+                                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                                            </div>
+                                        )}
+                                        {/* Click to select indicator */}
+                                        <div className="mt-3 text-center text-xs text-blue-600 font-medium">
+                                            {loadingFareId === fareOption.id ? 'Loading fare rules...' : 'Click to select this fare'}
                                         </div>
 
                                         {/* Price */}
@@ -250,6 +284,23 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                             );
                         })}
                     </div>
+                    {/* Fare Rule Details Modal */}
+                    {showFareRule && fareRuleData && (
+                        <FareRuleDetails
+                            fullFlightDetails={fare}
+                            fareRuleData={fareRuleData}
+                            onClose={() => {
+                                setShowFareRule(false);
+                                setFareRuleData(null);
+                            }}
+                            onConfirm={() => {
+                                // onConfirm(selectedFareId); 
+                                setShowFareRule(false);
+                                setFareRuleData(null);
+                            }}
+                            selectedFare={fareOptions.find((f: { id: string | null; }) => f.id === loadingFareId)} 
+                        />
+                    )}
                 </div>
             </div>
         </div>

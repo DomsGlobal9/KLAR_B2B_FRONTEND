@@ -337,11 +337,10 @@ export default function DashboardSearchCard({
           {/* Flight Segment button */}
           <button
             onClick={() => onTabChange('flights')}
-            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${
-              activeTab === 'flights'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
+            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'flights'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
+              }`}
           >
             <Plane className="w-5 h-5" />
             Flights
@@ -350,11 +349,10 @@ export default function DashboardSearchCard({
           {/* Hotels Segment Button */}
           <button
             onClick={() => onTabChange('hotels')}
-            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${
-              activeTab === 'hotels'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
+            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'hotels'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
+              }`}
           >
             <Hotel className="w-5 h-5" />
             Hotels
@@ -363,11 +361,10 @@ export default function DashboardSearchCard({
           {/* Tour & Package Button */}
           <button
             onClick={() => onTabChange('tours')}
-            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${
-              activeTab === 'tours'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
+            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'tours'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
+              }`}
           >
             <Package className="w-5 h-5" />
             Tours & Packages
@@ -376,11 +373,10 @@ export default function DashboardSearchCard({
           {/* Visa Process Button */}
           <button
             onClick={() => onTabChange('visa')}
-            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${
-              activeTab === 'visa'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
+            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'visa'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
+              }`}
           >
             <FileText className="w-5 h-5" />
             Visa Services
@@ -389,11 +385,10 @@ export default function DashboardSearchCard({
           {/* Travel Insurance Button */}
           <button
             onClick={() => onTabChange('insurance')}
-            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${
-              activeTab === 'insurance'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
+            className={`flex items-center gap-2 px-6 py-3 font-medium transition-all ${activeTab === 'insurance'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
+              }`}
           >
             <Shield className="w-5 h-5" />
             Travel Insurance
@@ -406,31 +401,28 @@ export default function DashboardSearchCard({
               <div className="flex gap-4">
                 <button
                   onClick={() => setTripType('return')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    tripType === 'return'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${tripType === 'return'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
                 >
                   Return
                 </button>
                 <button
                   onClick={() => setTripType('one-way')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    tripType === 'one-way'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${tripType === 'one-way'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
                 >
                   One Way
                 </button>
                 <button
                   onClick={() => setTripType('multi-city')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    tripType === 'multi-city'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${tripType === 'multi-city'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
                 >
                   Multi City
                 </button>
@@ -465,11 +457,10 @@ export default function DashboardSearchCard({
                                 }
                               }}
                               placeholder="Mumbai"
-                              className={`w-full text-base font-normal bg-transparent border-0 outline-none focus:outline-none ${
-                                validationErrors[`multi_from_${index}`]
-                                  ? 'text-red-600'
-                                  : 'text-gray-900'
-                              }`}
+                              className={`w-full text-base font-normal bg-transparent border-0 outline-none focus:outline-none ${validationErrors[`multi_from_${index}`]
+                                ? 'text-red-600'
+                                : 'text-gray-900'
+                                }`}
                             />
                           </div>
                           {validationErrors[`multi_from_${index}`] && (
@@ -712,9 +703,8 @@ export default function DashboardSearchCard({
                           setFilteredFromLocations(locations);
                         }}
                         placeholder="Enter city or airport"
-                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${
-                          validationErrors.from ? 'border-red-500' : 'border-gray-300'
-                        }`}
+                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.from ? 'border-red-500' : 'border-gray-300'
+                          }`}
                       />
                     </div>
                     {validationErrors.from && (
@@ -762,9 +752,8 @@ export default function DashboardSearchCard({
                           setFilteredToLocations(locations);
                         }}
                         placeholder="Enter city or airport"
-                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${
-                          validationErrors.to ? 'border-red-500' : 'border-gray-300'
-                        }`}
+                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.to ? 'border-red-500' : 'border-gray-300'
+                          }`}
                       />
                     </div>
                     {validationErrors.to && (
@@ -816,9 +805,8 @@ export default function DashboardSearchCard({
                             setValidationErrors((prev) => ({ ...prev, departure: '' }));
                           }
                         }}
-                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${
-                          validationErrors.departure ? 'border-red-500' : 'border-gray-300'
-                        }`}
+                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.departure ? 'border-red-500' : 'border-gray-300'
+                          }`}
                       />
                     </div>
                     {validationErrors.departure && (
@@ -841,9 +829,8 @@ export default function DashboardSearchCard({
                               setValidationErrors((prev) => ({ ...prev, return: '' }));
                             }
                           }}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${
-                            validationErrors.return ? 'border-red-500' : 'border-gray-300'
-                          }`}
+                          className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.return ? 'border-red-500' : 'border-gray-300'
+                            }`}
                         />
                       </div>
                       {validationErrors.return && (
@@ -938,47 +925,45 @@ export default function DashboardSearchCard({
 
                           <div className="pt-4 border-t border-gray-200">
                             <p className="font-medium text-gray-900 mb-2">Travel Class</p>
-                            <div className="grid grid-cols-2 gap-2">
-                              <button
-                                onClick={() => setTravelClass('Economy')}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                  travelClass === 'Economy'
+                            <div className="overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                              <div className="flex gap-2 min-w-min">
+                                <button
+                                  onClick={() => setTravelClass('Economy')}
+                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'Economy'
                                     ? 'bg-blue-600 text-white'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                }`}
-                              >
-                                Economy
-                              </button>
-                              <button
-                                onClick={() => setTravelClass('Business')}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                  travelClass === 'Business'
+                                    }`}
+                                >
+                                  Economy
+                                </button>
+                                <button
+                                  onClick={() => setTravelClass('Business')}
+                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'Business'
                                     ? 'bg-blue-600 text-white'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                }`}
-                              >
-                                Business
-                              </button>
-                              <button
-                                onClick={() => setTravelClass('First Class')}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                  travelClass === 'First Class'
+                                    }`}
+                                >
+                                  Business
+                                </button>
+                                <button
+                                  onClick={() => setTravelClass('First Class')}
+                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'First Class'
                                     ? 'bg-blue-600 text-white'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                }`}
-                              >
-                                First Class
-                              </button>
-                              <button
-                                onClick={() => setTravelClass('Premium Economy')}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                  travelClass === 'Premium Economy'
+                                    }`}
+                                >
+                                  First Class
+                                </button>
+                                <button
+                                  onClick={() => setTravelClass('Premium Economy')}
+                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'Premium Economy'
                                     ? 'bg-blue-600 text-white'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                }`}
-                              >
-                                Premium
-                              </button>
+                                    }`}
+                                >
+                                  Premium Economy
+                                </button>
+                              </div>
                             </div>
                           </div>
 
@@ -997,34 +982,76 @@ export default function DashboardSearchCard({
 
               <div className="flex items-center justify-between">
                 <p className="text-sm text-gray-600">Live prices • Best deals guaranteed</p>
+
                 <button
                   onClick={() => {
                     if (!validateFlightSearch()) {
                       return;
                     }
 
+                    const travelerDetails = {
+                      adults,
+                      children,
+                      infants,
+                      total: adults + children + infants
+                    };
+
+                    // Create search params object based on trip type
+                    let searchParams: any = {
+                      tripType: tripType,
+                      travelers: travelers,
+                      class: travelClass,
+                      fareType: 'Regular',
+                      travelerDetails: travelerDetails
+                    };
+
                     if (tripType === 'multi-city') {
+                      // For multi-city
+                      searchParams = {
+                        ...searchParams,
+                        segments: multiCitySegments
+                      };
                       sessionStorage.setItem(
                         'multiCitySearchParams',
                         JSON.stringify({
                           segments: multiCitySegments,
                           travelers: travelers,
                           class: travelClass,
+                          travelerDetails: travelerDetails
+                        }),
+                      );
+                    } else {
+                      // For one-way and round trip
+                      searchParams = {
+                        ...searchParams,
+                        from: fromLocation,
+                        to: toLocation,
+                        departureDate: departureDate,
+                        returnDate: returnDate
+                      };
+
+                      // Store one-way/round trip params
+                      sessionStorage.setItem(
+                        'flightSearchParams',
+                        JSON.stringify({
+                          tripType: tripType,
+                          from: fromLocation,
+                          to: toLocation,
+                          departureDate: departureDate,
+                          returnDate: returnDate,
+                          travelers: travelers,
+                          class: travelClass,
+                          fareType: 'Regular',
+                          travelerDetails: travelerDetails
                         }),
                       );
                     }
-                    onFlightSearch?.({
-                      tripType: tripType,
-                      from: fromLocation,
-                      to: toLocation,
-                      departureDate: departureDate,
-                      returnDate: returnDate,
-                      travelers: travelers,
-                      class: travelClass,
-                      fareType: 'Regular',
-                    });
+
+                    console.log("!#!#!#!#!#!#!#!#!", travelerDetails);
+
+                    onFlightSearch?.(searchParams);
                   }}
-                  className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
+                  className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Search className="w-5 h-5" />
                   Search Flights
@@ -1238,21 +1265,19 @@ export default function DashboardSearchCard({
               <div className="flex gap-4 mb-4">
                 <button
                   onClick={() => setVisaTripType('return')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    visaTripType === 'return'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${visaTripType === 'return'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
                 >
                   Return
                 </button>
                 <button
                   onClick={() => setVisaTripType('one-way')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    visaTripType === 'one-way'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${visaTripType === 'one-way'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
                 >
                   One Way
                 </button>
