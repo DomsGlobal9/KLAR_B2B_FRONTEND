@@ -1,21 +1,25 @@
 // components/FareRuleDetails.tsx
 import { X, Clock, Calendar, CreditCard, AlertCircle, Info, CheckCircle, XCircle, ChevronDown, ChevronUp, Plane, Luggage, Utensils, Briefcase, Wifi, Coffee, Users } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface FareRuleDetailsProps {
+    fullFlightDetails: any;
     fareRuleData: any;
     onClose: () => void;
     onConfirm: () => void;
     selectedFare?: any;
 }
 
-export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, selectedFare }: FareRuleDetailsProps) {
+export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClose, onConfirm, selectedFare }: FareRuleDetailsProps) {
+    console.log('############', fullFlightDetails);
     const [expandedSections, setExpandedSections] = useState<string[]>([
         'cancellation',
         'date-change',
         'baggage',
         'fare-breakdown'
     ]);
+    const navigate = useNavigate();
 
     if (!fareRuleData?.data) return null;
 
@@ -53,10 +57,27 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
     const formatTimeWindow = (start: string, end: string) => {
         const startHours = parseInt(start);
         const endHours = parseInt(end);
-        
+
         if (endHours === 8760) return `${startHours}+ hours before departure`;
         if (startHours === 0) return `Within ${endHours} hours of departure`;
         return `${startHours}-${endHours} hours before departure`;
+    };
+
+    const handleConfirmAndContinue = () => {
+        // Store flight details and fare rule data in sessionStorage
+        sessionStorage.setItem('fullFlightDetails', JSON.stringify(fullFlightDetails));
+        sessionStorage.setItem('fareRuleData', JSON.stringify(fareRuleData));
+        if (selectedFare) {
+            sessionStorage.setItem('selectedFare', JSON.stringify(selectedFare));
+        }
+
+        // Call the original onConfirm prop if provided
+        if (onConfirm) {
+            onConfirm();
+        }
+
+        // Navigate to traveller info page
+        navigate('/booking/traveller-info');
     };
 
     return (
@@ -80,24 +101,22 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
 
                 <div className="p-6 space-y-6">
                     {/* Refundability Status Banner */}
-                    <div className={`p-4 rounded-lg flex items-center gap-3 ${
-                        summary?.isRefundable 
-                            ? 'bg-green-50 border border-green-200' 
+                    <div className={`p-4 rounded-lg flex items-center gap-3 ${summary?.isRefundable
+                            ? 'bg-green-50 border border-green-200'
                             : 'bg-red-50 border border-red-200'
-                    }`}>
+                        }`}>
                         {summary?.isRefundable ? (
                             <CheckCircle className="w-6 h-6 text-green-600" />
                         ) : (
                             <XCircle className="w-6 h-6 text-red-600" />
                         )}
                         <div>
-                            <p className={`font-semibold ${
-                                summary?.isRefundable ? 'text-green-800' : 'text-red-800'
-                            }`}>
+                            <p className={`font-semibold ${summary?.isRefundable ? 'text-green-800' : 'text-red-800'
+                                }`}>
                                 {summary?.isRefundable ? 'Refundable Fare' : 'Non-Refundable Fare'}
                             </p>
                             <p className="text-sm text-gray-600">
-                                {summary?.isRefundable 
+                                {summary?.isRefundable
                                     ? 'This fare allows cancellations and date changes with applicable fees'
                                     : 'This fare does not allow cancellations or date changes'}
                             </p>
@@ -122,8 +141,8 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                         </p>
                                     </div>
                                 </div>
-                                {isSectionExpanded('cancellation') ? 
-                                    <ChevronUp className="w-5 h-5 text-gray-500" /> : 
+                                {isSectionExpanded('cancellation') ?
+                                    <ChevronUp className="w-5 h-5 text-gray-500" /> :
                                     <ChevronDown className="w-5 h-5 text-gray-500" />
                                 }
                             </div>
@@ -151,7 +170,7 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                                     <p className="text-xs text-gray-500">Total Fee</p>
                                                     <p className="font-semibold text-red-600">
                                                         {formatCurrency(
-                                                            (cancellationRules.beforeDeparture.fcs?.ACF || 0) + 
+                                                            (cancellationRules.beforeDeparture.fcs?.ACF || 0) +
                                                             (cancellationRules.beforeDeparture.fcs?.CCF || 0)
                                                         )}
                                                     </p>
@@ -223,8 +242,8 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                         </p>
                                     </div>
                                 </div>
-                                {isSectionExpanded('date-change') ? 
-                                    <ChevronUp className="w-5 h-5 text-gray-500" /> : 
+                                {isSectionExpanded('date-change') ?
+                                    <ChevronUp className="w-5 h-5 text-gray-500" /> :
                                     <ChevronDown className="w-5 h-5 text-gray-500" />
                                 }
                             </div>
@@ -252,7 +271,7 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                                     <p className="text-xs text-gray-500">Total Fee</p>
                                                     <p className="font-semibold text-blue-600">
                                                         {formatCurrency(
-                                                            (dateChangeRules.beforeDeparture.fcs?.ARF || 0) + 
+                                                            (dateChangeRules.beforeDeparture.fcs?.ARF || 0) +
                                                             (dateChangeRules.beforeDeparture.fcs?.CRF || 0)
                                                         )}
                                                     </p>
@@ -327,8 +346,8 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                         <p className="text-sm text-gray-500">Last minute cancellation rules</p>
                                     </div>
                                 </div>
-                                {isSectionExpanded('no-show') ? 
-                                    <ChevronUp className="w-5 h-5 text-gray-500" /> : 
+                                {isSectionExpanded('no-show') ?
+                                    <ChevronUp className="w-5 h-5 text-gray-500" /> :
                                     <ChevronDown className="w-5 h-5 text-gray-500" />
                                 }
                             </div>
@@ -367,8 +386,8 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                     <p className="text-sm text-gray-500">Seat selection and other charges</p>
                                 </div>
                             </div>
-                            {isSectionExpanded('additional') ? 
-                                <ChevronUp className="w-5 h-5 text-gray-500" /> : 
+                            {isSectionExpanded('additional') ?
+                                <ChevronUp className="w-5 h-5 text-gray-500" /> :
                                 <ChevronDown className="w-5 h-5 text-gray-500" />
                             }
                         </div>
@@ -421,8 +440,8 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                                         <p className="text-sm text-gray-500">Detailed price components</p>
                                     </div>
                                 </div>
-                                {isSectionExpanded('fare-breakdown') ? 
-                                    <ChevronUp className="w-5 h-5 text-gray-500" /> : 
+                                {isSectionExpanded('fare-breakdown') ?
+                                    <ChevronUp className="w-5 h-5 text-gray-500" /> :
                                     <ChevronDown className="w-5 h-5 text-gray-500" />
                                 }
                             </div>
@@ -485,7 +504,7 @@ export default function FareRuleDetails({ fareRuleData, onClose, onConfirm, sele
                             Close
                         </button>
                         <button
-                            onClick={onConfirm}
+                            onClick={handleConfirmAndContinue}
                             className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-lg hover:shadow-xl"
                         >
                             Confirm & Continue

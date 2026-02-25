@@ -135,11 +135,10 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                   <button
                     key={item.id}
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      activeTab === item.id
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === item.id
                         ? 'bg-red-500 text-white hover:bg-red-600'
                         : 'text-gray-600 hover:bg-gray-50'
-                    }`}
+                      }`}
                   >
                     <item.icon className="w-4 h-4" />
                     {item.label}
@@ -162,29 +161,26 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
               <React.Fragment key={step.id}>
                 <div className="flex flex-col items-center">
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                      step.id < currentStep
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${step.id < currentStep
                         ? 'bg-orange-500 text-white'
                         : step.id === currentStep
                           ? 'bg-orange-500 text-white'
                           : 'bg-gray-200 text-gray-500'
-                    }`}
+                      }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center max-w-[100px] ${
-                      step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
-                    }`}
+                    className={`text-xs mt-2 text-center max-w-[100px] ${step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
+                      }`}
                   >
                     {step.name}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-0.5 mx-4 mb-5 ${
-                      step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
-                    }`}
+                    className={`flex-1 h-0.5 mx-4 mb-5 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                      }`}
                   />
                 )}
               </React.Fragment>
@@ -194,7 +190,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="flex justify-end ml-2 max-w-7xl mx-auto px-6 py-8">
         <div className="flex gap-6">
           {/* Left Side */}
           <div className="flex-1 max-w-3xl">
@@ -425,113 +421,21 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       </span>
                     </label>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Sidebar - Price */}
-          <div className="w-80">
-            <div className="bg-white rounded-lg border border-gray-200 sticky top-6">
-              {/* Timer */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Clock className="w-4 h-4" />
-                  <span>Time Left:</span>
-                </div>
-                <span className="text-sm font-semibold text-orange-600">
-                  {formatTime(timeLeft)}
-                </span>
-              </div>
-
-              <div className="p-6">
-                <h3 className="text-base font-semibold text-gray-900 mb-4">Price Information</h3>
-
-                <div className="space-y-2.5 mb-4 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Base Fare</span>
-                    <span className="text-gray-900">INR {flightDetails.basefare.toFixed(2)}</span>
+                  {/* Action Buttons */}
+                  <div className="flex justify-end gap-3 px-6 pb-6">
+                    <button
+                      onClick={() => window.location.href = '/'}
+                      className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleContinue}
+                      className="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors"
+                    >
+                      Continue
+                    </button>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Seat / Meal / Extra Baggage</span>
-                    <span className="text-gray-900">INR 0.00</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Insurance</span>
-                    <span className="text-gray-900">INR 0.00</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Taxes & Fees</span>
-                    <span className="text-gray-900">INR {flightDetails.taxes}</span>
-                  </div>
-                </div>
-
-                <div className="border-t border-gray-100 pt-4 mb-4">
-                  <h4 className="text-sm font-semibold text-gray-900 mb-3">Markup</h4>
-                  <div className="space-y-2.5 text-sm mb-3">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Commission</span>
-                      <span className="text-gray-900">INR 210.67</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">
-                        Commission TDS <span className="text-gray-400">⓪</span>
-                      </span>
-                      <span className="text-gray-900">INR 4.21</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 text-sm">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="radio" name="markup" className="w-4 h-4 text-blue-600" />
-                      <span className="text-gray-700">Additional Markup</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="markup"
-                        className="w-4 h-4 text-blue-600"
-                        defaultChecked
-                      />
-                      <span className="text-gray-700">Additional Discount</span>
-                    </label>
-                    <div className="flex items-center gap-2 mt-2">
-                      <button
-                        onClick={() => setAdditionalMarkup(Math.max(0, additionalMarkup - 1))}
-                        className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50 text-gray-600"
-                      >
-                        -
-                      </button>
-                      <input
-                        type="number"
-                        value={additionalMarkup}
-                        onChange={(e) => setAdditionalMarkup(Number(e.target.value))}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded text-center text-sm"
-                      />
-                      <button
-                        onClick={() => setAdditionalMarkup(additionalMarkup + 1)}
-                        className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50 text-gray-600"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="border-t border-gray-100 pt-4">
-                  <div className="flex justify-between items-center mb-4">
-                    <span className="text-sm font-semibold text-gray-900">Total Amount</span>
-                    <span className="text-lg font-bold text-red-500">
-                      INR {calculateTotal().toFixed(2)}
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={handleContinue}
-                    className="w-full bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold transition-colors"
-                  >
-                    Continue
-                  </button>
                 </div>
               </div>
             </div>

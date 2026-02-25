@@ -11,6 +11,7 @@ interface FareDetailsCardProps {
 }
 
 export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetailsCardProps) {
+    
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
 
     const formatDuration = (minutes: number) => {
@@ -286,6 +287,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                     {/* Fare Rule Details Modal */}
                     {showFareRule && fareRuleData && (
                         <FareRuleDetails
+                            fullFlightDetails={fare}
                             fareRuleData={fareRuleData}
                             onClose={() => {
                                 setShowFareRule(false);
