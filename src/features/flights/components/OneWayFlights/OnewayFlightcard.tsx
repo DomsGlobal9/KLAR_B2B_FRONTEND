@@ -72,7 +72,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       setIsLoading(true);
 
       const segmentId = flight.segmentId?.split(',')[0] ?? '';
-
+      console.log("!*!*!*!*!!*!*!",segmentId);
       if (!segmentId) {
         console.error("Segment ID not found");
         return;
@@ -102,8 +102,14 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       setIsLoading(true);
       console.log('Fetching details for selected fare, Segment ID:', flight.segmentId);
 
+      const segmentId = flight.segmentId?.split(',')[0] ?? '';
+      console.log("!*!*!*!*!!*!*!",segmentId);
+      if (!segmentId) {
+        console.error("Segment ID not found");
+        return;
+      }
       // Call the same API as view details
-      const details = await getFlightDetailsBySegmentId(flight.segmentId);
+      const details = await getFlightDetailsBySegmentId(segmentId);
       console.log("#$#$#$#$##$#$#$#", details);
 
       // Pass all data without any filtering
