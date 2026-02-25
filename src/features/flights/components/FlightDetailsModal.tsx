@@ -107,7 +107,7 @@ export default function FlightDetailsModal({ isOpen, onClose, flightDetails }: F
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
                 {/* Header */}
                 <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
@@ -353,19 +353,6 @@ export default function FlightDetailsModal({ isOpen, onClose, flightDetails }: F
                     <div className="flex items-center gap-4 text-sm text-gray-600 bg-gray-50 rounded-lg p-4">
                         <Shield className="w-5 h-5 text-green-600" />
                         <span>All fares include taxes and fees. Baggage allowances may vary by fare type.</span>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="mt-6 flex gap-3">
-                        <button className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors">
-                            Continue to Book
-                        </button>
-                        <button
-                            onClick={onClose}
-                            className="flex-1 border border-gray-300 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                        >
-                            Close
-                        </button>
                     </div>
                 </div>
             </div>
