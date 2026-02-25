@@ -1,7 +1,8 @@
-// components/FareDetailsCard.tsx
+
 import { X, BaggageClaim, Briefcase, Clock, Check, Coffee, Users, CreditCard, Info, ChevronDown, ChevronUp, Wifi, Utensils, Luggage, Plane } from 'lucide-react';
 import { useState } from 'react';
 import { getFareRule } from '../../../../api/flights.api';
+import FareRuleDetails from '../../components/OneWayFlights/FareRuleDetails';
 
 interface FareDetailsCardProps {
     fare: any;
@@ -58,21 +59,19 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
         try {
             setLoadingFareId(fareId);
 
-            // Call the fare rule API
             const response = await getFareRule(fareId);
+            console.log("***********************Getting one way flight fare details*******************", response)
 
             // Store the fare rule data
             setFareRuleData(response);
             setShowFareRule(true);
-
-            console.log('Fare rule response:', response);
 
             // If you want to proceed with confirmation after getting fare rules
             // onConfirm(fareId);
 
         } catch (error) {
             console.error('Error fetching fare rule:', error);
-            // Handle error (show toast, alert, etc.)
+            
             alert('Failed to fetch fare rules. Please try again.');
         } finally {
             setLoadingFareId(null);
@@ -284,6 +283,22 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                             );
                         })}
                     </div>
+                    {/* Fare Rule Details Modal */}
+                    {showFareRule && fareRuleData && (
+                        <FareRuleDetails
+                            fareRuleData={fareRuleData}
+                            onClose={() => {
+                                setShowFareRule(false);
+                                setFareRuleData(null);
+                            }}
+                            onConfirm={() => {
+                                // onConfirm(selectedFareId); 
+                                setShowFareRule(false);
+                                setFareRuleData(null);
+                            }}
+                            selectedFare={fareOptions.find((f: { id: string | null; }) => f.id === loadingFareId)} 
+                        />
+                    )}
                 </div>
             </div>
         </div>
