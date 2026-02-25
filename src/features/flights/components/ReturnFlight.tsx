@@ -10,6 +10,7 @@ import FlightDetailsModal from './modals/FlightDetailsModal';
 import DateStrip from './Common/DateStrip';
 import PairedFlightCard from './ReturnFlight/PairedFlightCard';
 import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
+import ReturnFareDetailsCard from './ReturnFlight/returnFareDetailsCardProps';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const [activeSearchParams, setActiveSearchParams] = useState({
@@ -51,6 +52,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalFlights, setTotalFlights] = useState(0);
   const [pairedFlights, setPairedFlights] = useState<any[]>([]);
+  const [showReturnFareModal, setShowReturnFareModal] = useState(false);
+  const [returnFareModalData, setReturnFareModalData] = useState<{
+    departureDetails: any;
+    returnDetails: any;
+    pairData: any;
+  } | null>(null);
 
   /* New state for storing the payload */
   const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
@@ -280,6 +287,18 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     onBookNow?.();
   };
 
+  const handleFareConfirm = (departureFareId: string, returnFareId: string) => {
+    console.log('Selected fares:', { departureFareId, returnFareId });
+
+    // Here you can update the selected flights with the chosen fare details
+    // You might want to update the selected flights with the fare-specific information
+
+    setShowReturnFareModal(false);
+
+    // Proceed to booking or next step
+    // onBookNow?.();
+  };
+
   const totalPrice = (selectedDepartureFlight?.price || 0) + (selectedReturnFlight?.price || 0);
   const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
 
@@ -316,6 +335,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {activeSearchParams.returnDate && (
           <div className="space-y-6">
+
             {/* Paired Flights Display */}
             <div className="space-y-4">
               {pairedFlights.map((pair) => (
@@ -329,38 +349,47 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     selectedDepartureFlight?.id === pair.departure.id &&
                     selectedReturnFlight?.id === pair.return.id
                   }
-                  onSelect={() => {
+                  onSelect={async () => {
+
                     setSelectedDepartureFlight(pair.departure);
                     setSelectedReturnFlight(pair.return);
-                    setModalFlight(pair.departure);
-                    setFareModalType('departure');
-                    setShowFareOptionsModal(true);
 
-                    // Fetch fare options if needed
-                    if (pair.departure.searchId && lastSearchPayload) {
-                      (async () => {
-                        try {
-                          console.log('Fetching fare options for:', pair.departure.searchId);
-                          const { getFlightSegmentDetails } = await import('../../../api/flights.api');
-                          const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
-                          const detailedData = await getFlightSegmentDetails(
-                            pair.departure.searchId,
-                            lastSearchPayload,
-                          );
+                    try {
 
-                          if (detailedData) {
-                            const detailedFlight = mapSegmentResponseToFlight(detailedData);
-                            setSelectedDepartureFlight((prev) =>
-                              prev ? { ...prev, ...detailedFlight } : detailedFlight,
-                            );
-                            setModalFlight((prev) =>
-                              prev ? { ...prev, ...detailedFlight } : detailedFlight,
-                            );
-                          }
-                        } catch (e) {
-                          console.error('Failed to fetch fare details', e);
-                        }
-                      })();
+                      const departureSegmentId = pair.departure.searchId?.toString().split(',')[0];
+                      const returnSegmentId = pair.return.searchId?.toString().split(',')[0];
+
+                      if (!departureSegmentId || !returnSegmentId) {
+                        console.error("Segment IDs not found");
+                        return;
+                      }
+
+
+                      setIsFetching(true);
+
+
+                      const [departureDetails, returnDetails] = await Promise.all([
+                        getFlightDetailsBySegmentId(departureSegmentId),
+                        getFlightDetailsBySegmentId(returnSegmentId)
+                      ]);
+
+                      console.log("Departure details:", departureDetails);
+                      console.log("Return details:", returnDetails);
+
+
+                      setReturnFareModalData({
+                        departureDetails,
+                        returnDetails,
+                        pairData: pair
+                      });
+
+                      setShowReturnFareModal(true);
+
+                    } catch (error) {
+                      console.error('Failed to fetch flight details for fare selection:', error);
+
+                    } finally {
+                      setIsFetching(false);
                     }
                   }}
                   onDeselect={() => {
@@ -583,6 +612,24 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           // />
         )}
 
+        {/* Return Fare Selection Modal */}
+        {showReturnFareModal && returnFareModalData && (
+          <ReturnFareDetailsCard
+            isOpen={showReturnFareModal}
+            onClose={() => setShowReturnFareModal(false)}
+            departureFlight={returnFareModalData.departureDetails}
+            returnFlight={returnFareModalData.returnDetails}
+            totalFare={returnFareModalData.pairData.totalFare}
+            currency={returnFareModalData.pairData.currency}
+            onConfirm={handleFareConfirm}
+            fromLocation={fromLocation}
+            toLocation={toLocation}
+            travelDates={{
+              departure: activeSearchParams.departure,
+              return: activeSearchParams.returnDate
+            }}
+          />
+        )}
 
       </div>
     </div>
