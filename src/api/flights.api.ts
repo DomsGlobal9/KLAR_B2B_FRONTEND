@@ -169,6 +169,49 @@ export async function getFlightDetailsBySegmentId(
   }
 }
 
+/**
+ * 
+ * @param searchId 
+ * @param priceIds 
+ * @returns 
+ * 
+ * getting fare rules
+ */
+
+export const getFareRule = async (fareRuleId: string) => {
+  if (!latestPayload) {
+    throw new Error('No search payload found. Please search flights first.');
+  }
+
+  const apiUrl = import.meta.env.VITE_BACKEND_FLIGHT_URL;
+  const payload = {
+    ...formatFlightSearchPayload(latestPayload),
+    fareRuleId
+  };
+
+  try {
+    const response = await fetch(`${apiUrl}/api/flights/fare-rule`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch fare rule');
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error: any) {
+    console.warn('Fare rule API failed:', error);
+    throw error;
+  }
+};
+
+
+
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
   const payload = { searchId, priceIds };
   const response = await flightsAPI.post('/flights/review', payload);

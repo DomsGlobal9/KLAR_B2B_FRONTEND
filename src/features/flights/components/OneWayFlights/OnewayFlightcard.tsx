@@ -70,9 +70,15 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
 
     try {
       setIsLoading(true);
-      console.log('Fetching details for Segment ID:', flight.segmentId);
-      const details = await getFlightDetailsBySegmentId(flight.segmentId);
-      
+
+      const segmentId = flight.segmentId?.split(',')[0] ?? '';
+
+      if (!segmentId) {
+        console.error("Segment ID not found");
+        return;
+      }
+      const details = await getFlightDetailsBySegmentId(segmentId);
+
 
       setFlightDetails(details);
       setShowDetailsModal(true);
@@ -85,33 +91,33 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
     }
   };
 
- /**
-* Handle select button click
-*/
-/**
-* Handle select button click
-*/
-const handleSelectFare = async () => {
-  try {
-    setIsLoading(true);
-    console.log('Fetching details for selected fare, Segment ID:', flight.segmentId);
+  /**
+ * Handle select button click
+ */
+  /**
+  * Handle select button click
+  */
+  const handleSelectFare = async () => {
+    try {
+      setIsLoading(true);
+      console.log('Fetching details for selected fare, Segment ID:', flight.segmentId);
 
-    // Call the same API as view details
-    const details = await getFlightDetailsBySegmentId(flight.segmentId);
-    console.log("#$#$#$#$##$#$#$#",details);
-    
-    // Pass all data without any filtering
-    setSelectedFare(details);
-    setShowFareCard(true);
-  } catch (error) {
-    console.error('Error fetching fare details:', error);
-    // Fallback to existing flight data
-    setSelectedFare(flight);
-    setShowFareCard(true);
-  } finally {
-    setIsLoading(false);
-  }
-};
+      // Call the same API as view details
+      const details = await getFlightDetailsBySegmentId(flight.segmentId);
+      console.log("#$#$#$#$##$#$#$#", details);
+
+      // Pass all data without any filtering
+      setSelectedFare(details);
+      setShowFareCard(true);
+    } catch (error) {
+      console.error('Error fetching fare details:', error);
+      // Fallback to existing flight data
+      setSelectedFare(flight);
+      setShowFareCard(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
 
   const cheapestFare = flight.fareOptions!.reduce(
@@ -350,7 +356,7 @@ const handleSelectFare = async () => {
           onClose={() => setShowFareCard(false)}
           onConfirm={() => {
             // Handle final booking confirmation
-            console.log('Booking confirmed for:', selectedFare);
+            // console.log('Booking confirmed for:', selectedFare);
             setShowFareCard(false);
           }}
         />

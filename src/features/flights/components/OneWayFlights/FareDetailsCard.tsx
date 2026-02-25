@@ -9,7 +9,6 @@ interface FareDetailsCardProps {
 }
 
 export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetailsCardProps) {
-    const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
 
     const formatDuration = (minutes: number) => {
@@ -54,7 +53,8 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
     const isSectionExpanded = (sectionId: string) => expandedSections.includes(sectionId);
 
     const handleFareSelect = (fareId: string) => {
-        setSelectedFareId(selectedFareId === fareId ? null : fareId);
+        // onConfirm(fareId);
+        console.log('Selected fare:', fareId);
     };
 
     if (!fare?.data) return null;
@@ -145,22 +145,19 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                         )}
                     </div>
 
-                    {/* Fare Options Cards - 2 in a row for better readability with reduced width */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    {/* Fare Options Cards - 2 in a row for better readability */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {fareOptions.map((fareOption, index) => {
                             const fd = fareOption?.fd?.ADULT;
                             const fareComponent = fd?.fC;
                             const baggageInfo = fd?.bI;
-                            const isSelected = selectedFareId === fareOption.id;
                             const badgeColor = getFareBadgeColor(fareOption.fareIdentifier);
 
                             return (
                                 <div 
                                     key={fareOption.id || index}
-                                    className={`border rounded-lg overflow-hidden transition-all cursor-pointer relative ${
-                                        isSelected 
-                                            ? 'ring-2 ring-blue-500 border-blue-500' 
-                                            : 'hover:shadow-md hover:border-gray-300'
+                                    className={`border rounded-lg overflow-hidden transition-all cursor-pointer transform hover:scale-[1.02] hover:shadow-lg ${
+                                        'hover:border-blue-300'
                                     }`}
                                     onClick={() => handleFareSelect(fareOption.id)}
                                 >
@@ -244,53 +241,15 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                                             </div>
                                         </div>
 
-                                        {/* Selection Indicator */}
-                                        {isSelected && (
-                                            <div className="absolute top-2 right-2">
-                                                <div className="bg-blue-500 rounded-full p-1">
-                                                    <Check className="w-4 h-4 text-white" />
-                                                </div>
-                                            </div>
-                                        )}
+                                        {/* Click to select indicator */}
+                                        <div className="mt-3 text-center text-xs text-blue-600 font-medium">
+                                            Click to select this fare
+                                        </div>
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex gap-4">
-                        <button
-                            onClick={() => {
-                                if (selectedFareId) {
-                                    onConfirm(selectedFareId);
-                                } else {
-                                    alert('Please select a fare to continue');
-                                }
-                            }}
-                            className={`flex-1 py-3 px-4 rounded-lg font-semibold transition-colors ${
-                                selectedFareId 
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700' 
-                                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                            }`}
-                            disabled={!selectedFareId}
-                        >
-                            {selectedFareId ? 'Confirm Selected Fare' : 'Select a fare to continue'}
-                        </button>
-                        <button
-                            onClick={onClose}
-                            className="flex-1 bg-gray-100 text-gray-700 py-3 px-4 rounded-lg font-semibold hover:bg-gray-200 transition-colors"
-                        >
-                            Cancel
-                        </button>
-                    </div>
-
-                    {/* Selected Fare ID Reference */}
-                    {selectedFareId && (
-                        <div className="mt-4 text-xs text-gray-400 text-center">
-                            <p>Selected Fare ID: {selectedFareId}</p>
-                        </div>
-                    )}
                 </div>
             </div>
         </div>
