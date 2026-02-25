@@ -290,8 +290,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const handleFareConfirm = (departureFareId: string, returnFareId: string) => {
     console.log('Selected fares:', { departureFareId, returnFareId });
 
-    // Here you can update the selected flights with the chosen fare details
-    // You might want to update the selected flights with the fare-specific information
+    // Now set the selected flights with the fare information
+    if (returnFareModalData) {
+      // You might want to update the flights with the selected fare details
+      setSelectedDepartureFlight(returnFareModalData.pairData.departure);
+      setSelectedReturnFlight(returnFareModalData.pairData.return);
+    }
 
     setShowReturnFareModal(false);
 
@@ -351,8 +355,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   }
                   onSelect={async () => {
 
-                    setSelectedDepartureFlight(pair.departure);
-                    setSelectedReturnFlight(pair.return);
+                    // setSelectedDepartureFlight(pair.departure);
+                    // setSelectedReturnFlight(pair.return);
 
                     try {
 
