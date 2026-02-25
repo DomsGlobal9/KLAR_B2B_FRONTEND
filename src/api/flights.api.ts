@@ -81,16 +81,10 @@ export async function getFlightDetailsBySegmentId(
  */
 
 export const getFareRule = async (fareRuleId: string) => {
-  if (!latestPayload) {
-    throw new Error('No search payload found. Please search flights first.');
-  }
 
   const apiUrl = import.meta.env.VITE_BACKEND_FLIGHT_URL;
-  const payload = {
-    ...formatFlightSearchPayload(latestPayload),
-    fareRuleId
-  };
-
+  const flowType = 'SEARCH';
+  const payload = { flowType, id: fareRuleId }
   try {
     const response = await fetch(`${apiUrl}/api/flights/fare-rule`, {
       method: 'POST',
