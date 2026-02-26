@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { checkPriceAvailability } from '../api/flights.api';
+import { useLocation } from 'react-router-dom';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -53,6 +54,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [travelerCounts, setTravelerCounts] = useState({ adults: 1, children: 0, infants: 0 });
   const [flightDetailsRouting, setFlightDetails] = useState(null);
   const [fareRuleData, setFareRuleData] = useState(null);
+   const location = useLocation();
+  
 
   // Form state for multiple travelers
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
@@ -189,18 +192,16 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const parsedFareRule = JSON.parse(fareRuleData);
         console.log('Fare Rule Data from sessionStorage:', parsedFareRule);
 
-        // Set fare rule data in state (assuming you have a setter for this)
         if (setFareRuleData) {
           setFareRuleData(parsedFareRule);
         }
 
-        // You can extract specific fare rule information
         if (parsedFareRule.fareRules) {
           console.log('Fare Rules:', parsedFareRule.fareRules);
           // setFareRules(parsedFareRule.fareRules);
         }
 
-        // If you need to display cancellation policy, baggage allowance, etc.
+
         if (parsedFareRule.cancellationPolicy) {
           console.log('Cancellation Policy:', parsedFareRule.cancellationPolicy);
           // setCancellationPolicy(parsedFareRule.cancellationPolicy);
@@ -216,6 +217,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     }
 
   }, []);
+
+  
 
   const getFlightDetails = (): FlightDetails => {
     // Get flight search params for route information

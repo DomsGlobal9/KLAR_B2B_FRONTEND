@@ -76,23 +76,29 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
         // Check if we have valid price IDs
         const priceIdsToCheck = selectedFare?.priceIds || (selectedFare?.id ? [selectedFare.id] : []);
         
+        let priceAvailabilityResponse = null;
+        
         if (!priceIdsToCheck || priceIdsToCheck.length === 0) {
             console.error('No price IDs available to check');
-            // If no price IDs, proceed with booking without price check
             console.log('No price IDs available, proceeding without price check');
         } else {
             console.log('Calling checkPriceAvailability with priceIds:', priceIdsToCheck);
             
             try {
-                const priceAvailability = await checkPriceAvailability(priceIdsToCheck);
-                console.log('Price Availability Response:', priceAvailability);
+                priceAvailabilityResponse = await checkPriceAvailability(priceIdsToCheck);
+                console.log('Price Availability Response:', priceAvailabilityResponse);
+
+                // Store the price availability response in sessionStorage
+                if (priceAvailabilityResponse) {
+                    sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(priceAvailabilityResponse));
+                }
 
                 // Check the actual response structure from your API
-                if (priceAvailability) {
+                if (priceAvailabilityResponse) {
                     // Check if fare is unavailable
-                    if (priceAvailability.data?.unavailable === true || 
-                        priceAvailability.status === 'UNAVAILABLE' ||
-                        priceAvailability.message?.includes('not available')) {
+                    if (priceAvailabilityResponse.data?.unavailable === true || 
+                        priceAvailabilityResponse.status === 'UNAVAILABLE' ||
+                        priceAvailabilityResponse.message?.includes('not available')) {
                         
                         alert('Selected fare is no longer available. Please choose another flight.');
                         onClose();
@@ -100,12 +106,12 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
                     }
 
                     // Check if price changed
-                    if (priceAvailability.data?.priceChanged === true ||
-                        priceAvailability.priceChanged === true ||
-                        priceAvailability.status === 'PRICE_CHANGED') {
+                    if (priceAvailabilityResponse.data?.priceChanged === true ||
+                        priceAvailabilityResponse.priceChanged === true ||
+                        priceAvailabilityResponse.status === 'PRICE_CHANGED') {
                         
                         const confirmProceed = window.confirm(
-                            `The fare price has changed from ${formatCurrency(priceAvailability.oldPrice || 0)} to ${formatCurrency(priceAvailability.newPrice || 0)}. Do you still want to proceed?`
+                            `The fare price has changed from ${formatCurrency(priceAvailabilityResponse.oldPrice || 0)} to ${formatCurrency(priceAvailabilityResponse.newPrice || 0)}. Do you still want to proceed?`
                         );
                         
                         if (!confirmProceed) {
@@ -118,6 +124,15 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
                 console.error('API Error response:', apiError.response?.data);
                 console.error('API Error status:', apiError.response?.status);
                 
+                // Store error response if available
+                if (apiError.response?.data) {
+                    sessionStorage.setItem('priceAvailabilityError', JSON.stringify({
+                        status: apiError.response.status,
+                        data: apiError.response.data,
+                        timestamp: new Date().toISOString()
+                    }));
+                }
+                
                 // Show user-friendly message based on error status
                 if (apiError.response?.status === 400) {
                     alert('Unable to verify fare availability. You can still proceed with booking.');
@@ -129,12 +144,21 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
             }
         }
 
-        // Store flight details and fare rule data in sessionStorage
+        // Store flight details, fare rule data, and review response in sessionStorage
         sessionStorage.setItem('fullFlightDetails', JSON.stringify(fullFlightDetails));
         sessionStorage.setItem('fareRuleData', JSON.stringify(fareRuleData));
+        
+        // Store the review API response (this is the response that comes through review API)
+        if (fareRuleData) {
+            sessionStorage.setItem('reviewApiResponse', JSON.stringify(fareRuleData));
+        }
+        
         if (selectedFare) {
             sessionStorage.setItem('selectedFare', JSON.stringify(selectedFare));
         }
+
+        // Store timestamp for tracking
+        sessionStorage.setItem('bookingDataTimestamp', new Date().toISOString());
 
         // Call the original onConfirm prop if provided
         if (onConfirm) {
@@ -145,6 +169,13 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
         navigate('/booking/traveller-info');
     } catch (error: any) {
         console.error('Price availability check failed:', error);
+        
+        // Store error in sessionStorage for debugging
+        sessionStorage.setItem('bookingError', JSON.stringify({
+            message: error.message,
+            timestamp: new Date().toISOString()
+        }));
+        
         alert('Failed to verify fare availability. Please try again.');
     }
 };
