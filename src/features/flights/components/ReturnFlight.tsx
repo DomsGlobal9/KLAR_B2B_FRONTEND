@@ -67,6 +67,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setIsFetching(true);
     setFetchError('');
     try {
+      console.log("The return payload", payload);
       const response = await searchFlights(payload);
       console.log("The return flight data we are getting", response);
 

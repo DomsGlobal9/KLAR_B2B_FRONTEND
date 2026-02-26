@@ -60,7 +60,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [fetchError, setFetchError] = useState('');
   const initialFetchDone = useRef(false);
 
-  
+
 
   useEffect(() => {
     if (initialFetchDone.current) return;
@@ -71,10 +71,21 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
 
+      // Use the actual traveler counts from parsedParams
+      const travelerDetails = parsedParams.travelerDetails || {
+        adults: 1,
+        children: 0,
+        infants: 0
+      };
+
       const payload = {
         searchQuery: {
           cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
-          paxInfo: { ADULT: '1', CHILD: '0', INFANT: '0' },
+          paxInfo: {
+            ADULT: travelerDetails.adults.toString(),
+            CHILD: travelerDetails.children.toString(),
+            INFANT: travelerDetails.infants.toString()
+          },
           routeInfos: [
             {
               fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
@@ -144,14 +155,25 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     const sq = payload.searchQuery;
     const firstRoute = sq.routeInfos[0];
 
+    // Get traveler counts from the payload
+    const adults = parseInt(sq.paxInfo.ADULT) || 1;
+    const children = parseInt(sq.paxInfo.CHILD) || 0;
+    const infants = parseInt(sq.paxInfo.INFANT) || 0;
+
     setSearchParams({
       tripType: 'oneway',
       from: firstRoute.fromCityOrAirport.code,
       to: firstRoute.toCityOrAirport.code,
       departureDate: firstRoute.travelDate,
-      travelers: sq.paxInfo.ADULT,
+      travelers: `${adults + children + infants} Traveler${adults + children + infants > 1 ? 's' : ''}, ${sq.cabinClass}`,
       class: sq.cabinClass,
       fareType: 'REGULAR',
+      travelerDetails: {
+        adults,
+        children,
+        infants,
+        total: adults + children + infants
+      }
     });
 
     setSelectedDate(firstRoute.travelDate);
@@ -454,7 +476,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             setSelectedFlight(updatedFlight as any);
           }}
           setShowFareOptionsModal={setShowFareOptionsModal}
-          onBookNow={onBookNow ?? (() => {})}
+          onBookNow={onBookNow ?? (() => { })}
         />
       )}
     </div>

@@ -39,15 +39,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [totalFlights, setTotalFlights] = useState(0);
 
   const loadFlights = useCallback(async (payload: any) => {
-    console.log(
-      'MultiCityFlight: invoke loadFlights with payload:',
-      JSON.stringify(payload, null, 2),
-    );
+    
     setIsLoading(true);
     setLegFlights(new Map());
     try {
       const response = await searchFlights(payload);
-      console.log('MultiCityFlight: searchFlights response:', response);
+      
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
         const legs = response.data.flights;
@@ -108,7 +105,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
 
   const handleSearch = async (payload: any) => {
-    console.log('MultiCityFlight: handleSearch called with:', payload);
+    
     const sq = payload.searchQuery;
     const newSegments = sq.routeInfos.map((r: any) => ({
       from: r.fromCityOrAirport.code,
@@ -152,7 +149,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         const { getFlightSegmentDetails } = await import('../../../api/flights.api');
         const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
 
-        console.log('MultiCityFlight: Fetching fare options for:', flight.searchId);
+        
         const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
 
         if (detailedData) {
@@ -181,7 +178,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         const { getFlightSegmentDetails } = await import('../../../api/flights.api');
         const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
 
-        console.log('MultiCityFlight: Fetching details for', flight.searchId);
+        
         const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
 
         if (detailedData) {

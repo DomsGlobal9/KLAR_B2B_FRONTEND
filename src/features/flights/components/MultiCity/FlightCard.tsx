@@ -1,11 +1,15 @@
 import { Plane, ChevronDown } from 'lucide-react';
 import { FlightOption } from '../../types/types.multiCityFlight';
+import { getFlightDetailsBySegmentId } from '@/api/flights.api';
+import { useState } from 'react';
+import MultiFlightDetailsModal from './MultiFlightDetailsModalProps';
+
 
 interface FlightCardProps {
   flight: FlightOption;
   isSelected: boolean;
   onSelect: () => void;
-  onViewDetails: () => void;
+  onViewDetails: (fareRuleData?: any) => void;
   getFlightPrice: (flight: FlightOption) => number;
 }
 
@@ -16,13 +20,22 @@ export default function FlightCard({
   onViewDetails,
   getFlightPrice,
 }: FlightCardProps) {
+
+  const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
+  const [selectedFlightDetails, setSelectedFlightDetails] = useState<any>(null);
+
+  const handleViewDetails = (fareRuleData: any) => {
+    console.log('Flight details data:', fareRuleData);
+    setSelectedFlightDetails(fareRuleData);
+    setShowFlightDetailsModal(true);
+  };
+
   return (
     <div
-      className={`bg-white rounded-xl p-5 transition-all ${
-        isSelected
-          ? 'border-2 border-red-500 shadow-md'
-          : 'border border-gray-200 hover:border-gray-300 hover:shadow-sm'
-      }`}
+      className={`bg-white rounded-xl p-5 transition-all ${isSelected
+        ? 'border-2 border-red-500 shadow-md'
+        : 'border border-gray-200 hover:border-gray-300 hover:shadow-sm'
+        }`}
     >
       <div className="flex items-center justify-between gap-6">
         {/* Airline Info */}
@@ -68,9 +81,8 @@ export default function FlightCard({
             )}
           </div>
           <div
-            className={`text-xs font-semibold ${
-              flight.stops === 0 ? 'text-green-600' : 'text-orange-600'
-            }`}
+            className={`text-xs font-semibold ${flight.stops === 0 ? 'text-green-600' : 'text-orange-600'
+              }`}
           >
             {flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
           </div>
@@ -103,9 +115,8 @@ export default function FlightCard({
           </div>
           <button
             onClick={onSelect}
-            className={`px-8 py-2.5 rounded-md font-semibold text-sm transition-all ${
-              isSelected ? 'bg-gray-800 text-white' : 'bg-red-500 hover:bg-red-600 text-white'
-            }`}
+            className={`px-8 py-2.5 rounded-md font-semibold text-sm transition-all ${isSelected ? 'bg-gray-800 text-white' : 'bg-red-500 hover:bg-red-600 text-white'
+              }`}
           >
             {isSelected ? 'Selected' : 'Select'}
           </button>
@@ -149,9 +160,23 @@ export default function FlightCard({
           </div>
         </div>
         <button
-          onClick={(e) => {
+          onClick={async (e) => {
             e.stopPropagation();
-            onViewDetails();
+
+            const segmentId = flight.segmentId;
+
+            if (!segmentId) {
+              console.error("No segment ID available for this flight");
+              return;
+            }
+
+            try {
+              const specificFlightData = await getFlightDetailsBySegmentId(segmentId);
+              console.log("The specific flight details we get", specificFlightData);
+              handleViewDetails(specificFlightData);
+            } catch (error) {
+              console.error('Failed to fetch fare rules:', error);
+            }
           }}
           className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
         >
@@ -159,6 +184,13 @@ export default function FlightCard({
           <ChevronDown className="w-3.5 h-3.5" />
         </button>
       </div>
+      {showFlightDetailsModal && selectedFlightDetails && (
+        <MultiFlightDetailsModal
+          isOpen={showFlightDetailsModal}
+          onClose={() => setShowFlightDetailsModal(false)}
+          flightDetails={selectedFlightDetails}
+        />
+      )}
     </div>
   );
 }

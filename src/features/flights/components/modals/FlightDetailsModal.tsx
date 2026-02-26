@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Clock, Plane, MapPin, Luggage, User, CreditCard, Shield, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface FlightDetailsModalProps {
@@ -105,7 +105,7 @@ export default function FlightDetailsModal({
     // Handle "27/2/2026" format
     if (dateString.includes('/')) {
       const [day, month, year] = dateString.split('/');
-      return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+      return `${day?.padStart(2, '0')}/${month?.padStart(2, '0')}/${year}`;
     }
 
     return dateString;
