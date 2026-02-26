@@ -125,6 +125,22 @@ export const checkPriceAvailability = async (priceIds: string[]) => {
   }
 };
 
+/**
+ * Get seat map for a booking
+ * @param bookingId - The booking ID to get seat map for
+ * @returns Seat map data
+ */
+export const getSeatMap = async (bookingId: string) => {
+  try {
+    const response = await flightsAPI.post('/api/flights/seat', { bookingId });
+    console.log("seat map api response we got", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch seat map:', error);
+    throw error;
+  }
+};
+
 
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
