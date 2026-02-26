@@ -691,10 +691,22 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   ];
 
   const handleSeatClick = (seat: Seat) => {
-    if (seat.status === 'available' || seat.status === 'free') {
+  if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
+    // If clicking on already selected seat, deselect it
+    if (seat.status === 'selected') {
+      setSelectedSeat('');
+      setSeats(prevSeats =>
+        prevSeats.map(s => ({
+          ...s,
+          status: s.id === seat.id 
+            ? (s.price === 0 ? 'free' : 'available')
+            : s.status
+        }))
+      );
+    } 
+    // If clicking on available or free seat, select it
+    else {
       setSelectedSeat(seat.id);
-
-      // Update seat status in the seats array
       setSeats(prevSeats =>
         prevSeats.map(s => ({
           ...s,
@@ -706,7 +718,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         }))
       );
     }
-  };
+  }
+};
 
   const toggleMeal = (mealId: string) => {
     setSelectedMeals((prev) =>
