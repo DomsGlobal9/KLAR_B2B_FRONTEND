@@ -45,6 +45,12 @@ export default function MultiFareDetailsCard({
     const flightData = flightDetails.data;
     const fareOptions = flightData.fareOptions || [];
 
+    const handleFareSelectAndClose = () => {
+        setShowFareRuleCard(false);
+        onClose();
+        console.log('Fare selected, closing both modals');
+    };
+
     /**
      * Format duration from minutes to hours and minutes
      */
@@ -515,11 +521,7 @@ export default function MultiFareDetailsCard({
                     fareType={fareOptions.find((f: { id: string; }) => f.id === selectedFareId)?.fareIdentifier || 'STANDARD'}
                     totalFare={selectedFareTotal}
                     currency="INR"
-                    onSelect={() => {
-                        console.log('Fare selected:', selectedFareId);
-                        // Handle fare selection here
-                        setShowFareRuleCard(false);
-                    }}
+                    onSelect={handleFareSelectAndClose}  
                     onCancel={() => {
                         setShowFareRuleCard(false);
                         setFareRuleData(null);
