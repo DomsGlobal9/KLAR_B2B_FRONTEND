@@ -1,5 +1,4 @@
-// MultiFareRuleCard.tsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     X, Clock, Calendar, DollarSign,
     AlertCircle, Check, Info, Shield, Edit3,
@@ -18,6 +17,7 @@ interface MultiFareRuleCardProps {
     onCancel: () => void;
     fromLocation?: { code: string; city: string } | undefined;
     toLocation?: { code: string; city: string } | undefined;
+    selectedFareId?: string;
 }
 
 interface TimeWindow {
@@ -39,8 +39,14 @@ export default function MultiFareRuleCard({
     onSelect,
     onCancel,
     fromLocation,
-    toLocation
+    toLocation,
+    selectedFareId,
 }: MultiFareRuleCardProps) {
+
+    console.log("!!!!!!!!!!!!!!!!!!", { fromLocation, toLocation });
+    console.log("@@@@@@@@@@@@@@@@@@", selectedFareId);
+
+
     const [activeTab, setActiveTab] = useState<'cancellation' | 'dateChange' | 'noShow' | 'seat'>('cancellation');
 
     if (!isOpen) return null;
@@ -455,15 +461,57 @@ export default function MultiFareRuleCard({
                         >
                             Cancel
                         </button>
-                        <button
-                            onClick={() => {
-                                onSelect();
-                                onClose();
-                            }}
-                            className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
-                        >
-                            Select This Fare
-                        </button>
+                        {/* Footer with Actions */}
+                        <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-2">
+                            <div className="flex items-center justify-end gap-3">
+                                <button
+                                    onClick={() => {
+                                        onCancel();
+                                        onClose();
+                                    }}
+                                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={() => {
+
+                                        const newSelection = {
+                                            fromLocation,
+                                            toLocation,
+                                            selectedFareId,
+                                            fareType,
+                                            totalFare,
+                                            currency
+                                        };
+
+
+                                        const existingSelections = sessionStorage.getItem('selectedMultiCityFares');
+                                        let selections = [];
+
+                                        if (existingSelections) {
+
+                                            selections = JSON.parse(existingSelections);
+                                        }
+
+
+                                        selections.push(newSelection);
+
+
+                                        sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
+
+
+                                        console.log("All Selected Fares:", selections);
+
+                                        onSelect();
+                                        onClose();
+                                    }}
+                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
+                                >
+                                    Select This Fare
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

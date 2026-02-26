@@ -528,6 +528,7 @@ export default function MultiFareDetailsCard({
                     }}
                     fromLocation={fromLocation}
                     toLocation={toLocation}
+                    selectedFareId={selectedFareId}
                 />
             )}
 
