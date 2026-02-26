@@ -224,7 +224,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   const getFlightPrice = (flight: FlightOption) => {
     if (flight.fareOptions && flight.fareOptions.length > 0) {
-      return flight.fareOptions[0].totalFare;
+      return flight.fareOptions[0]?.totalFare;
     }
     return 0;
   };
@@ -257,11 +257,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         tripType: 'multicity',
         airline: firstFlight?.airline.name,
         flightNumber: firstFlight?.flightNumber,
-        from: firstSegment.from,
-        to: lastSegment.to,
-        departureDate: firstSegment.date,
+        from: firstSegment?.from,
+        to: lastSegment?.to,
+        departureDate: firstSegment?.date,
         departureTime: firstFlight?.departure.time,
-        arrivalDate: lastSegment.date,
+        arrivalDate: lastSegment?.date,
         arrivalTime: lastFlight?.arrival.time,
         duration: firstFlight?.duration, // This might need to be total duration
         stops: `Multi-City (${segments.length} segments)`,
