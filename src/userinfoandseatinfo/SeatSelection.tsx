@@ -110,23 +110,76 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [mealOptions, setMealOptions] = useState<MealPricing[]>([]);
   const [baggageOptions, setBaggageOptions] = useState<BaggagePricing[]>([]);
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [travelerCount, setTravelerCount] = useState(0);
+const [maxSelections, setMaxSelections] = useState(0);
+const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
 
   // Timer state - 10 minutes countdown (continuing from previous page)
   const [timeLeft, setTimeLeft] = useState(10 * 60);
-  useEffect(() => {
-    const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
-    if (storedTravelerInfo) {
-      try {
-        const parsedInfo = JSON.parse(storedTravelerInfo);
-        setTravelerInfo(parsedInfo);
-        console.log('Retrieved traveler info from sessionStorage:', parsedInfo);
-      } catch (error) {
-        console.error('Error parsing traveler info from sessionStorage:', error);
+ useEffect(() => {
+  const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
+  if (storedTravelerInfo) {
+    try {
+      const parsedInfo = JSON.parse(storedTravelerInfo);
+      setTravelerInfo(parsedInfo);
+      
+      // Calculate number of travelers based on the actual structure
+      let totalTravelers = 0;
+      
+      // Check different possible structures of travelerInfo
+      if (parsedInfo.travelers) {
+        // Structure: { travelers: { adults: 2, children: 1, infants: 1 } }
+        const adults = parseInt(parsedInfo.travelers.adults) || 0;
+        const children = parseInt(parsedInfo.travelers.children) || 0;
+        totalTravelers = adults + children;
+      } else if (parsedInfo.passengers) {
+        // Structure: { passengers: [ { type: 'adult' }, { type: 'child' } ] }
+        totalTravelers = parsedInfo.passengers.filter((p: any) => 
+          p.type === 'adult' || p.type === 'child'
+        ).length;
+      } else if (Array.isArray(parsedInfo)) {
+        // Structure: [ { age: 30 }, { age: 5 }, { age: 1 } ]
+        totalTravelers = parsedInfo.filter((p: any) => 
+          p.age >= 2 // Assume children are 2+ years, infants under 2
+        ).length;
       }
-    } else {
-      console.log('No traveler info found in sessionStorage');
+      
+      // If we still don't have a count, try to infer from the data
+      if (totalTravelers === 0) {
+        // Look for any array in the object that might contain travelers
+        for (const key in parsedInfo) {
+          if (Array.isArray(parsedInfo[key]) && parsedInfo[key].length > 0) {
+            // Assume this array contains travelers
+            totalTravelers = parsedInfo[key].length;
+            break;
+          }
+        }
+      }
+      
+      // Default to 1 if we can't determine
+      if (totalTravelers === 0) {
+        totalTravelers = 1;
+        console.warn('Could not determine traveler count, defaulting to 1');
+      }
+      
+      setTravelerCount(totalTravelers);
+      setMaxSelections(totalTravelers);
+      
+      console.log('Retrieved traveler info:', parsedInfo);
+      console.log(`Total travelers needing seats: ${totalTravelers}`);
+    } catch (error) {
+      console.error('Error parsing traveler info:', error);
+      // Default to 1 on error
+      setTravelerCount(1);
+      setMaxSelections(1);
     }
-  }, []);
+  } else {
+    console.log('No traveler info found, defaulting to 1');
+    setTravelerCount(1);
+    setMaxSelections(1);
+  }
+}, []);
+
 
   useEffect(() => {
     if (seatMapData) {
@@ -692,35 +745,60 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   ];
 
   const handleSeatClick = (seat: Seat) => {
-    if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-      setSelectedSeats(prevSelected => {
-        // Check if seat is already selected
-        const isSelected = prevSelected.includes(seat.id);
-
-        if (isSelected) {
-          // Deselect the seat
-          setSeats(prevSeats =>
-            prevSeats.map(s => ({
-              ...s,
-              status: s.id === seat.id
-                ? (s.price === 0 ? 'free' : 'available')
-                : s.status
-            }))
-          );
-          return prevSelected.filter(id => id !== seat.id);
-        } else {
-          // Select the new seat
-          setSeats(prevSeats =>
-            prevSeats.map(s => ({
-              ...s,
-              status: s.id === seat.id ? 'selected' : s.status
-            }))
-          );
-          return [...prevSelected, seat.id];
+  // Only allow clicking on available, free, or selected seats
+  if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
+    setSelectedSeats(prevSelected => {
+      // Check if seat is already selected
+      const isSelected = prevSelected.includes(seat.id);
+      
+      if (isSelected) {
+        // Deselect the seat
+        setShowSeatLimitWarning(false);
+        
+        // Update seat status
+        setSeats(prevSeats =>
+          prevSeats.map(s => ({
+            ...s,
+            status: s.id === seat.id
+              ? (s.price === 0 ? 'free' : 'available')
+              : s.status
+          }))
+        );
+        
+        // Update the selectedSeat state for backward compatibility
+        if (prevSelected.length === 1) {
+          setSelectedSeat('');
         }
-      });
-    }
-  };
+        
+        return prevSelected.filter(id => id !== seat.id);
+      } else {
+        // Check if we've reached the maximum number of seats
+        if (prevSelected.length >= maxSelections) {
+          setShowSeatLimitWarning(true);
+          // Auto-hide warning after 3 seconds
+          setTimeout(() => setShowSeatLimitWarning(false), 3000);
+          return prevSelected;
+        }
+        
+        // Select the new seat
+        setShowSeatLimitWarning(false);
+        
+        // Update seat status
+        setSeats(prevSeats =>
+          prevSeats.map(s => ({
+            ...s,
+            status: s.id === seat.id ? 'selected' : s.status
+          }))
+        );
+        
+        // Update the selectedSeat state for backward compatibility
+        setSelectedSeat(seat.id);
+        
+        return [...prevSelected, seat.id];
+      }
+    });
+  }
+};
 
   const toggleMeal = (mealId: string) => {
     setSelectedMeals((prev) =>
