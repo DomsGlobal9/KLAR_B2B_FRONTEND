@@ -304,8 +304,14 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     // Now set the selected flights with the fare information
     if (returnFareModalData) {
       // You might want to update the flights with the selected fare details
-      setSelectedDepartureFlight(returnFareModalData.pairData.departure);
-      setSelectedReturnFlight(returnFareModalData.pairData.return);
+      setSelectedDepartureFlight({
+        ...returnFareModalData.pairData.departure,
+        selectedFareId: departureFareId
+      });
+      setSelectedReturnFlight({
+        ...returnFareModalData.pairData.return,
+        selectedFareId: returnFareId
+      });
     }
 
     setShowReturnFareModal(false);
@@ -643,6 +649,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               departure: activeSearchParams.departure,
               return: activeSearchParams.returnDate
             }}
+            departureFareId={returnFareModalData.pairData.departure.fareId || returnFareModalData.pairData.departure.id}
+            returnFareId={returnFareModalData.pairData.return.fareId || returnFareModalData.pairData.return.id}
           />
         )}
 

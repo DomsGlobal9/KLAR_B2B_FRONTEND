@@ -56,6 +56,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [flightDetailsRouting, setFlightDetails] = useState(null);
   const [fareRuleData, setFareRuleData] = useState(null);
   const location = useLocation();
+  const [departureFareId, setDepartureFareId] = useState<string | null>(null);
+  const [returnFareId, setReturnFareId] = useState<string | null>(null);
 
 
   // Form state for multiple travelers
@@ -250,6 +252,53 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       } catch (error) {
         console.error('Error parsing fare rule data:', error);
       }
+    }
+
+    // === NEW CODE FOR ROUND TRIP FARE IDs (add this at the end) ===
+
+    // Retrieve round trip fare IDs from sessionStorage
+    const departureFareId = sessionStorage.getItem('selectedDepartureFareId');
+    const returnFareId = sessionStorage.getItem('selectedReturnFareId');
+    const roundTripData = sessionStorage.getItem('roundTripBookingData');
+
+    if (departureFareId && returnFareId) {
+      console.log('=== ROUND TRIP FARE IDs ===');
+      console.log('Departure Fare ID:', departureFareId);
+      console.log('Return Fare ID:', returnFareId);
+
+      // You can store these in state if needed
+      // You'll need to add these state variables at the top of your component:
+      // const [departureFareId, setDepartureFareId] = useState<string | null>(null);
+      // const [returnFareId, setReturnFareId] = useState<string | null>(null);
+
+      // setDepartureFareId(departureFareId);
+      // setReturnFareId(returnFareId);
+    }
+
+    if (roundTripData) {
+      try {
+        const parsedRoundTripData = JSON.parse(roundTripData);
+        console.log('Round Trip Booking Data:', parsedRoundTripData);
+
+        // You can use this data to populate flight details
+        // For example, if you need to show both flights in the summary
+      } catch (error) {
+        console.error('Error parsing round trip data:', error);
+      }
+    }
+
+    // Retrieve total fare
+    const totalFare = sessionStorage.getItem('totalRoundTripFare');
+    const currency = sessionStorage.getItem('currency');
+
+    if (totalFare && currency) {
+      console.log('Total Round Trip Fare:',
+        new Intl.NumberFormat('en-IN', {
+          style: 'currency',
+          currency: currency,
+          minimumFractionDigits: 0,
+        }).format(parseFloat(totalFare))
+      );
     }
 
   }, []);
