@@ -5,8 +5,10 @@ import {
     Utensils, Wifi, ArrowRight, ArrowLeft, Coffee,
     Info, AlertCircle
 } from 'lucide-react';
+import { checkPriceAvailability } from '@/api/flights.api';
 import { getFareRule } from '@/api/flights.api';
 import FareRuleCard from './returnFareRuleCardProp';
+import { useNavigate } from 'react-router-dom';
 
 interface ReturnFareDetailsCardProps {
     isOpen: boolean;
@@ -39,6 +41,7 @@ export default function ReturnFareDetailsCard({
     const [showFareRuleCard, setShowFareRuleCard] = useState(false);
     const [selectedFareRuleData, setSelectedFareRuleData] = useState<any>(null);
     const [selectedFareType, setSelectedFareType] = useState<string>('');
+    const navigate = useNavigate();
 
     if (!isOpen) return null;
     if (!departureFlight?.data || !returnFlight?.data) return null;
@@ -186,12 +189,28 @@ export default function ReturnFareDetailsCard({
     /**
      * Handle fare selection
      */
+    /**
+ * Handle fare selection
+ */
     const handleFareSelect = async (flightType: 'departure' | 'return', fareId: string) => {
+        // Console the fare ID when clicked
+        console.log('Fare ID clicked:', fareId);
+        console.log('Flight Type:', flightType);
+        console.log('Full fare object:', fareId);
 
         try {
             const fareRuleResponse = await getFareRule(fareId);
 
-            setSelectedFareRuleData(fareRuleResponse);
+            // Console the fare ID in the response
+            console.log('Fare rule fetched for ID:', fareId);
+            console.log('Fare rule response:', fareRuleResponse);
+
+            // Store the fareId along with the rule data
+            setSelectedFareRuleData({
+                ...fareRuleResponse,
+                fareId: fareId  // Explicitly add the fareId
+            });
+
             setSelectedFareType(flightType === 'departure' ? 'Departure' : 'Return');
             setShowFareRuleCard(true);
 
@@ -202,22 +221,103 @@ export default function ReturnFareDetailsCard({
             }
 
         } catch (error) {
-            console.error(`Failed to fetch fare rule for ${flightType}:`, error);
-        }
-
-        if (flightType === 'departure') {
-            setSelectedDepartureFare(fareId);
-        } else {
-            setSelectedReturnFare(fareId);
+            console.error(`Failed to fetch fare rule for ${flightType} with ID ${fareId}:`, error);
         }
     };
 
+
     /**
-     * Handle confirm selection
-     */
-    const handleConfirm = () => {
+   * Handle confirm selection and call price availability API
+   */
+    const handleConfirm = async () => {
         if (selectedDepartureFare && selectedReturnFare) {
-            onConfirm(selectedDepartureFare, selectedReturnFare);
+            try {
+                // Log selected fare IDs
+                console.log('=== Selected Fare IDs ===');
+                console.log('Departure Fare ID:', selectedDepartureFare);
+                console.log('Return Fare ID:', selectedReturnFare);
+                console.log('Total Selected Fare:', formatCurrency(calculateTotalSelectedFare()));
+                console.log('=========================');
+
+                // Prepare priceIds array for the API call
+                const priceIds = [selectedDepartureFare, selectedReturnFare];
+
+                console.log('Checking price availability for priceIds:', priceIds);
+
+                // Call the price availability API
+                const priceAvailabilityResponse = await checkPriceAvailability(priceIds);
+
+                console.log('Price availability response:', priceAvailabilityResponse);
+
+                // Check if the response indicates prices are still available
+                if (priceAvailabilityResponse?.data?.isPriceAvailable === false) {
+                    alert('Some fares are no longer available at the selected price. Please choose different fares.');
+                    return;
+                }
+
+                // Store selected fare IDs in sessionStorage for the next page
+                sessionStorage.setItem('selectedDepartureFareId', selectedDepartureFare);
+                sessionStorage.setItem('selectedReturnFareId', selectedReturnFare);
+
+                // Store the complete flight data for both departure and return
+                sessionStorage.setItem('departureFlightData', JSON.stringify(departureFlight));
+                sessionStorage.setItem('returnFlightData', JSON.stringify(returnFlight));
+
+                // Store the selected fare indices if needed
+                const departureFareIndex = departureFareOptions.findIndex((f: any) => f.id === selectedDepartureFare);
+                const returnFareIndex = returnFareOptions.findIndex((f: any) => f.id === selectedReturnFare);
+
+                sessionStorage.setItem('selectedDepartureFareIndex', departureFareIndex.toString());
+                sessionStorage.setItem('selectedReturnFareIndex', returnFareIndex.toString());
+
+                // Store total fare information
+                sessionStorage.setItem('totalRoundTripFare', calculateTotalSelectedFare().toString());
+                sessionStorage.setItem('currency', currency);
+
+                // Store the price availability response if needed
+                sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(priceAvailabilityResponse));
+
+                // Store a combined object with all booking data
+                const bookingData = {
+                    departureFareId: selectedDepartureFare,
+                    returnFareId: selectedReturnFare,
+                    departureFlight: departureFlight,
+                    returnFlight: returnFlight,
+                    totalFare: calculateTotalSelectedFare(),
+                    currency: currency,
+                    fromLocation: fromLocation,
+                    toLocation: toLocation,
+                    travelDates: travelDates,
+                    priceAvailability: priceAvailabilityResponse?.data,
+                    timestamp: new Date().toISOString()
+                };
+
+                sessionStorage.setItem('roundTripBookingData', JSON.stringify(bookingData));
+
+                // Close the modal first
+                onClose();
+
+                // Navigate to traveller info page
+                navigate('/booking/traveller-info', {
+                    state: {
+                        departureFareId: selectedDepartureFare,
+                        returnFareId: selectedReturnFare,
+                        priceAvailability: priceAvailabilityResponse?.data
+                    }
+                });
+
+            } catch (error: any) {
+                console.error('Failed to check price availability:', error);
+
+                // Show appropriate error message to user
+                if (error.response?.data?.message) {
+                    alert(`Price check failed: ${error.response.data.message}`);
+                } else if (error.message) {
+                    alert(`Failed to check fare availability: ${error.message}`);
+                } else {
+                    alert('Failed to check fare availability. Please try again.');
+                }
+            }
         }
     };
 
@@ -579,22 +679,61 @@ export default function ReturnFareDetailsCard({
             {showFareRuleCard && selectedFareRuleData && (
                 <FareRuleCard
                     isOpen={showFareRuleCard}
-                    onClose={() => setShowFareRuleCard(false)}
+                    onClose={() => {
+                        console.log('Fare rule card closed without selection');
+                        setShowFareRuleCard(false);
+                    }}
                     fareRuleData={selectedFareRuleData}
                     onSelect={() => {
                         // Handle select - this will keep the fare selected
                         console.log('Fare selected and confirmed');
+
+                        // Get the fare ID
+                        const fareId = selectedFareRuleData.fareId || selectedFareRuleData.id;
+                        console.log('Selected Fare ID:', fareId);
+                        console.log('Fare Type:', selectedFareType); // This will show 'Departure' or 'Return'
+                        console.log('Active Flight Tab:', activeFlightTab);
+
+                        // Store the fare ID when user confirms
+                        if (selectedFareType === 'Departure' || activeFlightTab === 'departure') {
+                            if (fareId) {
+                                console.log('Setting departure fare ID:', fareId);
+                                setSelectedDepartureFare(fareId);
+                            }
+                        }
+
+                        if (selectedFareType === 'Return' || activeFlightTab === 'return') {
+                            if (fareId) {
+                                console.log('Setting return fare ID:', fareId);
+                                setSelectedReturnFare(fareId);
+                            }
+                        }
+
+                        // Log current state of both selections after update
+                        // setTimeout(() => {
+                        //     console.log('Current Departure Fare ID:', selectedDepartureFare);
+                        //     console.log('Current Return Fare ID:', selectedReturnFare);
+                        // }, 100);
+
                         setShowFareRuleCard(false);
                     }}
                     onCancel={() => {
-                        // Handle cancel - this will deselect the fare
-                        if (activeFlightTab === 'departure') {
-                            setSelectedDepartureFare(null);
+                        // Handle cancel - this will NOT select any fare
+                        console.log('Fare selection cancelled');
+                        console.log('Fare Type:', selectedFareType);
+                        console.log('Active Flight Tab:', activeFlightTab);
+
+                        // Clear only the rule data, not the selected fare
+                        if (selectedFareType === 'Departure' || activeFlightTab === 'departure') {
+                            console.log('Clearing departure fare rule data');
                             setDepartureFareRule(null);
-                        } else {
-                            setSelectedReturnFare(null);
+                        }
+
+                        if (selectedFareType === 'Return' || activeFlightTab === 'return') {
+                            console.log('Clearing return fare rule data');
                             setReturnFareRule(null);
                         }
+
                         setShowFareRuleCard(false);
                     }}
                     fareType={selectedFareType}
