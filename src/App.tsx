@@ -9,6 +9,7 @@ import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
 import AuthContainer from './features/authentication/AuthContainer';
 import Dashboard from './pages/DashboardPage/DashboardPage';
+import BookingConfirmation from './userinfoandseatinfo/BookingConfirmation';
 
 // Loading component
 const PageLoader = () => (
@@ -107,6 +108,7 @@ const App = () => {
               <Route path="/packages/search" element={<PackagesPage />} />
               <Route path="/tours/search" element={<ToursPage />} />
               <Route path="/packages/:id" element={<PackageDetailPage />} />
+              <Route path="/booking-confirmation" element={<BookingConfirmation />} />
             </Route>
 
             {/* Error Routes */}

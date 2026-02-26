@@ -1080,11 +1080,22 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     // Store booking response
     sessionStorage.setItem('bookingResponse', JSON.stringify(response));
 
-    // Navigate to confirmation page or call onContinue
+    // Navigate to confirmation page
+    // You can either use navigate or call onContinue based on your routing setup
     if (onContinue) {
       onContinue();
     } else {
-      navigate('/book/confirm', { state: { bookingData: response } });
+      // Navigate to confirmation page with booking data
+      navigate('/booking-confirmation', { 
+        state: { 
+          bookingData: response,
+          bookingId: response?.data?.bookingId || bookingData.bookingId,
+          totalAmount: totalAmount,
+          selectedSeats: selectedSeats,
+          selectedMeals: selectedMeals,
+          selectedBaggage: selectedBaggage
+        } 
+      });
     }
 
   } catch (error: any) {
