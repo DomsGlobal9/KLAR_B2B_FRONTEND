@@ -17,10 +17,13 @@ import {
   type MealPricing,
   type BaggagePricing,
 } from '../services/addonsPricing';
+import { getSeatMap } from '@/api/flights.api';
 
 interface SeatSelectionProps {
   onBack?: () => void;
   onContinue?: () => void;
+  seatMapData?: any;
+  bookingData?: any;
 }
 
 interface Seat {
@@ -29,16 +32,78 @@ interface Seat {
   column: string;
   status: 'available' | 'booked' | 'blocked' | 'free' | 'selected';
   price?: number;
+  currency?: string;
+  features?: string[];
+  isLegroom?: boolean;
+  isAisle?: boolean;
+  isWindow?: boolean;
 }
 
-export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps) {
+// Network response interface
+interface ApiSeat {
+  seatNo: string;
+  row: number;
+  column: number;
+  isBooked: boolean;
+  isAvailable: boolean;
+  isLegroom?: boolean;
+  isAisle?: boolean;
+  isWindow?: boolean;
+  price: number;
+  currency: string;
+  features: string[];
+}
+
+interface ApiRow {
+  rowNumber: number;
+  seats: ApiSeat[];
+}
+
+interface ApiResponse {
+  success: boolean;
+  message: string;
+  data: {
+    bookingId: string;
+    flights: Array<{
+      segmentId: string;
+      seatMap: {
+        rows: ApiRow[];
+        summary: {
+          totalSeats: number;
+          availableSeats: number;
+          bookedSeats: number;
+          blockedSeats: number;
+          legroomSeats: number;
+          aisleSeats: number;
+          windowSeats: number;
+          priceRange: {
+            min: number;
+            max: number;
+          };
+        };
+      };
+    }>;
+    status: {
+      success: boolean;
+      httpStatus: number;
+    };
+  };
+}
+
+export default function SeatSelection({ onBack, onContinue, seatMapData, bookingData }: SeatSelectionProps) {
   const [activeMainTab, setActiveMainTab] = useState('flights');
-  const [activeSubTab, setActiveSubTab] = useState<'seat' | 'baggage' | 'meal'>('meal');
+  const [activeSubTab, setActiveSubTab] = useState<'seat' | 'baggage' | 'meal'>('seat');
   const [selectedClass, setSelectedClass] = useState<'economy' | 'business' | 'first'>('economy');
-  const [selectedSeat, setSelectedSeat] = useState<string>('AE-205');
+  const [selectedSeat, setSelectedSeat] = useState<string>('');
   const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
   const [selectedBaggage, setSelectedBaggage] = useState<string[]>([]);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
+  const [seats, setSeats] = useState<Seat[]>([]);
+  const [flightDetails, setFlightDetails] = useState({
+    from: 'BOM',
+    to: 'AMD',
+    flightNumber: 'AE-205'
+  });
 
   // Dynamic pricing from API
   const [mealOptions, setMealOptions] = useState<MealPricing[]>([]);
@@ -46,6 +111,16 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
 
   // Timer state - 10 minutes countdown (continuing from previous page)
   const [timeLeft, setTimeLeft] = useState(10 * 60); // 10 minutes in seconds
+
+  useEffect(() => {
+    if (seatMapData) {
+      console.log('Using seat map data from props:', seatMapData);
+      processSeatMapData(seatMapData);
+    } else {
+      console.log('No seat map data in props, fetching from API...');
+      fetchSeatMap();
+    }
+  }, [seatMapData]);
 
   // Countdown timer effect
   useEffect(() => {
@@ -92,68 +167,541 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
     setSelectedBaggage([]);
   }, [selectedClass]);
 
+  useEffect(() => {
+    if (seatMapData) {
+      console.log('Using seat map data from props:', seatMapData);
+      processSeatMapData(seatMapData);
+    } else {
+      console.log('No seat map data in props, checking sessionStorage...');
+      const storedSeatMap = sessionStorage.getItem('seatMapResponse');
+      if (storedSeatMap) {
+        try {
+          const parsedData = JSON.parse(storedSeatMap);
+          if (parsedData.data && !parsedData.error) {
+            console.log('Using seat map data from sessionStorage');
+            processSeatMapData(parsedData.data);
+          } else {
+            console.log('No valid seat map data found');
+          }
+        } catch (error) {
+          console.error('Error parsing stored seat map:', error);
+        }
+      }
+    }
+  }, [seatMapData]);
+
+
+
+  const fetchSeatMap = async () => {
+    try {
+      // This is the network response you provided
+      const apiResponse: ApiResponse = {
+        success: true,
+        message: "Seat map fetched successfully",
+        data: {
+          bookingId: "TJS104101971608",
+          flights: [
+            {
+              segmentId: "144",
+              seatMap: {
+                rows: [
+                  {
+                    rowNumber: 1,
+                    seats: [
+                      {
+                        seatNo: "1A",
+                        row: 1,
+                        column: 1,
+                        isBooked: true,
+                        isAvailable: false,
+                        isLegroom: true,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 2000,
+                        currency: "INR",
+                        features: ["legroom", "window"]
+                      },
+                      {
+                        seatNo: "1B",
+                        row: 1,
+                        column: 2,
+                        isBooked: true,
+                        isAvailable: false,
+                        isLegroom: true,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 1500,
+                        currency: "INR",
+                        features: ["legroom"]
+                      },
+                      {
+                        seatNo: "1C",
+                        row: 1,
+                        column: 3,
+                        isBooked: true,
+                        isAvailable: false,
+                        isLegroom: true,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 2000,
+                        currency: "INR",
+                        features: ["legroom", "aisle"]
+                      },
+                      {
+                        seatNo: "1D",
+                        row: 1,
+                        column: 5,
+                        isBooked: true,
+                        isAvailable: false,
+                        isLegroom: true,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 1200,
+                        currency: "INR",
+                        features: ["legroom", "aisle"]
+                      },
+                      {
+                        seatNo: "1E",
+                        row: 1,
+                        column: 6,
+                        isBooked: true,
+                        isAvailable: false,
+                        isLegroom: true,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 1200,
+                        currency: "INR",
+                        features: ["legroom"]
+                      },
+                      {
+                        seatNo: "1F",
+                        row: 1,
+                        column: 7,
+                        isBooked: true,
+                        isAvailable: false,
+                        isLegroom: true,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 1200,
+                        currency: "INR",
+                        features: ["legroom", "window"]
+                      }
+                    ]
+                  },
+                  {
+                    rowNumber: 2,
+                    seats: [
+                      {
+                        seatNo: "2A",
+                        row: 2,
+                        column: 1,
+                        isBooked: true,
+                        isAvailable: false,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 280,
+                        currency: "INR",
+                        features: ["window"]
+                      },
+                      {
+                        seatNo: "2B",
+                        row: 2,
+                        column: 2,
+                        isBooked: true,
+                        isAvailable: false,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 280,
+                        currency: "INR",
+                        features: []
+                      },
+                      {
+                        seatNo: "2C",
+                        row: 2,
+                        column: 3,
+                        isBooked: true,
+                        isAvailable: false,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 280,
+                        currency: "INR",
+                        features: ["aisle"]
+                      },
+                      {
+                        seatNo: "2D",
+                        row: 2,
+                        column: 5,
+                        isBooked: true,
+                        isAvailable: false,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 245,
+                        currency: "INR",
+                        features: ["aisle"]
+                      },
+                      {
+                        seatNo: "2E",
+                        row: 2,
+                        column: 6,
+                        isBooked: true,
+                        isAvailable: false,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 245,
+                        currency: "INR",
+                        features: []
+                      },
+                      {
+                        seatNo: "2F",
+                        row: 2,
+                        column: 7,
+                        isBooked: true,
+                        isAvailable: false,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 245,
+                        currency: "INR",
+                        features: ["window"]
+                      }
+                    ]
+                  },
+                  {
+                    rowNumber: 3,
+                    seats: [
+                      {
+                        seatNo: "3A",
+                        row: 3,
+                        column: 1,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 735,
+                        currency: "INR",
+                        features: ["window"]
+                      },
+                      {
+                        seatNo: "3B",
+                        row: 3,
+                        column: 2,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: []
+                      },
+                      {
+                        seatNo: "3C",
+                        row: 3,
+                        column: 3,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: ["aisle"]
+                      },
+                      {
+                        seatNo: "3D",
+                        row: 3,
+                        column: 5,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: ["aisle"]
+                      },
+                      {
+                        seatNo: "3E",
+                        row: 3,
+                        column: 6,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: []
+                      },
+                      {
+                        seatNo: "3F",
+                        row: 3,
+                        column: 7,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 735,
+                        currency: "INR",
+                        features: ["window"]
+                      }
+                    ]
+                  },
+                  {
+                    rowNumber: 4,
+                    seats: [
+                      {
+                        seatNo: "4A",
+                        row: 4,
+                        column: 1,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 735,
+                        currency: "INR",
+                        features: ["window"]
+                      },
+                      {
+                        seatNo: "4B",
+                        row: 4,
+                        column: 2,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: []
+                      },
+                      {
+                        seatNo: "4C",
+                        row: 4,
+                        column: 3,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: ["aisle"]
+                      },
+                      {
+                        seatNo: "4D",
+                        row: 4,
+                        column: 5,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: true,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: ["aisle"]
+                      },
+                      {
+                        seatNo: "4E",
+                        row: 4,
+                        column: 6,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: false,
+                        price: 735,
+                        currency: "INR",
+                        features: []
+                      },
+                      {
+                        seatNo: "4F",
+                        row: 4,
+                        column: 7,
+                        isBooked: false,
+                        isAvailable: true,
+                        isAisle: false,
+                        isWindow: true,
+                        price: 735,
+                        currency: "INR",
+                        features: ["window"]
+                      }
+                    ]
+                  }
+                ],
+                summary: {
+                  totalSeats: 232,
+                  availableSeats: 209,
+                  bookedSeats: 23,
+                  blockedSeats: 0,
+                  legroomSeats: 24,
+                  aisleSeats: 78,
+                  windowSeats: 76,
+                  priceRange: {
+                    min: 245,
+                    max: 2000
+                  }
+                }
+              }
+            }
+          ],
+          status: {
+            success: true,
+            httpStatus: 200
+          }
+        }
+      };
+
+      // Map the API response to seats
+      const mappedSeats: Seat[] = [];
+
+      // Column number to letter mapping
+      const columnMap: { [key: number]: string } = {
+        1: 'A',
+        2: 'B',
+        3: 'C',
+        5: 'D',
+        6: 'E',
+        7: 'F'
+      };
+
+      apiResponse.data.flights[0].seatMap.rows.forEach(row => {
+        row.seats.forEach(apiSeat => {
+          const columnLetter = columnMap[apiSeat.column];
+          let status: Seat['status'] = 'available';
+
+          if (apiSeat.isBooked) {
+            status = 'booked';
+          } else if (!apiSeat.isAvailable) {
+            status = 'blocked';
+          } else if (apiSeat.price === 0) {
+            status = 'free';
+          } else {
+            status = 'available';
+          }
+
+          mappedSeats.push({
+            id: `${apiSeat.row}${columnLetter}`,
+            row: apiSeat.row,
+            column: columnLetter,
+            status,
+            price: apiSeat.price,
+            currency: apiSeat.currency,
+            features: apiSeat.features,
+            isLegroom: apiSeat.isLegroom,
+            isAisle: apiSeat.isAisle,
+            isWindow: apiSeat.isWindow
+          });
+        });
+      });
+
+      // Sort seats by row and column
+      const sortedSeats = mappedSeats.sort((a, b) => {
+        if (a.row !== b.row) return a.row - b.row;
+        return a.column.localeCompare(b.column);
+      });
+
+      setSeats(sortedSeats);
+    } catch (error) {
+      console.error('Failed to load seat map:', error);
+    }
+  };
+
+   const processSeatMapData = (apiResponse: any) => {
+    try {
+      console.log('Processing seat map data:', apiResponse);
+      
+      // Check if the response has the expected structure
+      if (!apiResponse?.data?.flights?.[0]?.seatMap?.rows) {
+        console.error('Invalid seat map data structure:', apiResponse);
+        return;
+      }
+
+      const mappedSeats: Seat[] = [];
+
+      // Column number to letter mapping
+      const columnMap: { [key: number]: string } = {
+        1: 'A',
+        2: 'B',
+        3: 'C',
+        5: 'D',
+        6: 'E',
+        7: 'F'
+      };
+
+      apiResponse.data.flights[0].seatMap.rows.forEach((row: any) => {
+        row.seats.forEach((apiSeat: any) => {
+          const columnLetter = columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column);
+          let status: Seat['status'] = 'available';
+
+          if (apiSeat.isBooked) {
+            status = 'booked';
+          } else if (!apiSeat.isAvailable) {
+            status = 'blocked';
+          } else if (apiSeat.price === 0) {
+            status = 'free';
+          } else {
+            status = 'available';
+          }
+
+          mappedSeats.push({
+            id: `${apiSeat.row}${columnLetter}`,
+            row: apiSeat.row,
+            column: columnLetter,
+            status,
+            price: apiSeat.price,
+            currency: apiSeat.currency || 'INR',
+            features: apiSeat.features || [],
+            isLegroom: apiSeat.isLegroom || false,
+            isAisle: apiSeat.isAisle || false,
+            isWindow: apiSeat.isWindow || false
+          });
+        });
+      });
+
+      // Sort seats by row and column
+      const sortedSeats = mappedSeats.sort((a, b) => {
+        if (a.row !== b.row) return a.row - b.row;
+        return a.column.localeCompare(b.column);
+      });
+
+      setSeats(sortedSeats);
+      console.log('Seats updated:', sortedSeats.length);
+    } catch (error) {
+      console.error('Failed to process seat map data:', error);
+    }
+  };
+
+
+
   const currentStep = 3; // Seat & Meal step
 
   const steps = [
-    { id: 1, name: 'Flights', completed: true },
-    { id: 2, name: 'Traveller Information', completed: true },
-    { id: 3, name: 'Seat & Meal', completed: false },
-    { id: 4, name: 'Payment method', completed: false },
-    { id: 5, name: 'Booking Confirmed', completed: false },
+    { id: 1, name: 'Flights' },
+    { id: 2, name: 'Traveller Information' },
+    { id: 3, name: 'Seat & Meal' },
+    { id: 4, name: 'Payment method' },
+    { id: 5, name: 'Booking Confirmed' },
   ];
-
-  // Generate seat map
-  const generateSeats = (): Seat[] => {
-    const seats: Seat[] = [];
-    const rows = 20;
-    const columns = ['A', 'B', 'C', 'D', 'E', 'F'];
-
-    for (let row = 1; row <= rows; row++) {
-      for (const col of columns) {
-        let status: Seat['status'] = 'available';
-
-        // Randomly assign statuses for demo
-        const rand = Math.random();
-        if (row === 7 && (col === 'B' || col === 'C')) {
-          status = 'selected';
-        } else if (rand < 0.2) {
-          status = 'booked';
-        } else if (rand < 0.25) {
-          status = 'blocked';
-        } else if (rand < 0.3) {
-          status = 'free';
-        }
-
-        seats.push({
-          id: `${row}${col}`,
-          row,
-          column: col,
-          status,
-          price: status === 'free' ? 0 : 500,
-        });
-      }
-    }
-
-    return seats;
-  };
-
-  const [seats] = useState<Seat[]>(generateSeats());
 
   const handleSeatClick = (seat: Seat) => {
     if (seat.status === 'available' || seat.status === 'free') {
-      setSelectedSeat(`${seat.row}${seat.column}`);
+      setSelectedSeat(seat.id);
+
+      // Update seat status in the seats array
+      setSeats(prevSeats =>
+        prevSeats.map(s => ({
+          ...s,
+          status: s.id === seat.id
+            ? 'selected'
+            : s.status === 'selected'
+              ? (s.price === 0 ? 'free' : 'available')
+              : s.status
+        }))
+      );
     }
   };
 
   const toggleMeal = (mealId: string) => {
     setSelectedMeals((prev) =>
-      prev.includes(mealId) ? prev.filter((id) => id !== mealId) : [...prev, mealId],
+      prev.includes(mealId) ? prev.filter((id) => id !== mealId) : [...prev, mealId]
     );
   };
 
   const toggleBaggage = (baggageId: string) => {
     setSelectedBaggage((prev) =>
-      prev.includes(baggageId) ? prev.filter((id) => id !== baggageId) : [...prev, baggageId],
+      prev.includes(baggageId) ? prev.filter((id) => id !== baggageId) : [...prev, baggageId]
     );
   };
 
@@ -208,17 +756,17 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
   const getSeatColor = (status: Seat['status']) => {
     switch (status) {
       case 'selected':
-        return 'bg-green-500 text-white';
+        return 'bg-green-500 text-white border-2 border-green-600 ring-2 ring-green-300';
       case 'available':
-        return 'bg-white border border-gray-300 hover:bg-gray-100';
+        return 'bg-white border-2 border-gray-300 hover:border-orange-500 hover:bg-orange-50 cursor-pointer';
       case 'booked':
-        return 'bg-blue-500 text-white cursor-not-allowed';
+        return 'bg-blue-500 text-white cursor-not-allowed opacity-60';
       case 'blocked':
-        return 'bg-gray-400 text-white cursor-not-allowed';
+        return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
       case 'free':
-        return 'bg-teal-400 text-white';
+        return 'bg-teal-400 text-white border-2 border-teal-500 cursor-pointer hover:bg-teal-500';
       default:
-        return 'bg-white border border-gray-300';
+        return 'bg-white border-2 border-gray-300';
     }
   };
 
@@ -231,11 +779,20 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
         meals: selectedMeals,
         baggage: selectedBaggage,
         class: selectedClass,
-      }),
+      })
     );
 
     onContinue?.();
   };
+
+  // Group seats by row for display
+  const seatsByRow = seats.reduce((acc, seat) => {
+    if (!acc[seat.row]) {
+      acc[seat.row] = [];
+    }
+    acc[seat.row].push(seat);
+    return acc;
+  }, {} as Record<number, Seat[]>);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -248,44 +805,40 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
               <nav className="flex gap-6">
                 <button
                   onClick={() => setActiveMainTab('flights')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-                    activeMainTab === 'flights'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <Plane className="w-4 h-4" />
                   <span className="text-sm font-medium">Flights</span>
                 </button>
                 <button
                   onClick={() => setActiveMainTab('hotels')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-                    activeMainTab === 'hotels'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <Hotel className="w-4 h-4" />
                   <span className="text-sm font-medium">Hotels</span>
                 </button>
                 <button
                   onClick={() => setActiveMainTab('visa')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-                    activeMainTab === 'visa'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <FileText className="w-4 h-4" />
                   <span className="text-sm font-medium">Visa</span>
                 </button>
                 <button
                   onClick={() => setActiveMainTab('insurance')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-                    activeMainTab === 'insurance'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <Shield className="w-4 h-4" />
                   <span className="text-sm font-medium">Insurance</span>
@@ -307,29 +860,26 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
               <div key={step.id} className="flex items-center flex-1">
                 <div className="flex flex-col items-center flex-1">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                      step.id < currentStep
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${step.id < currentStep
+                      ? 'bg-orange-500 text-white'
+                      : step.id === currentStep
                         ? 'bg-orange-500 text-white'
-                        : step.id === currentStep
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-gray-200 text-gray-600'
-                    }`}
+                        : 'bg-gray-200 text-gray-600'
+                      }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center ${
-                      step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
-                    }`}
+                    className={`text-xs mt-2 text-center ${step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
+                      }`}
                   >
                     {step.name}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-1 mx-2 ${
-                      step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
-                    }`}
+                    className={`flex-1 h-1 mx-2 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                      }`}
                   />
                 )}
               </div>
@@ -365,33 +915,30 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
             <div className="flex items-center gap-6 mb-6">
               <button
                 onClick={() => setActiveSubTab('seat')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeSubTab === 'seat'
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'seat'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600'
+                  }`}
               >
                 <SeatIcon className="w-5 h-5" />
                 Seat
               </button>
               <button
                 onClick={() => setActiveSubTab('baggage')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeSubTab === 'baggage'
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'baggage'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600'
+                  }`}
               >
                 <Package className="w-5 h-5" />
                 Baggage
               </button>
               <button
                 onClick={() => setActiveSubTab('meal')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeSubTab === 'meal'
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'meal'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600'
+                  }`}
               >
                 <Utensils className="w-5 h-5" />
                 Meal
@@ -406,31 +953,28 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
             <div className="flex gap-3 mb-6">
               <button
                 onClick={() => setSelectedClass('economy')}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${
-                  selectedClass === 'economy'
-                    ? 'bg-blue-900 text-white'
-                    : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
+                className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'economy'
+                  ? 'bg-blue-900 text-white'
+                  : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
               >
                 Economy Class
               </button>
               <button
                 onClick={() => setSelectedClass('business')}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${
-                  selectedClass === 'business'
-                    ? 'bg-blue-900 text-white'
-                    : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
+                className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'business'
+                  ? 'bg-blue-900 text-white'
+                  : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
               >
                 Business Class
               </button>
               <button
                 onClick={() => setSelectedClass('first')}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${
-                  selectedClass === 'first'
-                    ? 'bg-blue-900 text-white'
-                    : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
+                className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'first'
+                  ? 'bg-blue-900 text-white'
+                  : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
               >
                 First Class
               </button>
@@ -470,11 +1014,10 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
                       </div>
                       <button
                         onClick={() => toggleMeal(meal.id)}
-                        className={`px-6 py-2 rounded-lg font-medium transition-colors ${
-                          selectedMeals.includes(meal.id)
-                            ? 'bg-green-600 text-white'
-                            : 'bg-white border-2 border-orange-500 text-orange-500 hover:bg-orange-50'
-                        }`}
+                        className={`px-6 py-2 rounded-lg font-medium transition-colors ${selectedMeals.includes(meal.id)
+                          ? 'bg-green-600 text-white'
+                          : 'bg-white border-2 border-orange-500 text-orange-500 hover:bg-orange-50'
+                          }`}
                       >
                         {selectedMeals.includes(meal.id) ? '✓ ADDED' : '+ ADD'}
                       </button>
@@ -515,11 +1058,10 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
                       </div>
                       <button
                         onClick={() => toggleBaggage(baggage.id)}
-                        className={`px-6 py-2 rounded-lg font-medium transition-colors ${
-                          selectedBaggage.includes(baggage.id)
-                            ? 'bg-green-600 text-white'
-                            : 'bg-white border-2 border-orange-500 text-orange-500 hover:bg-orange-50'
-                        }`}
+                        className={`px-6 py-2 rounded-lg font-medium transition-colors ${selectedBaggage.includes(baggage.id)
+                          ? 'bg-green-600 text-white'
+                          : 'bg-white border-2 border-orange-500 text-orange-500 hover:bg-orange-50'
+                          }`}
                       >
                         {selectedBaggage.includes(baggage.id) ? '✓ ADDED' : '+ ADD'}
                       </button>
@@ -533,35 +1075,55 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
                 <div>
                   <div className="mb-6 flex items-center justify-between">
                     <div className="text-sm text-gray-600">
-                      <span className="font-semibold">BOM</span> -{' '}
-                      <span className="font-semibold">AMD</span>
+                      <span className="font-semibold">{flightDetails.from}</span> -{' '}
+                      <span className="font-semibold">{flightDetails.to}</span>
                     </div>
                     <div className="text-sm text-gray-600">
                       Flight:{' '}
-                      <span className="font-semibold">
-                        {selectedSeat.split('-')[0]}-{selectedSeat.split('-')[1] || '2915'}
-                      </span>
+                      <span className="font-semibold">{flightDetails.flightNumber}</span>
                     </div>
                   </div>
 
                   {/* Seat Map */}
                   <div className="bg-blue-50 p-6 rounded-lg">
-                    <div className="grid grid-cols-6 gap-2 max-w-md mx-auto">
-                      {seats.slice(0, 120).map((seat) => (
-                        <button
-                          key={seat.id}
-                          onClick={() => handleSeatClick(seat)}
-                          disabled={seat.status === 'booked' || seat.status === 'blocked'}
-                          className={`
-                            w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
-                            transition-all
-                            ${getSeatColor(seat.status)}
-                          `}
-                          title={`${seat.row}${seat.column} - ${seat.status}`}
-                        >
-                          {seat.row}
-                          {seat.column}
-                        </button>
+                    <div className="space-y-2 max-w-md mx-auto">
+                      {Object.keys(seatsByRow).sort((a, b) => Number(a) - Number(b)).map(rowNum => (
+                        <div key={rowNum} className="flex items-center gap-2">
+                          <span className="w-6 text-xs font-semibold text-gray-500">{rowNum}</span>
+                          <div className="flex gap-1 flex-1 justify-center">
+                            {seatsByRow[Number(rowNum)]
+                              .sort((a, b) => a.column.localeCompare(b.column))
+                              .map((seat) => (
+                                <button
+                                  key={seat.id}
+                                  onClick={() => handleSeatClick(seat)}
+                                  disabled={seat.status === 'booked' || seat.status === 'blocked'}
+                                  className={`
+                                    w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
+                                    transition-all relative group
+                                    ${getSeatColor(seat.status)}
+                                  `}
+                                  title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
+                                >
+                                  {seat.row}{seat.column}
+
+                                  {/* Tooltip on hover */}
+                                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
+                                    <div className="font-semibold">{seat.row}{seat.column}</div>
+                                    {seat.price !== undefined && seat.price > 0 && (
+                                      <div>Price: ₹{seat.price}</div>
+                                    )}
+                                    {seat.price === 0 && (
+                                      <div>Free</div>
+                                    )}
+                                    {seat.features && seat.features.length > 0 && (
+                                      <div className="capitalize">{seat.features.join(' • ')}</div>
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                          </div>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -575,7 +1137,9 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
             {/* Selected Seat Display */}
             <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
               <div className="text-center">
-                <div className="text-4xl font-bold text-blue-900 mb-2">{selectedSeat}</div>
+                <div className="text-4xl font-bold text-blue-900 mb-2">
+                  {selectedSeat || '—'}
+                </div>
                 <div className="text-sm text-gray-600">Selected Seat</div>
               </div>
             </div>
@@ -588,24 +1152,58 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
               </div>
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-green-500 rounded"></div>
+                  <div className="w-6 h-6 bg-green-500 rounded border-2 border-green-600 ring-2 ring-green-300"></div>
                   <span className="text-sm text-gray-700">Selected</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-white border border-gray-300 rounded"></div>
+                  <div className="w-6 h-6 bg-white border-2 border-gray-300 rounded"></div>
                   <span className="text-sm text-gray-700">Available</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-blue-500 rounded"></div>
+                  <div className="w-6 h-6 bg-blue-500 rounded opacity-60"></div>
                   <span className="text-sm text-gray-700">Booked</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-gray-400 rounded"></div>
+                  <div className="w-6 h-6 bg-gray-400 rounded opacity-60"></div>
                   <span className="text-sm text-gray-700">Blocked</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-teal-400 rounded"></div>
-                  <span className="text-sm text-gray-700">Free</span>
+                  <div className="w-6 h-6 bg-teal-400 rounded border-2 border-teal-500"></div>
+                  <span className="text-sm text-gray-700">Free (₹0)</span>
+                </div>
+              </div>
+
+              {/* Additional Features Legend */}
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <h4 className="text-sm font-semibold text-gray-900 mb-3">Features</h4>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 flex items-center justify-center">
+                      <svg className="w-4 h-4 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                      </svg>
+                    </div>
+                    <span className="text-xs text-gray-600">Legroom</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 flex items-center justify-center">
+                      <svg className="w-4 h-4 text-green-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h2l.5-1.5L7 12l2.5-2.5L11 12l2-3 3 3 2-1.5L20 12" />
+                        <rect x="2" y="15" width="20" height="3" rx="1" stroke="currentColor" />
+                      </svg>
+                    </div>
+                    <span className="text-xs text-gray-600">Window</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 flex items-center justify-center">
+                      <svg className="w-4 h-4 text-yellow-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8M4 8h16M4 16h16" />
+                      </svg>
+                    </div>
+                    <span className="text-xs text-gray-600">Aisle</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -746,3 +1344,11 @@ export default function SeatSelection({ onBack, onContinue }: SeatSelectionProps
     </div>
   );
 }
+
+function processSeatMapData(seatMapData: any) {
+  throw new Error('Function not implemented.');
+}
+function fetchSeatMap() {
+  throw new Error('Function not implemented.');
+}
+

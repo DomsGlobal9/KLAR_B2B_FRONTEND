@@ -577,6 +577,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
 
       // Optionally store travelers separately for easy access
+      sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
       sessionStorage.setItem('currentTravelers', JSON.stringify(travelers));
       sessionStorage.setItem('currentContactDetails', JSON.stringify({
         email,
