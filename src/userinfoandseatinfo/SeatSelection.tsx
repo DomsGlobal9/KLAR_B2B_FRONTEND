@@ -598,10 +598,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   };
 
-   const processSeatMapData = (apiResponse: any) => {
+  const processSeatMapData = (apiResponse: any) => {
     try {
       console.log('Processing seat map data:', apiResponse);
-      
+
       // Check if the response has the expected structure
       if (!apiResponse?.data?.flights?.[0]?.seatMap?.rows) {
         console.error('Invalid seat map data structure:', apiResponse);
@@ -1099,13 +1099,42 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                   onClick={() => handleSeatClick(seat)}
                                   disabled={seat.status === 'booked' || seat.status === 'blocked'}
                                   className={`
-                                    w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
-                                    transition-all relative group
-                                    ${getSeatColor(seat.status)}
-                                  `}
+                      w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
+                      transition-all relative group
+                      ${getSeatColor(seat.status)}
+                    `}
                                   title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
                                 >
-                                  {seat.row}{seat.column}
+                                  {/* Seat Number - Centered */}
+                                  <span className={`text-[10px] font-bold ${seat.status === 'selected' ? 'text-white' : 'text-gray-700'}`}>
+                                    {seat.row}{seat.column}
+                                  </span>
+
+                                  {/* Feature Icons - All at Top Right */}
+                                  <div className="absolute -top-1 -right-1 flex flex-col gap-0.5">
+                                    {seat.isLegroom && (
+                                      <div className="w-3 h-3 bg-blue-800 rounded-full flex items-center justify-center" title="Extra Legroom">
+                                        <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                                        </svg>
+                                      </div>
+                                    )}
+                                    {seat.isWindow && (
+                                      <div className="w-3 h-3 text-green-800" title="Window Seat">
+                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h2l.5-1.5L7 12l2.5-2.5L11 12l2-3 3 3 2-1.5L20 12" />
+                                          <rect x="2" y="15" width="20" height="3" rx="1" stroke="currentColor" />
+                                        </svg>
+                                      </div>
+                                    )}
+                                    {seat.isAisle && (
+                                      <div className="w-3 h-3 text-yellow-800" title="Aisle Seat">
+                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8M4 8h16M4 16h16" />
+                                        </svg>
+                                      </div>
+                                    )}
+                                  </div>
 
                                   {/* Tooltip on hover */}
                                   <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
@@ -1116,9 +1145,11 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                     {seat.price === 0 && (
                                       <div>Free</div>
                                     )}
-                                    {seat.features && seat.features.length > 0 && (
-                                      <div className="capitalize">{seat.features.join(' • ')}</div>
-                                    )}
+                                    <div className="flex flex-col gap-0.5 mt-1">
+                                      {seat.isLegroom && <div className="text-blue-300">• Extra Legroom</div>}
+                                      {seat.isWindow && <div className="text-green-300">• Window Seat</div>}
+                                      {seat.isAisle && <div className="text-yellow-300">• Aisle Seat</div>}
+                                    </div>
                                   </div>
                                 </button>
                               ))}
