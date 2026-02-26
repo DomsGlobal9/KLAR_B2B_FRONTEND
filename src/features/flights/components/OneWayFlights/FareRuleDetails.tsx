@@ -2,6 +2,7 @@
 import { X, Clock, Calendar, CreditCard, AlertCircle, Info, CheckCircle, XCircle, ChevronDown, ChevronUp, Plane, Luggage, Utensils, Briefcase, Wifi, Coffee, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { checkPriceAvailability } from '../../../../api/flights.api';
 
 interface FareRuleDetailsProps {
     fullFlightDetails: any;
@@ -12,7 +13,9 @@ interface FareRuleDetailsProps {
 }
 
 export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClose, onConfirm, selectedFare }: FareRuleDetailsProps) {
-    console.log('############', fullFlightDetails);
+    console.log('############5', selectedFare);
+    console.log('%%%%%%%%%%%%%%%%%%%', selectedFare.id);
+
     const [expandedSections, setExpandedSections] = useState<string[]>([
         'cancellation',
         'date-change',
@@ -63,7 +66,69 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
         return `${startHours}-${endHours} hours before departure`;
     };
 
-    const handleConfirmAndContinue = () => {
+    const handleConfirmAndContinue = async () => {
+    try {
+        console.log('Confirm button clicked');
+        console.log('Selected Fare:', selectedFare);
+        console.log('Selected Fare ID:', selectedFare?.id);
+        console.log('Selected Fare priceIds:', selectedFare?.priceIds);
+
+        // Check if we have valid price IDs
+        const priceIdsToCheck = selectedFare?.priceIds || (selectedFare?.id ? [selectedFare.id] : []);
+        
+        if (!priceIdsToCheck || priceIdsToCheck.length === 0) {
+            console.error('No price IDs available to check');
+            // If no price IDs, proceed with booking without price check
+            console.log('No price IDs available, proceeding without price check');
+        } else {
+            console.log('Calling checkPriceAvailability with priceIds:', priceIdsToCheck);
+            
+            try {
+                const priceAvailability = await checkPriceAvailability(priceIdsToCheck);
+                console.log('Price Availability Response:', priceAvailability);
+
+                // Check the actual response structure from your API
+                if (priceAvailability) {
+                    // Check if fare is unavailable
+                    if (priceAvailability.data?.unavailable === true || 
+                        priceAvailability.status === 'UNAVAILABLE' ||
+                        priceAvailability.message?.includes('not available')) {
+                        
+                        alert('Selected fare is no longer available. Please choose another flight.');
+                        onClose();
+                        return;
+                    }
+
+                    // Check if price changed
+                    if (priceAvailability.data?.priceChanged === true ||
+                        priceAvailability.priceChanged === true ||
+                        priceAvailability.status === 'PRICE_CHANGED') {
+                        
+                        const confirmProceed = window.confirm(
+                            `The fare price has changed from ${formatCurrency(priceAvailability.oldPrice || 0)} to ${formatCurrency(priceAvailability.newPrice || 0)}. Do you still want to proceed?`
+                        );
+                        
+                        if (!confirmProceed) {
+                            return;
+                        }
+                    }
+                }
+            } catch (apiError: any) {
+                console.error('API call failed:', apiError);
+                console.error('API Error response:', apiError.response?.data);
+                console.error('API Error status:', apiError.response?.status);
+                
+                // Show user-friendly message based on error status
+                if (apiError.response?.status === 400) {
+                    alert('Unable to verify fare availability. You can still proceed with booking.');
+                } else if (apiError.response?.status === 404) {
+                    alert('Fare information not found. You can still proceed with booking.');
+                } else {
+                    alert('Unable to verify fare availability. You can still proceed with booking.');
+                }
+            }
+        }
+
         // Store flight details and fare rule data in sessionStorage
         sessionStorage.setItem('fullFlightDetails', JSON.stringify(fullFlightDetails));
         sessionStorage.setItem('fareRuleData', JSON.stringify(fareRuleData));
@@ -78,7 +143,11 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
 
         // Navigate to traveller info page
         navigate('/booking/traveller-info');
-    };
+    } catch (error: any) {
+        console.error('Price availability check failed:', error);
+        alert('Failed to verify fare availability. Please try again.');
+    }
+};
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -102,8 +171,8 @@ export default function FareRuleDetails({ fullFlightDetails, fareRuleData, onClo
                 <div className="p-6 space-y-6">
                     {/* Refundability Status Banner */}
                     <div className={`p-4 rounded-lg flex items-center gap-3 ${summary?.isRefundable
-                            ? 'bg-green-50 border border-green-200'
-                            : 'bg-red-50 border border-red-200'
+                        ? 'bg-green-50 border border-green-200'
+                        : 'bg-red-50 border border-red-200'
                         }`}>
                         {summary?.isRefundable ? (
                             <CheckCircle className="w-6 h-6 text-green-600" />

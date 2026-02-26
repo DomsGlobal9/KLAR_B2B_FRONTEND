@@ -10,6 +10,7 @@ import {
   Clock,
   ChevronRight,
 } from 'lucide-react';
+import { checkPriceAvailability } from '../api/flights.api';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -52,10 +53,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [travelerCounts, setTravelerCounts] = useState({ adults: 1, children: 0, infants: 0 });
   const [flightDetailsRouting, setFlightDetails] = useState(null);
   const [fareRuleData, setFareRuleData] = useState(null);
-  const [flightSegments, setFlightSegments] = useState(null);
-  const [flightPrice, setFlightPrice] = useState(null);
-  const [cancellationPolicy, setCancellationPolicy] = useState(null);
-  const [baggageAllowance, setBaggageAllowance] = useState(null);
 
   // Form state for multiple travelers
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
@@ -372,19 +369,104 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     setTravelers(updatedTravelers);
   };
 
-  const handleContinue = () => {
-    sessionStorage.setItem(
-      'travellerInfo',
-      JSON.stringify({
-        travelers,
-        email,
-        countryCode,
-        mobileNumber,
-        withInsurance,
-      }),
-    );
+  
+
+ const handleContinue = async () => {
+  try {
+    // Get price ID from sessionStorage
+    const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
+    const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
+    
+    let priceId = '';
+    if (fullFlightDetails) {
+      const parsedData = JSON.parse(fullFlightDetails);
+      const flightData = parsedData.data;
+      const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
+      priceId = selectedFare?.priceId || selectedFare?.id || '';
+    }
+
+    // Prepare complete user data object
+    const travellerData = {
+      travelers: travelers.map(traveler => ({
+        type: traveler.type,
+        title: traveler.title,
+        firstName: traveler.firstName,
+        lastName: traveler.lastName,
+        dateOfBirth: traveler.dateOfBirth,
+        aadharNumber: traveler.aadharNumber || null,
+        passportNumber: traveler.passportNumber || null
+      })),
+      email,
+      countryCode,
+      mobileNumber,
+      withInsurance,
+      priceId,
+      flightDetails: {
+        airline: flightDetails.airline,
+        flightNumber: flightDetails.flightNumber,
+        from: flightDetails.from,
+        to: flightDetails.to,
+        departureDate: flightDetails.departureDate,
+        departureTime: flightDetails.departureTime,
+        arrivalDate: flightDetails.arrivalDate,
+        arrivalTime: flightDetails.arrivalTime,
+        duration: flightDetails.duration,
+        stops: flightDetails.stops,
+        basefare: flightDetails.basefare,
+        taxes: flightDetails.taxes,
+        insurance: flightDetails.insurance,
+        baggage: flightDetails.baggage
+      }
+    };
+
+    // Log all user-filled data
+    console.log('=== USER FILLED DATA ===');
+    console.log('Travelers:', travellerData.travelers);
+    console.log('Contact Details:', {
+      email: travellerData.email,
+      countryCode: travellerData.countryCode,
+      mobileNumber: travellerData.mobileNumber
+    });
+    console.log('With Insurance:', travellerData.withInsurance);
+    console.log('Price ID:', priceId);
+    console.log('Complete Data:', travellerData);
+
+    // Store in sessionStorage
+    sessionStorage.setItem('travellerInfo', JSON.stringify(travellerData));
+
+    // Check price availability if priceId exists
+    if (priceId) {
+      console.log('Checking price availability for Price ID:', priceId);
+      
+      try {
+        const availabilityResult = await checkPriceAvailability([priceId]);
+        
+        console.log('Price Availability Result:', availabilityResult);
+        
+        if (!availabilityResult.available) {
+          alert(availabilityResult.message || 'Selected price is no longer available. Please select another flight.');
+          return;
+        }
+        
+        console.log('Price is available! Proceeding with booking...');
+      } catch (apiError) {
+        console.error('Price check API failed:', apiError);
+        // Decide if you want to proceed or stop based on API failure
+        // For now, we'll show a warning but continue
+        alert('Unable to verify price availability. Please confirm before proceeding.');
+      }
+    } else {
+      console.warn('No price ID found in sessionStorage');
+    }
+    
+    // Call onContinue callback
     onContinue?.();
-  };
+    
+  } catch (error) {
+    console.error('Error in handleContinue:', error);
+    alert('An error occurred while processing your request. Please try again.');
+  }
+};
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -492,7 +574,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="flex justify-center max-w-7xl mx-auto px-6 py-8">
         <div className="flex gap-6">
           {/* Left Side - Forms */}
           <div className="flex-1 max-w-3xl">
@@ -805,49 +887,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       Continue
                     </button>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Side - Price Summary */}
-          <div className="w-80">
-            <div className="bg-white rounded-lg border border-gray-200 sticky top-6">
-              <div className="p-5 border-b border-gray-100">
-                <h3 className="font-semibold text-gray-900">Fare Summary</h3>
-              </div>
-
-              <div className="p-5 space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Base Fare</span>
-                  <span className="text-gray-900">₹{flightDetails.basefare.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Taxes & Surcharges</span>
-                  <span className="text-gray-900">₹{flightDetails.taxes.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Convenience Fee</span>
-                  <span className="text-gray-900">₹210.67</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Klar Processing Fee</span>
-                  <span className="text-gray-900">₹4.21</span>
-                </div>
-
-                {withInsurance && (
-                  <div className="flex justify-between text-sm text-green-600">
-                    <span>Insurance</span>
-                    <span>₹{flightDetails.insurance || 360}/person</span>
-                  </div>
-                )}
-
-                <div className="border-t border-gray-100 pt-3 mt-3">
-                  <div className="flex justify-between font-semibold text-gray-900">
-                    <span>Total Amount</span>
-                    <span>₹{calculateTotal().toFixed(2)}</span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">Inclusive of all taxes</p>
                 </div>
               </div>
             </div>
