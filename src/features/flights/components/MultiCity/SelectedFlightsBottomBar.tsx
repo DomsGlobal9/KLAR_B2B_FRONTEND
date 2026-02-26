@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plane, ChevronRight, CheckCircle } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
+import { checkPriceAvailability } from '../../../../api/flights.api'; 
 
 interface SelectedFlightsBottomBarProps {
     segments: FlightSegment[];
@@ -175,6 +176,51 @@ export default function SelectedFlightsBottomBar({
     const totalSegments = segments.length;
     const allSelected = selectedCount === totalSegments;
 
+    const handleBookNow = async () => {
+    if (!allSelected) return;
+
+    try {
+        // Collect all fare IDs from selected flights
+        const fareIds: string[] = [];
+        
+        // Get fare IDs from selectedFlights
+        selectedFlights.forEach((flight) => {
+            if (flight.id) {
+                fareIds.push(flight.id);
+            }
+        });
+
+        // Get fare IDs from storedSelections for segments without selected flights
+        segments.forEach((segment, index) => {
+            if (!selectedFlights.get(index)) {
+                const storedFare = getStoredFareForSegment(segment);
+                if (storedFare?.selectedFareId) {
+                    fareIds.push(storedFare.selectedFareId);
+                }
+            }
+        });
+
+        if (fareIds.length === 0) {
+            console.error('No fare IDs found');
+            return;
+        }
+
+        // Call the API with fare IDs
+        const response = await checkPriceAvailability(fareIds);
+        
+        // Handle the response as needed
+        console.log('Price availability checked:', response);
+        
+        // If you want to proceed with booking after successful check
+        onBookNow(); // Call the original onBookNow prop
+        
+    } catch (error) {
+        console.error('Failed to check price availability:', error);
+        // Handle error (show toast, etc.)
+    }
+};
+
+
     // Calculate total price including stored selections
     const calculateTotalPrice = () => {
         let total = 0;
@@ -217,7 +263,7 @@ export default function SelectedFlightsBottomBar({
                     </div>
 
                     <button
-                        onClick={onBookNow}
+                        onClick={handleBookNow}
                         disabled={!allSelected}
                         className={`px-8 py-3 rounded-lg font-bold transition-all ${allSelected
                             ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
