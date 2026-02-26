@@ -259,6 +259,34 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   }, [seatMapData]);
 
+  
+  useEffect(() => {
+    
+    const priceAvailabilityData = sessionStorage.getItem('priceAvailabilityResponse');
+
+    if (priceAvailabilityData) {
+      try {
+        const parsedData = JSON.parse(priceAvailabilityData);
+        console.log('Price Availability Response from sessionStorage:', parsedData);
+
+        console.log('Price Availability - Success:', parsedData?.success);
+        console.log('Price Availability - Message:', parsedData?.message);
+        console.log('Price Availability - Data:', parsedData?.data);
+
+        
+        if (parsedData?.data) {
+          console.log('Total Price:', parsedData.data.totalPrice);
+          console.log('Currency:', parsedData.data.currency);
+          console.log('Availability Status:', parsedData.data.availabilityStatus);
+        }
+      } catch (error) {
+        console.error('Error parsing priceAvailabilityResponse:', error);
+      }
+    } else {
+      console.log('No priceAvailabilityResponse found in sessionStorage');
+    }
+  }, []); 
+
 
 
   const fetchSeatMap = async () => {
