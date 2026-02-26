@@ -113,6 +113,24 @@ export const getFareRule = async (fareRuleId: string) => {
 
 
 
+/**
+ * Check price availability for selected flights
+ * @param priceIds - Array of price IDs to check availability
+ * @returns Price availability status
+ */
+export const checkPriceAvailability = async (priceIds: string[]) => {
+  try {
+    const response = await flightsAPI.post('/api/flights/review', { priceIds });
+    console.log("review api response we got",response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Price availability check failed:', error);
+    throw error;
+  }
+};
+
+
+
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
   const payload = { searchId, priceIds };
   const response = await flightsAPI.post('/flights/review', payload);

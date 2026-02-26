@@ -11,8 +11,9 @@ interface FareDetailsCardProps {
 }
 
 export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetailsCardProps) {
-    
+
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
+    const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
 
     const formatDuration = (minutes: number) => {
         const hours = Math.floor(minutes / 60);
@@ -57,22 +58,22 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
 
     const handleFareSelect = async (fareId: string) => {
         console.log("!!!!!!!!!!!!!!", fareId);
+        setSelectedFareId(fareId);
+        console.log("2. Selected Fare ID set to:", fareId);
         try {
             setLoadingFareId(fareId);
-
+            // setSelectedFareId(fareId);
             const response = await getFareRule(fareId);
             console.log("***********************Getting one way flight fare details*******************", response)
-
-            // Store the fare rule data
             setFareRuleData(response);
             setShowFareRule(true);
+            console.log("4. SelectedFareId in state:", selectedFareId);
 
-            // If you want to proceed with confirmation after getting fare rules
             // onConfirm(fareId);
 
         } catch (error) {
             console.error('Error fetching fare rule:', error);
-            
+
             alert('Failed to fetch fare rules. Please try again.');
         } finally {
             setLoadingFareId(null);
@@ -87,6 +88,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
     const [fareRuleData, setFareRuleData] = useState<any>(null);
     const [showFareRule, setShowFareRule] = useState(false);
+
 
     // Get fare badge color based on type
     const getFareBadgeColor = (fareIdentifier: string) => {
@@ -294,11 +296,18 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                                 setFareRuleData(null);
                             }}
                             onConfirm={() => {
-                                // onConfirm(selectedFareId); 
-                                setShowFareRule(false);
-                                setFareRuleData(null);
+                                if (selectedFareId) {
+                                    console.log("Confirming with fareId:", selectedFareId); // Add log to verify
+                                    onConfirm(selectedFareId);
+                                    setShowFareRule(false);
+                                    setFareRuleData(null);
+                                    setSelectedFareId(null);
+                                } else {
+                                    console.error("No fare selected!");
+                                    alert("Please select a fare first.");
+                                }
                             }}
-                            selectedFare={fareOptions.find((f: { id: string | null; }) => f.id === loadingFareId)} 
+                            selectedFare={fareOptions.find((f: { id: string | null; }) => f.id === selectedFareId)}
                         />
                     )}
                 </div>
