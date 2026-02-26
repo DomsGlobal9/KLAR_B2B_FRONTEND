@@ -259,9 +259,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   }, [seatMapData]);
 
-  
+
   useEffect(() => {
-    
+
     const priceAvailabilityData = sessionStorage.getItem('priceAvailabilityResponse');
 
     if (priceAvailabilityData) {
@@ -273,7 +273,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         console.log('Price Availability - Message:', parsedData?.message);
         console.log('Price Availability - Data:', parsedData?.data);
 
-        
+
         if (parsedData?.data) {
           console.log('Total Price:', parsedData.data.totalPrice);
           console.log('Currency:', parsedData.data.currency);
@@ -285,7 +285,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     } else {
       console.log('No priceAvailabilityResponse found in sessionStorage');
     }
-  }, []); 
+  }, []);
 
 
 
@@ -1432,122 +1432,158 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
               <h3 className="text-lg font-bold text-gray-900 mb-4">Price Information</h3>
 
-              <div className="space-y-3 mb-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">
-                    Base Fare ({selectedClass.charAt(0).toUpperCase() + selectedClass.slice(1)})
-                  </span>
-                  <span className="text-gray-900">
-                    INR{' '}
-                    {(selectedClass === 'economy'
-                      ? getClassPricing().economy.baseFare
-                      : selectedClass === 'business'
-                        ? getClassPricing().business.baseFare
-                        : getClassPricing().first.baseFare
-                    ).toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Seat / Meal / Extra Baggage</span>
-                  <span className="text-gray-900">
-                    INR{' '}
-                    {(() => {
-                      let total = 0;
-                      selectedMeals.forEach((mealId) => {
-                        const meal = mealOptions.find((m) => m.id === mealId);
-                        if (meal) {
-                          total +=
-                            selectedClass === 'economy'
-                              ? meal.economyPrice
-                              : selectedClass === 'business'
-                                ? meal.businessPrice
-                                : meal.firstClassPrice;
-                        }
-                      });
-                      selectedBaggage.forEach((bagId) => {
-                        const bag = baggageOptions.find((b) => b.id === bagId);
-                        if (bag) {
-                          total +=
-                            selectedClass === 'economy'
-                              ? bag.economyPrice
-                              : selectedClass === 'business'
-                                ? bag.businessPrice
-                                : bag.firstClassPrice;
-                        }
-                      });
-                      return total.toFixed(2);
-                    })()}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Insurance</span>
-                  <span className="text-gray-900">INR 0.00</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Taxes & Fees</span>
-                  <span className="text-gray-900">INR 1503</span>
-                </div>
-              </div>
+              {/* Get price data from sessionStorage */}
+              {(() => {
+                const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+                const pricing = priceData?.data;
+                console.log("###########", pricing);
 
-              <div className="border-t border-gray-200 pt-4 mb-4">
-                <h4 className="text-sm font-semibold text-gray-900 mb-3">Markup</h4>
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Commission</span>
-                    <span className="text-gray-900">INR 210.67</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Commission TDS</span>
-                    <span className="text-gray-900">INR 4.21</span>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-2">
-                      <input type="radio" name="markup" className="w-4 h-4" defaultChecked />
-                      <span className="text-sm text-gray-700">Additional Markup</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input type="radio" name="markup" className="w-4 h-4" />
-                      <span className="text-sm text-gray-700">Additional Discount</span>
-                    </label>
-                    <div className="flex items-center gap-2">
+                if (!pricing) return null;
+
+                return (
+                  <>
+                    <div className="space-y-3 mb-4">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">
+                          Base Fare ({selectedClass.charAt(0).toUpperCase() + selectedClass.slice(1)})
+                        </span>
+                        <span className="text-gray-900">
+                          {pricing.currency || 'INR'} {pricing.totalPrice.baseFare?.toFixed(2) || '0.00'}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Seat / Meal / Extra Baggage</span>
+                        <span className="text-gray-900">
+                          {pricing.currency || 'INR'} {' '}
+                          {(() => {
+                            let total = 0;
+                            selectedMeals.forEach((mealId) => {
+                              const meal = mealOptions.find((m) => m.id === mealId);
+                              if (meal) {
+                                total +=
+                                  selectedClass === 'economy'
+                                    ? meal.economyPrice
+                                    : selectedClass === 'business'
+                                      ? meal.businessPrice
+                                      : meal.firstClassPrice;
+                              }
+                            });
+                            selectedBaggage.forEach((bagId) => {
+                              const bag = baggageOptions.find((b) => b.id === bagId);
+                              if (bag) {
+                                total +=
+                                  selectedClass === 'economy'
+                                    ? bag.economyPrice
+                                    : selectedClass === 'business'
+                                      ? bag.businessPrice
+                                      : bag.firstClassPrice;
+                              }
+                            });
+                            return total.toFixed(2);
+                          })()}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Insurance</span>
+                        <span className="text-gray-900">{pricing.currency || 'INR'} 0.00</span>
+                      </div>
+
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Service Tax</span>
+                        <span className="text-gray-900">
+                          {pricing.currency || 'INR'} {pricing.totalPrice.breakdown.serviceTax?.toFixed(2) || '0.00'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Other Tax</span>
+                        <span className="text-gray-900">
+                          {pricing.currency || 'INR'} {pricing.totalPrice.breakdown.otherTax?.toFixed(2) || '0.00'}
+                        </span>
+                      </div>
+
+                      {/* Additional breakdown items if available */}
+                      {pricing.breakdown && (
+                        <>
+                          {pricing.breakdown.serviceTax && (
+                            <div className="flex justify-between text-sm text-gray-500 pl-4">
+                              <span className="text-gray-500">Service Tax</span>
+                              <span>{pricing.currency || 'INR'} {pricing.breakdown.serviceTax?.toFixed(2)}</span>
+                            </div>
+                          )}
+                          {pricing.breakdown.otherTax && (
+                            <div className="flex justify-between text-sm text-gray-500 pl-4">
+                              <span className="text-gray-500">Other Tax</span>
+                              <span>{pricing.currency || 'INR'} {pricing.breakdown.otherTax?.toFixed(2)}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="border-t border-gray-200 pt-4 mb-4">
+                      <h4 className="text-sm font-semibold text-gray-900 mb-3">Markup</h4>
+                      <div className="space-y-3">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600">Commission</span>
+                          <span className="text-gray-900">{pricing.currency || 'INR'} 210.67</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600">Commission TDS</span>
+                          <span className="text-gray-900">{pricing.currency || 'INR'} 4.21</span>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="flex items-center gap-2">
+                            <input type="radio" name="markup" className="w-4 h-4" defaultChecked />
+                            <span className="text-sm text-gray-700">Additional Markup</span>
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input type="radio" name="markup" className="w-4 h-4" />
+                            <span className="text-sm text-gray-700">Additional Discount</span>
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setAdditionalMarkup(Math.max(0, additionalMarkup - 1))}
+                              className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                            >
+                              -
+                            </button>
+                            <input
+                              type="number"
+                              value={additionalMarkup}
+                              onChange={(e) => setAdditionalMarkup(Number(e.target.value))}
+                              className="flex-1 px-3 py-2 border border-gray-300 rounded text-center"
+                            />
+                            <button
+                              onClick={() => setAdditionalMarkup(additionalMarkup + 1)}
+                              className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-gray-200 pt-4">
+                      <div className="flex justify-between items-center mb-6">
+                        <span className="text-lg font-bold text-gray-900">Total Amount</span>
+                        <span className="text-2xl font-bold text-blue-600">
+                          {pricing.currency || 'INR'} {pricing.totalFare?.toFixed(2) || '0.00'}
+                        </span>
+                      </div>
+
                       <button
-                        onClick={() => setAdditionalMarkup(Math.max(0, additionalMarkup - 1))}
-                        className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                        onClick={handleContinue}
+                        className="w-full bg-blue-900 hover:bg-blue-800 text-white py-4 rounded-lg font-semibold text-lg transition-colors"
                       >
-                        -
-                      </button>
-                      <input
-                        type="number"
-                        value={additionalMarkup}
-                        onChange={(e) => setAdditionalMarkup(Number(e.target.value))}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded text-center"
-                      />
-                      <button
-                        onClick={() => setAdditionalMarkup(additionalMarkup + 1)}
-                        className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50"
-                      >
-                        +
+                        Continue
                       </button>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-gray-200 pt-4">
-                <div className="flex justify-between items-center mb-6">
-                  <span className="text-lg font-bold text-gray-900">Total Amount</span>
-                  <span className="text-2xl font-bold text-blue-600">
-                    INR {calculateTotal().toFixed(2)}
-                  </span>
-                </div>
-
-                <button
-                  onClick={handleContinue}
-                  className="w-full bg-blue-900 hover:bg-blue-800 text-white py-4 rounded-lg font-semibold text-lg transition-colors"
-                >
-                  Continue
-                </button>
-              </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
