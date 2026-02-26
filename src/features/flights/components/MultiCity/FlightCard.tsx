@@ -235,12 +235,12 @@ export default function FlightCard({
           }}
           flightDetails={selectedFareDetails}
           segmentId={selectedSegmentId}
-          onConfirm={(selectedFareId, fareDetails) => {
-            console.log('Selected fare:', selectedFareId, fareDetails);
+          // onConfirm={(selectedFareId, fareDetails) => {
+          //   console.log('Selected fare:', selectedFareId, fareDetails);
 
-            onSelect();
-            setShowFareDetailsModal(false);
-          }}
+          //   onSelect();
+          //   setShowFareDetailsModal(false);
+          // }}
           fromLocation={{
             code: flight.departure?.airportCode,
             city: flight.departure?.city || flight.departure?.airportCode

@@ -1,33 +1,43 @@
-// MultiFareDetailsCard.tsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
-    X, Plane, Clock, MapPin, Luggage, Briefcase,
+    X, Plane, Luggage, Briefcase,
     Users, CreditCard, Check, ArrowRight, Utensils,
-    Info, AlertCircle
+    Info, AlertCircle, Loader2
 } from 'lucide-react';
+import { getFareRule } from '@/api/flights.api';
+import MultiFareRuleCard from './MultiFareRuleCard';
 
 interface MultiFareDetailsCardProps {
     isOpen: boolean;
     onClose: () => void;
-    flightDetails: any; // The response from getFlightDetailsBySegmentId
+    flightDetails: any;
     segmentId: string;
-    onConfirm: (selectedFareId: string, fareDetails: any) => void;
     fromLocation?: { code: string; city: string };
     toLocation?: { code: string; city: string };
     travelDate?: string;
+}
+
+interface FareRuleData {
+    cancellationPolicy?: string;
+    dateChangePolicy?: string;
+    baggageAllowance?: string;
+    fareRules?: any;
+    [key: string]: any;
 }
 
 export default function MultiFareDetailsCard({
     isOpen,
     onClose,
     flightDetails,
-    segmentId,
-    onConfirm,
     fromLocation,
     toLocation,
     travelDate
 }: MultiFareDetailsCardProps) {
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
+    const [fareRuleData, setFareRuleData] = useState<FareRuleData | null>(null);
+    const [isLoadingFareRule, setIsLoadingFareRule] = useState(false);
+    const [fareRuleError, setFareRuleError] = useState<string | null>(null);
+    const [showFareRuleCard, setShowFareRuleCard] = useState(false);
 
     if (!isOpen) return null;
     if (!flightDetails?.data) return null;
@@ -124,7 +134,9 @@ export default function MultiFareDetailsCard({
             mealIncluded: false
         };
 
-        // Check if fare has the ADULT fare component structure
+        /**
+         * Check if fare has the ADULT fare component structure
+         */
         if (fare.fd?.ADULT?.fC) {
             const fC = fare.fd.ADULT.fC;
             return {
@@ -141,7 +153,9 @@ export default function MultiFareDetailsCard({
             };
         }
 
-        // Alternative structure if ADULT is not present
+        /**
+         * Alternative structure if ADULT is not present
+         */
         if (fare.fC) {
             return {
                 baseFare: fare.fC.BF || 0,
@@ -185,23 +199,29 @@ export default function MultiFareDetailsCard({
     };
 
     /**
-     * Handle fare selection
+     * Handle fare selection - calls fare rule API and logs the response
      */
-    const handleFareSelect = (fareId: string) => {
+    const handleFareSelect = async (fareId: string) => {
         setSelectedFareId(fareId);
-    };
+        setFareRuleError(null);
+        setIsLoadingFareRule(true);
 
-    /**
-     * Handle confirm selection
-     */
-    const handleConfirm = () => {
-        if (selectedFareId) {
-            const selectedFare = fareOptions.find((f: any) => f.id === selectedFareId);
-            onConfirm(selectedFareId, selectedFare);
+        try {
+            const response = await getFareRule(fareId);
+            console.log('Fare Rule API Response:', response);
+
+            setFareRuleData(response);
+
+            setShowFareRuleCard(true);
+
+        } catch (error) {
+            console.error('Failed to fetch fare rule:', error);
+            setFareRuleError('Failed to load fare rules. Please try again.');
+        } finally {
+            setIsLoadingFareRule(false);
         }
     };
 
-    // Render flight summary
     const renderFlightSummary = () => {
         const { departure, arrival, airlines, totalDuration, totalStops } = flightData;
 
@@ -259,7 +279,10 @@ export default function MultiFareDetailsCard({
         );
     };
 
-    // Render fare options in 2-card grid
+    /**
+     * Render fare options in 2-card grid
+     * @returns 
+     */
     const renderFareOptions = () => {
         return (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -267,21 +290,23 @@ export default function MultiFareDetailsCard({
                     const fareDetails = extractFareDetails(fareOption);
                     const badgeColor = getFareBadgeColor(fareOption.fareIdentifier);
                     const isSelected = selectedFareId === fareOption.id;
+                    const isLoading = isLoadingFareRule && isSelected;
 
                     return (
                         <div
                             key={fareOption.id || index}
                             onClick={() => handleFareSelect(fareOption.id)}
                             className={`
-                border-2 rounded-xl overflow-hidden cursor-pointer transition-all
-                ${isSelected
+                                border-2 rounded-xl overflow-hidden cursor-pointer transition-all
+                                ${isSelected
                                     ? 'border-blue-500 bg-blue-50 shadow-md transform scale-[1.02]'
                                     : 'border-gray-200 hover:border-blue-300 hover:shadow-md'
                                 }
-              `}
+                                ${isLoading ? 'opacity-70 pointer-events-none' : ''}
+                            `}
                         >
                             <div className="p-5">
-                                {/* Header with Badge and Selection Indicator */}
+                                {/* Header with Badge and Loading/Selection Indicator */}
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <span className={`px-3 py-1 rounded-full text-xs font-medium border ${badgeColor}`}>
@@ -293,7 +318,9 @@ export default function MultiFareDetailsCard({
                                             </span>
                                         )}
                                     </div>
-                                    {isSelected && (
+                                    {isLoading ? (
+                                        <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                                    ) : isSelected && (
                                         <span className="bg-blue-600 text-white p-1 rounded-full">
                                             <Check className="w-4 h-4" />
                                         </span>
@@ -361,7 +388,56 @@ export default function MultiFareDetailsCard({
         );
     };
 
-    // Calculate selected fare total
+    /**
+     * Render fare rule details
+     * @returns 
+     */
+    const renderFareRuleDetails = () => {
+        if (!selectedFareId) return null;
+
+        if (isLoadingFareRule) {
+            return (
+                <div className="mt-6 p-8 bg-gray-50 rounded-lg border border-gray-200 flex flex-col items-center justify-center">
+                    <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
+                    <p className="text-gray-600">Loading fare rules...</p>
+                </div>
+            );
+        }
+
+        if (fareRuleError) {
+            return (
+                <div className="mt-6 p-4 bg-red-50 rounded-lg border border-red-200">
+                    <div className="flex items-center gap-2 text-red-700">
+                        <AlertCircle className="w-5 h-5" />
+                        <span className="font-medium">{fareRuleError}</span>
+                    </div>
+                </div>
+            );
+        }
+
+        if (fareRuleData) {
+            return (
+                <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                        <Info className="w-4 h-4 text-blue-600" />
+                        Fare Rules
+                    </h4>
+                    <div className="space-y-2">
+                        <pre className="text-xs bg-white p-3 rounded border border-gray-200 overflow-auto max-h-60">
+                            {JSON.stringify(fareRuleData, null, 2)}
+                        </pre>
+                    </div>
+                </div>
+            );
+        }
+
+        return null;
+    };
+
+    /**
+     * Calculate selected fare total (just for display)
+     * @returns 
+     */
     const getSelectedFareTotal = () => {
         if (!selectedFareId) return 0;
         const selectedFare = fareOptions.find((f: any) => f.id === selectedFareId);
@@ -381,7 +457,7 @@ export default function MultiFareDetailsCard({
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900">Select Fare Option</h2>
                             <p className="text-sm text-gray-500 mt-1">
-                                Choose the fare that best suits your needs
+                                Click on any fare card to view its rules
                             </p>
                         </div>
                         <button
@@ -410,7 +486,7 @@ export default function MultiFareDetailsCard({
                 </div>
 
                 {/* Content */}
-                <div className="overflow-y-auto p-6" style={{ maxHeight: 'calc(90vh - 250px)' }}>
+                <div className="overflow-y-auto p-6" style={{ maxHeight: 'calc(90vh - 200px)' }}>
                     {/* Flight Summary */}
                     {renderFlightSummary()}
 
@@ -422,50 +498,37 @@ export default function MultiFareDetailsCard({
                         </h3>
                         {renderFareOptions()}
                     </div>
-                </div>
 
-                {/* Footer with Total and Actions */}
-                <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-2">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-gray-500 mb-1">Total Fare</p>
-                            <div className="flex items-baseline gap-3">
-                                <span className="text-3xl font-bold text-gray-900">
-                                    {formatCurrency(selectedFareTotal)}
-                                </span>
-                                <span className="text-sm text-gray-500">per adult</span>
-                            </div>
-                            {!selectedFareId && (
-                                <div className="flex items-center gap-1 mt-2 text-xs text-amber-600">
-                                    <Info className="w-3 h-3" />
-                                    <span>Please select a fare to continue</span>
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <button
-                                onClick={onClose}
-                                className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleConfirm}
-                                disabled={!selectedFareId}
-                                className={`
-                  px-8 py-2.5 rounded-lg font-semibold transition-all
-                  ${selectedFareId
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md hover:shadow-lg'
-                                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                    }
-                `}
-                            >
-                                Confirm Fare
-                            </button>
-                        </div>
-                    </div>
+                    {/* Fare Rule Details */}
+                    {renderFareRuleDetails()}
                 </div>
             </div>
+
+            {showFareRuleCard && fareRuleData && selectedFareId && (
+                <MultiFareRuleCard
+                    isOpen={showFareRuleCard}
+                    onClose={() => {
+                        setShowFareRuleCard(false);
+                        setFareRuleData(null);
+                    }}
+                    fareRuleData={fareRuleData}
+                    fareType={fareOptions.find((f: { id: string; }) => f.id === selectedFareId)?.fareIdentifier || 'STANDARD'}
+                    totalFare={selectedFareTotal}
+                    currency="INR"
+                    onSelect={() => {
+                        console.log('Fare selected:', selectedFareId);
+                        // Handle fare selection here
+                        setShowFareRuleCard(false);
+                    }}
+                    onCancel={() => {
+                        setShowFareRuleCard(false);
+                        setFareRuleData(null);
+                    }}
+                    fromLocation={fromLocation}
+                    toLocation={toLocation}
+                />
+            )}
+
         </div>
     );
 }
