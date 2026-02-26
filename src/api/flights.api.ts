@@ -84,7 +84,11 @@ export const getFareRule = async (fareRuleId: string) => {
 
   const apiUrl = import.meta.env.VITE_BACKEND_FLIGHT_URL;
   const flowType = 'SEARCH';
-  
+  // const numericId = Number(fareRuleId);
+
+  // if (isNaN(numericId)) {
+  //   throw new Error(`Invalid fareRuleId: ${numericId}`);
+  // }
   const payload = { flowType, id: fareRuleId }
   try {
     const response = await fetch(`${apiUrl}/api/flights/fare-rule`, {

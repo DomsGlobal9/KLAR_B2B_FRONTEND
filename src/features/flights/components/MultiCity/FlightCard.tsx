@@ -3,6 +3,7 @@ import { FlightOption } from '../../types/types.multiCityFlight';
 import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import MultiFlightDetailsModal from './MultiFlightDetailsModalProps';
+import MultiFareDetailsCard from './MultiFareDetailsCard';
 
 
 interface FlightCardProps {
@@ -23,6 +24,9 @@ export default function FlightCard({
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [selectedFlightDetails, setSelectedFlightDetails] = useState<any>(null);
+  const [showFareDetailsModal, setShowFareDetailsModal] = useState(false);
+  const [selectedFareDetails, setSelectedFareDetails] = useState<any>(null);
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string>('');
 
   const handleViewDetails = (fareRuleData: any) => {
     console.log('Flight details data:', fareRuleData);
@@ -114,7 +118,29 @@ export default function FlightCard({
             <div className="text-xs text-gray-500">per adult</div>
           </div>
           <button
-            onClick={onSelect}
+            onClick={async () => {
+              const segmentId = flight.segmentId;
+              if (!segmentId) {
+                console.error("No segment ID available for this flight");
+                return;
+              }
+
+              try {
+                setSelectedSegmentId(segmentId);
+                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';                
+
+                if (!filterSegmentId) {
+                  console.error("Segment ID not found");
+                  return;
+                }
+                const specificFlightData = await getFlightDetailsBySegmentId(filterSegmentId);
+                console.log("Flight details for fare selection:", specificFlightData);
+                setSelectedFareDetails(specificFlightData);
+                setShowFareDetailsModal(true);
+              } catch (error) {
+                console.error('Failed to fetch flight details:', error);
+              }
+            }}
             className={`px-8 py-2.5 rounded-md font-semibold text-sm transition-all ${isSelected ? 'bg-gray-800 text-white' : 'bg-red-500 hover:bg-red-600 text-white'
               }`}
           >
@@ -171,7 +197,15 @@ export default function FlightCard({
             }
 
             try {
-              const specificFlightData = await getFlightDetailsBySegmentId(segmentId);
+              const filteredSegmentId = flight.segmentId?.split(',')[0] ?? '';
+
+
+              if (!filteredSegmentId) {
+                console.error("Segment ID not found");
+                return;
+              }
+
+              const specificFlightData = await getFlightDetailsBySegmentId(filteredSegmentId);
               console.log("The specific flight details we get", specificFlightData);
               handleViewDetails(specificFlightData);
             } catch (error) {
@@ -189,6 +223,33 @@ export default function FlightCard({
           isOpen={showFlightDetailsModal}
           onClose={() => setShowFlightDetailsModal(false)}
           flightDetails={selectedFlightDetails}
+        />
+      )}
+
+      {showFareDetailsModal && selectedFareDetails && (
+        <MultiFareDetailsCard
+          isOpen={showFareDetailsModal}
+          onClose={() => {
+            setShowFareDetailsModal(false);
+            setSelectedFareDetails(null);
+          }}
+          flightDetails={selectedFareDetails}
+          segmentId={selectedSegmentId}
+          // onConfirm={(selectedFareId, fareDetails) => {
+          //   console.log('Selected fare:', selectedFareId, fareDetails);
+
+          //   onSelect();
+          //   setShowFareDetailsModal(false);
+          // }}
+          fromLocation={{
+            code: flight.departure?.airportCode,
+            city: flight.departure?.city || flight.departure?.airportCode
+          }}
+          toLocation={{
+            code: flight.arrival?.airportCode,
+            city: flight.arrival?.city || flight.arrival?.airportCode
+          }}
+          travelDate={flight.departure?.date}
         />
       )}
     </div>
