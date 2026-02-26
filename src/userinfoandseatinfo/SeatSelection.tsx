@@ -113,6 +113,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [travelerCount, setTravelerCount] = useState(0);
   const [maxSelections, setMaxSelections] = useState(0);
   const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
+  const [selectedSeatPrices, setSelectedSeatPrices] = useState<{ seatId: string, price: number }[]>([]);
 
   // Timer state - 10 minutes countdown (continuing from previous page)
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -793,6 +794,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             }))
           );
 
+          // Remove seat price from tracking
+          setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
+
           // Update the selectedSeat state for backward compatibility
           if (prevSelected.length === 1) {
             setSelectedSeat('');
@@ -818,6 +822,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               status: s.id === seat.id ? 'selected' : s.status
             }))
           );
+
+          // Add seat price to tracking
+          setSelectedSeatPrices(prev => [
+            ...prev,
+            { seatId: seat.id, price: seat.price || 0 }
+          ]);
 
           // Update the selectedSeat state for backward compatibility
           setSelectedSeat(seat.id);
@@ -1436,9 +1446,43 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               {(() => {
                 const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
                 const pricing = priceData?.data;
-                console.log("###########", pricing);
 
                 if (!pricing) return null;
+
+                // Calculate seat total
+                const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
+
+                // Calculate meal total
+                const mealTotal = selectedMeals.reduce((total, mealId) => {
+                  const meal = mealOptions.find((m) => m.id === mealId);
+                  if (meal) {
+                    return total + (
+                      selectedClass === 'economy'
+                        ? meal.economyPrice
+                        : selectedClass === 'business'
+                          ? meal.businessPrice
+                          : meal.firstClassPrice
+                    );
+                  }
+                  return total;
+                }, 0);
+
+                // Calculate baggage total
+                const baggageTotal = selectedBaggage.reduce((total, bagId) => {
+                  const bag = baggageOptions.find((b) => b.id === bagId);
+                  if (bag) {
+                    return total + (
+                      selectedClass === 'economy'
+                        ? bag.economyPrice
+                        : selectedClass === 'business'
+                          ? bag.businessPrice
+                          : bag.firstClassPrice
+                    );
+                  }
+                  return total;
+                }, 0);
+
+                const addonsTotal = seatTotal + mealTotal + baggageTotal;
 
                 return (
                   <>
@@ -1448,42 +1492,40 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           Base Fare ({selectedClass.charAt(0).toUpperCase() + selectedClass.slice(1)})
                         </span>
                         <span className="text-gray-900">
-                          {pricing.currency || 'INR'} {pricing.totalPrice.baseFare?.toFixed(2) || '0.00'}
+                          {pricing.currency || 'INR'} {pricing.totalPrice?.baseFare?.toFixed(2) || '0.00'}
                         </span>
                       </div>
 
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Seat / Meal / Extra Baggage</span>
                         <span className="text-gray-900">
-                          {pricing.currency || 'INR'} {' '}
-                          {(() => {
-                            let total = 0;
-                            selectedMeals.forEach((mealId) => {
-                              const meal = mealOptions.find((m) => m.id === mealId);
-                              if (meal) {
-                                total +=
-                                  selectedClass === 'economy'
-                                    ? meal.economyPrice
-                                    : selectedClass === 'business'
-                                      ? meal.businessPrice
-                                      : meal.firstClassPrice;
-                              }
-                            });
-                            selectedBaggage.forEach((bagId) => {
-                              const bag = baggageOptions.find((b) => b.id === bagId);
-                              if (bag) {
-                                total +=
-                                  selectedClass === 'economy'
-                                    ? bag.economyPrice
-                                    : selectedClass === 'business'
-                                      ? bag.businessPrice
-                                      : bag.firstClassPrice;
-                              }
-                            });
-                            return total.toFixed(2);
-                          })()}
+                          {pricing.currency || 'INR'} {addonsTotal.toFixed(2)}
                         </span>
                       </div>
+
+                      {/* Optional: Show breakdown of seat, meal, and baggage separately */}
+                      {(selectedSeats.length > 0 || selectedMeals.length > 0 || selectedBaggage.length > 0) && (
+                        <div className="pl-4 space-y-1 text-xs text-gray-500">
+                          {selectedSeats.length > 0 && (
+                            <div className="flex justify-between">
+                              <span>Seats ({selectedSeats.length})</span>
+                              <span>{pricing.currency || 'INR'} {seatTotal.toFixed(2)}</span>
+                            </div>
+                          )}
+                          {selectedMeals.length > 0 && (
+                            <div className="flex justify-between">
+                              <span>Meals ({selectedMeals.length})</span>
+                              <span>{pricing.currency || 'INR'} {mealTotal.toFixed(2)}</span>
+                            </div>
+                          )}
+                          {selectedBaggage.length > 0 && (
+                            <div className="flex justify-between">
+                              <span>Baggage ({selectedBaggage.length})</span>
+                              <span>{pricing.currency || 'INR'} {baggageTotal.toFixed(2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Insurance</span>
@@ -1493,76 +1535,14 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Service Tax</span>
                         <span className="text-gray-900">
-                          {pricing.currency || 'INR'} {pricing.totalPrice.breakdown.serviceTax?.toFixed(2) || '0.00'}
+                          {pricing.currency || 'INR'} {pricing.totalPrice?.breakdown?.serviceTax?.toFixed(2) || '0.00'}
                         </span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Other Tax</span>
                         <span className="text-gray-900">
-                          {pricing.currency || 'INR'} {pricing.totalPrice.breakdown.otherTax?.toFixed(2) || '0.00'}
+                          {pricing.currency || 'INR'} {pricing.totalPrice?.breakdown?.otherTax?.toFixed(2) || '0.00'}
                         </span>
-                      </div>
-
-                      {/* Additional breakdown items if available */}
-                      {pricing.breakdown && (
-                        <>
-                          {pricing.breakdown.serviceTax && (
-                            <div className="flex justify-between text-sm text-gray-500 pl-4">
-                              <span className="text-gray-500">Service Tax</span>
-                              <span>{pricing.currency || 'INR'} {pricing.breakdown.serviceTax?.toFixed(2)}</span>
-                            </div>
-                          )}
-                          {pricing.breakdown.otherTax && (
-                            <div className="flex justify-between text-sm text-gray-500 pl-4">
-                              <span className="text-gray-500">Other Tax</span>
-                              <span>{pricing.currency || 'INR'} {pricing.breakdown.otherTax?.toFixed(2)}</span>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    <div className="border-t border-gray-200 pt-4 mb-4">
-                      <h4 className="text-sm font-semibold text-gray-900 mb-3">Markup</h4>
-                      <div className="space-y-3">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Commission</span>
-                          <span className="text-gray-900">{pricing.currency || 'INR'} 210.67</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Commission TDS</span>
-                          <span className="text-gray-900">{pricing.currency || 'INR'} 4.21</span>
-                        </div>
-                        <div className="space-y-2">
-                          <label className="flex items-center gap-2">
-                            <input type="radio" name="markup" className="w-4 h-4" defaultChecked />
-                            <span className="text-sm text-gray-700">Additional Markup</span>
-                          </label>
-                          <label className="flex items-center gap-2">
-                            <input type="radio" name="markup" className="w-4 h-4" />
-                            <span className="text-sm text-gray-700">Additional Discount</span>
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => setAdditionalMarkup(Math.max(0, additionalMarkup - 1))}
-                              className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50"
-                            >
-                              -
-                            </button>
-                            <input
-                              type="number"
-                              value={additionalMarkup}
-                              onChange={(e) => setAdditionalMarkup(Number(e.target.value))}
-                              className="flex-1 px-3 py-2 border border-gray-300 rounded text-center"
-                            />
-                            <button
-                              onClick={() => setAdditionalMarkup(additionalMarkup + 1)}
-                              className="w-8 h-8 rounded border border-gray-300 flex items-center justify-center hover:bg-gray-50"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
                       </div>
                     </div>
 
@@ -1570,7 +1550,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div className="flex justify-between items-center mb-6">
                         <span className="text-lg font-bold text-gray-900">Total Amount</span>
                         <span className="text-2xl font-bold text-blue-600">
-                          {pricing.currency || 'INR'} {pricing.totalFare?.toFixed(2) || '0.00'}
+                          {pricing.currency || 'INR'} {(pricing.totalFare + addonsTotal)?.toFixed(2) || addonsTotal.toFixed(2)}
                         </span>
                       </div>
 
