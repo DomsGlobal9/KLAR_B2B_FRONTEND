@@ -175,10 +175,20 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           })()
           : '');
 
+      const travelerDetails = parsedParams.travelerDetails || {
+        adults: 1,
+        children: 0,
+        infants: 0
+      };
+
       const payload = {
         searchQuery: {
-          cabinClass: 'ECONOMY',
-          paxInfo: { ADULT: 1, CHILD: 0, INFANT: 0 },
+          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          paxInfo: {
+            ADULT: travelerDetails.adults || 1,
+            CHILD: travelerDetails.children || 0,
+            INFANT: travelerDetails.infants || 0
+          },
           routeInfos: [
             {
               fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
