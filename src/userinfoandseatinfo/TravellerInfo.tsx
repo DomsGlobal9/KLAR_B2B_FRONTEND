@@ -10,7 +10,7 @@ import {
   Clock,
   ChevronRight,
 } from 'lucide-react';
-import { checkPriceAvailability } from '../api/flights.api';
+import { getSeatMap } from '../api/flights.api';
 import { useLocation } from 'react-router-dom';
 
 interface TravellerInfoProps {
@@ -410,181 +410,199 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
 
 
- const handleContinue = async () => {
-  try {
-    // Get price ID from sessionStorage
-    const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
-    const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
+  const handleContinue = async () => {
+    console.log("Clicked continue button!!!!!!!!!!!!!!!!");
+    try {
+      // Get price ID and booking ID from sessionStorage
+      const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
+      const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
+      const priceAvailabilityResponse = sessionStorage.getItem('priceAvailabilityResponse');
 
-    let priceId = '';
-    let bookingId = '';
+      let priceId = '';
+      let bookingId = '';
 
-    if (fullFlightDetails) {
-      const parsedData = JSON.parse(fullFlightDetails);
-      const flightData = parsedData.data;
-      const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
-      priceId = selectedFare?.priceId || selectedFare?.id || '';
-      bookingId = flightData.bookingId || parsedData.bookingId || '';
-    }
-
-    // Prepare traveler information object
-    const travelerInfo = {
-      travelers: travelers.map(traveler => ({
-        type: traveler.type,
-        title: traveler.title,
-        firstName: traveler.firstName,
-        lastName: traveler.lastName,
-        gender: traveler.gender,
-        dateOfBirth: traveler.dateOfBirth,
-        aadharNumber: traveler.aadharNumber || null,
-        passportNumber: traveler.passportNumber || null
-      })),
-      contactDetails: {
-        email,
-        countryCode,
-        mobileNumber
-      },
-      withInsurance,
-      timestamp: new Date().toISOString()
-    };
-
-    // Store traveler information in sessionStorage
-    sessionStorage.setItem('travelerInfo', JSON.stringify(travelerInfo));
-
-    // Prepare complete booking data object
-    const bookingData = {
-      bookingId: bookingId,
-      priceId: priceId,
-      travelers: travelers.map(traveler => ({
-        type: traveler.type,
-        title: traveler.title,
-        firstName: traveler.firstName,
-        lastName: traveler.lastName,
-        gender: traveler.gender,
-        dateOfBirth: traveler.dateOfBirth,
-        aadharNumber: traveler.aadharNumber || null,
-        passportNumber: traveler.passportNumber || null
-      })),
-      contactDetails: {
-        email,
-        countryCode,
-        mobileNumber
-      },
-      withInsurance,
-      flightDetails: {
-        airline: flightDetails.airline,
-        flightNumber: flightDetails.flightNumber,
-        from: flightDetails.from,
-        to: flightDetails.to,
-        departureDate: flightDetails.departureDate,
-        departureTime: flightDetails.departureTime,
-        arrivalDate: flightDetails.arrivalDate,
-        arrivalTime: flightDetails.arrivalTime,
-        duration: flightDetails.duration,
-        stops: flightDetails.stops,
-        basefare: flightDetails.basefare,
-        taxes: flightDetails.taxes,
-        insurance: flightDetails.insurance,
-        baggage: flightDetails.baggage
-      },
-      priceDetails: {
-        basefare: flightDetails.basefare,
-        taxes: flightDetails.taxes,
-        insurance: flightDetails.insurance,
-        additionalMarkup: additionalMarkup,
-        total: calculateTotal()
-      },
-      timestamp: new Date().toISOString()
-    };
-
-    // Check price availability if priceId exists
-    if (priceId) {
-      console.log('Checking price availability for Price ID:', priceId);
-
-      try {
-        const availabilityResult = await checkPriceAvailability([priceId]);
-
-        console.log('Price Availability Result:', availabilityResult);
-
-        // Store price availability response in sessionStorage
-        sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify({
-          data: availabilityResult,
-          timestamp: new Date().toISOString(),
-          priceId: priceId
-        }));
-
-        if (!availabilityResult.available) {
-          alert(availabilityResult.message || 'Selected price is no longer available. Please select another flight.');
-          return;
+      if (priceAvailabilityResponse) {
+        try {
+          const parsedData = JSON.parse(priceAvailabilityResponse);
+          bookingId = parsedData.data.bookingId;
+          // If priceId comes from somewhere else, set it here too
+        } catch (error) {
+          console.error('Failed to parse priceAvailabilityResponse', error);
         }
-
-        console.log('Price is available! Proceeding with booking...');
-      } catch (apiError) {
-        console.error('Price check API failed:', apiError);
-        
-        // Store error response in sessionStorage
-        sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify({
-          error: true,
-          message: 'Price check failed',
-          timestamp: new Date().toISOString(),
-          priceId: priceId
-        }));
-        
-        alert('Unable to verify price availability. Please confirm before proceeding.');
       }
-    } else {
-      console.warn('No price ID found in sessionStorage');
-      
-      // Store warning in sessionStorage
-      sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify({
+
+
+
+      if (fullFlightDetails) {
+        const parsedData = JSON.parse(fullFlightDetails);
+        const flightData = parsedData.data;
+        const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
+        priceId = selectedFare?.priceId || selectedFare?.id || '';
+        // bookingId = flightData.bookingId || parsedData.bookingId || '';
+
+        // Store booking ID in sessionStorage
+        if (bookingId) {
+          sessionStorage.setItem('bookingId', bookingId);
+          console.log('Booking ID stored in sessionStorage:', bookingId);
+        }
+      }
+
+      // Prepare traveler information object
+      const travelerInfo = {
+        travelers: travelers.map(traveler => ({
+          type: traveler.type,
+          title: traveler.title,
+          firstName: traveler.firstName,
+          lastName: traveler.lastName,
+          gender: traveler.gender,
+          dateOfBirth: traveler.dateOfBirth,
+          aadharNumber: traveler.aadharNumber || null,
+          passportNumber: traveler.passportNumber || null
+        })),
+        contactDetails: {
+          email,
+          countryCode,
+          mobileNumber
+        },
+        withInsurance,
+        timestamp: new Date().toISOString()
+      };
+
+      // Store traveler information in sessionStorage
+      sessionStorage.setItem('travelerInfo', JSON.stringify(travelerInfo));
+
+      // Prepare complete booking data object
+      const bookingData = {
+        bookingId: bookingId,
+        priceId: priceId,
+        travelers: travelers.map(traveler => ({
+          type: traveler.type,
+          title: traveler.title,
+          firstName: traveler.firstName,
+          lastName: traveler.lastName,
+          gender: traveler.gender,
+          dateOfBirth: traveler.dateOfBirth,
+          aadharNumber: traveler.aadharNumber || null,
+          passportNumber: traveler.passportNumber || null
+        })),
+        contactDetails: {
+          email,
+          countryCode,
+          mobileNumber
+        },
+        withInsurance,
+        flightDetails: {
+          airline: flightDetails.airline,
+          flightNumber: flightDetails.flightNumber,
+          from: flightDetails.from,
+          to: flightDetails.to,
+          departureDate: flightDetails.departureDate,
+          departureTime: flightDetails.departureTime,
+          arrivalDate: flightDetails.arrivalDate,
+          arrivalTime: flightDetails.arrivalTime,
+          duration: flightDetails.duration,
+          stops: flightDetails.stops,
+          basefare: flightDetails.basefare,
+          taxes: flightDetails.taxes,
+          insurance: flightDetails.insurance,
+          baggage: flightDetails.baggage
+        },
+        priceDetails: {
+          basefare: flightDetails.basefare,
+          taxes: flightDetails.taxes,
+          insurance: flightDetails.insurance,
+          additionalMarkup: additionalMarkup,
+          total: calculateTotal()
+        },
+        timestamp: new Date().toISOString()
+      };
+
+      // Call seat map API if bookingId exists
+      if (bookingId) {
+        console.log('Fetching seat map for Booking ID:', bookingId);
+
+        try {
+          const seatMapResult = await getSeatMap(bookingId);
+          console.log('Seat Map API Response:', seatMapResult);
+
+          // Store seat map response in sessionStorage
+          sessionStorage.setItem('seatMapResponse', JSON.stringify({
+            data: seatMapResult,
+            timestamp: new Date().toISOString(),
+            bookingId: bookingId
+          }));
+
+          // Add seat map data to bookingData
+          bookingData.seatMap = seatMapResult;
+
+        } catch (apiError) {
+          console.error('Seat map API failed:', apiError);
+
+          // Store error response in sessionStorage but continue with booking
+          sessionStorage.setItem('seatMapResponse', JSON.stringify({
+            error: true,
+            message: 'Failed to fetch seat map',
+            errorDetails: apiError instanceof Error ? apiError.message : String(apiError),
+            timestamp: new Date().toISOString(),
+            bookingId: bookingId
+          }));
+
+          console.warn('Continuing with booking despite seat map fetch failure');
+        }
+      } else {
+        console.warn('No booking ID found in sessionStorage');
+
+        // Store warning in sessionStorage
+        sessionStorage.setItem('seatMapResponse', JSON.stringify({
+          error: true,
+          message: 'No booking ID found for seat map',
+          timestamp: new Date().toISOString()
+        }));
+      }
+
+      // Log all user-filled data
+      console.log('=== BOOKING DATA ===');
+      console.log('Booking ID:', bookingData.bookingId);
+      console.log('Price ID:', bookingData.priceId);
+      console.log('Travelers:', bookingData.travelers);
+      console.log('Contact Details:', bookingData.contactDetails);
+      console.log('Price Details:', bookingData.priceDetails);
+      console.log('Complete Data:', bookingData);
+
+      // Log traveler info separately
+      console.log('=== TRAVELER INFO STORED ===');
+      console.log('Traveler Info:', travelerInfo);
+
+      // Store everything under a single key in sessionStorage
+      sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
+
+      // Optionally store travelers separately for easy access
+      sessionStorage.setItem('currentTravelers', JSON.stringify(travelers));
+      sessionStorage.setItem('currentContactDetails', JSON.stringify({
+        email,
+        countryCode,
+        mobileNumber
+      }));
+
+      // Call onContinue callback
+      if (onContinue) {
+        onContinue();
+      }
+
+    } catch (error) {
+      console.error('Error in handleContinue:', error);
+
+      // Store error in sessionStorage
+      sessionStorage.setItem('seatMapResponse', JSON.stringify({
         error: true,
-        message: 'No price ID found',
+        message: 'An error occurred while processing your request',
+        errorDetails: error instanceof Error ? error.message : String(error),
         timestamp: new Date().toISOString()
       }));
+
+      alert('An error occurred while processing your request. Please try again.');
     }
-
-    // Log all user-filled data
-    console.log('=== BOOKING DATA ===');
-    console.log('Booking ID:', bookingData.bookingId);
-    console.log('Price ID:', bookingData.priceId);
-    console.log('Travelers:', bookingData.travelers);
-    console.log('Contact Details:', bookingData.contactDetails);
-    console.log('Price Details:', bookingData.priceDetails);
-    console.log('Complete Data:', bookingData);
-    
-    // Log traveler info separately
-    console.log('=== TRAVELER INFO STORED ===');
-    console.log('Traveler Info:', travelerInfo);
-
-    // Store everything under a single key in sessionStorage
-    sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
-
-    // Optionally store travelers separately for easy access
-    sessionStorage.setItem('currentTravelers', JSON.stringify(travelers));
-    sessionStorage.setItem('currentContactDetails', JSON.stringify({
-      email,
-      countryCode,
-      mobileNumber
-    }));
-
-    // Call onContinue callback
-    onContinue?.();
-
-  } catch (error) {
-    console.error('Error in handleContinue:', error);
-    
-    // Store error in sessionStorage
-    sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify({
-      error: true,
-      message: 'An error occurred while processing your request',
-      errorDetails: error instanceof Error ? error.message : String(error),
-      timestamp: new Date().toISOString()
-    }));
-    
-    alert('An error occurred while processing your request. Please try again.');
-  }
-};
-
+  };
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
