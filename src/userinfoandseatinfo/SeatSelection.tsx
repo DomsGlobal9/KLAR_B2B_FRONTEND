@@ -1084,7 +1084,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     if (onContinue) {
       onContinue();
     } else {
-      navigate('/booking-confirmation', { state: { bookingData: response } });
+      navigate('/book/confirm', { state: { bookingData: response } });
     }
 
   } catch (error: any) {

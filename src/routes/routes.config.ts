@@ -23,7 +23,7 @@ export const ROUTES = {
   TRAVELLER_INFO: '/booking/traveller-info',
   SEAT_SELECTION: '/booking/seat-selection',
   PAYMENT: '/booking/payment',
-  CONFIRMATION: '/booking/confirmation',
+  BOOKING_CONFIRMATION: '/book/confirm',
 
   // Visa routes
   VISA_SELECTION: '/visa',

@@ -5,6 +5,7 @@ import { AuthProvider } from '../features/authentication/context/AuthContext';
 import { ProtectedRoute } from './ProtectedRoute'; // Import this!
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
+import BookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
 
 // Loading component
 const PageLoader = () => (
@@ -70,6 +71,7 @@ export const AppRouter = () => {
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+              <Route path={ROUTES.BOOKING_CONFIRMATION} element={<BookingConfirmation />} />
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
             </Route>
 
