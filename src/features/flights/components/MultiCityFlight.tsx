@@ -6,7 +6,6 @@ import { parseLocation } from '../utils/utils';
 import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
 import SegmentTabs from './MultiCity/SegmentTabs';
 import FlightList from './MultiCity/FlightList';
-import FlightSummaryFooter from './MultiCity/FlightSummaryFooter';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 
@@ -43,6 +42,55 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const handleSegmentClick = (index: number) => {
     setCurrentSegment(index);
   };
+
+
+  const extractCodeFromLocation = (locationString: string): string => {
+    const match = locationString.match(/\(([^)]+)\)/);
+    return match ? match[1] : locationString;
+  };
+
+  useEffect(() => {
+    // Load stored selections from sessionStorage when legFlights are populated
+    const storedFares = sessionStorage.getItem('selectedMultiCityFares');
+    if (storedFares && legFlights.size > 0) {
+      try {
+        const parsedFares = JSON.parse(storedFares);
+        console.log("Loading stored fares into selected flights:", parsedFares);
+
+        // Create a new Map for selected flights
+        const newSelectedFlights = new Map<number, FlightOption>();
+
+        // For each stored fare, find matching flight in legFlights
+        parsedFares.forEach((storedFare: any) => {
+          // Find which segment this belongs to by matching from/to codes
+          const segmentIndex = segments.findIndex(seg => {
+            const fromCode = extractCodeFromLocation(seg.from);
+            const toCode = extractCodeFromLocation(seg.to);
+            return fromCode === storedFare.fromLocation?.code &&
+              toCode === storedFare.toLocation?.code;
+          });
+
+          if (segmentIndex !== -1) {
+            // Find the flight in legFlights that matches this fare ID
+            const segmentFlights = legFlights.get(segmentIndex) || [];
+            const matchingFlight = segmentFlights.find(
+              flight => flight.id === storedFare.selectedFareId
+            );
+
+            if (matchingFlight) {
+              newSelectedFlights.set(segmentIndex, matchingFlight);
+            }
+          }
+        });
+
+        if (newSelectedFlights.size > 0) {
+          setSelectedFlights(newSelectedFlights);
+        }
+      } catch (error) {
+        console.error('Error loading stored fares:', error);
+      }
+    }
+  }, [legFlights, segments]);
 
   const loadFlights = useCallback(async (payload: any) => {
 
@@ -197,6 +245,44 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const newSelected = new Map(selectedFlights);
     newSelected.set(currentSegment, updatedFlight);
     setSelectedFlights(newSelected);
+
+    // Also update sessionStorage when a fare is selected through modal
+    const segment = segments[currentSegment];
+    if (segment) {
+      const fromCode = extractCodeFromLocation(segment.from);
+      const toCode = extractCodeFromLocation(segment.to);
+
+      const newSelection = {
+        fromLocation: { code: fromCode, city: segment.from.split(' (')[0] },
+        toLocation: { code: toCode, city: segment.to.split(' (')[0] },
+        selectedFareId: updatedFlight.id,
+        fareType: updatedFlight.fareOptions?.[0]?.fareIdentifier || 'STANDARD',
+        totalFare: getFlightPrice(updatedFlight),
+        currency: 'INR'
+      };
+
+      // Get existing selections
+      const existingSelections = sessionStorage.getItem('selectedMultiCityFares');
+      let selections = [];
+
+      if (existingSelections) {
+        selections = JSON.parse(existingSelections);
+        // Remove any existing selection for this route
+        selections = selections.filter((s: any) =>
+          !(s.fromLocation?.code === fromCode && s.toLocation?.code === toCode)
+        );
+      }
+
+      // Add new selection
+      selections.push(newSelection);
+
+      // Store back in sessionStorage
+      sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
+      console.log("Updated stored fares:", selections);
+
+      // Dispatch custom event to notify bottom bar
+      window.dispatchEvent(new Event('selectedFaresUpdated'));
+    }
   };
 
   const handleViewDetails = async (flight: FlightOption) => {
@@ -269,14 +355,18 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         departureTime: firstFlight?.departure.time,
         arrivalDate: lastSegment?.date,
         arrivalTime: lastFlight?.arrival.time,
-        duration: firstFlight?.duration, // This might need to be total duration
+        duration: firstFlight?.duration,
         stops: `Multi-City (${segments.length} segments)`,
         basefare: totalPrice,
-        taxes: 0, // Taxes should ideally come from API
+        taxes: 0,
         insurance: 0,
         flightLegs: flightLegs,
       }),
     );
+
+    // Clear stored selections after booking
+    // sessionStorage.removeItem('selectedMultiCityFares');
+
     onBookNow?.();
   };
 
