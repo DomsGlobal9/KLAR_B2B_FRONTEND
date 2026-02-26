@@ -109,9 +109,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   // Dynamic pricing from API
   const [mealOptions, setMealOptions] = useState<MealPricing[]>([]);
   const [baggageOptions, setBaggageOptions] = useState<BaggagePricing[]>([]);
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
 
   // Timer state - 10 minutes countdown (continuing from previous page)
-  const [timeLeft, setTimeLeft] = useState(10 * 60); 
+  const [timeLeft, setTimeLeft] = useState(10 * 60);
   useEffect(() => {
     const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
     if (storedTravelerInfo) {
@@ -691,35 +692,35 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   ];
 
   const handleSeatClick = (seat: Seat) => {
-  if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-    // If clicking on already selected seat, deselect it
-    if (seat.status === 'selected') {
-      setSelectedSeat('');
-      setSeats(prevSeats =>
-        prevSeats.map(s => ({
-          ...s,
-          status: s.id === seat.id 
-            ? (s.price === 0 ? 'free' : 'available')
-            : s.status
-        }))
-      );
-    } 
-    // If clicking on available or free seat, select it
-    else {
-      setSelectedSeat(seat.id);
-      setSeats(prevSeats =>
-        prevSeats.map(s => ({
-          ...s,
-          status: s.id === seat.id
-            ? 'selected'
-            : s.status === 'selected'
-              ? (s.price === 0 ? 'free' : 'available')
-              : s.status
-        }))
-      );
+    if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
+      setSelectedSeats(prevSelected => {
+        // Check if seat is already selected
+        const isSelected = prevSelected.includes(seat.id);
+
+        if (isSelected) {
+          // Deselect the seat
+          setSeats(prevSeats =>
+            prevSeats.map(s => ({
+              ...s,
+              status: s.id === seat.id
+                ? (s.price === 0 ? 'free' : 'available')
+                : s.status
+            }))
+          );
+          return prevSelected.filter(id => id !== seat.id);
+        } else {
+          // Select the new seat
+          setSeats(prevSeats =>
+            prevSeats.map(s => ({
+              ...s,
+              status: s.id === seat.id ? 'selected' : s.status
+            }))
+          );
+          return [...prevSelected, seat.id];
+        }
+      });
     }
-  }
-};
+  };
 
   const toggleMeal = (mealId: string) => {
     setSelectedMeals((prev) =>
@@ -1197,9 +1198,16 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
               <div className="text-center">
                 <div className="text-4xl font-bold text-blue-900 mb-2">
-                  {selectedSeat || '—'}
+                  {selectedSeats.length > 0 ? selectedSeats.join(', ') : '—'}
                 </div>
-                <div className="text-sm text-gray-600">Selected Seat</div>
+                <div className="text-sm text-gray-600">
+                  {selectedSeats.length === 1 ? 'Selected Seat' : 'Selected Seats'}
+                </div>
+                {selectedSeats.length > 0 && (
+                  <div className="mt-2 text-xs text-gray-500">
+                    Total: {selectedSeats.length} seat{selectedSeats.length > 1 ? 's' : ''}
+                  </div>
+                )}
               </div>
             </div>
 
