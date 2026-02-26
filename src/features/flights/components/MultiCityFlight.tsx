@@ -39,12 +39,14 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [totalFlights, setTotalFlights] = useState(0);
 
   const loadFlights = useCallback(async (payload: any) => {
-    
+
     setIsLoading(true);
     setLegFlights(new Map());
     try {
+
+      console.log("The multicity search payload we get", payload);
       const response = await searchFlights(payload);
-      
+
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
         const legs = response.data.flights;
@@ -75,11 +77,21 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       const parsedParams = JSON.parse(paramsString);
       setSegments(parsedParams.segments || []);
 
+      const travelerDetails = parsedParams.travelerDetails || {
+        adults: 1,
+        children: 0,
+        infants: 0
+      };
+
       if (parsedParams.segments && parsedParams.segments.length > 0) {
         const payload = {
           searchQuery: {
-            cabinClass: 'ECONOMY',
-            paxInfo: { ADULT: 1, CHILD: 0, INFANT: 0 },
+            cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+            paxInfo: {
+              ADULT: travelerDetails.adults.toString(),
+              CHILD: travelerDetails.children.toString(),
+              INFANT: travelerDetails.infants.toString()
+            },
             routeInfos: parsedParams.segments.map((s: any) => ({
               fromCityOrAirport: { code: parseLocation(s.from).code },
               toCityOrAirport: { code: parseLocation(s.to).code },
@@ -105,7 +117,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
 
   const handleSearch = async (payload: any) => {
-    
     const sq = payload.searchQuery;
     const newSegments = sq.routeInfos.map((r: any) => ({
       from: r.fromCityOrAirport.code,
@@ -118,10 +129,24 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setSelectedFlights(new Map());
     setCurrentPage(1);
 
+    const adults = parseInt(sq.paxInfo.ADULT) || 1;
+    const children = parseInt(sq.paxInfo.CHILD) || 0;
+    const infants = parseInt(sq.paxInfo.INFANT) || 0;
+
+    const travelerDetails = {
+      adults,
+      children,
+      infants,
+      total: adults + children + infants
+    };
+
     sessionStorage.setItem(
       'multiCitySearchParams',
       JSON.stringify({
         segments: newSegments,
+        travelers: `${travelerDetails.total} Traveler${travelerDetails.total > 1 ? 's' : ''}, ${sq.cabinClass}`,
+        class: sq.cabinClass,
+        travelerDetails: travelerDetails
       }),
     );
 
@@ -149,7 +174,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         const { getFlightSegmentDetails } = await import('../../../api/flights.api');
         const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
 
-        
+
         const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
 
         if (detailedData) {
@@ -178,7 +203,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         const { getFlightSegmentDetails } = await import('../../../api/flights.api');
         const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
 
-        
+
         const detailedData = await getFlightSegmentDetails(flight.searchId, searchPayload);
 
         if (detailedData) {
