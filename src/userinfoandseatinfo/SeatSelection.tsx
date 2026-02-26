@@ -101,9 +101,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [seats, setSeats] = useState<Seat[]>([]);
   const [travelerInfo, setTravelerInfo] = useState<any>(null);
   const [flightDetails, setFlightDetails] = useState({
-    from: 'BOM',
-    to: 'AMD',
-    flightNumber: 'AE-205'
+    // from: 'BOM',
+    // to: 'AMD',
+    // flightNumber: 'AE-205'
   });
 
   // Dynamic pricing from API
@@ -115,7 +115,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
   const [selectedSeatPrices, setSelectedSeatPrices] = useState<{ seatId: string, price: number }[]>([]);
 
-  // Timer state - 10 minutes countdown (continuing from previous page)
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   useEffect(() => {
     const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
@@ -124,33 +123,26 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         const parsedInfo = JSON.parse(storedTravelerInfo);
         setTravelerInfo(parsedInfo);
 
-        // Calculate number of travelers based on the actual structure
         let totalTravelers = 0;
-
-        // Check different possible structures of travelerInfo
         if (parsedInfo.travelers) {
-          // Structure: { travelers: { adults: 2, children: 1, infants: 1 } }
           const adults = parseInt(parsedInfo.travelers.adults) || 0;
           const children = parseInt(parsedInfo.travelers.children) || 0;
           totalTravelers = adults + children;
         } else if (parsedInfo.passengers) {
-          // Structure: { passengers: [ { type: 'adult' }, { type: 'child' } ] }
           totalTravelers = parsedInfo.passengers.filter((p: any) =>
             p.type === 'adult' || p.type === 'child'
           ).length;
         } else if (Array.isArray(parsedInfo)) {
-          // Structure: [ { age: 30 }, { age: 5 }, { age: 1 } ]
+          
           totalTravelers = parsedInfo.filter((p: any) =>
-            p.age >= 2 // Assume children are 2+ years, infants under 2
+            p.age >= 2 
           ).length;
         }
 
-        // If we still don't have a count, try to infer from the data
         if (totalTravelers === 0) {
-          // Look for any array in the object that might contain travelers
+          
           for (const key in parsedInfo) {
             if (Array.isArray(parsedInfo[key]) && parsedInfo[key].length > 0) {
-              // Assume this array contains travelers
               totalTravelers = parsedInfo[key].length;
               break;
             }
@@ -1484,6 +1476,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                 const addonsTotal = seatTotal + mealTotal + baggageTotal;
 
+                // Calculate the base fare from totalPrice
+                const baseFare = pricing.totalPrice?.totalFare - (pricing.totalPrice?.breakdown?.serviceTax + pricing.totalPrice?.breakdown?.otherTax) || 0;
+
                 return (
                   <>
                     <div className="space-y-3 mb-4">
@@ -1492,7 +1487,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           Base Fare ({selectedClass.charAt(0).toUpperCase() + selectedClass.slice(1)})
                         </span>
                         <span className="text-gray-900">
-                          {pricing.currency || 'INR'} {pricing.totalPrice?.baseFare?.toFixed(2) || '0.00'}
+                          {pricing.currency || 'INR'} {baseFare.toFixed(2)}
                         </span>
                       </div>
 
@@ -1550,7 +1545,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div className="flex justify-between items-center mb-6">
                         <span className="text-lg font-bold text-gray-900">Total Amount</span>
                         <span className="text-2xl font-bold text-blue-600">
-                          {pricing.currency || 'INR'} {(pricing.totalFare + addonsTotal)?.toFixed(2) || addonsTotal.toFixed(2)}
+                          {pricing.currency || 'INR'} {(pricing.totalPrice?.totalFare + addonsTotal)?.toFixed(2) || addonsTotal.toFixed(2)}
                         </span>
                       </div>
 
