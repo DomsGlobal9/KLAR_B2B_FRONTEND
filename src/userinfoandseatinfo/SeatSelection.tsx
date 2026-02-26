@@ -111,74 +111,74 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [baggageOptions, setBaggageOptions] = useState<BaggagePricing[]>([]);
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [travelerCount, setTravelerCount] = useState(0);
-const [maxSelections, setMaxSelections] = useState(0);
-const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
+  const [maxSelections, setMaxSelections] = useState(0);
+  const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
 
   // Timer state - 10 minutes countdown (continuing from previous page)
   const [timeLeft, setTimeLeft] = useState(10 * 60);
- useEffect(() => {
-  const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
-  if (storedTravelerInfo) {
-    try {
-      const parsedInfo = JSON.parse(storedTravelerInfo);
-      setTravelerInfo(parsedInfo);
-      
-      // Calculate number of travelers based on the actual structure
-      let totalTravelers = 0;
-      
-      // Check different possible structures of travelerInfo
-      if (parsedInfo.travelers) {
-        // Structure: { travelers: { adults: 2, children: 1, infants: 1 } }
-        const adults = parseInt(parsedInfo.travelers.adults) || 0;
-        const children = parseInt(parsedInfo.travelers.children) || 0;
-        totalTravelers = adults + children;
-      } else if (parsedInfo.passengers) {
-        // Structure: { passengers: [ { type: 'adult' }, { type: 'child' } ] }
-        totalTravelers = parsedInfo.passengers.filter((p: any) => 
-          p.type === 'adult' || p.type === 'child'
-        ).length;
-      } else if (Array.isArray(parsedInfo)) {
-        // Structure: [ { age: 30 }, { age: 5 }, { age: 1 } ]
-        totalTravelers = parsedInfo.filter((p: any) => 
-          p.age >= 2 // Assume children are 2+ years, infants under 2
-        ).length;
-      }
-      
-      // If we still don't have a count, try to infer from the data
-      if (totalTravelers === 0) {
-        // Look for any array in the object that might contain travelers
-        for (const key in parsedInfo) {
-          if (Array.isArray(parsedInfo[key]) && parsedInfo[key].length > 0) {
-            // Assume this array contains travelers
-            totalTravelers = parsedInfo[key].length;
-            break;
+  useEffect(() => {
+    const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
+    if (storedTravelerInfo) {
+      try {
+        const parsedInfo = JSON.parse(storedTravelerInfo);
+        setTravelerInfo(parsedInfo);
+
+        // Calculate number of travelers based on the actual structure
+        let totalTravelers = 0;
+
+        // Check different possible structures of travelerInfo
+        if (parsedInfo.travelers) {
+          // Structure: { travelers: { adults: 2, children: 1, infants: 1 } }
+          const adults = parseInt(parsedInfo.travelers.adults) || 0;
+          const children = parseInt(parsedInfo.travelers.children) || 0;
+          totalTravelers = adults + children;
+        } else if (parsedInfo.passengers) {
+          // Structure: { passengers: [ { type: 'adult' }, { type: 'child' } ] }
+          totalTravelers = parsedInfo.passengers.filter((p: any) =>
+            p.type === 'adult' || p.type === 'child'
+          ).length;
+        } else if (Array.isArray(parsedInfo)) {
+          // Structure: [ { age: 30 }, { age: 5 }, { age: 1 } ]
+          totalTravelers = parsedInfo.filter((p: any) =>
+            p.age >= 2 // Assume children are 2+ years, infants under 2
+          ).length;
+        }
+
+        // If we still don't have a count, try to infer from the data
+        if (totalTravelers === 0) {
+          // Look for any array in the object that might contain travelers
+          for (const key in parsedInfo) {
+            if (Array.isArray(parsedInfo[key]) && parsedInfo[key].length > 0) {
+              // Assume this array contains travelers
+              totalTravelers = parsedInfo[key].length;
+              break;
+            }
           }
         }
+
+        // Default to 1 if we can't determine
+        if (totalTravelers === 0) {
+          totalTravelers = 1;
+          console.warn('Could not determine traveler count, defaulting to 1');
+        }
+
+        setTravelerCount(totalTravelers);
+        setMaxSelections(totalTravelers);
+
+        console.log('Retrieved traveler info:', parsedInfo);
+        console.log(`Total travelers needing seats: ${totalTravelers}`);
+      } catch (error) {
+        console.error('Error parsing traveler info:', error);
+        // Default to 1 on error
+        setTravelerCount(1);
+        setMaxSelections(1);
       }
-      
-      // Default to 1 if we can't determine
-      if (totalTravelers === 0) {
-        totalTravelers = 1;
-        console.warn('Could not determine traveler count, defaulting to 1');
-      }
-      
-      setTravelerCount(totalTravelers);
-      setMaxSelections(totalTravelers);
-      
-      console.log('Retrieved traveler info:', parsedInfo);
-      console.log(`Total travelers needing seats: ${totalTravelers}`);
-    } catch (error) {
-      console.error('Error parsing traveler info:', error);
-      // Default to 1 on error
+    } else {
+      console.log('No traveler info found, defaulting to 1');
       setTravelerCount(1);
       setMaxSelections(1);
     }
-  } else {
-    console.log('No traveler info found, defaulting to 1');
-    setTravelerCount(1);
-    setMaxSelections(1);
-  }
-}, []);
+  }, []);
 
 
   useEffect(() => {
@@ -745,60 +745,60 @@ const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
   ];
 
   const handleSeatClick = (seat: Seat) => {
-  // Only allow clicking on available, free, or selected seats
-  if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-    setSelectedSeats(prevSelected => {
-      // Check if seat is already selected
-      const isSelected = prevSelected.includes(seat.id);
-      
-      if (isSelected) {
-        // Deselect the seat
-        setShowSeatLimitWarning(false);
-        
-        // Update seat status
-        setSeats(prevSeats =>
-          prevSeats.map(s => ({
-            ...s,
-            status: s.id === seat.id
-              ? (s.price === 0 ? 'free' : 'available')
-              : s.status
-          }))
-        );
-        
-        // Update the selectedSeat state for backward compatibility
-        if (prevSelected.length === 1) {
-          setSelectedSeat('');
+    // Only allow clicking on available, free, or selected seats
+    if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
+      setSelectedSeats(prevSelected => {
+        // Check if seat is already selected
+        const isSelected = prevSelected.includes(seat.id);
+
+        if (isSelected) {
+          // Deselect the seat
+          setShowSeatLimitWarning(false);
+
+          // Update seat status
+          setSeats(prevSeats =>
+            prevSeats.map(s => ({
+              ...s,
+              status: s.id === seat.id
+                ? (s.price === 0 ? 'free' : 'available')
+                : s.status
+            }))
+          );
+
+          // Update the selectedSeat state for backward compatibility
+          if (prevSelected.length === 1) {
+            setSelectedSeat('');
+          }
+
+          return prevSelected.filter(id => id !== seat.id);
+        } else {
+          // Check if we've reached the maximum number of seats
+          if (prevSelected.length >= maxSelections) {
+            setShowSeatLimitWarning(true);
+            // Auto-hide warning after 3 seconds
+            setTimeout(() => setShowSeatLimitWarning(false), 3000);
+            return prevSelected;
+          }
+
+          // Select the new seat
+          setShowSeatLimitWarning(false);
+
+          // Update seat status
+          setSeats(prevSeats =>
+            prevSeats.map(s => ({
+              ...s,
+              status: s.id === seat.id ? 'selected' : s.status
+            }))
+          );
+
+          // Update the selectedSeat state for backward compatibility
+          setSelectedSeat(seat.id);
+
+          return [...prevSelected, seat.id];
         }
-        
-        return prevSelected.filter(id => id !== seat.id);
-      } else {
-        // Check if we've reached the maximum number of seats
-        if (prevSelected.length >= maxSelections) {
-          setShowSeatLimitWarning(true);
-          // Auto-hide warning after 3 seconds
-          setTimeout(() => setShowSeatLimitWarning(false), 3000);
-          return prevSelected;
-        }
-        
-        // Select the new seat
-        setShowSeatLimitWarning(false);
-        
-        // Update seat status
-        setSeats(prevSeats =>
-          prevSeats.map(s => ({
-            ...s,
-            status: s.id === seat.id ? 'selected' : s.status
-          }))
-        );
-        
-        // Update the selectedSeat state for backward compatibility
-        setSelectedSeat(seat.id);
-        
-        return [...prevSelected, seat.id];
-      }
-    });
-  }
-};
+      });
+    }
+  };
 
   const toggleMeal = (mealId: string) => {
     setSelectedMeals((prev) =>
@@ -878,6 +878,10 @@ const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
   };
 
   const handleContinue = () => {
+    if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
+      alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
+      return;
+    }
     // Save seat/meal/baggage selections
     sessionStorage.setItem(
       'seatSelection',
@@ -1190,6 +1194,40 @@ const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
                       <span className="font-semibold">{flightDetails.flightNumber}</span>
                     </div>
                   </div>
+                  {/* Warning message for exceeding seat limit */}
+                  {showSeatLimitWarning && (
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-sm text-red-600 flex items-center gap-2">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        You can only select up to {maxSelections} seat(s) for {travelerCount} traveler(s).
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Warning message for insufficient seats */}
+                  {selectedSeats.length > 0 && selectedSeats.length < travelerCount && (
+                    <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                      <p className="text-sm text-yellow-700 flex items-center gap-2">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        Please select {travelerCount - selectedSeats.length} more seat(s) for the remaining traveler(s).
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Seat selection info */}
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-700 flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Select seats for {travelerCount} traveler(s). Selected: {selectedSeats.length} / {travelerCount}
+                    </p>
+                  </div>
+
 
                   {/* Seat Map */}
                   <div className="bg-blue-50 p-6 rounded-lg">
