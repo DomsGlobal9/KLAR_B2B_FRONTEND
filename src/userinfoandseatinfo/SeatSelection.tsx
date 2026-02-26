@@ -99,6 +99,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [selectedBaggage, setSelectedBaggage] = useState<string[]>([]);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [seats, setSeats] = useState<Seat[]>([]);
+  const [travelerInfo, setTravelerInfo] = useState<any>(null);
   const [flightDetails, setFlightDetails] = useState({
     from: 'BOM',
     to: 'AMD',
@@ -110,7 +111,21 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [baggageOptions, setBaggageOptions] = useState<BaggagePricing[]>([]);
 
   // Timer state - 10 minutes countdown (continuing from previous page)
-  const [timeLeft, setTimeLeft] = useState(10 * 60); // 10 minutes in seconds
+  const [timeLeft, setTimeLeft] = useState(10 * 60); 
+  useEffect(() => {
+    const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
+    if (storedTravelerInfo) {
+      try {
+        const parsedInfo = JSON.parse(storedTravelerInfo);
+        setTravelerInfo(parsedInfo);
+        console.log('Retrieved traveler info from sessionStorage:', parsedInfo);
+      } catch (error) {
+        console.error('Error parsing traveler info from sessionStorage:', error);
+      }
+    } else {
+      console.log('No traveler info found in sessionStorage');
+    }
+  }, []);
 
   useEffect(() => {
     if (seatMapData) {
