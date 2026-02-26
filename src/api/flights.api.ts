@@ -121,7 +121,7 @@ export const getFareRule = async (fareRuleId: string) => {
 export const checkPriceAvailability = async (priceIds: string[]) => {
   try {
     const response = await flightsAPI.post('/api/flights/review', { priceIds });
-    console.log("review api response we got",response);
+    console.log("review api response we got", response);
     return response.data;
   } catch (error: any) {
     console.warn('Price availability check failed:', error);
@@ -141,6 +141,78 @@ export const getSeatMap = async (bookingId: string) => {
     return response.data;
   } catch (error: any) {
     console.warn('Failed to fetch seat map:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create an instant booking
+ * @param bookingData - The booking details including travellers, contact info, and payment details
+ * @returns Booking confirmation data
+ */
+export const createInstantBooking = async (bookingData: {
+  bookingId: string;
+  totalAmount: number;
+  deliveryEmail: string;
+  deliveryPhone: string;
+  emergencyContact?: {
+    name: string;
+    email: string;
+    phone: string;
+  };
+  travellers: Array<{
+    type: 'adult' | 'child' | 'infant';
+    title: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+  }>;
+}) => {
+  try {
+    // Helper function to clean title (remove dots and ensure valid values)
+    const cleanTitle = (title: string): string => {
+      const cleaned = title.replace(/\./g, '').trim();
+      const validTitles = ['Mr', 'Mrs', 'Ms', 'Master'];
+      return validTitles.includes(cleaned) ? cleaned : 'Mr'; // Default to 'Mr' if invalid
+    };
+
+    // Helper function to validate and clean email
+    const cleanEmail = (email: string): string => {
+      const trimmedEmail = email?.trim() || '';
+      // Simple email validation regex
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      
+      if (emailRegex.test(trimmedEmail)) {
+        return trimmedEmail;
+      }
+      return 'guest@example.com'; // Fallback to default if invalid
+    };
+
+    // Clean the travellers data
+    const cleanedTravellers = bookingData.travellers.map(traveller => ({
+      ...traveller,
+      title: cleanTitle(traveller.title),
+      firstName: traveller.firstName?.trim() || '',
+      lastName: traveller.lastName?.trim() || '',
+      dateOfBirth: traveller.dateOfBirth || ''
+    }));
+
+    // Create a copy of the booking data with cleaned values
+    const enrichedBookingData = {
+      ...bookingData,
+      travellers: cleanedTravellers,
+      // Clean email and phone
+      deliveryEmail: cleanEmail(bookingData.deliveryEmail),
+      deliveryPhone: bookingData.deliveryPhone?.trim() || '+1234567890',
+    };
+
+    console.log("Cleaned booking payload:", JSON.stringify(enrichedBookingData, null, 2));
+    
+    const response = await flightsAPI.post('/api/flights/booking/instant', enrichedBookingData);
+    console.log("instant booking response we got", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to create instant booking:', error);
     throw error;
   }
 };

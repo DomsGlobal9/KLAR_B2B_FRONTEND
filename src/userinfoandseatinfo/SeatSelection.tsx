@@ -18,6 +18,8 @@ import {
   type BaggagePricing,
 } from '../services/addonsPricing';
 import { getSeatMap } from '@/api/flights.api';
+import { createInstantBooking } from '../api/flights.api';;
+import { useNavigate } from 'react-router-dom';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -114,6 +116,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [maxSelections, setMaxSelections] = useState(0);
   const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
   const [selectedSeatPrices, setSelectedSeatPrices] = useState<{ seatId: string, price: number }[]>([]);
+  const navigate = useNavigate();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   useEffect(() => {
@@ -133,14 +138,14 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             p.type === 'adult' || p.type === 'child'
           ).length;
         } else if (Array.isArray(parsedInfo)) {
-          
+
           totalTravelers = parsedInfo.filter((p: any) =>
-            p.age >= 2 
+            p.age >= 2
           ).length;
         }
 
         if (totalTravelers === 0) {
-          
+
           for (const key in parsedInfo) {
             if (Array.isArray(parsedInfo[key]) && parsedInfo[key].length > 0) {
               totalTravelers = parsedInfo[key].length;
@@ -907,24 +912,189 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   };
 
-  const handleContinue = () => {
-    if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
-      alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
-      return;
+ const handleContinue = async () => {
+  if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
+    alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
+    return;
+  }
+
+  setIsProcessing(true);
+  setBookingError(null);
+
+  try {
+    // Get stored data
+    const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+    const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+
+    console.log("$$$$$$$$$$$$$$$$$$$$$", travelerInfo);
+
+    // Calculate addons total
+    const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
+
+    const mealTotal = selectedMeals.reduce((total, mealId) => {
+      const meal = mealOptions.find((m) => m.id === mealId);
+      if (meal) {
+        return total + (
+          selectedClass === 'economy'
+            ? meal.economyPrice
+            : selectedClass === 'business'
+              ? meal.businessPrice
+              : meal.firstClassPrice
+        );
+      }
+      return total;
+    }, 0);
+
+    const baggageTotal = selectedBaggage.reduce((total, bagId) => {
+      const bag = baggageOptions.find((b) => b.id === bagId);
+      if (bag) {
+        return total + (
+          selectedClass === 'economy'
+            ? bag.economyPrice
+            : selectedClass === 'business'
+              ? bag.businessPrice
+              : bag.firstClassPrice
+        );
+      }
+      return total;
+    }, 0);
+
+    const addonsTotal = seatTotal + mealTotal + baggageTotal;
+
+    // Get base total from price data
+    const baseTotal = priceData?.data?.totalPrice?.totalFare || 0;
+    const totalAmount = baseTotal + addonsTotal;
+
+    // Prepare travelers array from travelerInfo
+    let travelers = [];
+
+    // Based on your console output, travelerInfo has a travelers array directly
+    if (travelerInfo.travelers && Array.isArray(travelerInfo.travelers)) {
+      console.log("Using travelers array from travelerInfo");
+      travelers = travelerInfo.travelers.map((t: any) => ({
+        type: t.type || 'adult',
+        title: t.title || 'Mr',
+        firstName: t.firstName || '',
+        lastName: t.lastName || '',
+        dateOfBirth: t.dateOfBirth || ''
+      }));
     }
+    // Handle structure with adults/children counts (keeping as fallback)
+    else if (travelerInfo.travelers && typeof travelerInfo.travelers === 'object' && 'adults' in travelerInfo.travelers) {
+      console.log("Using travelers object with counts");
+      const adults = parseInt(travelerInfo.travelers.adults) || 0;
+      const children = parseInt(travelerInfo.travelers.children) || 0;
+      
+      // Add adults
+      for (let i = 1; i <= adults; i++) {
+        travelers.push({
+          type: 'adult',
+          title: travelerInfo[`adultsTitle${i}`] || 'Mr',
+          firstName: travelerInfo[`adultsFirstName${i}`] || '',
+          lastName: travelerInfo[`adultsLastName${i}`] || '',
+          dateOfBirth: travelerInfo[`adultsDob${i}`] || ''
+        });
+      }
+      
+      // Add children
+      for (let i = 1; i <= children; i++) {
+        travelers.push({
+          type: 'child',
+          title: travelerInfo[`childrenTitle${i}`] || 'Master',
+          firstName: travelerInfo[`childrenFirstName${i}`] || '',
+          lastName: travelerInfo[`childrenLastName${i}`] || '',
+          dateOfBirth: travelerInfo[`childrenDob${i}`] || ''
+        });
+      }
+    } 
+    // Structure with passengers array (keeping as fallback)
+    else if (Array.isArray(travelerInfo.passengers)) {
+      console.log("Using passengers array");
+      travelers = travelerInfo.passengers.map((p: any) => ({
+        type: p.type || (p.age >= 12 ? 'adult' : p.age >= 2 ? 'child' : 'infant'),
+        title: p.title || 'Mr',
+        firstName: p.firstName || '',
+        lastName: p.lastName || '',
+        dateOfBirth: p.dateOfBirth || ''
+      }));
+    } 
+    // Simple array structure (keeping as fallback)
+    else if (Array.isArray(travelerInfo)) {
+      console.log("Using travelerInfo as array");
+      travelers = travelerInfo.map((p: any) => ({
+        type: p.type || (p.age >= 12 ? 'adult' : p.age >= 2 ? 'child' : 'infant'),
+        title: p.title || 'Mr',
+        firstName: p.firstName || '',
+        lastName: p.lastName || '',
+        dateOfBirth: p.dateOfBirth || ''
+      }));
+    }
+
+    // Get contact details from the correct structure
+    const contactDetails = travelerInfo.contactDetails || {};
+    
+    // Prepare booking data with travelers array
+    const bookingData = {
+      bookingId: seatMapData?.data?.bookingId || priceData?.data?.bookingId || '',
+      // totalAmount: totalAmount,
+      totalAmount: priceData?.data?.totalPrice?.totalFare || 0, 
+      // Use contactDetails structure for email and phone
+      deliveryEmail: contactDetails.email || travelerInfo.email || '',
+      deliveryPhone: contactDetails.mobileNumber 
+        ? (contactDetails.countryCode || '') + contactDetails.mobileNumber 
+        : (travelerInfo.phone || ''),
+      emergencyContact: travelerInfo.emergencyContact ? {
+        name: travelerInfo.emergencyContact.name,
+        email: travelerInfo.emergencyContact.email,
+        phone: travelerInfo.emergencyContact.phone
+      } : undefined,
+      travellers: travelers.length > 0 ? travelers : [{
+        type: 'adult',
+        title: 'Mr',
+        firstName: '',
+        lastName: '',
+        dateOfBirth: ''
+      }] // Fallback empty traveler if none found
+    };
+
     // Save seat/meal/baggage selections
     sessionStorage.setItem(
       'seatSelection',
       JSON.stringify({
-        seat: selectedSeat,
+        seats: selectedSeats,
         meals: selectedMeals,
         baggage: selectedBaggage,
         class: selectedClass,
+        seatPrices: selectedSeatPrices,
+        addonsTotal: addonsTotal,
+        travelers: travelers // Also save travelers in seatSelection for reference
       })
     );
+    
+    console.log("Booking Data with Travelers:", bookingData);
+    
+    // Call the API
+    const response = await createInstantBooking(bookingData);
 
-    onContinue?.();
-  };
+    // Store booking response
+    sessionStorage.setItem('bookingResponse', JSON.stringify(response));
+
+    // Navigate to confirmation page or call onContinue
+    if (onContinue) {
+      onContinue();
+    } else {
+      navigate('/booking-confirmation', { state: { bookingData: response } });
+    }
+
+  } catch (error: any) {
+    console.error('Booking failed:', error);
+    setBookingError(error.message || 'Failed to create booking. Please try again.');
+  } finally {
+    setIsProcessing(false);
+  }
+};
+
 
   // Group seats by row for display
   const seatsByRow = seats.reduce((acc, seat) => {
@@ -1028,6 +1198,17 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
           </div>
         </div>
       </div>
+
+      {bookingError && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-sm text-red-600 flex items-center gap-2">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            {bookingError}
+          </p>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-6">
@@ -1438,6 +1619,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               {(() => {
                 const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
                 const pricing = priceData?.data;
+                const totalPrice = pricing.totalPrice.totalFare;
 
                 if (!pricing) return null;
 
@@ -1551,9 +1733,23 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                       <button
                         onClick={handleContinue}
-                        className="w-full bg-blue-900 hover:bg-blue-800 text-white py-4 rounded-lg font-semibold text-lg transition-colors"
+                        disabled={isProcessing}
+                        className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors ${isProcessing
+                            ? 'bg-gray-400 cursor-not-allowed'
+                            : 'bg-blue-900 hover:bg-blue-800 text-white'
+                          }`}
                       >
-                        Continue
+                        {isProcessing ? (
+                          <div className="flex items-center justify-center gap-2">
+                            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>Processing...</span>
+                          </div>
+                        ) : (
+                          'Continue'
+                        )}
                       </button>
                     </div>
                   </>
