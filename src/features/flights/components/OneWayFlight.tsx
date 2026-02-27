@@ -398,7 +398,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header & Common Search Bar */}
-      <div className="bg-blue-600 pb-20 pt-10">
+      <div className="bg-blue-600 pb-20 pt-35">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 text-white mb-8">
             <button

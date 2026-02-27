@@ -324,7 +324,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
 
   return (
-    <div className="min-h-screen bg-gray-50 mt-24">
+    <div className="min-h-screen bg-gray-50 pt-35">
       <div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 text-white mb-8">
@@ -332,9 +332,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               onClick={onBack}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-6 h-6" />
+              <ArrowLeft className="w-6 h-6 text-blue-700" />
             </button>
-            <h1 className="text-2xl font-bold">Search Results</h1>
+            <h1 className="text-2xl font-bold text-blue-700">Search Results</h1>
           </div>
           <CommonSearchBar
             onSearch={handleSearch}
