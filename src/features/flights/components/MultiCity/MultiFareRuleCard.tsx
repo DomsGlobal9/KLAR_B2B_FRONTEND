@@ -473,9 +473,10 @@ export default function MultiFareRuleCard({
                                 >
                                     Cancel
                                 </button>
+                                
+
                                 <button
                                     onClick={() => {
-
                                         const newSelection = {
                                             fromLocation,
                                             toLocation,
@@ -485,24 +486,20 @@ export default function MultiFareRuleCard({
                                             currency
                                         };
 
-
                                         const existingSelections = sessionStorage.getItem('selectedMultiCityFares');
                                         let selections = [];
 
                                         if (existingSelections) {
-
                                             selections = JSON.parse(existingSelections);
                                         }
 
-
                                         selections.push(newSelection);
-
-
                                         sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
 
+                                        
+                                        window.dispatchEvent(new Event('selectedFaresUpdated'));
 
                                         console.log("All Selected Fares:", selections);
-
                                         onSelect();
                                         onClose();
                                     }}
