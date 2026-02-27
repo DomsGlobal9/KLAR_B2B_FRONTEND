@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plane, ChevronRight, CheckCircle } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
-import { checkPriceAvailability } from '../../../../api/flights.api'; 
+import { checkPriceAvailability } from '../../../../api/flights.api';
 
 interface SelectedFlightsBottomBarProps {
     segments: FlightSegment[];
@@ -34,6 +34,7 @@ export default function SelectedFlightsBottomBar({
 }: SelectedFlightsBottomBarProps) {
 
     const [storedSelections, setStoredSelections] = useState<StoredFareData[]>([]);
+    const [isCheckingPrice, setIsCheckingPrice] = useState(false);
 
     // Function to load stored selections from sessionStorage
     const loadStoredSelections = () => {
@@ -52,7 +53,6 @@ export default function SelectedFlightsBottomBar({
         }
     };
 
-    // Load on mount and set up storage event listener
     useEffect(() => {
         // Initial load
         loadStoredSelections();
@@ -77,6 +77,7 @@ export default function SelectedFlightsBottomBar({
             window.removeEventListener('selectedFaresUpdated', handleCustomStorage);
         };
     }, []);
+
 
     // Also reload when selectedFlights changes (prop from parent)
     useEffect(() => {
@@ -177,49 +178,58 @@ export default function SelectedFlightsBottomBar({
     const allSelected = selectedCount === totalSegments;
 
     const handleBookNow = async () => {
-    if (!allSelected) return;
+        if (!allSelected) return;
 
-    try {
-        // Collect all fare IDs from selected flights
-        const fareIds: string[] = [];
-        
-        // Get fare IDs from selectedFlights
-        selectedFlights.forEach((flight) => {
-            if (flight.id) {
-                fareIds.push(flight.id);
-            }
-        });
+        setIsCheckingPrice(true);
+        try {
+            // Collect all fare IDs from selected flights
+            const fareIds: string[] = [];
 
-        // Get fare IDs from storedSelections for segments without selected flights
-        segments.forEach((segment, index) => {
-            if (!selectedFlights.get(index)) {
-                const storedFare = getStoredFareForSegment(segment);
-                if (storedFare?.selectedFareId) {
-                    fareIds.push(storedFare.selectedFareId);
+            // Get fare IDs from selectedFlights
+            selectedFlights.forEach((flight) => {
+                if (flight.id) {
+                    fareIds.push(flight.id);
                 }
+            });
+
+            // Get fare IDs from storedSelections for segments without selected flights
+            segments.forEach((segment, index) => {
+                if (!selectedFlights.get(index)) {
+                    const storedFare = getStoredFareForSegment(segment);
+                    if (storedFare?.selectedFareId) {
+                        fareIds.push(storedFare.selectedFareId);
+                    }
+                }
+            });
+
+            if (fareIds.length === 0) {
+                console.error('No fare IDs found');
+                return;
             }
-        });
 
-        if (fareIds.length === 0) {
-            console.error('No fare IDs found');
-            return;
+            console.log("Calling checkPriceAvailability with fareIds:", fareIds);
+
+            // Call the API with fare IDs
+            const response = await checkPriceAvailability(fareIds);
+
+            console.log('Price availability response:', response);
+
+            // Store the response in sessionStorage if needed
+            sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(response));
+
+            // Proceed with booking
+            onBookNow();
+
+        } catch (error: any) {
+            console.error('Failed to check price availability:', error);
+
+            // Show error message to user (you can implement a toast or alert)
+            alert(error.response?.data?.message || 'Failed to verify price availability. Please try again.');
+
+        } finally {
+            setIsCheckingPrice(false);
         }
-
-        // Call the API with fare IDs
-        const response = await checkPriceAvailability(fareIds);
-        
-        // Handle the response as needed
-        console.log('Price availability checked:', response);
-        
-        // If you want to proceed with booking after successful check
-        onBookNow(); // Call the original onBookNow prop
-        
-    } catch (error) {
-        console.error('Failed to check price availability:', error);
-        // Handle error (show toast, etc.)
-    }
-};
-
+    };
 
     // Calculate total price including stored selections
     const calculateTotalPrice = () => {
@@ -264,13 +274,20 @@ export default function SelectedFlightsBottomBar({
 
                     <button
                         onClick={handleBookNow}
-                        disabled={!allSelected}
-                        className={`px-8 py-3 rounded-lg font-bold transition-all ${allSelected
+                        disabled={!allSelected || isCheckingPrice}
+                        className={`px-8 py-3 rounded-lg font-bold transition-all flex items-center gap-2 ${allSelected && !isCheckingPrice
                             ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
                             : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                             }`}
                     >
-                        Book Now
+                        {isCheckingPrice ? (
+                            <>
+                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                Checking Price...
+                            </>
+                        ) : (
+                            'Book Now'
+                        )}
                     </button>
                 </div>
 
