@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
+import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
 import type {
   HotelSearchParams,
   HotelSearchResponse,
@@ -8,7 +8,7 @@ import type {
 } from '../types/hotelTypes';
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: SEARCH_API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -69,8 +69,8 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       images: hotel.images || [],
       amenities: Array.isArray(hotel.hotelBoard)
         ? hotel.hotelBoard.map((item: any) =>
-            typeof item === 'object' ? item.name || item.description || item.code || '' : item,
-          )
+          typeof item === 'object' ? item.name || item.description || item.code || '' : item,
+        )
         : typeof hotel.hotelBoard === 'string'
           ? [hotel.hotelBoard]
           : [],
@@ -104,10 +104,10 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
 };
 
 // Helper function to parse star rating from category name
-const parseStarRating = (categoryName: string): number => {
+const parseStarRating = (categoryName?: string): number => {
   if (!categoryName) return 0;
   const match = categoryName.match(/(\d+)/);
-  return match ? parseInt(match[1]) : 0;
+  return match ? parseInt(match[1] ?? '0') : 0;
 };
 
 // Helper function to extract features from hotel data
