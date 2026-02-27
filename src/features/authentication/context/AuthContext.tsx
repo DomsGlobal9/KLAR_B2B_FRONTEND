@@ -61,7 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         try {
-            const res = await API.get('/b2b/auth/me', { 
+            const res = await API.get('/b2b/auth/validate', { 
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
