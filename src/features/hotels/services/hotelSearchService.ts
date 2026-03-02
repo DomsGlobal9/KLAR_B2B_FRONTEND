@@ -69,13 +69,13 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       rating: hotel.rating || 0,
       starRating: parseStarRating(hotel.categoryName),
       images: hotel.images || [],
-      amenities: Array.isArray(hotel.hotelBoard)
+      amenities: flattenFacilities(hotel.hotelFacility) || (Array.isArray(hotel.hotelBoard)
         ? hotel.hotelBoard.map((item: any) =>
           typeof item === 'object' ? item.name || item.description || item.code || '' : item,
         )
         : typeof hotel.hotelBoard === 'string'
           ? [hotel.hotelBoard]
-          : [],
+          : []),
       minPrice: hotel.price || 0,
       currency: hotel.currency || 'USD',
       propertyCode: hotel.propertyCode || '',
@@ -103,6 +103,25 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     console.error('Error searching hotels:', error);
     throw error;
   }
+};
+
+// Helper function to flatten RateGain hotelFacility structure
+export const flattenFacilities = (hotelFacility?: any[]): string[] | null => {
+  if (!hotelFacility || !Array.isArray(hotelFacility)) return null;
+
+  const amenities: string[] = [];
+  hotelFacility.forEach((group: any) => {
+    if (group.facilityInfo && Array.isArray(group.facilityInfo)) {
+      group.facilityInfo.forEach((info: any) => {
+        const name = info.facilityName || info.name || info.description;
+        if (name) amenities.push(name);
+      });
+    } else if (group.facilityName) {
+      amenities.push(group.facilityName);
+    }
+  });
+
+  return amenities.length > 0 ? amenities : null;
 };
 
 // Helper function to parse star rating from category name

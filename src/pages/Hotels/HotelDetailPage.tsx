@@ -27,7 +27,7 @@ import {
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getHotelProducts } from '../../features/hotels/services/hotelSearchService';
+import { getHotelProducts, flattenFacilities } from '../../features/hotels/services/hotelSearchService';
 
 interface RoomCardProps {
   title: string;
@@ -517,11 +517,13 @@ const HotelDetailPage = () => {
 
         // Extract a more robust list of amenities
         let apiAmenities: string[] = [];
-        if (detailedInfo.facility) {
+        if (detailedInfo.hotelFacility) {
+          apiAmenities = flattenFacilities(detailedInfo.hotelFacility) || [];
+        } else if (detailedInfo.facility) {
           apiAmenities = Array.isArray(detailedInfo.facility)
             ? detailedInfo.facility.map((f: any) =>
-                typeof f === 'object' ? f.name || f.description || f.code || '' : f,
-              )
+              typeof f === 'object' ? f.name || f.description || f.code || '' : f,
+            )
             : [detailedInfo.facility];
         } else if (detailedInfo.hotelAmenities) {
           apiAmenities = Array.isArray(detailedInfo.hotelAmenities)
@@ -530,8 +532,8 @@ const HotelDetailPage = () => {
         } else if (detailedInfo.hotelBoard) {
           apiAmenities = Array.isArray(detailedInfo.hotelBoard)
             ? detailedInfo.hotelBoard.map((f: any) =>
-                typeof f === 'object' ? f.name || f.description || '' : f,
-              )
+              typeof f === 'object' ? f.name || f.description || '' : f,
+            )
             : [detailedInfo.hotelBoard];
         }
 
@@ -1014,13 +1016,12 @@ const HotelDetailPage = () => {
                         },
                       });
                     }}
-                    className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${
-                      isLoadingRooms || roomProducts.length === 0
+                    className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${isLoadingRooms || roomProducts.length === 0
                         ? 'bg-gray-400 cursor-not-allowed'
                         : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                           ? 'bg-gray-400 cursor-not-allowed'
                           : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
-                    }`}
+                      }`}
                   >
                     {isLoadingRooms ? 'Loading Rooms...' : 'Book Your Stay'}
                   </button>
@@ -1177,8 +1178,8 @@ const HotelDetailPage = () => {
                   hotelData.latitude && hotelData.longitude
                     ? `${hotelData.latitude},${hotelData.longitude}`
                     : encodeURIComponent(
-                        `${hotelData.name} ${hotelData.address || hotelData.city || ''}`,
-                      );
+                      `${hotelData.name} ${hotelData.address || hotelData.city || ''}`,
+                    );
                 window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
               }}
             >
