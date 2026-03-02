@@ -156,8 +156,10 @@ const HotelReviewBooking = () => {
         }
       }
 
-      // Generate dynamic session ID
+      // Generate dynamic session ID and timestamps
       const sessionId = `klar-session-${Date.now()}`;
+      const timestamp = new Date().toISOString();
+      const demandBookingId = `demand-${Date.now()}`;
 
       console.log('Selected Room State:', selectedRoom);
       const rateKey =
@@ -169,8 +171,25 @@ const HotelReviewBooking = () => {
           'Room selection expired or invalid. Please go back and select the room again.',
         );
       }
+
+      // Format Credit Card for RateGain Spec
+      let formattedCreditCard = null;
+      if (creditCardDetails) {
+        const [month, year] = creditCardDetails.expiryDate.split('/');
+        const fullYear = `20${year}`;
+        formattedCreditCard = {
+          Number: creditCardDetails.cardNumber.replace(/\s/g, ''),
+          IssuedName: creditCardDetails.cardHolderName,
+          ExpirationDate: `${fullYear}-${month}`,
+          TypeIdentifier: 'VISA', // Default or detect from number if possible
+        };
+      }
+
       const bookingPayload = {
         ResStatus: 1,
+        DemandBookingId: demandBookingId,
+        TimeStamp: timestamp,
+        ReservationDate: timestamp,
         CurrencyCode: hotelData.currency || 'USD',
         Currency: hotelData.currency || 'USD',
         CountryCode: nationality || 'IN',
@@ -182,7 +201,10 @@ const HotelReviewBooking = () => {
         PropertyCode: hotelData.propertyCode,
         BrandCode: hotelData.brandCode,
         EchoToken: `klar-${Date.now()}`,
-        BookingRate: Number(totalAmount.toFixed(2)),
+        BookingRate: Number(
+          (selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(2),
+        ),
+        sellingRate: Number(totalAmount.toFixed(2)),
         Session: sessionId,
         RoomSelection: [
           {
@@ -192,7 +214,9 @@ const HotelReviewBooking = () => {
             NumberOfChild: numberOfChildren,
             RoomSelectionKey: rateKey,
             RoomRate: Number(
-              selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0,
+              (selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
+                2,
+              ),
             ),
             BoardName: selectedRoom.boardName || 'ROOM ONLY',
             Guest: [
@@ -214,9 +238,12 @@ const HotelReviewBooking = () => {
             ...(childrenArray.length > 0 && { Children: childrenArray }),
             ...(selectedRequests.length > 0 && { SpecialRequest: selectedRequests.join(',') }),
             ...(customRemark && { Comment: customRemark }),
+            ...(selectedRoom.allocationDetails && {
+              allocationDetails: selectedRoom.allocationDetails,
+            }),
           },
         ],
-        ...(creditCardDetails && { CreditCard: creditCardDetails }),
+        ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
       };
 
       setBookingStatus('Step 1/2: Running RateGain Precheck...');
@@ -232,35 +259,36 @@ const HotelReviewBooking = () => {
         setBookingStatus('Step 2/2: Committing Reservation to RateGain...');
         console.log('Phase 2: Commit');
 
-        // Use the updated rateKey from precheck if available, otherwise use original payload
-        let commitPayload = { ...bookingPayload };
+        // Extract fresh data from Precheck response (v1.5.3 structure)
+        const preCheckData = precheckResponse.body?.preCheckResponse || precheckResponse.body;
+        const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate;
 
-        // RateGain precheck response structure: body.rooms[0].rates[0].rateKey
+        // Use the updated rateKey from precheck if available
+        let commitPayload = {
+          ...bookingPayload,
+          // Mandatory: BookingRate must exactly match the totalNet from precheck for Commit
+          ...(freshTotalNet && { BookingRate: Number(Number(freshTotalNet).toFixed(2)) }),
+        };
+
         const newRateKey =
-          precheckResponse.body?.RoomSelection?.[0]?.RoomSelectionKey ||
-          precheckResponse.body?.rooms?.[0]?.rates?.[0]?.rateKey;
+          preCheckData?.rooms?.[0]?.rates?.[0]?.rateKey ||
+          preCheckData?.RoomSelection?.[0]?.RoomSelectionKey;
 
-        if (newRateKey) {
-          // Extract allocationDetails if present in precheck response
-          const allocationDetails =
-            precheckResponse.body?.RoomSelection?.[0]?.allocationDetails ||
-            precheckResponse.body?.rooms?.[0]?.rates?.[0]?.allocationDetails;
+        const allocationDetails =
+          preCheckData?.rooms?.[0]?.rates?.[0]?.allocationDetails ||
+          preCheckData?.RoomSelection?.[0]?.allocationDetails;
 
-          commitPayload = {
-            ...bookingPayload,
-            RoomSelection: [
-              {
-                ...bookingPayload.RoomSelection[0],
-                RoomSelectionKey: newRateKey,
-                ...(allocationDetails && { allocationDetails }),
-              },
-            ],
+        if (newRateKey || allocationDetails) {
+          commitPayload.RoomSelection[0] = {
+            ...commitPayload.RoomSelection[0],
+            ...(newRateKey && { RoomSelectionKey: newRateKey }),
+            ...(allocationDetails && { allocationDetails }),
+            // Sync RoomRate with confirmed TotalNet if single room
+            ...(freshTotalNet && { RoomRate: Number(Number(freshTotalNet).toFixed(2)) }),
           };
-          console.log('Updated commit payload with precheck data:', {
-            newRateKey,
-            allocationDetails,
-          });
         }
+
+        console.log('Final Commit Payload:', JSON.stringify(commitPayload, null, 2));
         const commitResponse = await commitBooking(commitPayload);
 
         if (commitResponse.status === 'success' || commitResponse.statusCode === 200) {
@@ -294,7 +322,7 @@ const HotelReviewBooking = () => {
         console.error('Precheck failed:', precheckResponse);
         setBookingError(
           precheckResponse.message ||
-            'RateGain could not verify this room availability. Please try another room.',
+          'RateGain could not verify this room availability. Please try another room.',
         );
       }
     } catch (error: any) {
@@ -468,11 +496,10 @@ const HotelReviewBooking = () => {
                           {specialRequests.map((req) => (
                             <label
                               key={req.code}
-                              className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${
-                                selectedRequests.includes(req.code)
+                              className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
                                   ? 'bg-blue-50 border-blue-300'
                                   : 'hover:bg-gray-50 border-gray-100'
-                              }`}
+                                }`}
                             >
                               <input
                                 type="checkbox"
@@ -752,17 +779,15 @@ const HotelReviewBooking = () => {
                   <div className="flex gap-2 mb-2">
                     <button
                       onClick={() => setMarkupActive(true)}
-                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${
-                        markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                      }`}
+                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}
                     >
                       Extra Markup
                     </button>
                     <button
                       onClick={() => setMarkupActive(false)}
-                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${
-                        !markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                      }`}
+                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${!markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}
                     >
                       Extra Discount
                     </button>
@@ -815,11 +840,10 @@ const HotelReviewBooking = () => {
                     ].map((option) => (
                       <label
                         key={option.id}
-                        className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${
-                          selectedPayment === option.id
+                        className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
                             ? 'bg-blue-50 border-blue-400 shadow-sm'
                             : 'border-gray-100 hover:bg-gray-50'
-                        }`}
+                          }`}
                       >
                         <input
                           type="radio"
@@ -850,11 +874,10 @@ const HotelReviewBooking = () => {
                 <button
                   onClick={handleContinueBooking}
                   disabled={isBooking}
-                  className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${
-                    isBooking
+                  className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${isBooking
                       ? 'bg-gray-400 cursor-not-allowed'
                       : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
-                  }`}
+                    }`}
                 >
                   {isBooking ? (
                     <>

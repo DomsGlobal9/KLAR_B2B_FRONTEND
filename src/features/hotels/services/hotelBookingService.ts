@@ -119,7 +119,12 @@ export const precheckBooking = async (bookingData: any, retries = 2): Promise<Pr
       timeout: 30000, // 30 seconds for precheck
     });
 
-    console.log(`[${requestId}] ✅ PRECHECK SUCCESS:`, response.data);
+    console.log(`[${requestId}] ✅ PRECHECK SUCCESS:`, {
+      status: response.data.status,
+      totalNet: response.data.body?.preCheckResponse?.totalNet || response.data.body?.totalNet,
+      sellingRate: response.data.body?.preCheckResponse?.sellingRate || response.data.body?.sellingRate,
+      fullBody: response.data.body,
+    });
 
     return {
       status: response.data.status || 'success',
