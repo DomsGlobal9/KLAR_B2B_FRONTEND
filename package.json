@@ -9,7 +9,16 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "pm2:start": "pm2 start npm --name \"klar-b2b-frontend\" -- run preview",
+    "pm2:stop": "pm2 stop klar-b2b-frontend",
+    "pm2:restart": "pm2 restart klar-b2b-frontend",
+    "pm2:delete": "pm2 delete klar-b2b-frontend",
+    "pm2:logs": "pm2 logs klar-b2b-frontend",
+    "pm2:status": "pm2 status",
+    "pm2:save": "pm2 save",
+    "pm2:monit": "pm2 monit",
+    "deploy": "git pull && npm install && npm run build && pm2 restart klar-b2b-frontend"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
