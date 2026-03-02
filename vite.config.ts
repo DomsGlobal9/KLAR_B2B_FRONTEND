@@ -13,5 +13,19 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
-  },
+  }
+  // server: {
+  //   proxy: {
+  //     // Route search API calls to hotel-search-service (port 5000)
+  //     '/api/search': {
+  //       target: 'http://localhost:5000',
+  //       changeOrigin: true,
+  //     },
+  //     // Route booking API calls to hotel-booking-service (port 5002)
+  //     '/api/booking': {
+  //       target: 'http://localhost:5002',
+  //       changeOrigin: true,
+  //     },
+  //   },
+  // },
 });

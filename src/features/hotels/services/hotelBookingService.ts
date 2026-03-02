@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { API_BASE_URL, BOOKING_API_ENDPOINTS } from '@/config/api.config';
+import { BOOKING_API_BASE_URL, BOOKING_API_ENDPOINTS } from '@/config/api.config';
 import {
   BookingPayload,
   PrecheckResponse,
@@ -7,12 +7,14 @@ import {
 } from '@/features/bookings/types/booking.types';
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: BOOKING_API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
   timeout: 30000, // 30 seconds default timeout
 });
+
+console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.baseURL);
 
 // TODO: Add auth interceptor when authentication is implemented
 // api.interceptors.request.use(
@@ -40,9 +42,15 @@ const extractErrorMessage = (error: any): string => {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError;
 
+    // Log the full response for debugging
+    if (axiosError.response?.data) {
+      console.error('🔍 Full backend error response:', JSON.stringify(axiosError.response.data, null, 2));
+    }
+
     // Check for response data with error message
     if (axiosError.response?.data) {
       const data = axiosError.response.data as any;
+      if (data.description) return data.description;
       if (data.message) return data.message;
       if (data.error) return data.error;
       if (data.errors) return JSON.stringify(data.errors);
@@ -56,7 +64,7 @@ const extractErrorMessage = (error: any): string => {
       return 'Network error. Please check your internet connection.';
     }
 
-    // HTTP status errors
+    // HTTP status errors (fallback if no message in response body)
     if (axiosError.response?.status === 400) {
       return 'Invalid booking data. Please verify all details and try again.';
     }
@@ -111,7 +119,12 @@ export const precheckBooking = async (bookingData: any, retries = 2): Promise<Pr
       timeout: 30000, // 30 seconds for precheck
     });
 
-    console.log(`[${requestId}] ✅ PRECHECK SUCCESS:`, response.data);
+    console.log(`[${requestId}] ✅ PRECHECK SUCCESS:`, {
+      status: response.data.status,
+      totalNet: response.data.body?.preCheckResponse?.totalNet || response.data.body?.totalNet,
+      sellingRate: response.data.body?.preCheckResponse?.sellingRate || response.data.body?.sellingRate,
+      fullBody: response.data.body,
+    });
 
     return {
       status: response.data.status || 'success',

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
+import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
 import type {
   HotelSearchParams,
   HotelSearchResponse,
@@ -8,11 +8,13 @@ import type {
 } from '../types/hotelTypes';
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: SEARCH_API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
 
 /**
  * Search for available destinations
@@ -67,13 +69,13 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       rating: hotel.rating || 0,
       starRating: parseStarRating(hotel.categoryName),
       images: hotel.images || [],
-      amenities: Array.isArray(hotel.hotelBoard)
+      amenities: flattenFacilities(hotel.hotelFacility) || (Array.isArray(hotel.hotelBoard)
         ? hotel.hotelBoard.map((item: any) =>
-            typeof item === 'object' ? item.name || item.description || item.code || '' : item,
-          )
+          typeof item === 'object' ? item.name || item.description || item.code || '' : item,
+        )
         : typeof hotel.hotelBoard === 'string'
           ? [hotel.hotelBoard]
-          : [],
+          : []),
       minPrice: hotel.price || 0,
       currency: hotel.currency || 'USD',
       propertyCode: hotel.propertyCode || '',
@@ -103,11 +105,30 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
   }
 };
 
+// Helper function to flatten RateGain hotelFacility structure
+export const flattenFacilities = (hotelFacility?: any[]): string[] | null => {
+  if (!hotelFacility || !Array.isArray(hotelFacility)) return null;
+
+  const amenities: string[] = [];
+  hotelFacility.forEach((group: any) => {
+    if (group.facilityInfo && Array.isArray(group.facilityInfo)) {
+      group.facilityInfo.forEach((info: any) => {
+        const name = info.facilityName || info.name || info.description;
+        if (name) amenities.push(name);
+      });
+    } else if (group.facilityName) {
+      amenities.push(group.facilityName);
+    }
+  });
+
+  return amenities.length > 0 ? amenities : null;
+};
+
 // Helper function to parse star rating from category name
-const parseStarRating = (categoryName: string): number => {
+const parseStarRating = (categoryName?: string): number => {
   if (!categoryName) return 0;
   const match = categoryName.match(/(\d+)/);
-  return match ? parseInt(match[1]) : 0;
+  return match ? parseInt(match[1] ?? '0') : 0;
 };
 
 // Helper function to extract features from hotel data
