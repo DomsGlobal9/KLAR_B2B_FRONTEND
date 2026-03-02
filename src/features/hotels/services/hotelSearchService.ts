@@ -14,6 +14,8 @@ const api = axios.create({
   },
 });
 
+console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
+
 /**
  * Search for available destinations
  */

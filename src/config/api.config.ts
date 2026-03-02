@@ -3,8 +3,8 @@ import { config } from './env.config';
 // API endpoint configuration
 // In local dev: these are '' (empty) → requests go through Vite proxy
 // In production (Vercel): these are the full live backend URLs (e.g. https://search-api.example.com)
-export const SEARCH_API_BASE_URL = config.searchApiUrl;
-export const BOOKING_API_BASE_URL = config.bookingApiUrl;
+export const SEARCH_API_BASE_URL = config.searchApiUrl.trim();
+export const BOOKING_API_BASE_URL = config.bookingApiUrl.trim();
 
 // Backward compatibility alias
 export const API_BASE_URL = SEARCH_API_BASE_URL;

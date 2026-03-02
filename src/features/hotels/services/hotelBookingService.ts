@@ -14,6 +14,8 @@ const api = axios.create({
   timeout: 30000, // 30 seconds default timeout
 });
 
+console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.baseURL);
+
 // TODO: Add auth interceptor when authentication is implemented
 // api.interceptors.request.use(
 //     (config) => {
