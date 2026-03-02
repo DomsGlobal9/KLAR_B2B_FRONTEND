@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   FaStar,
   FaMapMarkerAlt,
-  FaWifi,
   FaCamera,
   FaCalendarAlt,
   FaChevronRight,
@@ -10,19 +9,6 @@ import {
   FaChild,
   FaCheckCircle,
   FaTag,
-  FaSwimmingPool,
-  FaDumbbell,
-  FaUtensils,
-  FaGlassMartiniAlt,
-  FaCar,
-  FaSpa,
-  FaBriefcase,
-  FaSnowflake,
-  FaTv,
-  FaTshirt,
-  FaConciergeBell,
-  FaBus,
-  FaCoffee,
 } from 'react-icons/fa';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
@@ -311,54 +297,153 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ isOpen, onClose, images, ho
   );
 };
 
+import {
+  Wifi,
+  Waves,
+  Dumbbell,
+  Utensils,
+  Wine,
+  Car,
+  Sparkles,
+  Briefcase,
+  Snowflake,
+  Tv,
+  Shirt,
+  Bell,
+  Bus,
+  Coffee,
+  CheckCircle2,
+  X,
+  ChevronRight,
+} from 'lucide-react';
+
+
+interface FacilitiesModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  amenities: string[];
+  hotelName: string;
+}
+
+const FacilitiesModal: React.FC<FacilitiesModalProps> = ({
+  isOpen,
+  onClose,
+  amenities,
+  hotelName,
+}) => {
+  if (!isOpen) return null;
+
+  const categories = categorizeAmenities(amenities);
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
+      <div
+        className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[24px] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-300"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-8 py-6 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Hotel Facilities</h2>
+            <p className="text-sm text-gray-500 mt-1">{hotelName}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2.5 hover:bg-gray-100 rounded-full transition-all text-gray-400 hover:text-gray-900 shadow-sm hover:shadow-md"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-grow overflow-y-auto p-8 space-y-10 custom-scrollbar">
+          {Object.entries(categories).map(([category, list]) => (
+            <div key={category}>
+              <h3 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
+                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                {category}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {list.map((amenity: string, i: number) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-3 p-3.5 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:shadow-lg hover:shadow-blue-900/5 hover:border-blue-100 transition-all group"
+                  >
+                    <div className="p-2.5 bg-white rounded-xl shadow-sm group-hover:scale-110 group-hover:bg-blue-50 transition-all border border-gray-100 group-hover:border-blue-200 flex items-center justify-center">
+                      {getAmenityIcon(amenity)}
+                    </div>
+                    <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-700 transition-colors leading-tight">
+                      {amenity}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="px-8 py-5 border-t border-gray-100 bg-gray-50/50 flex justify-end">
+          <button
+            onClick={onClose}
+            className="bg-[#1e1e6e] text-white px-8 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-900 transition-all shadow-lg hover:shadow-xl active:scale-95"
+          >
+            Close Window
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Helper for mapping amenity names to icons
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
   if (lower.includes('wifi') || lower.includes('internet'))
-    return <FaWifi className="text-blue-500" />;
+    return <Wifi size={18} className="text-blue-500" />;
   if (lower.includes('pool') || lower.includes('swimming'))
-    return <FaSwimmingPool className="text-cyan-500" />;
+    return <Waves size={18} className="text-cyan-500" />;
   if (lower.includes('gym') || lower.includes('fitness') || lower.includes('health club'))
-    return <FaDumbbell className="text-gray-700" />;
+    return <Dumbbell size={18} className="text-gray-700" />;
   if (
     lower.includes('restaurant') ||
     lower.includes('dining') ||
     lower.includes('breakfast') ||
     lower.includes('buffet')
   )
-    return <FaUtensils className="text-orange-500" />;
+    return <Utensils size={18} className="text-orange-500" />;
   if (lower.includes('bar') || lower.includes('cocktail') || lower.includes('lounge'))
-    return <FaGlassMartiniAlt className="text-purple-500" />;
+    return <Wine size={18} className="text-purple-500" />;
   if (lower.includes('parking') || lower.includes('valet'))
-    return <FaCar className="text-blue-600" />;
+    return <Car size={18} className="text-blue-600" />;
   if (
     lower.includes('spa') ||
     lower.includes('sauna') ||
     lower.includes('massage') ||
     lower.includes('steam')
   )
-    return <FaSpa className="text-pink-500" />;
+    return <Sparkles size={18} className="text-pink-500" />;
   if (lower.includes('business') || lower.includes('meeting') || lower.includes('conference'))
-    return <FaBriefcase className="text-brown-600" />;
+    return <Briefcase size={18} className="text-stone-600" />;
   if (lower.includes('air conditioning') || lower.includes('ac'))
-    return <FaSnowflake className="text-blue-300" />;
+    return <Snowflake size={18} className="text-blue-300" />;
   if (lower.includes('tv') || lower.includes('television'))
-    return <FaTv className="text-slate-800" />;
+    return <Tv size={18} className="text-slate-800" />;
   if (lower.includes('laundry') || lower.includes('dry cleaning'))
-    return <FaTshirt className="text-teal-500" />;
+    return <Shirt size={18} className="text-teal-500" />;
   if (
     lower.includes('concierge') ||
     lower.includes('reception') ||
     lower.includes('bellboy') ||
     lower.includes('room service')
   )
-    return <FaConciergeBell className="text-amber-600" />;
+    return <Bell size={18} className="text-amber-600" />;
   if (lower.includes('shuttle') || lower.includes('transfer') || lower.includes('bus'))
-    return <FaBus className="text-red-500" />;
+    return <Bus size={18} className="text-red-500" />;
   if (lower.includes('coffee') || lower.includes('cafe'))
-    return <FaCoffee className="text-amber-800" />;
+    return <Coffee size={18} className="text-amber-800" />;
 
-  return <FaCheckCircle className="text-green-500" />;
+  return <CheckCircle2 size={18} className="text-green-500" />;
 };
 
 // Helper for categorizing amenities
@@ -440,6 +525,7 @@ const HotelDetailPage = () => {
   const [isLoadingRooms, setIsLoadingRooms] = useState(false);
   const [roomsError, setRoomsError] = useState<string | null>(null);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [isFacilitiesModalOpen, setIsFacilitiesModalOpen] = useState(false);
 
   useEffect(() => {
     if (location.state?.hotel) {
@@ -581,6 +667,9 @@ const HotelDetailPage = () => {
               : [room.rates]
             : [];
 
+        // Extract room amenities if they exist (RateGain usually has roomFacility)
+        const roomAmenities = room.roomFacility ? flattenFacilities(room.roomFacility) : [];
+
         if (rates.length > 0) {
           rates.forEach((rate: any) => {
             flattenedRooms.push({
@@ -589,10 +678,12 @@ const HotelDetailPage = () => {
               rateKey: rate.rateKey || rate.RoomSelectionKey,
               price: rate.totalPrice || rate.net || rate.rate || 0,
               boardName: rate.boardName || room.boardName || 'ROOM ONLY',
-              adults: rate.adults || room.adults || searchParams.rooms[0].Adults,
-              children: rate.children || room.children || searchParams.rooms[0].Children,
+              adults: rate.adults || room.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
+              children: rate.children || room.children || (searchParams?.rooms?.[0]?.Children ?? 0),
               roomTypeName: room.name || room.roomTypeName || 'Standard Room',
               roomTypeCode: room.roomCode || room.roomTypeCode || '',
+              // Attach amenities to the flattened object
+              amenities: roomAmenities || room.amenities || [],
             });
           });
         } else {
@@ -602,6 +693,7 @@ const HotelDetailPage = () => {
             rateKey: room.rateKey || '',
             price: room.price || room.rate || 0,
             roomTypeName: room.name || room.roomTypeName || 'Standard Room',
+            amenities: roomAmenities || room.amenities || [],
           });
         }
       });
@@ -1017,10 +1109,10 @@ const HotelDetailPage = () => {
                       });
                     }}
                     className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${isLoadingRooms || roomProducts.length === 0
+                      ? 'bg-gray-400 cursor-not-allowed'
+                      : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                         ? 'bg-gray-400 cursor-not-allowed'
                         : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
-                          ? 'bg-gray-400 cursor-not-allowed'
-                          : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                       }`}
                   >
                     {isLoadingRooms ? 'Loading Rooms...' : 'Book Your Stay'}
@@ -1032,41 +1124,55 @@ const HotelDetailPage = () => {
 
           {/* Amenities Grid */}
           {hotelData.amenities && hotelData.amenities.length > 0 && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
-              <div className="flex items-center gap-3 mb-8">
-                <div className="w-1.5 h-10 bg-[#FFC107] rounded-full"></div>
-                <h2 className="text-2xl font-bold text-gray-900">Hotel Facilities</h2>
+            <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 p-8 mb-10 overflow-hidden relative">
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-10 bg-[#FFC107] rounded-full"></div>
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    Hotel Facilities
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setIsFacilitiesModalOpen(true)}
+                  className="hidden md:flex items-center gap-2 text-blue-600 font-bold text-sm hover:underline group"
+                >
+                  View All Facilities
+                  <ChevronRight
+                    size={16}
+                    className="group-hover:translate-x-1 transition-transform"
+                  />
+                </button>
               </div>
 
-              <div className="space-y-10">
-                {Object.entries(categorizeAmenities(hotelData.amenities)).map(
-                  ([category, list]) => (
+              <div className="space-y-12">
+                {Object.entries(categorizeAmenities(hotelData.amenities))
+                  .slice(0, 2)
+                  .map(([category, list]) => (
                     <div
                       key={category}
-                      className="animate-in fade-in slide-in-from-bottom-2 duration-500"
+                      className="animate-in fade-in slide-in-from-bottom-4 duration-700"
                     >
-                      <h3 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
                         <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
                         {category}
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                         {list.map((amenity: string, i: number) => (
                           <div
                             key={i}
-                            className="flex items-center gap-3 p-3 rounded-xl border border-gray-50 bg-gray-50/30 hover:bg-white hover:shadow-md hover:border-blue-100 transition-all group"
+                            className="flex items-center gap-4 p-4 rounded-2xl border border-gray-50 bg-gray-50/30 hover:bg-white hover:shadow-xl hover:shadow-blue-900/5 hover:border-blue-100 transition-all group"
                           >
-                            <div className="p-2.5 bg-white rounded-lg shadow-sm group-hover:bg-blue-50 transition-colors border border-gray-100 group-hover:border-blue-200 flex items-center justify-center min-w-[42px]">
+                            <div className="p-3 bg-white rounded-xl shadow-sm group-hover:scale-110 group-hover:bg-blue-50 transition-all border border-gray-100 group-hover:border-blue-100 flex items-center justify-center min-w-[48px]">
                               {getAmenityIcon(amenity)}
                             </div>
-                            <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-700 transition-colors leading-tight">
+                            <span className="text-sm font-bold text-gray-700 group-hover:text-blue-900 transition-colors leading-tight">
                               {amenity}
                             </span>
                           </div>
                         ))}
                       </div>
                     </div>
-                  ),
-                )}
+                  ))}
               </div>
             </div>
           )}
@@ -1132,12 +1238,7 @@ const HotelDetailPage = () => {
                     image={room.images?.[0] || room.image || displayImages[0]}
                     features={[
                       room.boardName || 'Room Only',
-                      `Sleeps ${(room.adults || 0) + (room.children || 0)} guests`,
-                      room.adults ? `${room.adults} Adult${room.adults > 1 ? 's' : ''}` : '',
-                      room.children
-                        ? `${room.children} Child${room.children > 1 ? 'ren' : ''}`
-                        : '',
-                      // Add room amenities if available
+                      // Add room amenities/facilities from API
                       ...(room.amenities || []),
                       ...(room.facilities || []),
                     ].filter(Boolean)}
@@ -1213,6 +1314,14 @@ const HotelDetailPage = () => {
         isOpen={isGalleryOpen}
         onClose={() => setIsGalleryOpen(false)}
         images={hotelData.images || []}
+        hotelName={hotelData.name}
+      />
+
+      {/* Modal for all amenities */}
+      <FacilitiesModal
+        isOpen={isFacilitiesModalOpen}
+        onClose={() => setIsFacilitiesModalOpen(false)}
+        amenities={hotelData.amenities || []}
         hotelName={hotelData.name}
       />
     </div>
