@@ -202,7 +202,9 @@ const HotelReviewBooking = () => {
         BrandCode: hotelData.brandCode,
         EchoToken: `klar-${Date.now()}`,
         BookingRate: Number(
-          (selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(2),
+          Number(selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
+            2,
+          ),
         ),
         sellingRate: Number(totalAmount.toFixed(2)),
         Session: sessionId,
@@ -214,7 +216,7 @@ const HotelReviewBooking = () => {
             NumberOfChild: numberOfChildren,
             RoomSelectionKey: rateKey,
             RoomRate: Number(
-              (selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
+              Number(selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
                 2,
               ),
             ),
@@ -497,8 +499,8 @@ const HotelReviewBooking = () => {
                             <label
                               key={req.code}
                               className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
-                                  ? 'bg-blue-50 border-blue-300'
-                                  : 'hover:bg-gray-50 border-gray-100'
+                                ? 'bg-blue-50 border-blue-300'
+                                : 'hover:bg-gray-50 border-gray-100'
                                 }`}
                             >
                               <input
@@ -841,8 +843,8 @@ const HotelReviewBooking = () => {
                       <label
                         key={option.id}
                         className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
-                            ? 'bg-blue-50 border-blue-400 shadow-sm'
-                            : 'border-gray-100 hover:bg-gray-50'
+                          ? 'bg-blue-50 border-blue-400 shadow-sm'
+                          : 'border-gray-100 hover:bg-gray-50'
                           }`}
                       >
                         <input
@@ -875,8 +877,8 @@ const HotelReviewBooking = () => {
                   onClick={handleContinueBooking}
                   disabled={isBooking}
                   className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${isBooking
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
                     }`}
                 >
                   {isBooking ? (
