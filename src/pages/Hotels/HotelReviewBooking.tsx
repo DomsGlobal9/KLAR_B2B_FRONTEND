@@ -1,4 +1,3 @@
-import React from 'react';
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -43,7 +42,7 @@ const HotelReviewBooking = () => {
   // Initial price state from selected room
   const roomRate = selectedRoom?.price || 0;
   const [baseFare] = useState(roomRate);
-  const [taxesFees] = useState(Math.round(roomRate * 0.12)); // Mock tax calculation
+  const [taxesFees] = useState(selectedRoom?.taxes || 0);
   const [markup, setMarkup] = useState(0);
   const [commission] = useState(0);
   const [commissionTDS] = useState(0);
@@ -220,7 +219,7 @@ const HotelReviewBooking = () => {
                 2,
               ),
             ),
-            BoardName: selectedRoom.boardName || 'ROOM ONLY',
+            BoardName: selectedRoom.boardName || '',
             Guest: [
               {
                 FirstName: firstName,
@@ -230,11 +229,11 @@ const HotelReviewBooking = () => {
                 Phone: mobile,
                 EmailType: 1,
                 ProfileType: 1,
-                Line1: 'Not provided',
-                City: 'Not provided',
-                StateCode: 'XX',
-                CountryCode: 'IN',
-                PostalCode: '000000',
+                Line1: '',
+                City: '',
+                StateCode: '',
+                CountryCode: '',
+                PostalCode: '',
               },
             ],
             ...(childrenArray.length > 0 && { Children: childrenArray }),
@@ -433,7 +432,7 @@ const HotelReviewBooking = () => {
                         <FaWifi size={10} /> Free WiFi
                       </span>
                       <span className="text-xs px-2 py-1 bg-gray-100 rounded">
-                        {selectedRoom.boardName || 'Room Only'}
+                        {selectedRoom.boardName || 'API DATA IS NOT COMING'}
                       </span>
                     </div>
                   </div>
@@ -759,7 +758,9 @@ const HotelReviewBooking = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Taxes & Fees</span>
-                    <span className="font-semibold">INR {taxesFees.toLocaleString()}</span>
+                    <span className="font-semibold">
+                      {taxesFees > 0 ? `INR ${taxesFees.toLocaleString()}` : 'API DATA IS NOT COMING'}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Admin Markup</span>
