@@ -53,14 +53,14 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     // Map API fields to our Hotel interface
     const hotels = hotelsData.map((hotel: any) => ({
       id: hotel.propertyId || '',
-      name: hotel.propertyName || '',
+      name: hotel.propertyName || 'API DATA IS NOT COMING',
       address:
         typeof hotel.address === 'object'
-          ? hotel.address.addressLine1 || hotel.address.name || JSON.stringify(hotel.address)
+          ? hotel.address.addressLine1 || ''
           : hotel.address || '',
       city:
         typeof hotel.city === 'object'
-          ? hotel.city.name || hotel.city.code || ''
+          ? hotel.city.name || ''
           : hotel.city || '',
       country:
         typeof hotel.countryName === 'object'
@@ -69,13 +69,11 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       rating: hotel.rating || 0,
       starRating: parseStarRating(hotel.categoryName),
       images: hotel.images || [],
-      amenities: flattenFacilities(hotel.hotelFacility) || (Array.isArray(hotel.hotelBoard)
-        ? hotel.hotelBoard.map((item: any) =>
-          typeof item === 'object' ? item.name || item.description || item.code || '' : item,
-        )
-        : typeof hotel.hotelBoard === 'string'
-          ? [hotel.hotelBoard]
-          : []),
+      amenities: (() => {
+        const flattened = flattenFacilities(hotel.hotelFacility) || [];
+        console.log(`🏨 Amenities for ${hotel.propertyName}:`, flattened);
+        return flattened;
+      })(),
       minPrice: hotel.price || 0,
       currency: hotel.currency || 'USD',
       propertyCode: hotel.propertyCode || '',
@@ -90,9 +88,11 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       discount: hotel.discount,
       features: extractFeatures(hotel),
       badges: hotel.badges || [],
-      description: hotel.description || hotel.propertyName || '',
+      description: hotel.description || '',
       latitude: hotel.latitude,
       longitude: hotel.longitude,
+      allotment: hotel.allotment,
+      cancellationPolicy: getCancellationPolicyString(hotel),
     }));
 
     return {
@@ -131,16 +131,62 @@ const parseStarRating = (categoryName?: string): number => {
   return match ? parseInt(match[1] ?? '0') : 0;
 };
 
-// Helper function to extract features from hotel data
-const extractFeatures = (hotel: any): string[] => {
+// Helper function to format cancellation dates
+const formatCancellationDate = (dateString: string): string => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+/**
+ * Helper function to get cancellation policy string
+ */
+export const getCancellationPolicyString = (hotel: any): string | null => {
+  const policies = hotel.cancellationPolicies || hotel.CancellationPolicies || [];
+  if (Array.isArray(policies) && policies.length > 0) {
+    // Find the free cancellation deadline (last date where amount is 0)
+    const freePolicy = policies.find((p: any) => parseFloat(p.amount) === 0);
+    if (freePolicy && freePolicy.from) {
+      return `Free Cancellation till ${formatCancellationDate(freePolicy.from)}`;
+    } else {
+      return 'Non-Refundable';
+    }
+  }
+
+  if (hotel.cancellationPolicy === 'FREE') {
+    return 'Free cancellation';
+  }
+
+  return hotel.cancellationPolicy || null;
+};
+
+/**
+ * Helper function to extract features from hotel data
+ */
+export const extractFeatures = (hotel: any): string[] => {
   const features: string[] = [];
+
+  // Board Basis
   if (hotel.hotelBoard?.includes('BED AND BREAKFAST')) {
     features.push('Breakfast included');
   }
-  if (hotel.cancellationPolicy === 'FREE') {
-    features.push('Free cancellation');
+
+  // Detailed Cancellation Policy
+  const cancelStr = getCancellationPolicyString(hotel);
+  if (cancelStr) {
+    features.push(cancelStr);
   }
-  return features; // No mock fallback
+
+  // Allotment
+  if (hotel.allotment > 0 && hotel.allotment <= 5) {
+    features.push(`Only ${hotel.allotment} rooms left`);
+  }
+
+  return features;
 };
 
 /**
@@ -157,25 +203,37 @@ export const getHotelProducts = async (
       numberOfRoom: number;
       adults: number;
       children: number;
+      childrenAges?: number[];
     }>;
   },
 ): Promise<HotelProductResponse> => {
-  try {
-    const payload = {
-      propertyID: propertyId,
-      ...params,
-    };
-    console.log('Sending RateGain Products Payload:', JSON.stringify(payload, null, 2));
+  const payload = {
+    propertyID: propertyId,
+    ...params,
+  };
+  console.log('Sending RateGain Products Payload:', JSON.stringify(payload, null, 2));
 
-    const response = await api.post(HOTEL_API_ENDPOINTS.PRODUCTS(propertyId), payload);
-
-    console.log('Raw API Response from Service:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error(
-      'No API data for hotel products. payload was:',
-      JSON.stringify({ propertyID: propertyId, ...params }, null, 2),
-    );
-    throw error;
+  const maxRetries = 2;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await api.post(HOTEL_API_ENDPOINTS.PRODUCTS(propertyId), payload);
+      console.log('Raw API Response from Service:', response.data);
+      return response.data;
+    } catch (error: any) {
+      const status = error.response?.status;
+      console.error(
+        `[Attempt ${attempt}/${maxRetries}] Hotel products request failed (status ${status}). Payload:`,
+        JSON.stringify(payload, null, 2),
+      );
+      // Retry only on 500/502/503/504 (transient upstream errors)
+      if (attempt < maxRetries && status >= 500) {
+        console.log(`Retrying in 1s...`);
+        await new Promise((r) => setTimeout(r, 1000));
+        continue;
+      }
+      throw error;
+    }
   }
+  // TypeScript requires a return, but this is unreachable
+  throw new Error('Unexpected: exhausted retries without throwing');
 };

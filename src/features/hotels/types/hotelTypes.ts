@@ -50,6 +50,8 @@ export interface Hotel {
   description?: string;
   latitude?: string | number;
   longitude?: string | number;
+  allotment?: number;
+  cancellationPolicy?: string | null;
 }
 
 // Hotel search response

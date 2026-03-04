@@ -13,7 +13,7 @@ import {
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getHotelProducts, flattenFacilities } from '../../features/hotels/services/hotelSearchService';
+import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
 
 interface RoomCardProps {
   title: string;
@@ -28,6 +28,7 @@ interface RoomCardProps {
   children?: number;
   roomTypeCode?: string;
   numberOfRooms?: number;
+  allotment?: number;
   hotelData: any;
   searchParams: any;
 }
@@ -45,6 +46,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   children,
   roomTypeCode,
   numberOfRooms,
+  allotment,
   hotelData,
   searchParams,
 }) => {
@@ -107,18 +109,18 @@ const RoomCard: React.FC<RoomCardProps> = ({
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between mb-2">
-          <h3 className="font-bold text-lg text-gray-800 flex-1">{title}</h3>
+          <h3 className="font-bold text-lg text-gray-800 flex-1">
+            {title || 'API DATA IS NOT COMING'}
+          </h3>
           {roomTypeCode && <span className="text-xs text-gray-400 ml-2">#{roomTypeCode}</span>}
         </div>
 
         {/* Board type badge */}
-        {boardName && (
-          <div className="mb-3">
-            <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs font-semibold">
-              <FaTag size={10} /> {boardName}
-            </span>
-          </div>
-        )}
+        <div className="mb-3">
+          <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs font-semibold">
+            <FaTag size={10} /> {boardName || 'API DATA IS NOT COMING'}
+          </span>
+        </div>
 
         {/* Occupancy info */}
         {(adults || children) && (
@@ -143,7 +145,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         )}
 
         {/* Features */}
-        <div className="space-y-1.5 mb-4">
+        <div className="space-y-1.5 mb-2">
           {features.map((feature, i) => (
             <div key={i} className="flex items-start text-xs text-gray-600">
               <FaCheckCircle className="text-green-500 mr-2 mt-0.5 flex-shrink-0" size={12} />
@@ -151,6 +153,13 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           ))}
         </div>
+
+        {/* Allotment Info */}
+        {(allotment !== undefined && allotment !== null) && (
+          <div className="mb-4 text-xs font-bold text-red-600 animate-pulse">
+            We have {allotment} left at this price
+          </div>
+        )}
 
         {/* Price section */}
         <div className="border-t border-gray-100 pt-4">
@@ -601,45 +610,26 @@ const HotelDetailPage = () => {
       if (response.body) {
         const detailedInfo = response.body;
 
-        // Extract a more robust list of amenities
-        let apiAmenities: string[] = [];
-        if (detailedInfo.hotelFacility) {
-          apiAmenities = flattenFacilities(detailedInfo.hotelFacility) || [];
-        } else if (detailedInfo.facility) {
-          apiAmenities = Array.isArray(detailedInfo.facility)
-            ? detailedInfo.facility.map((f: any) =>
-              typeof f === 'object' ? f.name || f.description || f.code || '' : f,
-            )
-            : [detailedInfo.facility];
-        } else if (detailedInfo.hotelAmenities) {
-          apiAmenities = Array.isArray(detailedInfo.hotelAmenities)
-            ? detailedInfo.hotelAmenities
-            : [];
-        } else if (detailedInfo.hotelBoard) {
-          apiAmenities = Array.isArray(detailedInfo.hotelBoard)
-            ? detailedInfo.hotelBoard.map((f: any) =>
-              typeof f === 'object' ? f.name || f.description || '' : f,
-            )
-            : [detailedInfo.hotelBoard];
-        }
+        // Extract amenities strictly from hotelFacility
+        const apiAmenities = detailedInfo.hotelFacility
+          ? flattenFacilities(detailedInfo.hotelFacility) || []
+          : [];
 
         setHotelData((prev: any) => ({
           ...prev,
-          description: detailedInfo.description || prev.description,
+          description: detailedInfo.description || '',
           latitude: detailedInfo.latitude || prev.latitude,
           longitude: detailedInfo.longitude || prev.longitude,
           images:
             detailedInfo.images && detailedInfo.images.length > 0
               ? detailedInfo.images
-              : prev.images,
-          address: detailedInfo.address || prev.address,
+              : [],
+          address: detailedInfo.address || '',
           city: detailedInfo.city || prev.city,
           phoneNumber: detailedInfo.phone || prev.phoneNumber,
           amenities: apiAmenities.length > 0 ? apiAmenities : prev.amenities,
           // Restore review info if available
-          reviewScore: detailedInfo.categoryName?.includes('STAR')
-            ? prev.reviewScore
-            : detailedInfo.reviewScore || prev.reviewScore,
+          reviewScore: detailedInfo.reviewScore || prev.reviewScore || 0,
         }));
       }
 
@@ -677,13 +667,19 @@ const HotelDetailPage = () => {
               // Use rate-specific fields
               rateKey: rate.rateKey || rate.RoomSelectionKey,
               price: rate.totalPrice || rate.net || rate.rate || 0,
-              boardName: rate.boardName || room.boardName || 'ROOM ONLY',
-              adults: rate.adults || room.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
-              children: rate.children || room.children || (searchParams?.rooms?.[0]?.Children ?? 0),
-              roomTypeName: room.name || room.roomTypeName || 'Standard Room',
+              boardName: rate.boardName || room.boardName || '',
+              adults: rate.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
+              children: rate.children || (searchParams?.rooms?.[0]?.Children ?? 0),
+              roomTypeName: room.name || room.roomTypeName || '',
               roomTypeCode: room.roomCode || room.roomTypeCode || '',
-              // Attach amenities to the flattened object
-              amenities: roomAmenities || room.amenities || [],
+              allotment: rate.allotment,
+              // Attach amenities strictly from roomFacility
+              amenities: roomAmenities,
+              // NEW: Detailed cancellation features
+              features: [
+                ...(room.boardName?.includes('BED AND BREAKFAST') ? ['Breakfast included'] : []),
+                ...(rate.cancellationPolicies || []), // Use helper logic later or pass raw
+              ]
             });
           });
         } else {
@@ -692,8 +688,10 @@ const HotelDetailPage = () => {
             ...room,
             rateKey: room.rateKey || '',
             price: room.price || room.rate || 0,
-            roomTypeName: room.name || room.roomTypeName || 'Standard Room',
-            amenities: roomAmenities || room.amenities || [],
+            roomTypeName: room.name || room.roomTypeName || '',
+            allotment: room.allotment,
+            // Attach amenities strictly from roomFacility
+            amenities: roomAmenities,
           });
         }
       });
@@ -842,7 +840,9 @@ const HotelDetailPage = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
-                  <h1 className="text-3xl font-bold text-gray-900">{hotelData.name}</h1>
+                  <h1 className="text-3xl font-bold text-gray-900">
+                    {hotelData.name || 'API DATA IS NOT COMING'}
+                  </h1>
                   <div className="flex text-[#FFC107] text-sm">
                     {[...Array(Math.min(hotelData.rating || 5, 5))].map((_, i) => (
                       <FaStar key={i} />
@@ -917,7 +917,7 @@ const HotelDetailPage = () => {
                   style={{ borderRadius: '8.78px' }}
                 >
                   <img
-                    src={displayImages[0] || 'https://via.placeholder.com/500x385?text=No+Image'}
+                    src={displayImages[0] || `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="385" fill="%23f3f4f6"><rect width="500" height="385"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="18" fill="%239ca3af">No Image Available</text></svg>')}`}
                     alt="Main"
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                     onError={(e) => {
@@ -938,7 +938,7 @@ const HotelDetailPage = () => {
                       src={
                         displayImages[1] ||
                         displayImages[0] ||
-                        'https://via.placeholder.com/276x187?text=No+Image'
+                        `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="276" height="187" fill="%23f3f4f6"><rect width="276" height="187"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%239ca3af">No Image</text></svg>')}`
                       }
                       alt="Secondary"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
@@ -957,7 +957,7 @@ const HotelDetailPage = () => {
                       src={
                         displayImages[2] ||
                         displayImages[0] ||
-                        'https://via.placeholder.com/276x187?text=No+Image'
+                        `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="276" height="187" fill="%23f3f4f6"><rect width="276" height="187"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%239ca3af">No Image</text></svg>')}`
                       }
                       alt="Tertiary"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
@@ -1122,28 +1122,42 @@ const HotelDetailPage = () => {
             </div>
           </div>
 
-          {/* Amenities Grid */}
-          {hotelData.amenities && hotelData.amenities.length > 0 && (
-            <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 p-8 mb-10 overflow-hidden relative">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-10 bg-[#FFC107] rounded-full"></div>
-                  <h2 className="text-2xl font-bold text-gray-900">
-                    Hotel Facilities
-                  </h2>
-                </div>
-                <button
-                  onClick={() => setIsFacilitiesModalOpen(true)}
-                  className="hidden md:flex items-center gap-2 text-blue-600 font-bold text-sm hover:underline group"
-                >
-                  View All Facilities
-                  <ChevronRight
-                    size={16}
-                    className="group-hover:translate-x-1 transition-transform"
-                  />
-                </button>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-8 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-red-50 p-2 rounded-full">
+                <FaMapMarkerAlt className="text-[#E81919]" size={16} />
               </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Address</p>
+                <p className="text-sm font-semibold text-gray-900">
+                  {hotelData.address && hotelData.city
+                    ? `${hotelData.address}, ${hotelData.city}`
+                    : hotelData.address || hotelData.city || 'API DATA IS NOT COMING'}
+                </p>
+              </div>
+            </div>
+          </div>
 
+          {/* Amenities Grid */}
+          <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 p-8 mb-10 overflow-hidden relative">
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-3">
+                <div className="w-2 h-10 bg-[#FFC107] rounded-full"></div>
+                <h2 className="text-2xl font-bold text-gray-900">Hotel Facilities</h2>
+              </div>
+              <button
+                onClick={() => setIsFacilitiesModalOpen(true)}
+                className="hidden md:flex items-center gap-2 text-blue-600 font-bold text-sm hover:underline group"
+              >
+                View All Facilities
+                <ChevronRight
+                  size={16}
+                  className="group-hover:translate-x-1 transition-transform"
+                />
+              </button>
+            </div>
+
+            {hotelData.amenities && hotelData.amenities.length > 0 ? (
               <div className="space-y-12">
                 {Object.entries(categorizeAmenities(hotelData.amenities))
                   .slice(0, 2)
@@ -1174,19 +1188,21 @@ const HotelDetailPage = () => {
                     </div>
                   ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="text-gray-500 font-medium italic">API DATA IS NOT COMING</div>
+            )}
+          </div>
 
           {/* Hotel Description Section */}
-          {hotelData.description && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-1.5 h-10 bg-[#FFC107] rounded-full"></div>
-                <h2 className="text-2xl font-bold text-gray-900">Hotel Description</h2>
-              </div>
-              <div className="text-gray-700 leading-relaxed text-sm">{hotelData.description}</div>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-1.5 h-10 bg-[#FFC107] rounded-full"></div>
+              <h2 className="text-2xl font-bold text-gray-900">Hotel Description</h2>
             </div>
-          )}
+            <div className="text-gray-700 leading-relaxed text-sm">
+              {hotelData.description || 'API DATA IS NOT COMING'}
+            </div>
+          </div>
 
           {/* Available Rooms Section - Restored and Positioned after Description */}
           <div className="mb-20" id="rooms">
@@ -1232,22 +1248,23 @@ const HotelDetailPage = () => {
                 {roomProducts.map((room: any, index: number) => (
                   <RoomCard
                     key={index}
-                    title={room.roomTypeName || `Room ${index + 1}`}
+                    title={room.roomTypeName || 'API DATA IS NOT COMING'}
                     price={room.price || 0}
                     // Prioritize room-specific images, fall back to hotel main image
                     image={room.images?.[0] || room.image || displayImages[0]}
-                    features={[
-                      room.boardName || 'Room Only',
-                      // Add room amenities/facilities from API
-                      ...(room.amenities || []),
-                      ...(room.facilities || []),
-                    ].filter(Boolean)}
+                    features={extractFeatures({
+                      hotelBoard: room.boardName,
+                      cancellationPolicies: room.cancellationPolicies,
+                      allotment: room.allotment,
+                      ...room // Pass rest of room info
+                    })}
                     rateKey={room.rateKey}
                     boardName={room.boardName}
                     adults={room.adults}
                     children={room.children}
                     roomTypeCode={room.roomTypeCode}
                     numberOfRooms={room.numberOfRooms}
+                    allotment={room.allotment}
                     hotelData={hotelData}
                     searchParams={searchParams}
                   />
