@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "format": "prettier --write .",
+    "clean": "rm -rf node_modules dist .cache",
     "pm2:start": "pm2 start npm --name \"klar-b2b-frontend\" -- run preview --port=5009",
     "pm2:stop": "pm2 stop klar-b2b-frontend",
     "pm2:restart": "pm2 restart klar-b2b-frontend",
