@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -8,24 +9,24 @@ const __dirname = path.dirname(__filename);
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [tailwindcss()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
-  }
-  // server: {
-  //   proxy: {
-  //     // Route search API calls to hotel-search-service (port 5000)
-  //     '/api/search': {
-  //       target: 'http://localhost:5000',
-  //       changeOrigin: true,
-  //     },
-  //     // Route booking API calls to hotel-booking-service (port 5002)
-  //     '/api/booking': {
-  //       target: 'http://localhost:5002',
-  //       changeOrigin: true,
-  //     },
-  //   },
-  // },
+  },
+  server: {
+    proxy: {
+      // Hotel search service — port 5012
+      '/api/search': {
+        target: 'http://localhost:5012',
+        changeOrigin: true,
+      },
+      // Hotel booking service — port 5013
+      '/api/booking': {
+        target: 'http://localhost:5013',
+        changeOrigin: true,
+      },
+    },
+  },
 });
