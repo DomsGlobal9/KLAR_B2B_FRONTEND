@@ -1153,7 +1153,14 @@ export default function DashboardSearchCard({
                         destinationCode: hotelDestinationCode,
                         checkin: checkInDate,
                         checkout: checkOutDate,
-                        Rooms: hotelRooms,
+                        Rooms: hotelRooms.map((room) => ({
+                          ...room,
+                          paxes: room.Children > 0
+                            ? Array.from({ length: room.Children }, (_, i) => ({
+                              age: room.childrenAges?.[i] || 5,
+                            }))
+                            : [],
+                        })),
                       });
 
                       // Store search params and results in session storage

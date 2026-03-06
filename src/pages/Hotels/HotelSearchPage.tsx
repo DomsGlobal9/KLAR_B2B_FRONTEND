@@ -64,6 +64,7 @@ const HotelSearchPage = () => {
           Adults: room.Adults,
           Children: room.Children,
           childrenAges: room.childrenAges || [],
+          paxes: room.paxes || [],
         })),
         pageNo: page,
       };

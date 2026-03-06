@@ -1,8 +1,8 @@
-// Room occupancy for a single room
 export interface RoomOccupancy {
   Adults: number;
   Children: number;
   childrenAges?: number[];
+  paxes?: any[];
 }
 
 // Hotel search request parameters

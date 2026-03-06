@@ -237,6 +237,7 @@ const HotelReviewBooking = () => {
               },
             ],
             ...(childrenArray.length > 0 && { Children: childrenArray }),
+            paxes: childrenArray.length > 0 ? childrenArray.map(c => ({ age: c.age || 5 })) : [],
             ...(selectedRequests.length > 0 && { SpecialRequest: selectedRequests.join(',') }),
             ...(customRemark && { Comment: customRemark }),
             ...(selectedRoom.allocationDetails && {

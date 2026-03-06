@@ -44,6 +44,7 @@ export const searchDestinations = async (): Promise<Destination[]> => {
  */
 export const searchHotels = async (params: HotelSearchParams): Promise<HotelSearchResponse> => {
   try {
+    console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(params, null, 2));
     const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, params);
     console.log('Raw API Response from Service:', response.data);
 
