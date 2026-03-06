@@ -12,7 +12,6 @@ import {
 } from 'react-icons/fa';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
 
 interface RoomCardProps {
@@ -31,6 +30,8 @@ interface RoomCardProps {
   allotment?: number;
   hotelData: any;
   searchParams: any;
+  rateComments?: string;
+  cancellationPolicies?: any[];
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({
@@ -49,6 +50,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   allotment,
   hotelData,
   searchParams,
+  rateComments,
+  cancellationPolicies,
 }) => {
   const navigate = useNavigate();
 
@@ -80,6 +83,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
           adults,
           children,
           roomTypeCode,
+          rateComments,
+          cancellationPolicies,
+          amenities: features || [],
+          checkInTime: hotelData.checkInTime,
+          checkOutTime: hotelData.checkOutTime,
         },
       },
     });
@@ -155,9 +163,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
         </div>
 
         {/* Allotment Info */}
-        {(allotment !== undefined && allotment !== null) && (
+        {(allotment !== undefined && allotment !== null) && allotment > 0 && allotment <= 5 && (
           <div className="mb-4 text-xs font-bold text-red-600 animate-pulse">
-            We have {allotment} left at this price
+            Only {allotment} rooms left at this price
+          </div>
+        )}
+
+        {/* Tariff Notes / Rate Comments */}
+        {rateComments && (
+          <div className="mb-4 p-2 bg-yellow-50 border border-yellow-100 rounded text-[10px] text-yellow-800 leading-tight">
+            <strong>Tariff Note:</strong> {rateComments}
           </div>
         )}
 
@@ -666,20 +681,27 @@ const HotelDetailPage = () => {
               ...room,
               // Use rate-specific fields
               rateKey: rate.rateKey || rate.RoomSelectionKey,
-              price: rate.totalPrice || rate.net || rate.rate || 0,
+              price: rate.net || rate.rate || rate.totalPrice || 0,
+              taxes: rate.taxes || (rate.totalPrice && rate.net ? (rate.totalPrice - rate.net) : 0) || 0,
+              totalPrice: rate.totalPrice || (rate.net && rate.taxes ? (rate.net + rate.taxes) : rate.net || rate.rate || 0),
               boardName: rate.boardName || room.boardName || '',
               adults: rate.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
               children: rate.children || (searchParams?.rooms?.[0]?.Children ?? 0),
               roomTypeName: room.name || room.roomTypeName || '',
               roomTypeCode: room.roomCode || room.roomTypeCode || '',
               allotment: rate.allotment,
+              // Rate-specific dynamic data
+              rateComments: rate.rateComments || room.rateComments || '',
+              cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies || [],
               // Attach amenities strictly from roomFacility
               amenities: roomAmenities,
-              // NEW: Detailed cancellation features
-              features: [
-                ...(room.boardName?.includes('BED AND BREAKFAST') ? ['Breakfast included'] : []),
-                ...(rate.cancellationPolicies || []), // Use helper logic later or pass raw
-              ]
+              // Extraction of features for display
+              features: extractFeatures({
+                hotelBoard: rate.boardName || room.boardName,
+                cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies,
+                allotment: rate.allotment,
+                ...rate
+              })
             });
           });
         } else {
@@ -1111,8 +1133,6 @@ const HotelDetailPage = () => {
                     className={`w-full font-bold py-3.5 rounded-lg text-sm transition-all shadow-lg hover:shadow-xl active:scale-[0.98] uppercase tracking-wide ${isLoadingRooms || roomProducts.length === 0
                       ? 'bg-gray-400 cursor-not-allowed'
                       : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-[#1e1e6e] text-white hover:bg-blue-900'
                       }`}
                   >
                     {isLoadingRooms ? 'Loading Rooms...' : 'Book Your Stay'}
@@ -1267,6 +1287,8 @@ const HotelDetailPage = () => {
                     allotment={room.allotment}
                     hotelData={hotelData}
                     searchParams={searchParams}
+                    rateComments={room.rateComments}
+                    cancellationPolicies={room.cancellationPolicies || []}
                   />
                 ))}
               </div>

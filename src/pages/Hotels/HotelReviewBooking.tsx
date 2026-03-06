@@ -6,7 +6,6 @@ import {
   FaChevronUp,
   FaMapMarkerAlt,
   FaWifi,
-  FaClock,
   FaCheckCircle,
 } from 'react-icons/fa';
 import PackagesHeader from '@/components/Packages/PackagesHeader';
@@ -24,7 +23,6 @@ const HotelReviewBooking = () => {
   const location = useLocation();
   const { hotelData, searchParams, selectedRoom } = location.state || {};
 
-  const [timeLeft, setTimeLeft] = useState(14 * 60 + 46);
   const [instructionOpen, setInstructionOpen] = useState(false);
   const [bookingPolicyOpen, setBookingPolicyOpen] = useState(false);
   const [specialRequestsOpen, setSpecialRequestsOpen] = useState(true);
@@ -76,11 +74,6 @@ const HotelReviewBooking = () => {
     }
 
     fetchSpecialRequests();
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
   }, []);
 
   const fetchSpecialRequests = async () => {
@@ -101,16 +94,17 @@ const HotelReviewBooking = () => {
     );
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const formatCancellationDate = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   };
 
   const totalAmount =
@@ -141,7 +135,7 @@ const HotelReviewBooking = () => {
     try {
       // Build children array with proper structure
       const childrenArray: ChildInfo[] = [];
-      const numberOfChildren = selectedRoom.children || 0;
+      const numberOfChildren = searchParams?.rooms?.[0]?.Children || selectedRoom.children || 0;
 
       if (numberOfChildren > 0 && searchParams?.rooms?.[0]) {
         const room = searchParams.rooms[0];
@@ -211,7 +205,7 @@ const HotelReviewBooking = () => {
           {
             RoomTypeCode: selectedRoom.roomTypeCode || selectedRoom.RoomTypeCode || 'Standard',
             NumberOfRooms: 1,
-            NumberOfAdults: selectedRoom.adults || 2,
+            NumberOfAdults: searchParams?.rooms?.[0]?.Adults || selectedRoom.adults || 1,
             NumberOfChild: numberOfChildren,
             RoomSelectionKey: rateKey,
             RoomRate: Number(
@@ -347,15 +341,7 @@ const HotelReviewBooking = () => {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <PackagesHeader activeService="hotels" />
-      <div className="flex-grow pt-4">
-        {/* Blue Header Bar */}
-        <div className="bg-[#2c3e91] text-white py-3 px-6 flex justify-between items-center">
-          <h1 className="text-base font-semibold">Review your booking</h1>
-          <div className="flex items-center gap-2">
-            <FaClock className="text-sm" />
-            <span className="text-sm font-semibold">Time Left : {formatTime(timeLeft)}</span>
-          </div>
-        </div>
+      <div className="flex-grow">
 
         {/* Breadcrumb */}
         <div className="bg-white border-b border-gray-200 py-2 px-6">
@@ -416,24 +402,33 @@ const HotelReviewBooking = () => {
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                    <p className="text-xs text-gray-500">After 2:00 PM</p>
+                    <p className="text-xs text-gray-500">{selectedRoom.checkInTime || 'After 2:00 PM'}</p>
                   </div>
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                    <p className="text-xs text-gray-500">Before 11:00 AM</p>
+                    <p className="text-xs text-gray-500">{selectedRoom.checkOutTime || 'Before 11:00 AM'}</p>
                   </div>
                 </div>
 
                 <div className="mt-4 flex justify-between items-center">
                   <div>
                     <p className="text-sm font-semibold text-gray-900">1x {selectedRoom.title}</p>
-                    <div className="flex flex-wrap gap-3 mt-2">
-                      <span className="text-xs px-2 py-1 bg-gray-100 rounded flex items-center gap-1">
-                        <FaWifi size={10} /> Free WiFi
-                      </span>
-                      <span className="text-xs px-2 py-1 bg-gray-100 rounded">
-                        {selectedRoom.boardName || 'API DATA IS NOT COMING'}
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {selectedRoom.amenities && selectedRoom.amenities.length > 0 ? (
+                        selectedRoom.amenities.slice(0, 5).map((amt: string, i: number) => (
+                          <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
+                            {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
+                            {amt.toLowerCase()}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-400 rounded border border-gray-100">
+                          Room Amenities
+                        </span>
+                      )}
+                      <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
+                        {selectedRoom.boardName || 'ROOM ONLY'}
                       </span>
                     </div>
                   </div>
@@ -560,7 +555,13 @@ const HotelReviewBooking = () => {
                 </button>
                 {instructionOpen && (
                   <div className="px-5 pb-4 text-xs text-gray-600">
-                    <p>Check-in instructions and hotel policies will be displayed here.</p>
+                    {selectedRoom?.rateComments ? (
+                      <div className="whitespace-pre-line bg-blue-50 p-3 rounded border border-blue-100 text-blue-800">
+                        {selectedRoom.rateComments}
+                      </div>
+                    ) : (
+                      <p>Check-in instructions and hotel policies will be displayed here.</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -575,10 +576,42 @@ const HotelReviewBooking = () => {
                   {bookingPolicyOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
                 </button>
                 {bookingPolicyOpen && (
-                  <div className="px-5 pb-4 text-xs text-gray-600 space-y-2">
-                    <p>• Cancellation charges may apply</p>
-                    <p>• Check-in time: After 2:00 PM</p>
-                    <p>• Check-out time: Before 11:00 AM</p>
+                  <div className="px-5 pb-4 text-xs text-gray-600 space-y-3">
+                    {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 ? (
+                      <div className="border border-gray-100 rounded-lg overflow-hidden">
+                        <table className="w-full text-left">
+                          <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-400">
+                            <tr>
+                              <th className="px-3 py-2">Cancel From</th>
+                              <th className="px-3 py-2 text-right">Penalty</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {selectedRoom.cancellationPolicies.map((p: any, i: number) => (
+                              <tr key={i} className={parseFloat(p.amount) === 0 ? "text-green-600 font-medium" : "text-red-600"}>
+                                <td className="px-3 py-2">
+                                  {formatCancellationDate(p.from)} onwards
+                                </td>
+                                <td className="px-3 py-2 text-right">
+                                  {p.amount}{!p.amount.toString().includes('%') ? ' ' + (p.currency || 'INR') : ''}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <>
+                        <p>• Cancellation charges may apply</p>
+                        <p>• Check-in time: After 2:00 PM</p>
+                        <p>• Check-out time: Before 11:00 AM</p>
+                      </>
+                    )}
+                    <div className="pt-2 border-t border-gray-100">
+                      <p className="font-semibold text-gray-900 mb-1">Standard Policies:</p>
+                      <p>• Check-in time: After 2:00 PM</p>
+                      <p>• Check-out time: Before 11:00 AM</p>
+                    </div>
                   </div>
                 )}
               </div>

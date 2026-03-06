@@ -24,6 +24,8 @@ interface HotelCardProps {
   allotment?: number | null;
   cancellationPolicy?: string | null;
   description?: string | null;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
@@ -48,6 +50,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
   allotment,
   cancellationPolicy,
   description,
+  checkInTime,
+  checkOutTime,
 }) => {
   const navigate = useNavigate();
   const [imgSrc, setImgSrc] = React.useState<string | null>(image);
@@ -84,6 +88,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
           allotment,
           cancellationPolicy,
           description,
+          checkInTime,
+          checkOutTime,
         },
         searchParams: searchParams ? JSON.parse(searchParams) : null,
       },

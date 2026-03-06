@@ -94,6 +94,10 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       longitude: hotel.longitude,
       allotment: hotel.allotment,
       cancellationPolicy: getCancellationPolicyString(hotel),
+      cancellationPolicies: hotel.cancellationPolicies || hotel.CancellationPolicies || [],
+      rateComments: hotel.rateComments || hotel.RateComments || '',
+      checkInTime: hotel.checkInTime || hotel.checkinTime || '',
+      checkOutTime: hotel.checkOutTime || hotel.checkoutTime || '',
     }));
 
     return {
@@ -149,16 +153,26 @@ const formatCancellationDate = (dateString: string): string => {
 export const getCancellationPolicyString = (hotel: any): string | null => {
   const policies = hotel.cancellationPolicies || hotel.CancellationPolicies || [];
   if (Array.isArray(policies) && policies.length > 0) {
-    // Find the free cancellation deadline (last date where amount is 0)
+    // Find the first policy where amount is 0 (free cancellation period)
     const freePolicy = policies.find((p: any) => parseFloat(p.amount) === 0);
+
+    // Also check for the first policy with a non-zero amount to know when it becomes paid
+    const firstPaidPolicy = policies.find((p: any) => parseFloat(p.amount) > 0);
+
     if (freePolicy && freePolicy.from) {
-      return `Free Cancellation till ${formatCancellationDate(freePolicy.from)}`;
+      if (firstPaidPolicy && firstPaidPolicy.from) {
+        return `Free Cancellation till ${formatCancellationDate(firstPaidPolicy.from)}`;
+      }
+      // If no paid policy found, it might be free throughout or we just use the from date of the free policy
+      return `Free Cancellation from ${formatCancellationDate(freePolicy.from)}`;
+    } else if (firstPaidPolicy) {
+      return 'Cancellation charges apply';
     } else {
       return 'Non-Refundable';
     }
   }
 
-  if (hotel.cancellationPolicy === 'FREE') {
+  if (hotel.cancellationPolicy === 'FREE' || hotel.cancellationPolicy?.toUpperCase() === 'FREE') {
     return 'Free cancellation';
   }
 

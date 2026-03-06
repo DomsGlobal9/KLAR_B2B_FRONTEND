@@ -33,6 +33,8 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     amenities: hotel.amenities ?? null,
     cancellationPolicy: hotel.cancellationPolicy ?? null,
     description: hotel.description ?? null,
+    checkInTime: hotel.checkInTime ?? null,
+    checkOutTime: hotel.checkOutTime ?? null,
   };
 };
 
