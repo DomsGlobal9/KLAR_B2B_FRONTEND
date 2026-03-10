@@ -97,8 +97,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [activeSubTab, setActiveSubTab] = useState<'seat' | 'baggage' | 'meal'>('seat');
   const [selectedClass, setSelectedClass] = useState<'economy' | 'business' | 'first'>('economy');
   const [selectedSeat, setSelectedSeat] = useState<string>('');
-  const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
-  const [selectedBaggage, setSelectedBaggage] = useState<string[]>([]);
+  const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: number }>({});
+  const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: number }>({});
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [travelerInfo, setTravelerInfo] = useState<any>(null);
@@ -119,6 +119,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [showMealLimitWarning, setShowMealLimitWarning] = useState(false);
+  const [showBaggageLimitWarning, setShowBaggageLimitWarning] = useState(false);
+
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   useEffect(() => {
@@ -847,6 +850,60 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     );
   };
 
+
+  // Replace your existing updateMealCount function (around line 560-580) with:
+  const updateMealCount = (mealId: string, increment: boolean) => {
+    setSelectedMeals((prev) => {
+      const currentCount = prev[mealId] || 0;
+
+      if (increment) {
+        // No limit on meals - can add as many as desired
+        return { ...prev, [mealId]: currentCount + 1 };
+      } else {
+        // Decrement
+        if (currentCount <= 1) {
+          const newState = { ...prev };
+          delete newState[mealId];
+          return newState;
+        }
+        return { ...prev, [mealId]: currentCount - 1 };
+      }
+    });
+  };
+
+
+  // Replace your existing updateBaggageCount function (around line 590-610) with:
+  const updateBaggageCount = (baggageId: string, increment: boolean) => {
+    setSelectedBaggage((prev) => {
+      const currentCount = prev[baggageId] || 0;
+      const totalBaggageSelected = Object.values(prev).reduce((sum, count) => sum + count, 0);
+
+      if (increment) {
+        // Allow up to 2 baggage items per traveler
+        const maxBaggagePerTraveler = 1;
+        const maxTotalBaggage = travelerCount * maxBaggagePerTraveler;
+
+        if (totalBaggageSelected >= maxTotalBaggage) {
+          setShowBaggageLimitWarning(true);
+          setTimeout(() => setShowBaggageLimitWarning(false), 3000);
+          return prev;
+        }
+        return { ...prev, [baggageId]: currentCount + 1 };
+      } else {
+        // Decrement
+        if (currentCount <= 1) {
+          const newState = { ...prev };
+          delete newState[baggageId];
+          return newState;
+        }
+        return { ...prev, [baggageId]: currentCount - 1 };
+      }
+    });
+  };
+
+
+
+  // Replace the calculateTotal function (around line 650-700) with:
   const calculateTotal = () => {
     const classPricing = getClassPricing();
     const baseFare =
@@ -856,9 +913,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
           ? classPricing.business.baseFare
           : classPricing.first.baseFare;
 
-    // Calculate meal costs
+    // Calculate meal costs with quantities
     let mealCost = 0;
-    selectedMeals.forEach((mealId) => {
+    Object.entries(selectedMeals).forEach(([mealId, quantity]) => {
       const meal = mealOptions.find((m) => m.id === mealId);
       if (meal) {
         const price =
@@ -867,13 +924,13 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             : selectedClass === 'business'
               ? meal.businessPrice
               : meal.firstClassPrice;
-        mealCost += price;
+        mealCost += price * quantity;
       }
     });
 
-    // Calculate baggage costs
+    // Calculate baggage costs with quantities
     let baggageCost = 0;
-    selectedBaggage.forEach((bagId) => {
+    Object.entries(selectedBaggage).forEach(([bagId, quantity]) => {
       const bag = baggageOptions.find((b) => b.id === bagId);
       if (bag) {
         const price =
@@ -882,7 +939,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             : selectedClass === 'business'
               ? bag.businessPrice
               : bag.firstClassPrice;
-        baggageCost += price;
+        baggageCost += price * quantity;
       }
     });
 
@@ -912,199 +969,199 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   };
 
- const handleContinue = async () => {
-  if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
-    alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
-    return;
-  }
-
-  setIsProcessing(true);
-  setBookingError(null);
-
-  try {
-    // Get stored data
-    const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
-    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-    const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-
-    console.log("$$$$$$$$$$$$$$$$$$$$$", travelerInfo);
-
-    // Calculate addons total
-    const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
-
-    const mealTotal = selectedMeals.reduce((total, mealId) => {
-      const meal = mealOptions.find((m) => m.id === mealId);
-      if (meal) {
-        return total + (
-          selectedClass === 'economy'
-            ? meal.economyPrice
-            : selectedClass === 'business'
-              ? meal.businessPrice
-              : meal.firstClassPrice
-        );
-      }
-      return total;
-    }, 0);
-
-    const baggageTotal = selectedBaggage.reduce((total, bagId) => {
-      const bag = baggageOptions.find((b) => b.id === bagId);
-      if (bag) {
-        return total + (
-          selectedClass === 'economy'
-            ? bag.economyPrice
-            : selectedClass === 'business'
-              ? bag.businessPrice
-              : bag.firstClassPrice
-        );
-      }
-      return total;
-    }, 0);
-
-    const addonsTotal = seatTotal + mealTotal + baggageTotal;
-
-    // Get base total from price data
-    const baseTotal = priceData?.data?.totalPrice?.totalFare || 0;
-    const totalAmount = baseTotal + addonsTotal;
-
-    // Prepare travelers array from travelerInfo
-    let travelers = [];
-
-    // Based on your console output, travelerInfo has a travelers array directly
-    if (travelerInfo.travelers && Array.isArray(travelerInfo.travelers)) {
-      console.log("Using travelers array from travelerInfo");
-      travelers = travelerInfo.travelers.map((t: any) => ({
-        type: t.type || 'adult',
-        title: t.title || 'Mr',
-        firstName: t.firstName || '',
-        lastName: t.lastName || '',
-        dateOfBirth: t.dateOfBirth || ''
-      }));
+  const handleContinue = async () => {
+    if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
+      alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
+      return;
     }
-    // Handle structure with adults/children counts (keeping as fallback)
-    else if (travelerInfo.travelers && typeof travelerInfo.travelers === 'object' && 'adults' in travelerInfo.travelers) {
-      console.log("Using travelers object with counts");
-      const adults = parseInt(travelerInfo.travelers.adults) || 0;
-      const children = parseInt(travelerInfo.travelers.children) || 0;
-      
-      // Add adults
-      for (let i = 1; i <= adults; i++) {
-        travelers.push({
+
+    setIsProcessing(true);
+    setBookingError(null);
+
+    try {
+      // Get stored data
+      const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
+      const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+      const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+
+      console.log("$$$$$$$$$$$$$$$$$$$$$", travelerInfo);
+
+      // Calculate addons total
+      const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
+
+      const mealTotal = selectedMeals.reduce((total, mealId) => {
+        const meal = mealOptions.find((m) => m.id === mealId);
+        if (meal) {
+          return total + (
+            selectedClass === 'economy'
+              ? meal.economyPrice
+              : selectedClass === 'business'
+                ? meal.businessPrice
+                : meal.firstClassPrice
+          );
+        }
+        return total;
+      }, 0);
+
+      // Calculate baggage total - FIXED
+      const baggageTotal = Object.entries(selectedBaggage).reduce((total, [bagId, quantity]) => {
+        const bag = baggageOptions.find((b) => b.id === bagId);
+        if (bag) {
+          return total + (
+            selectedClass === 'economy'
+              ? bag.economyPrice
+              : selectedClass === 'business'
+                ? bag.businessPrice
+                : bag.firstClassPrice
+          ) * quantity;
+        }
+        return total;
+      }, 0);
+      const addonsTotal = seatTotal + mealTotal + baggageTotal;
+
+      // Get base total from price data
+      const baseTotal = priceData?.data?.totalPrice?.totalFare || 0;
+      const totalAmount = baseTotal + addonsTotal;
+
+      // Prepare travelers array from travelerInfo
+      let travelers = [];
+
+      // Based on your console output, travelerInfo has a travelers array directly
+      if (travelerInfo.travelers && Array.isArray(travelerInfo.travelers)) {
+        console.log("Using travelers array from travelerInfo");
+        travelers = travelerInfo.travelers.map((t: any) => ({
+          type: t.type || 'adult',
+          title: t.title || 'Mr',
+          firstName: t.firstName || '',
+          lastName: t.lastName || '',
+          dateOfBirth: t.dateOfBirth || ''
+        }));
+      }
+      // Handle structure with adults/children counts (keeping as fallback)
+      else if (travelerInfo.travelers && typeof travelerInfo.travelers === 'object' && 'adults' in travelerInfo.travelers) {
+        console.log("Using travelers object with counts");
+        const adults = parseInt(travelerInfo.travelers.adults) || 0;
+        const children = parseInt(travelerInfo.travelers.children) || 0;
+
+        // Add adults
+        for (let i = 1; i <= adults; i++) {
+          travelers.push({
+            type: 'adult',
+            title: travelerInfo[`adultsTitle${i}`] || 'Mr',
+            firstName: travelerInfo[`adultsFirstName${i}`] || '',
+            lastName: travelerInfo[`adultsLastName${i}`] || '',
+            dateOfBirth: travelerInfo[`adultsDob${i}`] || ''
+          });
+        }
+
+        // Add children
+        for (let i = 1; i <= children; i++) {
+          travelers.push({
+            type: 'child',
+            title: travelerInfo[`childrenTitle${i}`] || 'Master',
+            firstName: travelerInfo[`childrenFirstName${i}`] || '',
+            lastName: travelerInfo[`childrenLastName${i}`] || '',
+            dateOfBirth: travelerInfo[`childrenDob${i}`] || ''
+          });
+        }
+      }
+      // Structure with passengers array (keeping as fallback)
+      else if (Array.isArray(travelerInfo.passengers)) {
+        console.log("Using passengers array");
+        travelers = travelerInfo.passengers.map((p: any) => ({
+          type: p.type || (p.age >= 12 ? 'adult' : p.age >= 2 ? 'child' : 'infant'),
+          title: p.title || 'Mr',
+          firstName: p.firstName || '',
+          lastName: p.lastName || '',
+          dateOfBirth: p.dateOfBirth || ''
+        }));
+      }
+      // Simple array structure (keeping as fallback)
+      else if (Array.isArray(travelerInfo)) {
+        console.log("Using travelerInfo as array");
+        travelers = travelerInfo.map((p: any) => ({
+          type: p.type || (p.age >= 12 ? 'adult' : p.age >= 2 ? 'child' : 'infant'),
+          title: p.title || 'Mr',
+          firstName: p.firstName || '',
+          lastName: p.lastName || '',
+          dateOfBirth: p.dateOfBirth || ''
+        }));
+      }
+
+      // Get contact details from the correct structure
+      const contactDetails = travelerInfo.contactDetails || {};
+
+      // Prepare booking data with travelers array
+      const bookingData = {
+        bookingId: seatMapData?.data?.bookingId || priceData?.data?.bookingId || '',
+        // totalAmount: totalAmount,
+        totalAmount: priceData?.data?.totalPrice?.totalFare || 0,
+        // Use contactDetails structure for email and phone
+        deliveryEmail: contactDetails.email || travelerInfo.email || '',
+        deliveryPhone: contactDetails.mobileNumber
+          ? (contactDetails.countryCode || '') + contactDetails.mobileNumber
+          : (travelerInfo.phone || ''),
+        emergencyContact: travelerInfo.emergencyContact ? {
+          name: travelerInfo.emergencyContact.name,
+          email: travelerInfo.emergencyContact.email,
+          phone: travelerInfo.emergencyContact.phone
+        } : undefined,
+        travellers: travelers.length > 0 ? travelers : [{
           type: 'adult',
-          title: travelerInfo[`adultsTitle${i}`] || 'Mr',
-          firstName: travelerInfo[`adultsFirstName${i}`] || '',
-          lastName: travelerInfo[`adultsLastName${i}`] || '',
-          dateOfBirth: travelerInfo[`adultsDob${i}`] || ''
+          title: 'Mr',
+          firstName: '',
+          lastName: '',
+          dateOfBirth: ''
+        }] // Fallback empty traveler if none found
+      };
+
+      // Save seat/meal/baggage selections
+      sessionStorage.setItem(
+        'seatSelection',
+        JSON.stringify({
+          seats: selectedSeats,
+          meals: selectedMeals,
+          baggage: selectedBaggage,
+          class: selectedClass,
+          seatPrices: selectedSeatPrices,
+          addonsTotal: addonsTotal,
+          travelers: travelers // Also save travelers in seatSelection for reference
+        })
+      );
+
+      console.log("Booking Data with Travelers:", bookingData);
+
+      // Call the API
+      const response = await createInstantBooking(bookingData);
+
+      // Store booking response
+      sessionStorage.setItem('bookingResponse', JSON.stringify(response));
+
+      // Navigate to confirmation page
+      // You can either use navigate or call onContinue based on your routing setup
+      if (onContinue) {
+        onContinue();
+      } else {
+        // Navigate to confirmation page with booking data
+        navigate('/booking-confirmation', {
+          state: {
+            bookingData: response,
+            bookingId: response?.data?.bookingId || bookingData.bookingId,
+            totalAmount: totalAmount,
+            selectedSeats: selectedSeats,
+            selectedMeals: selectedMeals,
+            selectedBaggage: selectedBaggage
+          }
         });
       }
-      
-      // Add children
-      for (let i = 1; i <= children; i++) {
-        travelers.push({
-          type: 'child',
-          title: travelerInfo[`childrenTitle${i}`] || 'Master',
-          firstName: travelerInfo[`childrenFirstName${i}`] || '',
-          lastName: travelerInfo[`childrenLastName${i}`] || '',
-          dateOfBirth: travelerInfo[`childrenDob${i}`] || ''
-        });
-      }
-    } 
-    // Structure with passengers array (keeping as fallback)
-    else if (Array.isArray(travelerInfo.passengers)) {
-      console.log("Using passengers array");
-      travelers = travelerInfo.passengers.map((p: any) => ({
-        type: p.type || (p.age >= 12 ? 'adult' : p.age >= 2 ? 'child' : 'infant'),
-        title: p.title || 'Mr',
-        firstName: p.firstName || '',
-        lastName: p.lastName || '',
-        dateOfBirth: p.dateOfBirth || ''
-      }));
-    } 
-    // Simple array structure (keeping as fallback)
-    else if (Array.isArray(travelerInfo)) {
-      console.log("Using travelerInfo as array");
-      travelers = travelerInfo.map((p: any) => ({
-        type: p.type || (p.age >= 12 ? 'adult' : p.age >= 2 ? 'child' : 'infant'),
-        title: p.title || 'Mr',
-        firstName: p.firstName || '',
-        lastName: p.lastName || '',
-        dateOfBirth: p.dateOfBirth || ''
-      }));
+
+    } catch (error: any) {
+      console.error('Booking failed:', error);
+      setBookingError(error.message || 'Failed to create booking. Please try again.');
+    } finally {
+      setIsProcessing(false);
     }
-
-    // Get contact details from the correct structure
-    const contactDetails = travelerInfo.contactDetails || {};
-    
-    // Prepare booking data with travelers array
-    const bookingData = {
-      bookingId: seatMapData?.data?.bookingId || priceData?.data?.bookingId || '',
-      // totalAmount: totalAmount,
-      totalAmount: priceData?.data?.totalPrice?.totalFare || 0, 
-      // Use contactDetails structure for email and phone
-      deliveryEmail: contactDetails.email || travelerInfo.email || '',
-      deliveryPhone: contactDetails.mobileNumber 
-        ? (contactDetails.countryCode || '') + contactDetails.mobileNumber 
-        : (travelerInfo.phone || ''),
-      emergencyContact: travelerInfo.emergencyContact ? {
-        name: travelerInfo.emergencyContact.name,
-        email: travelerInfo.emergencyContact.email,
-        phone: travelerInfo.emergencyContact.phone
-      } : undefined,
-      travellers: travelers.length > 0 ? travelers : [{
-        type: 'adult',
-        title: 'Mr',
-        firstName: '',
-        lastName: '',
-        dateOfBirth: ''
-      }] // Fallback empty traveler if none found
-    };
-
-    // Save seat/meal/baggage selections
-    sessionStorage.setItem(
-      'seatSelection',
-      JSON.stringify({
-        seats: selectedSeats,
-        meals: selectedMeals,
-        baggage: selectedBaggage,
-        class: selectedClass,
-        seatPrices: selectedSeatPrices,
-        addonsTotal: addonsTotal,
-        travelers: travelers // Also save travelers in seatSelection for reference
-      })
-    );
-    
-    console.log("Booking Data with Travelers:", bookingData);
-    
-    // Call the API
-    const response = await createInstantBooking(bookingData);
-
-    // Store booking response
-    sessionStorage.setItem('bookingResponse', JSON.stringify(response));
-
-    // Navigate to confirmation page
-    // You can either use navigate or call onContinue based on your routing setup
-    if (onContinue) {
-      onContinue();
-    } else {
-      // Navigate to confirmation page with booking data
-      navigate('/booking-confirmation', { 
-        state: { 
-          bookingData: response,
-          bookingId: response?.data?.bookingId || bookingData.bookingId,
-          totalAmount: totalAmount,
-          selectedSeats: selectedSeats,
-          selectedMeals: selectedMeals,
-          selectedBaggage: selectedBaggage
-        } 
-      });
-    }
-
-  } catch (error: any) {
-    console.error('Booking failed:', error);
-    setBookingError(error.message || 'Failed to create booking. Please try again.');
-  } finally {
-    setIsProcessing(false);
-  }
-};
+  };
 
 
   // Group seats by row for display
@@ -1318,88 +1375,164 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               {/* Meal Tab */}
               {activeSubTab === 'meal' && (
                 <div className="space-y-3">
-                  {mealOptions.map((meal) => (
-                    <div
-                      key={meal.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                          <Utensils className="w-6 h-6 text-blue-600" />
-                        </div>
-                        <div>
-                          <div className="font-semibold text-gray-900">{meal.name}</div>
-                          <div className="text-sm text-gray-600">
-                            INR{' '}
-                            {selectedClass === 'economy'
-                              ? meal.economyPrice
-                              : selectedClass === 'business'
-                                ? meal.businessPrice
-                                : meal.firstClassPrice}
-                            {selectedClass !== 'economy' &&
-                              (selectedClass === 'business'
-                                ? meal.businessPrice
-                                : meal.firstClassPrice) === 0 && (
+                  {/* Meal selection summary - just informational, no limit */}
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-700 flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Selected meals: {Object.values(selectedMeals).reduce((sum, count) => sum + count, 0)} items
+                    </p>
+                  </div>
+
+                  {mealOptions.map((meal) => {
+                    const quantity = selectedMeals[meal.id] || 0;
+                    const pricePerItem = selectedClass === 'economy'
+                      ? meal.economyPrice
+                      : selectedClass === 'business'
+                        ? meal.businessPrice
+                        : meal.firstClassPrice;
+
+                    return (
+                      <div
+                        key={meal.id}
+                        className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <Utensils className="w-6 h-6 text-blue-600" />
+                          </div>
+                          <div>
+                            <div className="font-semibold text-gray-900">{meal.name}</div>
+                            <div className="text-sm text-gray-600">
+                              INR {pricePerItem.toFixed(2)}
+                              {selectedClass !== 'economy' && pricePerItem === 0 && (
                                 <span className="ml-2 text-green-600 font-semibold">Included</span>
                               )}
+                            </div>
                           </div>
                         </div>
+
+                        {pricePerItem > 0 ? (
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => updateMealCount(meal.id, false)}
+                              disabled={quantity === 0}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-colors ${quantity > 0
+                                  ? 'bg-orange-500 text-white hover:bg-orange-600'
+                                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                }`}
+                            >
+                              -
+                            </button>
+
+                            <span className="w-8 text-center font-semibold text-gray-900">
+                              {quantity}
+                            </span>
+
+                            <button
+                              onClick={() => updateMealCount(meal.id, true)}
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold bg-green-500 text-white hover:bg-green-600 transition-colors"
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="text-green-600 font-semibold">Included</div>
+                        )}
                       </div>
-                      <button
-                        onClick={() => toggleMeal(meal.id)}
-                        className={`px-6 py-2 rounded-lg font-medium transition-colors ${selectedMeals.includes(meal.id)
-                          ? 'bg-green-600 text-white'
-                          : 'bg-white border-2 border-orange-500 text-orange-500 hover:bg-orange-50'
-                          }`}
-                      >
-                        {selectedMeals.includes(meal.id) ? '✓ ADDED' : '+ ADD'}
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
-              {/* Baggage Tab */}
+
               {activeSubTab === 'baggage' && (
                 <div className="space-y-3">
-                  {baggageOptions.map((baggage) => (
-                    <div
-                      key={baggage.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                          <Package className="w-6 h-6 text-orange-600" />
-                        </div>
-                        <div>
-                          <div className="font-semibold text-gray-900">{baggage.weight}</div>
-                          <div className="text-sm text-gray-600">
-                            INR{' '}
-                            {selectedClass === 'economy'
-                              ? baggage.economyPrice
-                              : selectedClass === 'business'
-                                ? baggage.businessPrice
-                                : baggage.firstClassPrice}
-                            {selectedClass !== 'economy' &&
-                              (selectedClass === 'business'
-                                ? baggage.businessPrice
-                                : baggage.firstClassPrice) === 0 && (
+                  {/* Baggage limit warning */}
+                  {showBaggageLimitWarning && (
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-sm text-red-600 flex items-center gap-2">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Maximum {travelerCount * 1} baggage items allowed for ({travelerCount} traveler).
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Baggage selection summary */}
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-700 flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Selected baggage: {Object.values(selectedBaggage).reduce((sum, count) => sum + count, 0)} items
+                    </p>
+                  </div>
+
+                  {baggageOptions.map((baggage) => {
+                    const quantity = selectedBaggage[baggage.id] || 0;
+                    const pricePerItem = selectedClass === 'economy'
+                      ? baggage.economyPrice
+                      : selectedClass === 'business'
+                        ? baggage.businessPrice
+                        : baggage.firstClassPrice;
+
+                    return (
+                      <div
+                        key={baggage.id}
+                        className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                            <Package className="w-6 h-6 text-orange-600" />
+                          </div>
+                          <div>
+                            <div className="font-semibold text-gray-900">{baggage.weight}</div>
+                            <div className="text-sm text-gray-600">
+                              INR {pricePerItem.toFixed(2)} per item
+                              {selectedClass !== 'economy' && pricePerItem === 0 && (
                                 <span className="ml-2 text-green-600 font-semibold">Included</span>
                               )}
+                            </div>
                           </div>
                         </div>
+
+                        {pricePerItem > 0 ? (
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => updateBaggageCount(baggage.id, false)}
+                              disabled={quantity === 0}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-colors ${quantity > 0
+                                ? 'bg-orange-500 text-white hover:bg-orange-600'
+                                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                }`}
+                            >
+                              -
+                            </button>
+
+                            <span className="w-8 text-center font-semibold text-gray-900">
+                              {quantity}
+                            </span>
+
+                            <button
+                              onClick={() => updateBaggageCount(baggage.id, true)}
+                              disabled={Object.values(selectedBaggage).reduce((sum, count) => sum + count, 0) >= travelerCount * 2}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold transition-colors ${Object.values(selectedBaggage).reduce((sum, count) => sum + count, 0) < travelerCount * 2
+                                ? 'bg-green-500 text-white hover:bg-green-600'
+                                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                }`}
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="text-green-600 font-semibold">Included</div>
+                        )}
                       </div>
-                      <button
-                        onClick={() => toggleBaggage(baggage.id)}
-                        className={`px-6 py-2 rounded-lg font-medium transition-colors ${selectedBaggage.includes(baggage.id)
-                          ? 'bg-green-600 text-white'
-                          : 'bg-white border-2 border-orange-500 text-orange-500 hover:bg-orange-50'
-                          }`}
-                      >
-                        {selectedBaggage.includes(baggage.id) ? '✓ ADDED' : '+ ADD'}
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -1638,7 +1771,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
 
                 // Calculate meal total
-                const mealTotal = selectedMeals.reduce((total, mealId) => {
+                const mealTotal = Object.entries(selectedMeals).reduce((total, [mealId, quantity]) => {
                   const meal = mealOptions.find((m) => m.id === mealId);
                   if (meal) {
                     return total + (
@@ -1647,13 +1780,14 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         : selectedClass === 'business'
                           ? meal.businessPrice
                           : meal.firstClassPrice
-                    );
+                    ) * quantity;
                   }
                   return total;
                 }, 0);
 
                 // Calculate baggage total
-                const baggageTotal = selectedBaggage.reduce((total, bagId) => {
+                // Calculate baggage total
+                const baggageTotal = Object.entries(selectedBaggage).reduce((total, [bagId, quantity]) => {
                   const bag = baggageOptions.find((b) => b.id === bagId);
                   if (bag) {
                     return total + (
@@ -1662,7 +1796,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         : selectedClass === 'business'
                           ? bag.businessPrice
                           : bag.firstClassPrice
-                    );
+                    ) * quantity;
                   }
                   return total;
                 }, 0);
@@ -1700,15 +1834,15 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                               <span>{pricing.currency || 'INR'} {seatTotal.toFixed(2)}</span>
                             </div>
                           )}
-                          {selectedMeals.length > 0 && (
+                          {Object.keys(selectedMeals).length > 0 && (
                             <div className="flex justify-between">
                               <span>Meals ({selectedMeals.length})</span>
                               <span>{pricing.currency || 'INR'} {mealTotal.toFixed(2)}</span>
                             </div>
                           )}
-                          {selectedBaggage.length > 0 && (
+                          {Object.keys(selectedBaggage).length > 0 && (
                             <div className="flex justify-between">
-                              <span>Baggage ({selectedBaggage.length})</span>
+                              <span>Baggage ({Object.keys(selectedBaggage).length})</span>
                               <span>{pricing.currency || 'INR'} {baggageTotal.toFixed(2)}</span>
                             </div>
                           )}
@@ -1746,8 +1880,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         onClick={handleContinue}
                         disabled={isProcessing}
                         className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors ${isProcessing
-                            ? 'bg-gray-400 cursor-not-allowed'
-                            : 'bg-blue-900 hover:bg-blue-800 text-white'
+                          ? 'bg-gray-400 cursor-not-allowed'
+                          : 'bg-blue-900 hover:bg-blue-800 text-white'
                           }`}
                       >
                         {isProcessing ? (
