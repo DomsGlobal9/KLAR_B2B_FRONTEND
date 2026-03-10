@@ -63,5 +63,4 @@ export const BOOKING_API_ENDPOINTS = {
   CREATE: '/api/booking/bookings',
   LIST: '/api/booking/bookings',
   DETAILS: (id: string) => `/api/booking/bookings/${id}`,
-  LIST: '/api/booking/bookings',
 };
