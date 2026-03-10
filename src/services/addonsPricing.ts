@@ -38,6 +38,7 @@ interface SeatPricing {
   description: string;
 }
 
+
 interface ClassUpgradePricing {
   economy: {
     baseFare: number;
