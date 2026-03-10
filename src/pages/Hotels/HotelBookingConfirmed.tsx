@@ -46,7 +46,7 @@ const HotelBookingConfirmed = () => {
   // Auto-redirect to dashboard after 2 minutes
   useEffect(() => {
     if (timeLeft === 0) {
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
       return;
     }
 
@@ -56,6 +56,23 @@ const HotelBookingConfirmed = () => {
 
     return () => clearInterval(timer);
   }, [timeLeft, navigate]);
+
+  // Prevent back navigation by intercepting popstate
+  useEffect(() => {
+    // Push a new state into history so that clicking back returns here and triggers popstate
+    window.history.pushState(null, '', window.location.href);
+
+    const handlePopState = () => {
+      // Force redirection to dashboard preventing returning to booking review
+      navigate('/dashboard', { replace: true });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [navigate]);
 
   if (!location.state) {
     return (

@@ -45,8 +45,9 @@ const HotelReviewBooking = () => {
   const [instructionOpen, setInstructionOpen] = useState(false);
   const [bookingPolicyOpen, setBookingPolicyOpen] = useState(false);
   const [specialRequestsOpen, setSpecialRequestsOpen] = useState(true);
-  const [showTravelerForm, setShowTravelerForm] = useState(false);
+  const [showTravelerForm, setShowTravelerForm] = useState(true);
   const [showGSTForm, setShowGSTForm] = useState(false);
+  const [travelerError, setTravelerError] = useState('');
 
   const [specialRequests, setSpecialRequests] = useState<any[]>([]);
   const [selectedRequests, setSelectedRequests] = useState<string[]>([]);
@@ -136,6 +137,46 @@ const HotelReviewBooking = () => {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const handleSaveTravelerDetails = () => {
+    if (!firstName.trim() || !lastName.trim() || !nationality.trim() || !mobile.trim() || !email.trim()) {
+      setTravelerError('Please fill in all required traveler details before saving.');
+      return;
+    }
+
+    // Name validations (minimum 2 chars, basic alphabetic/spaces/hyphens)
+    const nameRegex = /^[A-Za-z\s\-']+$/;
+    if (firstName.trim().length < 2 || !nameRegex.test(firstName.trim())) {
+      setTravelerError('First Name must be at least 2 characters and contain only letters.');
+      return;
+    }
+    if (lastName.trim().length < 2 || !nameRegex.test(lastName.trim())) {
+      setTravelerError('Last Name must be at least 2 characters and contain only letters.');
+      return;
+    }
+
+    if (nationality.trim().length < 2 || !nameRegex.test(nationality.trim())) {
+      setTravelerError('Please enter a valid Nationality.');
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setTravelerError('Please enter a valid email address.');
+      return;
+    }
+
+    // Mobile validation (strictly digits, 10 to 15 length)
+    const mobileRegex = /^[0-9]{10,15}$/;
+    if (!mobileRegex.test(mobile.trim())) {
+      setTravelerError('Please enter a valid mobile number (10-15 digits only).');
+      return;
+    }
+
+    setTravelerError('');
+    setShowTravelerForm(false);
   };
 
   const formatCancellationDate = (dateString: string) => {
@@ -321,6 +362,7 @@ const HotelReviewBooking = () => {
           }
 
           navigate('/hotels/booking-confirmed', {
+            replace: true,
             state: {
               ...hotelData,
               selectedRoom,
@@ -747,8 +789,8 @@ const HotelReviewBooking = () => {
                           </label>
                           <select
                             value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            onChange={(e) => { setTitle(e.target.value); setTravelerError(''); }}
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                           >
                             <option>Mr.</option>
                             <option>Mrs.</option>
@@ -762,9 +804,14 @@ const HotelReviewBooking = () => {
                           <input
                             type="text"
                             value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
+                              setFirstName(val);
+                              setTravelerError('');
+                            }}
+                            maxLength={50}
                             placeholder="As per passport"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                           />
                         </div>
                         <div>
@@ -774,9 +821,14 @@ const HotelReviewBooking = () => {
                           <input
                             type="text"
                             value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
+                              setLastName(val);
+                              setTravelerError('');
+                            }}
+                            maxLength={50}
                             placeholder="Required"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                           />
                         </div>
                       </div>
@@ -788,9 +840,14 @@ const HotelReviewBooking = () => {
                           <input
                             type="text"
                             value={nationality}
-                            onChange={(e) => setNationality(e.target.value)}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
+                              setNationality(val);
+                              setTravelerError('');
+                            }}
+                            maxLength={50}
                             placeholder="e.g. Indian"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                           />
                         </div>
                         <div className="md:col-span-2 grid grid-cols-3 gap-2">
@@ -802,7 +859,7 @@ const HotelReviewBooking = () => {
                               type="text"
                               value={countryCode}
                               readOnly
-                              className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 bg-gray-100"
+                              className="w-full px-3 py-2 text-sm text-gray-900 bg-gray-100 rounded border border-gray-300"
                             />
                           </div>
                           <div className="col-span-2">
@@ -812,9 +869,14 @@ const HotelReviewBooking = () => {
                             <input
                               type="tel"
                               value={mobile}
-                              onChange={(e) => setMobile(e.target.value)}
-                              placeholder="Number"
-                              className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/[^0-9]/g, '');
+                                setMobile(val);
+                                setTravelerError('');
+                              }}
+                              maxLength={15}
+                              placeholder="Number (10-15 digits)"
+                              className="w-full px-3 py-2 text-sm text-gray-900 bg-white rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                             />
                           </div>
                         </div>
@@ -826,9 +888,10 @@ const HotelReviewBooking = () => {
                         <input
                           type="email"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => { setEmail(e.target.value); setTravelerError(''); }}
+                          maxLength={100}
                           placeholder="Confirmation will be sent here"
-                          className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          className="w-full px-3 py-2 text-sm text-gray-900 bg-white rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                         />
                       </div>
                       <div className="mt-4 flex flex-col gap-2">
@@ -843,9 +906,12 @@ const HotelReviewBooking = () => {
                             Enter GST Details ( Optional )
                           </span>
                         </label>
+                        {travelerError && (
+                          <p className="text-red-300 text-xs font-semibold mt-1 bg-red-900/40 p-2 rounded">{travelerError}</p>
+                        )}
                         <button
-                          onClick={() => setShowTravelerForm(false)}
-                          className="mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded transition-colors text-xs"
+                          onClick={handleSaveTravelerDetails}
+                          className="mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded transition-colors text-xs shadow-md active:scale-[0.98]"
                         >
                           Save Details
                         </button>

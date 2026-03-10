@@ -13,6 +13,7 @@ import {
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
 
 interface RoomCardProps {
   title: string;
@@ -40,6 +41,7 @@ interface RoomCardProps {
   isSelected?: boolean;
   onSelect?: (roomData: any) => void;
   roomIndex?: number; // which search-room slot this card belongs to
+  onRequireLogin?: (() => void) | undefined;
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({
@@ -67,6 +69,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   isSelected = false,
   onSelect,
   roomIndex = 0,
+  onRequireLogin,
 }) => {
   const navigate = useNavigate();
 
@@ -106,6 +109,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
   });
 
   const handleSelect = () => {
+    if (onRequireLogin) {
+      onRequireLogin();
+      return;
+    }
+
     const roomData = buildRoomData();
     if (onSelect) {
       // Multi-room mode: notify parent to store selection
@@ -689,6 +697,9 @@ const HotelDetailPage = () => {
   // Multi-room selection: one selected room per search-room slot
   const [selectedRooms, setSelectedRooms] = useState<Record<number, any>>({});
   const hasFetchedRef = useRef(false);
+
+  const { isAuthenticated } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
   const totalSlots = searchParams?.rooms?.length || 1;
@@ -1298,6 +1309,11 @@ const HotelDetailPage = () => {
                   <button
                     disabled={isLoadingRooms || (!isLoadingRooms && roomProducts.length === 0)}
                     onClick={() => {
+                      if (!isAuthenticated) {
+                        setShowLoginModal(true);
+                        return;
+                      }
+
                       if (!roomProducts || roomProducts.length === 0) {
                         alert('No rooms available for the selected dates. Please try different dates.');
                         return;
@@ -1411,6 +1427,46 @@ const HotelDetailPage = () => {
               <div className="text-gray-500 font-medium italic">data is not there</div>
             )}
           </div>
+
+          {/* Interactive Login Modal */}
+          {showLoginModal && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md animate-in fade-in duration-300 p-4">
+              <div className="bg-white rounded-[24px] shadow-2xl p-8 max-w-md w-full mx-auto flex flex-col relative animate-in zoom-in-95 duration-300">
+                <button
+                  onClick={() => setShowLoginModal(false)}
+                  className="absolute top-5 right-5 text-gray-400 hover:text-gray-800 p-2 bg-gray-50 hover:bg-gray-100 rounded-full transition-colors font-bold"
+                >
+                  <X size={20} />
+                </button>
+
+                <div className="flex justify-center mb-6">
+                  <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                    <FaUser className="text-[#1e1e6e] text-3xl" />
+                  </div>
+                </div>
+
+                <h2 className="text-2xl font-black text-gray-900 text-center mb-3 tracking-tight">Login Required</h2>
+                <p className="text-gray-600 text-center mb-8 font-medium px-2 leading-relaxed text-sm">
+                  Please log in to your account to securely book your stay and access exclusive member deals and fast checkout.
+                </p>
+
+                <div className="flex flex-col gap-3">
+                  <button
+                    onClick={() => navigate('/login', { state: { returnUrl: window.location.pathname + window.location.search } })}
+                    className="w-full bg-[#1e1e6e] text-white font-bold py-4 rounded-xl hover:bg-blue-900 transition-all shadow-[0_8px_16px_-4px_rgba(30,30,110,0.4)] hover:shadow-[0_12px_20px_-4px_rgba(30,30,110,0.5)] hover:-translate-y-0.5 active:scale-[0.98] text-[15px] tracking-wide"
+                  >
+                    Login to Continue
+                  </button>
+                  <button
+                    onClick={() => setShowLoginModal(false)}
+                    className="w-full bg-transparent text-gray-500 font-bold py-3.5 rounded-xl hover:bg-gray-50 transition-all text-sm hover:text-gray-800"
+                  >
+                    Cancel and continue browsing
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Hotel Description Section */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-10">
@@ -1527,6 +1583,7 @@ const HotelDetailPage = () => {
                                 isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
                                 onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
                                 roomIndex={slotIdx}
+                                onRequireLogin={!isAuthenticated ? () => setShowLoginModal(true) : undefined}
                               />
                             ))}
                           </div>
@@ -1545,7 +1602,13 @@ const HotelDetailPage = () => {
                             </p>
                           </div>
                           <button
-                            onClick={() => navigateToBooking()}
+                            onClick={() => {
+                              if (!isAuthenticated) {
+                                setShowLoginModal(true);
+                                return;
+                              }
+                              navigateToBooking();
+                            }}
                             className="bg-white text-green-700 font-bold px-6 py-2.5 rounded-xl hover:bg-green-50 transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide"
                           >
                             Book Selected Rooms →
@@ -1584,6 +1647,7 @@ const HotelDetailPage = () => {
                         offers={room.offers || []}
                         taxesInfo={room.taxesInfo || null}
                         isMandatory={room.isMandatory || false}
+                        onRequireLogin={!isAuthenticated ? () => setShowLoginModal(true) : undefined}
                       />
                     ))}
                   </div>
