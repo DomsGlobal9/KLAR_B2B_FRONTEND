@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   FaStar,
   FaMapMarkerAlt,
@@ -156,7 +156,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       <div className="p-4">
         <div className="flex items-start justify-between mb-2">
           <h3 className="font-bold text-lg text-gray-800 flex-1">
-            {title || 'API DATA IS NOT COMING'}
+            {title || 'data is not there'}
           </h3>
           {roomTypeCode && <span className="text-xs text-gray-400 ml-2">#{roomTypeCode}</span>}
         </div>
@@ -164,7 +164,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         {/* Board type badge */}
         <div className="mb-3">
           <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs font-semibold">
-            <FaTag size={10} /> {boardName || 'API DATA IS NOT COMING'}
+            <FaTag size={10} /> {boardName || 'data is not there'}
           </span>
         </div>
 
@@ -688,6 +688,7 @@ const HotelDetailPage = () => {
   const [isFacilitiesModalOpen, setIsFacilitiesModalOpen] = useState(false);
   // Multi-room selection: one selected room per search-room slot
   const [selectedRooms, setSelectedRooms] = useState<Record<number, any>>({});
+  const hasFetchedRef = useRef(false);
 
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
   const totalSlots = searchParams?.rooms?.length || 1;
@@ -716,6 +717,10 @@ const HotelDetailPage = () => {
   };
 
   useEffect(() => {
+    // Reset fetch guard on every location change so different hotels always re-fetch
+    hasFetchedRef.current = false;
+    setSelectedRooms({});
+    setRoomProducts([]);
     if (location.state?.hotel) {
       setHotelData(location.state.hotel);
     }
@@ -737,7 +742,8 @@ const HotelDetailPage = () => {
   }, [location]);
 
   useEffect(() => {
-    if (hotelData?.propertyCode && hotelData?.brandCode && searchParams && !isLoadingRooms) {
+    if (hotelData?.propertyCode && hotelData?.brandCode && searchParams && !hasFetchedRef.current) {
+      hasFetchedRef.current = true;
       fetchRoomProducts();
     }
   }, [hotelData?.propertyCode, hotelData?.brandCode, searchParams]);
@@ -928,8 +934,16 @@ const HotelDetailPage = () => {
         }
       });
 
-      console.log('Final flattened room products:', flattenedRooms);
-      setRoomProducts(flattenedRooms);
+      // Deduplicate by rateKey to prevent duplicate cards from a double-fetch
+      const seen = new Set<string>();
+      const uniqueRooms = flattenedRooms.filter((r: any) => {
+        const key = r.rateKey || r.RoomSelectionKey;
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      console.log('Final flattened room products (deduped):', uniqueRooms);
+      setRoomProducts(uniqueRooms);
     } catch (error: any) {
       console.error('Error fetching room products:', error);
       setRoomsError(error.message || 'Failed to fetch room products');
@@ -1073,7 +1087,7 @@ const HotelDetailPage = () => {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <h1 className="text-3xl font-bold text-gray-900">
-                    {hotelData.name || 'API DATA IS NOT COMING'}
+                    {hotelData.name || 'data is not there'}
                   </h1>
                   <div className="flex text-[#FFC107] text-sm">
                     {[...Array(Math.min(hotelData.rating || 5, 5))].map((_, i) => (
@@ -1148,16 +1162,20 @@ const HotelDetailPage = () => {
                   className="h-[300px] md:h-full overflow-hidden shadow-md"
                   style={{ borderRadius: '8.78px' }}
                 >
-                  <img
-                    src={displayImages[0] || `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="385" fill="%23f3f4f6"><rect width="500" height="385"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="18" fill="%239ca3af">No Image Available</text></svg>')}`}
-                    alt="Main"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.onerror = null;
-                      target.style.display = 'none';
-                    }}
-                  />
+                  {displayImages[0] ? (
+                    <img
+                      src={displayImages[0]}
+                      alt="Main"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.onerror = null;
+                        target.style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 font-medium">data is not there</div>
+                  )}
                 </div>
 
                 {/* Right Column - Only show if there are more images */}
@@ -1166,39 +1184,39 @@ const HotelDetailPage = () => {
                     className="overflow-hidden shadow-md h-[187.34px] md:h-full"
                     style={{ borderRadius: '8.78px' }}
                   >
-                    <img
-                      src={
-                        displayImages[1] ||
-                        displayImages[0] ||
-                        `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="276" height="187" fill="%23f3f4f6"><rect width="276" height="187"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%239ca3af">No Image</text></svg>')}`
-                      }
-                      alt="Secondary"
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.onerror = null;
-                        target.style.display = 'none';
-                      }}
-                    />
+                    {(displayImages[1] || displayImages[0]) ? (
+                      <img
+                        src={displayImages[1] || displayImages[0]}
+                        alt="Secondary"
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.onerror = null;
+                          target.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 font-medium text-sm">data is not there</div>
+                    )}
                   </div>
                   <div
                     className="relative overflow-hidden shadow-md h-[187.34px] md:h-full"
                     style={{ borderRadius: '8.78px' }}
                   >
-                    <img
-                      src={
-                        displayImages[2] ||
-                        displayImages[0] ||
-                        `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="276" height="187" fill="%23f3f4f6"><rect width="276" height="187"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%239ca3af">No Image</text></svg>')}`
-                      }
-                      alt="Tertiary"
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.onerror = null;
-                        target.style.display = 'none';
-                      }}
-                    />
+                    {(displayImages[2] || displayImages[0]) ? (
+                      <img
+                        src={displayImages[2] || displayImages[0]}
+                        alt="Tertiary"
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.onerror = null;
+                          target.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 font-medium text-sm">data is not there</div>
+                    )}
                     {displayImages.length > 3 && (
                       <button
                         onClick={() => setIsGalleryOpen(true)}
@@ -1390,7 +1408,7 @@ const HotelDetailPage = () => {
                   ))}
               </div>
             ) : (
-              <div className="text-gray-500 font-medium italic">API DATA IS NOT COMING</div>
+              <div className="text-gray-500 font-medium italic">data is not there</div>
             )}
           </div>
 
@@ -1401,7 +1419,7 @@ const HotelDetailPage = () => {
               <h2 className="text-2xl font-bold text-gray-900">Hotel Description</h2>
             </div>
             <div className="text-gray-700 leading-relaxed text-sm">
-              {hotelData.description || 'API DATA IS NOT COMING'}
+              {hotelData.description || 'data is not there'}
             </div>
           </div>
 
@@ -1542,7 +1560,7 @@ const HotelDetailPage = () => {
                     {roomProducts.map((room: any, index: number) => (
                       <RoomCard
                         key={index}
-                        title={room.roomTypeName || 'API DATA IS NOT COMING'}
+                        title={room.roomTypeName || 'data is not there'}
                         price={room.totalPriceInclusive || room.price || 0}
                         netPrice={room.price || 0}
                         image={room.images?.[0] || room.image || displayImages[0]}
