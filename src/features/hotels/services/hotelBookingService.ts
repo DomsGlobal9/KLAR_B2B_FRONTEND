@@ -210,3 +210,41 @@ export const cancelBooking = async (cancelData: any) => {
     throw new Error(errorMessage);
   }
 };
+
+/**
+ * Get all bookings
+ */
+export const getHotelBookings = async () => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] Fetching all bookings...`);
+    const response = await api.get(BOOKING_API_ENDPOINTS.LIST);
+
+    console.log(`[${requestId}] Bookings fetched successfully:`, response.data);
+    return response.data.body || [];
+  } catch (error) {
+    console.error(`[${requestId}] Error fetching bookings:`, error);
+    const errorMessage = extractErrorMessage(error);
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Get specific booking details
+ */
+export const getHotelBookingDetails = async (id: string) => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] Fetching booking details for:`, id);
+    const response = await api.get(BOOKING_API_ENDPOINTS.DETAILS(id));
+
+    console.log(`[${requestId}] Booking details fetched successfully:`, response.data);
+    return response.data.body;
+  } catch (error) {
+    console.error(`[${requestId}] Error fetching booking details:`, error);
+    const errorMessage = extractErrorMessage(error);
+    throw new Error(errorMessage);
+  }
+};

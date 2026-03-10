@@ -1,268 +1,373 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FaHotel, FaCalendarAlt, FaUser, FaCheckCircle, FaTimesCircle, FaClock, FaSignOutAlt, FaInfoCircle, FaMapMarkerAlt } from 'react-icons/fa';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
+import { getHotelBookings, cancelBooking } from '@/features/hotels/services/hotelBookingService';
 
 const MyBookingsPage = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [showPopup, setShowPopup] = useState(false);
-  const [popupMessage, setPopupMessage] = useState('');
-  const [redirectCountdown, setRedirectCountdown] = useState(30);
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
 
-  // Handle countdown and redirect
   useEffect(() => {
-    let countdownTimer;
-    let redirectTimer;
+    fetchBookings();
+  }, []);
 
-    if (isRedirecting && redirectCountdown > 0) {
-      countdownTimer = setInterval(() => {
-        setRedirectCountdown(prev => prev - 1);
-      }, 1000);
+  const fetchBookings = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getHotelBookings();
+      setBookings(data);
+    } catch (err: any) {
+      console.error('Failed to fetch bookings:', err);
+      setError(err.message || 'Failed to load bookings. Please try again later.');
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    if (redirectCountdown === 0 && isRedirecting) {
-      // Redirect to main page (adjust the route as needed)
-      navigate('/');
-    }
-
-    return () => {
-      clearInterval(countdownTimer);
-      clearTimeout(redirectTimer);
-    };
-  }, [isRedirecting, redirectCountdown, navigate]);
-
-  const handleNotify = () => {
-    if (!email) {
-      setPopupMessage('Please enter your email address');
-      setShowPopup(true);
-      return;
-    }
-    
-    // Simple email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setPopupMessage('Please enter a valid email address');
-      setShowPopup(true);
+  const handleCancelBooking = async (booking: any) => {
+    if (!window.confirm('Are you sure you want to cancel this booking?')) {
       return;
     }
 
-    setPopupMessage('We will reach you soon! ✨');
-    setShowPopup(true);
-    setIsRedirecting(true);
-    setRedirectCountdown(30);
-    setEmail(''); // Clear the input after successful submission
+    setCancellingId(booking.confirmationNumber);
+    try {
+      const cancelPayload = {
+        ConfirmationNumber: booking.confirmationNumber,
+        ReservationId: booking.reservationId,
+        PropertyCode: booking.propertyCode,
+      };
+
+      const response = await cancelBooking(cancelPayload);
+      
+      if (response.status === 'success' || response.status === true) {
+        alert('Booking cancelled successfully.');
+        fetchBookings(); // Refresh the list
+        if (selectedBooking?.confirmationNumber === booking.confirmationNumber) {
+          setSelectedBooking(null);
+        }
+      } else {
+        alert(`Cancellation failed: ${response.description || 'Check policies.'}`);
+      }
+    } catch (err: any) {
+      console.error('Cancellation error:', err);
+      alert(`Error: ${err.message}`);
+    } finally {
+      setCancellingId(null);
+    }
   };
 
-  const handleClosePopup = () => {
-    setShowPopup(false);
-    setIsRedirecting(false);
-    setRedirectCountdown(30);
+  const getStatusBadge = (status: string) => {
+    switch (status?.toUpperCase()) {
+      case 'CONFIRMED':
+        return (
+          <span className="flex items-center gap-1.5 px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-100">
+            <FaCheckCircle size={10} /> CONFIRMED
+          </span>
+        );
+      case 'CANCELLED':
+        return (
+          <span className="flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-700 rounded-full text-xs font-bold border border-red-100">
+            <FaTimesCircle size={10} /> CANCELLED
+          </span>
+        );
+      case 'PENDING':
+        return (
+          <span className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-yellow-700 rounded-full text-xs font-bold border border-yellow-100">
+            <FaClock size={10} /> PENDING
+          </span>
+        );
+      default:
+        return (
+          <span className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-bold border border-gray-200">
+            {status || 'UNKNOWN'}
+          </span>
+        );
+    }
   };
 
-  const handleManualRedirect = () => {
-    navigate('/');
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white pt-20">
+    <div className="min-h-screen flex flex-col bg-gray-50 pt-20">
       <PackagesHeader activeService="hotels" />
-      
-      <div className="flex-1 flex items-center justify-center relative">
-        <div className="container mx-auto px-4 py-16">
-          <div className="max-w-3xl mx-auto">
-            {/* Simple Card Design */}
-            <div className="bg-gray-50 rounded-2xl p-12 md:p-16">
-              <div className="text-center">
-                {/* Minimal Icon */}
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl shadow-sm mb-8">
-                  <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
+
+      <main className="flex-grow container mx-auto px-4 py-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">My Bookings</h1>
+            <p className="text-gray-500 mt-1">Manage your hotel reservations and cancellations</p>
+          </div>
+          <button
+            onClick={fetchBookings}
+            className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors shadow-sm"
+          >
+            Refresh List
+          </button>
+        </div>
+
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+            <p className="text-gray-500 font-medium">Loading your bookings...</p>
+          </div>
+        ) : error ? (
+          <div className="bg-red-50 border border-red-100 p-6 rounded-2xl text-center max-w-2xl mx-auto shadow-sm">
+            <FaTimesCircle className="text-red-500 text-4xl mx-auto mb-4" />
+            <h3 className="text-lg font-bold text-red-800 mb-2">Oops! Something went wrong</h3>
+            <p className="text-red-600 mb-6">{error}</p>
+            <button
+              onClick={fetchBookings}
+              className="bg-red-600 text-white px-8 py-2.5 rounded-xl font-bold hover:bg-red-700 transition-all shadow-lg"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : bookings.length === 0 ? (
+          <div className="bg-white p-12 rounded-3xl text-center max-w-2xl mx-auto shadow-sm border border-gray-100">
+            <div className="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <FaHotel className="text-blue-500 text-3xl" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">No bookings found</h3>
+            <p className="text-gray-500 mb-8 max-w-xs mx-auto">
+              You haven't made any bookings yet. Ready to plan your next trip?
+            </p>
+            <button
+              onClick={() => navigate('/hotels/search')}
+              className="bg-[#1e1e6e] text-white px-10 py-3 rounded-xl font-bold hover:bg-blue-900 transition-all shadow-lg"
+            >
+              Search Hotels
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6">
+            {bookings.map((booking) => (
+              <div
+                key={booking._id}
+                className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow group"
+              >
+                <div className="flex flex-col lg:flex-row">
+                  {/* Left: Info Section */}
+                  <div className="flex-grow p-6">
+                    <div className="flex flex-wrap justify-between items-start gap-4 mb-4">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] px-2 py-0.5 bg-blue-100 text-blue-700 rounded-md font-bold uppercase trekking-wider">
+                            Hotel Booking
+                          </span>
+                          <span className="text-xs text-gray-400">ID: {booking.confirmationNumber}</span>
+                        </div>
+                        <h2 className="text-xl font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
+                          {booking.propertyCode || 'Hotel Property'}
+                        </h2>
+                        <p className="text-sm text-gray-500">RateGain Reservation: {booking.reservationId}</p>
+                      </div>
+                      <div>{getStatusBadge(booking.status)}</div>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-4 border-y border-gray-50">
+                      <div>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Check-in</p>
+                        <div className="flex items-center gap-2">
+                          <FaCalendarAlt className="text-blue-500" size={14} />
+                          <p className="text-sm font-semibold">{formatDate(booking.checkIn)}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Check-out</p>
+                        <div className="flex items-center gap-2">
+                          <FaSignOutAlt className="text-pink-500" size={14} />
+                          <p className="text-sm font-semibold">{formatDate(booking.checkOut)}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Guest</p>
+                        <div className="flex items-center gap-2">
+                          <FaUser className="text-gray-400" size={14} />
+                          <p className="text-sm font-semibold truncate max-w-[120px]">
+                            {booking.guestName || 'Primary Guest'}
+                          </p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Total Paid</p>
+                        <p className="text-base font-bold text-blue-600">
+                          {booking.currencyCode} {booking.totalAmount?.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                      <div className="text-xs text-gray-400">
+                        Booked on: {formatDate(booking.createdAt)}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setSelectedBooking(booking)}
+                          className="px-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1.5"
+                        >
+                          <FaInfoCircle size={12} /> View Details
+                        </button>
+                        {booking.status?.toUpperCase() === 'CONFIRMED' && (
+                          <button
+                            onClick={() => handleCancelBooking(booking)}
+                            disabled={cancellingId === booking.confirmationNumber}
+                            className={`px-6 py-2 text-xs font-bold rounded-lg transition-all border ${
+                              cancellingId === booking.confirmationNumber
+                                ? 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed'
+                                : 'bg-white text-red-600 border-red-100 hover:bg-red-50 hover:border-red-200'
+                            }`}
+                          >
+                            {cancellingId === booking.confirmationNumber ? (
+                              <span className="flex items-center gap-2">
+                                <div className="w-3 h-3 border-b-2 border-red-500 rounded-full animate-spin"></div>
+                                Processing...
+                              </span>
+                            ) : (
+                              'Cancel Booking'
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
 
-                {/* Simple Text */}
-                <h2 className="text-3xl md:text-4xl font-light text-gray-900 mb-4">
-                  Bookings Page
-                </h2>
-                
-                <p className="text-lg text-gray-400 mb-8 max-w-md mx-auto">
-                  Coming soon — we're building something thoughtful.
-                </p>
-
-                {/* Simple Timeline */}
-                <div className="flex items-center justify-center gap-4 mb-12">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                    <span className="text-sm text-gray-500">Design</span>
-                  </div>
-                  <div className="w-8 h-px bg-gray-200"></div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
-                    <span className="text-sm text-gray-500">Development</span>
-                  </div>
-                  <div className="w-8 h-px bg-gray-200"></div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-gray-200 rounded-full"></div>
-                    <span className="text-sm text-gray-400">Launch</span>
+      {/* Booking Details Modal */}
+      {selectedBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedBooking(null)}></div>
+          <div className="relative bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b flex justify-between items-center bg-gray-50">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <FaInfoCircle className="text-blue-600" /> Booking Details
+              </h2>
+              <button 
+                onClick={() => setSelectedBooking(null)}
+                className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+              >
+                <FaTimesCircle className="text-gray-400" size={20} />
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto p-6 space-y-8">
+              {/* Hotel Header */}
+              <div className="bg-blue-50/50 p-4 rounded-2xl flex items-center gap-4 border border-blue-100/50">
+                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-sm">
+                  <FaHotel className="text-blue-600 text-xl" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg">{selectedBooking.propertyCode}</h3>
+                  <div className="flex items-center gap-1 text-xs text-gray-500">
+                    <FaMapMarkerAlt size={10} /> Property ID: {selectedBooking.propertyId}
                   </div>
                 </div>
+                <div className="ml-auto">
+                  {getStatusBadge(selectedBooking.status)}
+                </div>
+              </div>
 
-                {/* Simple Input Group */}
-                <div className="max-w-sm mx-auto">
-                  <div className="relative">
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Your email"
-                      className="w-full px-5 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-gray-300 text-sm pr-28"
-                      onKeyPress={(e) => {
-                        if (e.key === 'Enter') {
-                          handleNotify();
-                        }
-                      }}
-                      disabled={isRedirecting}
-                    />
-                    <button 
-                      onClick={handleNotify}
-                      disabled={isRedirecting}
-                      className={`absolute right-1 top-1 px-4 py-2 text-white text-sm rounded-lg transition-colors cursor-pointer ${
-                        isRedirecting 
-                          ? 'bg-gray-400 cursor-not-allowed' 
-                          : 'bg-gray-900 hover:bg-gray-800'
-                      }`}
-                    >
-                      {isRedirecting ? 'Notified' : 'Notify'}
-                    </button>
+              {/* Timing Grid */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">Check-In</p>
+                  <p className="text-lg font-bold">{formatDate(selectedBooking.checkIn)}</p>
+                  <p className="text-xs text-gray-500">Standard Check-in Time</p>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">Check-Out</p>
+                  <p className="text-lg font-bold">{formatDate(selectedBooking.checkOut)}</p>
+                  <p className="text-xs text-gray-500">Standard Check-out Time</p>
+                </div>
+              </div>
+
+              {/* Room Details */}
+              <div className="space-y-3">
+                <h4 className="text-sm font-bold text-gray-900 border-l-4 border-blue-600 pl-3">Room Information</h4>
+                <div className="grid gap-3">
+                  {selectedBooking.rooms?.map((room: any, idx: number) => (
+                    <div key={idx} className="p-4 border border-gray-100 rounded-2xl bg-white shadow-sm flex items-center justify-between">
+                      <div>
+                        <p className="font-bold text-gray-900">{room.roomType || 'Standard Room'}</p>
+                        <p className="text-xs text-gray-500 flex items-center gap-2 mt-1">
+                          <FaUser size={10} /> {room.guests || 2} Adults
+                        </p>
+                      </div>
+                      <p className="font-bold text-blue-600">
+                        {selectedBooking.currencyCode} {room.price?.toLocaleString()}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pricing Breakdown */}
+              <div className="p-6 bg-gray-900 text-white rounded-3xl shadow-lg">
+                <h4 className="text-xs font-bold text-gray-400 uppercase mb-4 trekking-wider">Pricing Summary</h4>
+                <div className="space-y-2 pb-4 border-b border-gray-800">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-400">Room Total</span>
+                    <span>{selectedBooking.currencyCode} {selectedBooking.totalAmount?.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-400">Taxes & Fees</span>
+                    <span className="text-green-400 uppercase text-[10px] font-bold">Included</span>
                   </div>
                 </div>
+                <div className="flex justify-between items-center pt-4">
+                  <span className="font-bold text-lg">Total Paid</span>
+                  <span className="text-2xl font-bold text-blue-400">
+                    {selectedBooking.currencyCode} {selectedBooking.totalAmount?.toLocaleString()}
+                  </span>
+                </div>
+              </div>
 
-                {/* Simple Footer Note */}
-                <p className="text-xs text-gray-300 mt-6">
-                  We'll let you know when we launch. No spam, ever.
-                </p>
+              {/* RateGain Meta */}
+              <div className="text-[10px] text-gray-400 text-center space-y-1 bg-gray-50/50 py-3 rounded-2xl border border-dashed border-gray-200">
+                <p>Confirmation: {selectedBooking.confirmationNumber}</p>
+                <p>RateGain ResID: {selectedBooking.reservationId}</p>
+                <p>Booking Created: {new Date(selectedBooking.createdAt).toLocaleString()}</p>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Popup Modal */}
-      {showPopup && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 px-4">
-          {/* Overlay */}
-          <div 
-            className="absolute inset-0 bg-black bg-opacity-30 backdrop-blur-sm"
-            onClick={handleClosePopup}
-          ></div>
-          
-          {/* Popup Content */}
-          <div className="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-8 transform animate-fade-in-up">
-            <button 
-              onClick={handleClosePopup}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
-              disabled={isRedirecting}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-            
-            <div className="text-center">
-              {/* Success Icon or Warning Icon based on message */}
-              <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 ${
-                popupMessage.includes('valid') || popupMessage.includes('enter') 
-                  ? 'bg-yellow-100' 
-                  : 'bg-green-100'
-              }`}>
-                {popupMessage.includes('valid') || popupMessage.includes('enter') ? (
-                  <svg className="w-8 h-8 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                  </svg>
-                ) : (
-                  <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-              </div>
-              
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {popupMessage.includes('valid') || popupMessage.includes('enter') 
-                  ? 'Oops!' 
-                  : 'Thank You!'}
-              </h3>
-              
-              <p className="text-gray-600 mb-4">
-                {popupMessage}
-              </p>
-
-              {/* Countdown Timer for Success Message */}
-              {!popupMessage.includes('valid') && !popupMessage.includes('enter') && (
-                <div className="mb-6">
-                  <div className="flex items-center justify-center gap-2 text-sm text-gray-500 mb-2">
-                    <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Redirecting in {redirectCountdown} seconds</span>
-                  </div>
-                  
-                  {/* Progress Bar */}
-                  <div className="w-full h-1 bg-gray-200 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-green-500 transition-all duration-1000 ease-linear"
-                      style={{ width: `${((30 - redirectCountdown) / 30) * 100}%` }}
-                    ></div>
-                  </div>
-                </div>
-              )}
-              
-              {popupMessage.includes('valid') || popupMessage.includes('enter') ? (
-                <button
-                  onClick={handleClosePopup}
-                  className="px-6 py-2 bg-yellow-500 text-white rounded-lg font-medium hover:bg-yellow-600 transition-colors"
+            <div className="p-6 border-t flex gap-3">
+              <button 
+                onClick={() => setSelectedBooking(null)}
+                className="flex-grow py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-colors"
+              >
+                Close
+              </button>
+              {selectedBooking.status?.toUpperCase() === 'CONFIRMED' && (
+                <button 
+                  onClick={() => handleCancelBooking(selectedBooking)}
+                  disabled={cancellingId === selectedBooking.confirmationNumber}
+                  className="flex-grow py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-lg shadow-red-200"
                 >
-                  Try Again
+                  {cancellingId === selectedBooking.confirmationNumber ? 'Cancelling...' : 'Cancel Reservation'}
                 </button>
-              ) : (
-                <div className="flex gap-3 justify-center">
-                  <button
-                    onClick={handleManualRedirect}
-                    className="px-6 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors"
-                  >
-                    Go Now
-                  </button>
-                  <button
-                    onClick={handleClosePopup}
-                    className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                  >
-                    Stay Here
-                  </button>
-                </div>
               )}
             </div>
           </div>
         </div>
       )}
-
-      {/* Add custom animation */}
-      <style jsx>{`
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-fade-in-up {
-          animation: fadeInUp 0.3s ease-out;
-        }
-      `}</style>
 
       <PackagesFooter />
     </div>

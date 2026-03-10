@@ -61,4 +61,6 @@ export const BOOKING_API_ENDPOINTS = {
   COMMIT: '/api/booking/commit',
   CANCEL: '/api/booking/cancel',
   CREATE: '/api/booking/bookings',
+  LIST: '/api/booking/bookings',
+  DETAILS: (id: string) => `/api/booking/bookings/${id}`,
 };

@@ -8,7 +8,6 @@ import {
   FaWifi,
   FaCheckCircle,
 } from 'react-icons/fa';
-import PackagesHeader from '@/components/Packages/PackagesHeader';
 import PackagesFooter from '@/components/Packages/PackagesFooter';
 import {
   getSpecialRequests,
@@ -17,6 +16,20 @@ import {
 } from '@/features/hotels/services/hotelBookingService';
 import CreditCardForm from '@/features/bookings/components/CreditCardForm';
 import { CreditCardInfo, ChildInfo } from '@/features/bookings/types/booking.types';
+
+// Helper for currency conversion (Mock implementation for common currencies back to INR)
+const convertToINR = (amount: number, currency: string = 'INR'): number => {
+  const rates: { [key: string]: number } = {
+    'INR': 1,
+    'USD': 83,
+    'EUR': 90,
+    'GBP': 105,
+    'AED': 22,
+    'THB': 2.3,
+  };
+  const rate = rates[currency.toUpperCase()] || 1;
+  return amount * rate;
+};
 
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
@@ -38,9 +51,27 @@ const HotelReviewBooking = () => {
   const [bookingError, setBookingError] = useState<string | null>(null);
 
   // Initial price state from selected room
-  const roomRate = selectedRoom?.price || 0;
-  const [baseFare] = useState(roomRate);
-  const [taxesFees] = useState(selectedRoom?.taxes || 0);
+  const [baseFare] = useState(() => {
+    // Priority: netPriceInINR passed from detail page
+    if (selectedRoom?.netPriceInINR !== undefined) return selectedRoom.netPriceInINR;
+    return (selectedRoom?.price || 0) - (selectedRoom?.taxes || 0);
+  });
+
+  const [taxesFees] = useState(() => {
+    // Priority: taxesAmountInINR passed from detail page
+    if (selectedRoom?.taxesAmountInINR !== undefined) return selectedRoom.taxesAmountInINR;
+
+    // Fallback: itemized taxes or direct taxes field
+    if (selectedRoom?.taxesInfo?.taxes) {
+      let totalTaxes = 0;
+      selectedRoom.taxesInfo.taxes.forEach((t: any) => {
+        totalTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
+      });
+      return totalTaxes;
+    }
+    return selectedRoom?.taxes || 0;
+  });
+
   const [markup, setMarkup] = useState(0);
   const [commission] = useState(0);
   const [commissionTDS] = useState(0);
@@ -108,12 +139,13 @@ const HotelReviewBooking = () => {
   };
 
   const totalAmount =
-    baseFare +
-    taxesFees +
-    markup +
-    (markupActive ? additionalMarkup : -additionalDiscount) -
-    commission -
-    commissionTDS;
+    Number(baseFare) +
+    Number(taxesFees) +
+    Number(markup) +
+    (markupActive ? Number(additionalMarkup) : -Number(additionalDiscount)) -
+    Number(commission) -
+    Number(commissionTDS) -
+    Number(selectedRoom?.discountAmountInINR || 0);
 
   const handleContinueBooking = async () => {
     // Validation
@@ -339,8 +371,7 @@ const HotelReviewBooking = () => {
   if (!hotelData || !selectedRoom) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <PackagesHeader activeService="hotels" />
+    <div className="min-h-screen bg-gray-50 flex flex-col pt-4">
       <div className="flex-grow">
 
         {/* Breadcrumb */}
@@ -411,10 +442,13 @@ const HotelReviewBooking = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 flex justify-between items-center">
+                <div className="mt-4 flex justify-between items-center group relative cursor-pointer">
                   <div>
                     <p className="text-sm font-semibold text-gray-900">1x {selectedRoom.title}</p>
                     <div className="flex flex-wrap gap-2 mt-2">
+                      <span className="text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded border border-purple-100 font-bold uppercase">
+                        {hotelData.hotelSegment || 'Standard Segment'}
+                      </span>
                       {selectedRoom.amenities && selectedRoom.amenities.length > 0 ? (
                         selectedRoom.amenities.slice(0, 5).map((amt: string, i: number) => (
                           <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
@@ -428,18 +462,55 @@ const HotelReviewBooking = () => {
                         </span>
                       )}
                       <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
-                        {selectedRoom.boardName || 'ROOM ONLY'}
+                        {selectedRoom.boardName || hotelData.hotelBoard || 'ROOM ONLY'}
                       </span>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-gray-500">Primary Room</p>
                     <p className="font-bold text-sm">
                       {selectedRoom.adults || 2} Adult{selectedRoom.adults > 1 ? 's' : ''}
                       {selectedRoom.children ? `, ${selectedRoom.children} Child` : ''}
                     </p>
                   </div>
                 </div>
+
+                {/* Detailed Cancellation Policies on Summary Card */}
+                {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-gray-100">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Detailed Cancellation Windows</p>
+                    <div className="space-y-2">
+                      {selectedRoom.cancellationPolicies.map((policy: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-center text-[11px] p-2 bg-gray-50 rounded border border-gray-100">
+                          <div>
+                            {policy.from && <p className="font-bold text-gray-700">From: {formatCancellationDate(policy.from)}</p>}
+                            {policy.toDate && <p className="text-gray-500">To: {formatCancellationDate(policy.toDate)}</p>}
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold text-red-600">{policy.amount} {policy.currency || ''}</p>
+                            <span className={`text-[9px] px-1 rounded font-bold ${policy.cancelRestricted ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+                              {policy.cancelRestricted ? 'Restricted' : 'Flexible'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Special Offers on Summary Card */}
+                {selectedRoom?.offers && selectedRoom.offers.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-gray-100">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Applied Offers</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedRoom.offers.map((offer: any, idx: number) => (
+                        <div key={idx} className="flex items-center gap-1.5 bg-green-50 px-2 py-1 rounded border border-green-200">
+                          <FaCheckCircle className="text-green-600" size={10} />
+                          <span className="text-[10px] font-bold text-green-800">{offer.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Selected Special Requests Summary */}
@@ -790,12 +861,30 @@ const HotelReviewBooking = () => {
                     <span className="text-gray-600">Base Fare (Room Rate)</span>
                     <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Taxes & Fees</span>
-                    <span className="font-semibold">
-                      {taxesFees > 0 ? `INR ${taxesFees.toLocaleString()}` : 'API DATA IS NOT COMING'}
-                    </span>
-                  </div>
+                  {selectedRoom?.taxesInfo?.taxes && selectedRoom.taxesInfo.taxes.length > 0 ? (
+                    <div className="space-y-1 mt-1">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase">Tax Breakdown</p>
+                      {selectedRoom.taxesInfo.taxes.map((tax: any, idx: number) => (
+                        <div key={idx} className="flex justify-between text-[10px] pl-2 border-l-2 border-blue-100">
+                          <span className="text-gray-500">
+                            {tax.included ? 'Included' : 'Excluded'} {tax.clientCurrency === 'INR' ? `₹${Number(tax.clientAmount).toLocaleString()}` : `${tax.currency} ${tax.amount}`}
+                          </span>
+                          <span className="text-gray-400 italic">API Value</span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between pt-1 font-semibold">
+                        <span className="text-gray-600">Total Taxes & Fees</span>
+                        <span>INR {taxesFees.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Taxes & Fees</span>
+                      <span className="font-semibold">
+                        INR {taxesFees.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Admin Markup</span>
                     <input
@@ -809,6 +898,12 @@ const HotelReviewBooking = () => {
                     <span className="text-gray-600">Agent Commission</span>
                     <span className="font-semibold text-green-600">INR {commission}</span>
                   </div>
+                  {selectedRoom?.discountAmountInINR > 0 && (
+                    <div className="flex justify-between items-center text-green-600 font-bold">
+                      <span>Special Offer Discount</span>
+                      <span>- INR {selectedRoom.discountAmountInINR.toLocaleString()}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Additional Markup/Discount */}

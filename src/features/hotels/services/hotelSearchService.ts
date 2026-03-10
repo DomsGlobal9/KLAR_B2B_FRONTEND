@@ -44,8 +44,12 @@ export const searchDestinations = async (): Promise<Destination[]> => {
  */
 export const searchHotels = async (params: HotelSearchParams): Promise<HotelSearchResponse> => {
   try {
-    console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(params, null, 2));
-    const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, params);
+    const searchPayload = {
+      ...params,
+      Currency: 'INR',
+    };
+    console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(searchPayload, null, 2));
+    const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload);
     console.log('Raw API Response from Service:', response.data);
 
     // API returns hotels array in response.data.body
@@ -54,7 +58,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     // Map API fields to our Hotel interface
     const hotels = hotelsData.map((hotel: any) => ({
       id: hotel.propertyId || '',
-      name: hotel.propertyName || 'API DATA IS NOT COMING',
+      name: hotel.propertyName || 'Hotel Name',
       address:
         typeof hotel.address === 'object'
           ? hotel.address.addressLine1 || ''
@@ -96,9 +100,44 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       cancellationPolicy: getCancellationPolicyString(hotel),
       cancellationPolicies: hotel.cancellationPolicies || hotel.CancellationPolicies || [],
       rateComments: hotel.rateComments || hotel.RateComments || '',
+      hotelSegments: hotel.hotelSegments || hotel.categoryName || hotel.segment || [],
+      hotelBoards: hotel.hotelBoard || hotel.boardName || hotel.board || [],
       checkInTime: hotel.checkInTime || hotel.checkinTime || '',
       checkOutTime: hotel.checkOutTime || hotel.checkoutTime || '',
     }));
+
+    // Helper inside the function to parse the array of objects
+    const parseNames = (data: any): string[] => {
+      if (Array.isArray(data)) return data.map((d: any) => d.name || d).filter(Boolean);
+      if (typeof data === 'string' && data.trim()) return [data];
+      return [];
+    };
+
+    // Post-process to add segment and board to amenities
+    hotels.forEach((hotel: any) => {
+      const newAmenities = [...hotel.amenities];
+      const segments = parseNames(hotel.hotelSegments);
+      const boards = parseNames(hotel.hotelBoards);
+
+      segments.forEach((seg: string) => {
+        if (!newAmenities.some((a: string) => a.toLowerCase() === seg.toLowerCase())) {
+          newAmenities.push(seg);
+        }
+      });
+
+      boards.forEach((brd: string) => {
+        if (!newAmenities.some((a: string) => a.toLowerCase() === brd.toLowerCase())) {
+          newAmenities.push(brd);
+        }
+      });
+
+      hotel.amenities = newAmenities;
+
+      // Store back parsed string representation if needed by UI
+      // Important to keep as array rather than join so they render as distinct items in detailed page
+      hotel.hotelSegment = segments.length > 0 ? segments : (hotel.categoryName || hotel.segment || '');
+      hotel.hotelBoard = boards.length > 0 ? boards : (hotel.boardName || hotel.board || '');
+    });
 
     return {
       hotels,
@@ -136,14 +175,13 @@ const parseStarRating = (categoryName?: string): number => {
   return match ? parseInt(match[1] ?? '0') : 0;
 };
 
-// Helper function to format cancellation dates
-const formatCancellationDate = (dateString: string): string => {
+// Helper function for short cancellation dates
+const formatCancellationDateShort = (dateString: string): string => {
   if (!dateString) return '';
   const date = new Date(dateString);
   return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
   });
 };
 
@@ -161,22 +199,28 @@ export const getCancellationPolicyString = (hotel: any): string | null => {
 
     if (freePolicy && freePolicy.from) {
       if (firstPaidPolicy && firstPaidPolicy.from) {
-        return `Free Cancellation till ${formatCancellationDate(firstPaidPolicy.from)}`;
+        return `NOR - Free Cancellation till ${formatCancellationDateShort(firstPaidPolicy.from)}`;
       }
       // If no paid policy found, it might be free throughout or we just use the from date of the free policy
-      return `Free Cancellation from ${formatCancellationDate(freePolicy.from)}`;
+      return `NOR - Free Cancellation from ${formatCancellationDateShort(freePolicy.from)}`;
     } else if (firstPaidPolicy) {
-      return 'Cancellation charges apply';
+      // User says: show the date from when it strt
+      return `NOR - Cancellation charges apply from ${formatCancellationDateShort(firstPaidPolicy.from)}`;
     } else {
-      return 'Non-Refundable';
+      return 'NFR - Non-Refundable';
     }
   }
 
   if (hotel.cancellationPolicy === 'FREE' || hotel.cancellationPolicy?.toUpperCase() === 'FREE') {
-    return 'Free cancellation';
+    return 'NOR - Free cancellation';
   }
 
-  return hotel.cancellationPolicy || null;
+  const policy = hotel.cancellationPolicy;
+  if (policy && policy.toUpperCase().includes('NON-REFUNDABLE')) {
+    return `NFR - ${policy}`;
+  }
+
+  return policy ? `NOR - ${policy}` : null;
 };
 
 /**
@@ -196,10 +240,7 @@ export const extractFeatures = (hotel: any): string[] => {
     features.push(cancelStr);
   }
 
-  // Allotment
-  if (hotel.allotment > 0 && hotel.allotment <= 5) {
-    features.push(`Only ${hotel.allotment} rooms left`);
-  }
+
 
   return features;
 };
@@ -225,6 +266,7 @@ export const getHotelProducts = async (
   const payload = {
     propertyID: propertyId,
     ...params,
+    Currency: 'INR',
   };
   console.log('Sending RateGain Products Payload:', JSON.stringify(payload, null, 2));
 

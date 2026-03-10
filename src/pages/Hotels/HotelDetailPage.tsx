@@ -17,6 +17,7 @@ import { getHotelProducts, flattenFacilities, extractFeatures } from '../../feat
 interface RoomCardProps {
   title: string;
   price: string | number;
+  netPrice: number;
   image: string;
   features: string[];
   oldPrice?: string | number;
@@ -32,11 +33,15 @@ interface RoomCardProps {
   searchParams: any;
   rateComments?: string;
   cancellationPolicies?: any[];
+  offers?: any[];
+  taxesInfo?: any;
+  isMandatory?: boolean;
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({
   title,
   price,
+  netPrice,
   image,
   features,
   oldPrice,
@@ -52,6 +57,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
   searchParams,
   rateComments,
   cancellationPolicies,
+  offers,
+  taxesInfo,
+  isMandatory,
 }) => {
   const navigate = useNavigate();
 
@@ -88,6 +96,23 @@ const RoomCard: React.FC<RoomCardProps> = ({
           amenities: features || [],
           checkInTime: hotelData.checkInTime,
           checkOutTime: hotelData.checkOutTime,
+          offers: offers || [],
+          taxesInfo: taxesInfo || null,
+          isMandatory: isMandatory || false,
+          netPriceInINR: convertToINR(Number(netPrice || 0), hotelData?.currency || 'INR'),
+          discountAmountInINR: (() => {
+            const hasNegativeOffer = offers?.find((o: any) => parseFloat(o.value) < 0);
+            const discountValue = hasNegativeOffer ? Math.abs(parseFloat(hasNegativeOffer.value)) : 0;
+            return convertToINR(discountValue, hotelData?.currency || 'INR');
+          })(),
+          taxesAmountInINR: (() => {
+            let total = 0;
+            taxesInfo?.taxes?.forEach((t: any) => {
+              const amt = t.clientCurrency === 'INR' ? Number(t.clientAmount) : convertToINR(Number(t.amount), t.currency || hotelData?.currency || 'INR');
+              total += amt;
+            });
+            return total;
+          })(),
         },
       },
     });
@@ -154,12 +179,33 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
         {/* Features */}
         <div className="space-y-1.5 mb-2">
-          {features.map((feature, i) => (
-            <div key={i} className="flex items-start text-xs text-gray-600">
-              <FaCheckCircle className="text-green-500 mr-2 mt-0.5 flex-shrink-0" size={12} />
-              <span>{feature}</span>
-            </div>
-          ))}
+          {features.map((feature, i) => {
+            const isCancellation = feature.includes('Cancellation');
+            return (
+              <div key={i} className="flex items-start text-xs text-gray-600">
+                <FaCheckCircle className="text-green-500 mr-2 mt-0.5 flex-shrink-0" size={12} />
+                <span>
+                  {isCancellation && feature.includes(' from ') ? (
+                    <>
+                      {feature.split(' from ')[0]}
+                      <span className="text-[10px] text-gray-400 ml-1">
+                        from {feature.split(' from ')[1]}
+                      </span>
+                    </>
+                  ) : isCancellation && feature.includes(' till ') ? (
+                    <>
+                      {feature.split(' till ')[0]}
+                      <span className="text-[10px] text-gray-400 ml-1">
+                        till {feature.split(' till ')[1]}
+                      </span>
+                    </>
+                  ) : (
+                    feature
+                  )}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
         {/* Allotment Info */}
@@ -176,39 +222,90 @@ const RoomCard: React.FC<RoomCardProps> = ({
           </div>
         )}
 
-        {/* Price section */}
-        <div className="border-t border-gray-100 pt-4">
-          <div className="flex justify-between items-end mb-3">
-            <div>
-              {oldPrice && (
-                <p className="text-gray-400 text-sm line-through">
-                  INR {typeof oldPrice === 'number' ? oldPrice.toLocaleString() : oldPrice}
-                </p>
-              )}
-              {savePercent && (
-                <span className="text-red-600 text-xs bg-red-50 px-2 py-0.5 rounded font-bold">
-                  {savePercent}
-                </span>
-              )}
-            </div>
-            <div className="text-right">
-              <div className="flex items-baseline justify-end gap-1">
-                <span className="text-xs text-gray-500">INR</span>
-                <span className="text-2xl font-bold text-gray-900">
-                  {typeof price === 'number' ? price.toLocaleString() : price}
+
+
+
+        {/* Offers */}
+        {offers && offers.length > 0 && (
+          <div className="mb-4 space-y-1.5">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Special Offers</p>
+            {offers.map((offer, idx) => (
+              <div key={idx} className="flex items-center gap-2 bg-green-50 p-1.5 rounded border border-green-100">
+                <FaTag size={10} className="text-green-600" />
+                <span className="text-[10px] font-bold text-green-800">
+                  {offer.name} {offer.value && `(${offer.value})`}
                 </span>
               </div>
-              <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">
-                per night
-              </p>
-            </div>
+            ))}
           </div>
+        )}
+
+        {/* Taxes Detailed - Removed as it is redundant with Total Payable */}
+
+        {/* Price section */}
+        <div className="border-t border-gray-100 pt-4">
+          {/* Discount/Payable logic */}
+          {(() => {
+            const hasNegativeOffer = offers?.find((o: any) => parseFloat(o.value) < 0);
+            const discountValue = hasNegativeOffer ? Math.abs(parseFloat(hasNegativeOffer.value)) : 0;
+            const discountInINR = convertToINR(discountValue, hotelData?.currency || 'INR');
+
+            // Calculate tax components
+            const includedTaxes = taxesInfo?.taxes?.filter((t: any) => t.included) || [];
+            const excludedTaxes = taxesInfo?.taxes?.filter((t: any) => !t.included) || [];
+            const excludedTaxAmountINR = excludedTaxes.reduce((sum: number, t: any) => {
+              const amt = t.clientCurrency === 'INR' ? Number(t.clientAmount) : convertToINR(Number(t.amount), t.currency || hotelData?.currency || 'INR');
+              return sum + amt;
+            }, 0);
+
+            const basePriceINR = convertToINR(Number(netPrice || 0), hotelData?.currency || 'INR');
+            const totalPayableINR = (basePriceINR + excludedTaxAmountINR) - discountInINR;
+
+            return (
+              <div className="mb-4">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Base Price</span>
+                      {savePercent && (
+                        <span className="text-[9px] bg-red-100 text-red-700 px-1 rounded font-bold">{savePercent} OFF</span>
+                      )}
+                    </div>
+                    {oldPrice && (
+                      <span className="text-xs text-gray-400 line-through">
+                        ₹{convertToINR(Number(oldPrice), hotelData?.currency || 'INR').toLocaleString()}
+                      </span>
+                    )}
+                    <span className="text-lg font-bold text-gray-900">₹{basePriceINR.toLocaleString()}</span>
+                    {excludedTaxAmountINR > 0 && (
+                      <span className="text-[11px] text-[#E81919] font-medium">+ ₹{excludedTaxAmountINR.toLocaleString()} taxes</span>
+                    )}
+                    {includedTaxes.length > 0 && (
+                      <span className="text-[10px] text-green-600 font-bold">Inc. Tax ({includedTaxes.length})</span>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Payable Now</span>
+                    <div className="text-2xl font-black text-[#E81919]">₹{totalPayableINR.toLocaleString()}</div>
+                    {discountInINR > 0 && (
+                      <div className="text-[11px] font-bold text-green-600">You Save ₹{discountInINR.toLocaleString()}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
           <button
             onClick={handleSelect}
             className="w-full bg-[#E81919] text-white font-bold py-2.5 rounded-md text-sm hover:bg-red-700 transition-all uppercase tracking-wide shadow-md hover:shadow-lg active:scale-[0.98]"
           >
             Book Now
           </button>
+
+          {/* Tax inclusion disclaimer */}
+          <p className="text-[9px] text-gray-400 text-center mt-2">
+            * Total price includes base rate and all mandatory taxes
+          </p>
         </div>
       </div>
     </div>
@@ -384,19 +481,18 @@ const FacilitiesModal: React.FC<FacilitiesModalProps> = ({
           {Object.entries(categories).map(([category, list]) => (
             <div key={category}>
               <h3 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
-                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
                 {category}
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {list.map((amenity: string, i: number) => (
                   <div
                     key={i}
-                    className="flex items-center gap-3 p-3.5 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:shadow-lg hover:shadow-blue-900/5 hover:border-blue-100 transition-all group"
+                    className="flex items-center gap-3 p-3 rounded-full border border-gray-100 bg-gray-50 hover:bg-white hover:shadow-md hover:border-gray-200 transition-all text-gray-700 hover:text-gray-900"
                   >
-                    <div className="p-2.5 bg-white rounded-xl shadow-sm group-hover:scale-110 group-hover:bg-blue-50 transition-all border border-gray-100 group-hover:border-blue-200 flex items-center justify-center">
+                    <div className="flex items-center justify-center text-gray-500">
                       {getAmenityIcon(amenity)}
                     </div>
-                    <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-700 transition-colors leading-tight">
+                    <span className="text-sm font-medium leading-tight line-clamp-2">
                       {amenity}
                     </span>
                   </div>
@@ -466,6 +562,8 @@ const getAmenityIcon = (name: string) => {
     return <Bus size={18} className="text-red-500" />;
   if (lower.includes('coffee') || lower.includes('cafe'))
     return <Coffee size={18} className="text-amber-800" />;
+  if (lower.includes('board') || lower.includes('segment'))
+    return <Sparkles size={18} className="text-blue-400" />;
 
   return <CheckCircle2 size={18} className="text-green-500" />;
 };
@@ -478,6 +576,7 @@ const categorizeAmenities = (amenities: string[]) => {
     'Services & Convenience': [],
     'Business & Meeting': [],
     'Room Features': [],
+    'Hotel Information': [],
     'General Facilities': [],
   };
 
@@ -492,7 +591,7 @@ const categorizeAmenities = (amenities: string[]) => {
       lower.includes('buffet') ||
       lower.includes('lounge')
     ) {
-      categories['Food & Drink'].push(amenity);
+      if (categories['Food & Drink']) categories['Food & Drink'].push(amenity);
     } else if (
       lower.includes('pool') ||
       lower.includes('swimming') ||
@@ -503,7 +602,7 @@ const categorizeAmenities = (amenities: string[]) => {
       lower.includes('massage') ||
       lower.includes('wellness')
     ) {
-      categories['Wellness & Spa'].push(amenity);
+      if (categories['Wellness & Spa']) categories['Wellness & Spa'].push(amenity);
     } else if (
       lower.includes('wifi') ||
       lower.includes('internet') ||
@@ -514,13 +613,13 @@ const categorizeAmenities = (amenities: string[]) => {
       lower.includes('shuttle') ||
       lower.includes('transfer')
     ) {
-      categories['Services & Convenience'].push(amenity);
+      if (categories['Services & Convenience']) categories['Services & Convenience'].push(amenity);
     } else if (
       lower.includes('business') ||
       lower.includes('meeting') ||
       lower.includes('conference')
     ) {
-      categories['Business & Meeting'].push(amenity);
+      if (categories['Business & Meeting']) categories['Business & Meeting'].push(amenity);
     } else if (
       lower.includes('air conditioning') ||
       lower.includes('tv') ||
@@ -528,15 +627,36 @@ const categorizeAmenities = (amenities: string[]) => {
       lower.includes('safe') ||
       lower.includes('mini bar')
     ) {
-      categories['Room Features'].push(amenity);
+      if (categories['Room Features']) categories['Room Features'].push(amenity);
+    } else if (
+      lower.includes('board') ||
+      lower.includes('segment')
+    ) {
+      if (categories['Hotel Information']) categories['Hotel Information'].push(amenity);
     } else {
-      categories['General Facilities'].push(amenity);
+      if (categories['General Facilities']) categories['General Facilities'].push(amenity);
     }
   });
 
   // Remove empty categories
   return Object.fromEntries(Object.entries(categories).filter(([_, list]) => list.length > 0));
 };
+
+// Helper for currency conversion (Mock implementation for common currencies back to INR)
+const convertToINR = (amount: number, currency: string = 'INR'): number => {
+  const rates: { [key: string]: number } = {
+    'INR': 1,
+    'USD': 83,
+    'EUR': 90,
+    'GBP': 105,
+    'AED': 22,
+    'THB': 2.3,
+  };
+  const rate = rates[currency.toUpperCase()] || 1;
+  return amount * rate;
+};
+
+
 
 const HotelDetailPage = () => {
   const navigate = useNavigate();
@@ -626,26 +746,53 @@ const HotelDetailPage = () => {
         const detailedInfo = response.body;
 
         // Extract amenities strictly from hotelFacility
-        const apiAmenities = detailedInfo.hotelFacility
+        const baseAmenities: string[] = detailedInfo.hotelFacility
           ? flattenFacilities(detailedInfo.hotelFacility) || []
           : [];
 
-        setHotelData((prev: any) => ({
-          ...prev,
-          description: detailedInfo.description || '',
-          latitude: detailedInfo.latitude || prev.latitude,
-          longitude: detailedInfo.longitude || prev.longitude,
-          images:
-            detailedInfo.images && detailedInfo.images.length > 0
-              ? detailedInfo.images
-              : [],
-          address: detailedInfo.address || '',
-          city: detailedInfo.city || prev.city,
-          phoneNumber: detailedInfo.phone || prev.phoneNumber,
-          amenities: apiAmenities.length > 0 ? apiAmenities : prev.amenities,
-          // Restore review info if available
-          reviewScore: detailedInfo.reviewScore || prev.reviewScore || 0,
-        }));
+
+        const parseNames = (data: any): string[] => {
+          if (Array.isArray(data)) return data.map((d: any) => d.name || d).filter(Boolean);
+          if (typeof data === 'string' && data.trim()) {
+            return data.split(',').map(s => s.trim()).filter(Boolean);
+          }
+          return [];
+        };
+
+        setHotelData((prev: any) => {
+          const finalAmenities = baseAmenities.length > 0 ? [...baseAmenities] : (prev?.amenities ? [...prev.amenities] : []);
+
+          const segments = parseNames(detailedInfo?.hotelSegments || detailedInfo?.categoryName || detailedInfo?.segment || detailedInfo?.hotelSegment || prev?.hotelSegment);
+          segments.forEach((seg: string) => {
+            if (!finalAmenities.some((a: string) => a.toLowerCase() === seg.toLowerCase())) {
+              finalAmenities.push(seg);
+            }
+          });
+
+          const boards = parseNames(detailedInfo?.hotelBoard || detailedInfo?.boardName || detailedInfo?.board || prev?.hotelBoard);
+          boards.forEach((brd: string) => {
+            if (!finalAmenities.some((a: string) => a.toLowerCase() === brd.toLowerCase())) {
+              finalAmenities.push(brd);
+            }
+          });
+
+          return {
+            ...prev,
+            description: detailedInfo.description || '',
+            latitude: detailedInfo.latitude || prev.latitude,
+            longitude: detailedInfo.longitude || prev.longitude,
+            images:
+              detailedInfo.images && detailedInfo.images.length > 0
+                ? detailedInfo.images
+                : [],
+            address: detailedInfo.address || '',
+            city: detailedInfo.city || prev.city,
+            phoneNumber: detailedInfo.phone || prev.phoneNumber,
+            amenities: finalAmenities,
+            // Restore review info if available
+            reviewScore: detailedInfo.reviewScore || prev.reviewScore || 0,
+          };
+        });
       }
 
       // RateGain Product API returns { body: { products: [ { rate: [ ... ] } ] } }
@@ -681,9 +828,25 @@ const HotelDetailPage = () => {
               ...room,
               // Use rate-specific fields
               rateKey: rate.rateKey || rate.RoomSelectionKey,
-              price: rate.net || rate.rate || rate.totalPrice || 0,
-              taxes: rate.taxes || (rate.totalPrice && rate.net ? (rate.totalPrice - rate.net) : 0) || 0,
-              totalPrice: rate.totalPrice || (rate.net && rate.taxes ? (rate.net + rate.taxes) : rate.net || rate.rate || 0),
+              price: Number(rate.net || rate.rate || rate.totalPrice || 0),
+              taxes: Number(rate.taxes || (rate.totalPrice && rate.net ? (rate.totalPrice - rate.net) : 0) || 0),
+              // Calculate total inclusive price in INR
+              totalPriceInclusive: (() => {
+                const currency = rate.currency || hotelData.currency || 'INR';
+                const baseInINR = convertToINR(Number(rate.net || rate.rate || 0), currency);
+                const itemizedTaxes = rate.taxesInfo?.taxes || [];
+                let taxTotalInINR = 0;
+
+                if (itemizedTaxes.length > 0) {
+                  itemizedTaxes.forEach((t: any) => {
+                    taxTotalInINR += convertToINR(Number(t.amount), t.currency || 'INR');
+                  });
+                } else {
+                  taxTotalInINR = convertToINR(Number(rate.taxes || 0), currency);
+                }
+
+                return Math.round(baseInINR + taxTotalInINR);
+              })(),
               boardName: rate.boardName || room.boardName || '',
               adults: rate.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
               children: rate.children || (searchParams?.rooms?.[0]?.Children ?? 0),
@@ -693,6 +856,9 @@ const HotelDetailPage = () => {
               // Rate-specific dynamic data
               rateComments: rate.rateComments || room.rateComments || '',
               cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies || [],
+              offers: rate.offers || room.offers || [],
+              taxesInfo: rate.taxesInfo || rate.taxes || room.taxes || null,
+              isMandatory: rate.isMandatory || room.isMandatory || false,
               // Attach amenities strictly from roomFacility
               amenities: roomAmenities,
               // Extraction of features for display
@@ -1142,24 +1308,10 @@ const HotelDetailPage = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-8 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="bg-red-50 p-2 rounded-full">
-                <FaMapMarkerAlt className="text-[#E81919]" size={16} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Address</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {hotelData.address && hotelData.city
-                    ? `${hotelData.address}, ${hotelData.city}`
-                    : hotelData.address || hotelData.city || 'API DATA IS NOT COMING'}
-                </p>
-              </div>
-            </div>
-          </div>
+
 
           {/* Amenities Grid */}
-          <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 p-8 mb-10 overflow-hidden relative">
+          <div className="bg-white  shadow-sm border border-gray-100 p-8 mb-10 overflow-hidden relative">
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-3">
                 <div className="w-2 h-10 bg-[#FFC107] rounded-full"></div>
@@ -1187,19 +1339,18 @@ const HotelDetailPage = () => {
                       className="animate-in fade-in slide-in-from-bottom-4 duration-700"
                     >
                       <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-                        <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
                         {category}
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                         {list.map((amenity: string, i: number) => (
                           <div
                             key={i}
-                            className="flex items-center gap-4 p-4 rounded-2xl border border-gray-50 bg-gray-50/30 hover:bg-white hover:shadow-xl hover:shadow-blue-900/5 hover:border-blue-100 transition-all group"
+                            className="flex items-center gap-3 p-3 rounded-full border border-gray-100 bg-gray-50 hover:bg-white hover:shadow-md hover:border-gray-200 transition-all text-gray-700 hover:text-gray-900"
                           >
-                            <div className="p-3 bg-white rounded-xl shadow-sm group-hover:scale-110 group-hover:bg-blue-50 transition-all border border-gray-100 group-hover:border-blue-100 flex items-center justify-center min-w-[48px]">
+                            <div className="flex items-center justify-center text-gray-500">
                               {getAmenityIcon(amenity)}
                             </div>
-                            <span className="text-sm font-bold text-gray-700 group-hover:text-blue-900 transition-colors leading-tight">
+                            <span className="text-sm font-medium leading-tight line-clamp-2">
                               {amenity}
                             </span>
                           </div>
@@ -1269,7 +1420,8 @@ const HotelDetailPage = () => {
                   <RoomCard
                     key={index}
                     title={room.roomTypeName || 'API DATA IS NOT COMING'}
-                    price={room.price || 0}
+                    price={room.totalPriceInclusive || room.price || 0}
+                    netPrice={room.price || 0}
                     // Prioritize room-specific images, fall back to hotel main image
                     image={room.images?.[0] || room.image || displayImages[0]}
                     features={extractFeatures({
@@ -1289,6 +1441,9 @@ const HotelDetailPage = () => {
                     searchParams={searchParams}
                     rateComments={room.rateComments}
                     cancellationPolicies={room.cancellationPolicies || []}
+                    offers={room.offers || []}
+                    taxesInfo={room.taxesInfo || null}
+                    isMandatory={room.isMandatory || false}
                   />
                 ))}
               </div>
