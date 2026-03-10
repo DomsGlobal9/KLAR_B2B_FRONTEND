@@ -1073,7 +1073,7 @@ export default function DashboardSearchCard({
                 </label>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
                   <DestinationAutocomplete
@@ -1121,13 +1121,13 @@ export default function DashboardSearchCard({
                     />
                   </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Rooms & Guests
-                </label>
-                <RoomGuestSelector rooms={hotelRooms} onChange={setHotelRooms} />
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Rooms & Guests
+                  </label>
+                  <RoomGuestSelector rooms={hotelRooms} onChange={setHotelRooms} />
+                </div>
               </div>
 
               <div className="flex justify-end">
