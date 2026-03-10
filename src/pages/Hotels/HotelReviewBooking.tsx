@@ -79,7 +79,7 @@ const HotelReviewBooking = () => {
   });
 
   const [markup, setMarkup] = useState(0);
-  const [commission] = useState(0);
+  const [commission] = useState(2000);
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [additionalDiscount, setAdditionalDiscount] = useState(0);
@@ -324,6 +324,7 @@ const HotelReviewBooking = () => {
             state: {
               ...hotelData,
               selectedRoom,
+              selectedRooms: roomsToBook,
               searchParams,
               bookingDetails: commitResponse.body || commitPayload,
               traveler: { firstName, lastName, email, mobile },
@@ -413,8 +414,7 @@ const HotelReviewBooking = () => {
                 <div className="flex gap-4">
                   <img
                     src={
-                      hotelData.images?.[0] ||
-                      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=150&q=80'
+                      hotelData.images?.[0]
                     }
                     alt={hotelData.name}
                     className="w-24 h-24 rounded object-cover"
@@ -884,42 +884,29 @@ const HotelReviewBooking = () => {
                     <span className="text-gray-600">Base Fare (Room Rate)</span>
                     <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
                   </div>
-                  {selectedRoom?.taxesInfo?.taxes && selectedRoom.taxesInfo.taxes.length > 0 ? (
-                    <div className="space-y-1 mt-1">
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">Tax Breakdown</p>
-                      {selectedRoom.taxesInfo.taxes.map((tax: any, idx: number) => (
-                        <div key={idx} className="flex justify-between text-[10px] pl-2 border-l-2 border-blue-100">
-                          <span className="text-gray-500">
-                            {tax.included ? 'Included' : 'Excluded'} {tax.clientCurrency === 'INR' ? `₹${Number(tax.clientAmount).toLocaleString()}` : `${tax.currency} ${tax.amount}`}
-                          </span>
-                          <span className="text-gray-400 italic">API Value</span>
-                        </div>
-                      ))}
-                      <div className="flex justify-between pt-1 font-semibold">
-                        <span className="text-gray-600">Total Taxes & Fees</span>
-                        <span>INR {taxesFees.toLocaleString()}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Taxes & Fees</span>
-                      <span className="font-semibold">
-                        INR {taxesFees.toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+
+
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Taxes & Fees</span>
+                    <span className="font-semibold">
+                      INR {taxesFees.toLocaleString()}
+                    </span>
+                  </div>
+
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Admin Markup</span>
-                    <input
-                      type="number"
-                      value={markup}
-                      onChange={(e) => setMarkup(Number(e.target.value))}
-                      className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
-                    />
+                    <span className="font-semibold text-green-600">INR {commission}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Agent Commission</span>
-                    <span className="font-semibold text-green-600">INR {commission}</span>
+                    <input
+                      type="number"
+                      value={commission}
+                      onChange={(e) => setMarkup(Number(e.target.value))}
+                      className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
+                    />
+                    {/* <span className="font-semibold text-green-600">INR {commission}</span> */}
                   </div>
                   {selectedRoom?.discountAmountInINR > 0 && (
                     <div className="flex justify-between items-center text-green-600 font-bold">
@@ -948,29 +935,20 @@ const HotelReviewBooking = () => {
                     </button>
                   </div>
                   <div className="flex items-center justify-center gap-3">
-                    <button
-                      onClick={() =>
-                        markupActive
-                          ? setAdditionalMarkup(Math.max(0, additionalMarkup - 100))
-                          : setAdditionalDiscount(Math.max(0, additionalDiscount - 100))
-                      }
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
-                    >
-                      −
-                    </button>
-                    <span className="text-lg font-bold w-16 text-center text-gray-800">
-                      {markupActive ? additionalMarkup : additionalDiscount}
-                    </span>
-                    <button
-                      onClick={() =>
-                        markupActive
-                          ? setAdditionalMarkup(additionalMarkup + 100)
-                          : setAdditionalDiscount(additionalDiscount + 100)
-                      }
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
-                    >
-                      +
-                    </button>
+                    <input
+                      type="number"
+                      value={markupActive ? additionalMarkup : additionalDiscount}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        if (markupActive) {
+                          setAdditionalMarkup(Math.max(0, val));
+                        } else {
+                          setAdditionalDiscount(Math.max(0, val));
+                        }
+                      }}
+                      className="w-24 px-3 py-1.5 text-center border border-gray-300 rounded text-sm text-gray-800 focus:ring-2 focus:ring-blue-400 outline-none"
+                      placeholder="Amount"
+                    />
                   </div>
                 </div>
 
