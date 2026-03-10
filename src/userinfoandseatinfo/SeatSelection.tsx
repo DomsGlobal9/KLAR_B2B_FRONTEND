@@ -1283,7 +1283,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             </div>
 
             {/* Class Selection */}
-            <div className="flex gap-3 mb-6">
+            {/* <div className="flex gap-3 mb-6">
               <button
                 onClick={() => setSelectedClass('economy')}
                 className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'economy'
@@ -1311,7 +1311,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               >
                 First Class
               </button>
-            </div>
+            </div> */}
 
             {/* Content Area */}
             <div className="bg-white rounded-lg shadow-sm p-6">
