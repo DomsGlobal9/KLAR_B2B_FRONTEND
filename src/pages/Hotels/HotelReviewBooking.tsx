@@ -360,8 +360,24 @@ const HotelReviewBooking = () => {
         error.response?.data?.message ||
         error.message ||
         'Connection lost during booking. Please check your network and try again.';
+
+      // Detect rate-expired / search-again errors for better UX
+      const isRateExpired =
+        errorMessage.includes('expired') ||
+        errorMessage.includes('search again') ||
+        errorMessage.includes('no longer available');
+
       setBookingError(errorMessage);
-      alert(`Booking Failed: ${errorMessage}`);
+      alert(
+        isRateExpired
+          ? `⚠️ ${errorMessage}\n\nPlease go back to hotel search and select the room again.`
+          : `Booking Failed: ${errorMessage}`
+      );
+
+      // Auto-navigate back to search for rate-expired errors
+      if (isRateExpired) {
+        navigate('/hotels/search');
+      }
     } finally {
       setIsBooking(false);
       setBookingStatus('');
