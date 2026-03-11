@@ -1859,7 +1859,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           <div>
                             <div className="font-bold text-gray-900 text-lg">{baggage.weight}</div>
                             <div className="text-sm text-gray-600 flex items-center gap-2">
-                              <span className="font-medium">INR {pricePerItem.toFixed(2)}</span>
+                              <span className="font-medium">INR {pricePerItem}</span>
                               <span className="text-gray-400">•</span>
                               <span className="text-gray-500">per item</span>
                               {selectedClass !== 'economy' && pricePerItem === 0 && (
