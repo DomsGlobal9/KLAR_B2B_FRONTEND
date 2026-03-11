@@ -126,109 +126,122 @@ const RoomGuestSelector = ({
           className={`absolute right-0 z-50 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl p-5 transition-all duration-300 ${rooms.length > 1 ? 'w-[750px]' : 'w-[400px]'
             }`}
         >
-          <div className="space-y-5">
-            <div className={`grid gap-x-8 gap-y-6 ${rooms.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              {rooms.map((room, index) => (
-                <div key={index} className="relative">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-semibold text-gray-900 border-b-2 border-blue-500 pb-1">Room {index + 1}</h4>
-                    {index > 0 && (
-                      <button
-                        onClick={() => removeRoom(index)}
-                        className="text-red-500 hover:text-red-600 text-xs font-semibold uppercase tracking-wider bg-red-50 px-2 py-1 rounded"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="space-y-4">
-                    {/* Adults */}
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="font-medium text-gray-900">Adults</div>
-                        <div className="text-xs text-gray-500">12+ years</div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => updateRoom(index, 'Adults', room.Adults - 1)}
-                          disabled={room.Adults <= 1}
-                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                        >
-                          <Minus className="w-3.5 h-3.5 text-gray-600" />
-                        </button>
-                        <span className="w-6 text-center font-bold text-gray-800">{room.Adults}</span>
-                        <button
-                          onClick={() => updateRoom(index, 'Adults', room.Adults + 1)}
-                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5 text-gray-600" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Children */}
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="font-medium text-gray-900">Children</div>
-                          <div className="text-xs text-gray-500">0-12 years</div>
-                        </div>
-                        <div className="flex items-center gap-3">
+          <div className="flex flex-col max-h-[70vh]">
+            <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300">
+              <div className="space-y-5">
+                <div
+                  className={`grid gap-x-8 gap-y-6 ${rooms.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+                    }`}
+                >
+                  {rooms.map((room, index) => (
+                    <div key={index} className="relative">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-semibold text-gray-900 border-b-2 border-blue-500 pb-1">
+                          Room {index + 1}
+                        </h4>
+                        {index > 0 && (
                           <button
-                            onClick={() => updateRoom(index, 'Children', room.Children - 1)}
-                            disabled={room.Children <= 0}
-                            className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            onClick={() => removeRoom(index)}
+                            className="text-red-500 hover:text-red-600 text-xs font-semibold uppercase tracking-wider bg-red-50 px-2 py-1 rounded"
                           >
-                            <Minus className="w-3.5 h-3.5 text-gray-600" />
+                            Remove
                           </button>
-                          <span className="w-6 text-center font-bold text-gray-800">{room.Children}</span>
-                          <button
-                            onClick={() => updateRoom(index, 'Children', room.Children + 1)}
-                            className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
-                          >
-                            <Plus className="w-3.5 h-3.5 text-gray-600" />
-                          </button>
-                        </div>
+                        )}
                       </div>
 
-                      {/* Age inputs for each child */}
-                      {room.Children > 0 && (
-                        <div className="mt-2 pt-3 border-t border-gray-50">
-                          <div className="text-[10px] uppercase font-bold text-gray-400 mb-2 tracking-widest">
-                            Child Ages
+                      <div className="space-y-4">
+                        {/* Adults */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="font-medium text-gray-900">Adults</div>
+                            <div className="text-xs text-gray-500">12+ years</div>
                           </div>
-                          <div className="grid grid-cols-3 gap-2">
-                            {Array.from({ length: room.Children }).map((_, childIndex) => (
-                              <div key={childIndex} className="flex flex-col">
-                                <label className="text-[10px] text-gray-500 mb-1">
-                                  Child {childIndex + 1}
-                                </label>
-                                <select
-                                  value={room.childrenAges?.[childIndex] || 5}
-                                  onChange={(e) =>
-                                    updateChildAge(index, childIndex, parseInt(e.target.value))
-                                  }
-                                  className="w-full px-2 py-1 text-xs border border-gray-200 rounded bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                                >
-                                  {Array.from({ length: 18 }, (_, i) => i).map((age) => (
-                                    <option key={age} value={age}>
-                                      {age} {age === 1 ? 'yr' : 'yrs'}
-                                    </option>
-                                  ))}
-                                </select>
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => updateRoom(index, 'Adults', room.Adults - 1)}
+                              disabled={room.Adults <= 1}
+                              className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            >
+                              <Minus className="w-3.5 h-3.5 text-gray-600" />
+                            </button>
+                            <span className="w-6 text-center font-bold text-gray-800">
+                              {room.Adults}
+                            </span>
+                            <button
+                              onClick={() => updateRoom(index, 'Adults', room.Adults + 1)}
+                              className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
+                            >
+                              <Plus className="w-3.5 h-3.5 text-gray-600" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Children */}
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="font-medium text-gray-900">Children</div>
+                              <div className="text-xs text-gray-500">0-12 years</div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <button
+                                onClick={() => updateRoom(index, 'Children', room.Children - 1)}
+                                disabled={room.Children <= 0}
+                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                              >
+                                <Minus className="w-3.5 h-3.5 text-gray-600" />
+                              </button>
+                              <span className="w-6 text-center font-bold text-gray-800">
+                                {room.Children}
+                              </span>
+                              <button
+                                onClick={() => updateRoom(index, 'Children', room.Children + 1)}
+                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
+                              >
+                                <Plus className="w-3.5 h-3.5 text-gray-600" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Age inputs for each child */}
+                          {room.Children > 0 && (
+                            <div className="mt-2 pt-3 border-t border-gray-50">
+                              <div className="text-[10px] uppercase font-bold text-gray-400 mb-2 tracking-widest">
+                                Child Ages
                               </div>
-                            ))}
-                          </div>
+                              <div className="grid grid-cols-3 gap-2">
+                                {Array.from({ length: room.Children }).map((_, childIndex) => (
+                                  <div key={childIndex} className="flex flex-col">
+                                    <label className="text-[10px] text-gray-500 mb-1">
+                                      Child {childIndex + 1}
+                                    </label>
+                                    <select
+                                      value={room.childrenAges?.[childIndex] || 5}
+                                      onChange={(e) =>
+                                        updateChildAge(index, childIndex, parseInt(e.target.value))
+                                      }
+                                      className="w-full px-2 py-1 text-xs border border-gray-200 rounded bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                                    >
+                                      {Array.from({ length: 18 }, (_, i) => i).map((age) => (
+                                        <option key={age} value={age}>
+                                          {age} {age === 1 ? 'yr' : 'yrs'}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
 
-            <div className="pt-4 border-t border-gray-100 flex flex-col gap-3">
+            <div className="pt-4 mt-4 border-t border-gray-100 flex flex-col gap-3 shrink-0">
               {rooms.length < maxRooms && (
                 <button
                   onClick={addRoom}

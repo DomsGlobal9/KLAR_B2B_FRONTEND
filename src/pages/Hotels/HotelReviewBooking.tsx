@@ -643,50 +643,50 @@ const HotelReviewBooking = () => {
                 >
                   <h3 className="font-semibold text-gray-900 text-sm">Instruction Information</h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-blue-600 text-xs">View more</span>
-                    {instructionOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                    <span className="text-blue-600 text-[11px] font-semibold">View more</span>
+                    {instructionOpen ? <FaChevronUp size={10} className="text-gray-400" /> : <FaChevronDown size={10} className="text-gray-400" />}
                   </div>
                 </button>
                 {instructionOpen && (
-                  <div className="px-5 pb-4 text-xs text-gray-600">
+                  <div className="px-5 pb-5 text-xs text-gray-600">
                     {selectedRoom?.rateComments ? (
-                      <div className="whitespace-pre-line bg-blue-50 p-3 rounded border border-blue-100 text-blue-800">
+                      <div className="whitespace-pre-line bg-blue-50/50 p-4 rounded-xl border border-blue-100/50 text-blue-900">
                         {selectedRoom.rateComments}
                       </div>
                     ) : (
-                      <p>Check-in instructions and hotel policies will be displayed here.</p>
+                      <p className="text-gray-500">Check-in instructions and hotel policies will be displayed here.</p>
                     )}
                   </div>
                 )}
               </div>
 
               {/* Booking Policy */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
                 <button
                   onClick={() => setBookingPolicyOpen(!bookingPolicyOpen)}
                   className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
                 >
                   <h3 className="font-semibold text-gray-900 text-sm">Booking Policy</h3>
-                  {bookingPolicyOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                  {bookingPolicyOpen ? <FaChevronUp size={10} className="text-gray-400" /> : <FaChevronDown size={10} className="text-gray-400" />}
                 </button>
                 {bookingPolicyOpen && (
-                  <div className="px-5 pb-4 text-xs text-gray-600 space-y-3">
+                  <div className="px-5 pb-5 text-[13px] text-gray-600 space-y-4">
                     {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 ? (
-                      <div className="border border-gray-100 rounded-lg overflow-hidden">
+                      <div className="border border-gray-100 rounded-xl overflow-hidden shadow-sm">
                         <table className="w-full text-left">
-                          <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-400">
+                          <thead className="text-[10px] uppercase font-bold text-gray-400 border-b border-gray-100">
                             <tr>
-                              <th className="px-3 py-2">Cancel From</th>
-                              <th className="px-3 py-2 text-right">Penalty</th>
+                              <th className="px-4 py-3 tracking-wider">CANCEL FROM</th>
+                              <th className="px-4 py-3 text-right tracking-wider">PENALTY</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-100">
                             {selectedRoom.cancellationPolicies.map((p: any, i: number) => (
-                              <tr key={i} className={parseFloat(p.amount) === 0 ? "text-green-600 font-medium" : "text-red-600"}>
-                                <td className="px-3 py-2">
+                              <tr key={i} className="hover:bg-gray-50/30 transition-colors">
+                                <td className={`px-4 py-3 font-bold ${parseFloat(p.amount) === 0 ? 'text-green-600' : 'text-red-500'}`}>
                                   {formatCancellationDate(p.from)} onwards
                                 </td>
-                                <td className="px-3 py-2 text-right">
+                                <td className={`px-4 py-3 text-right font-bold ${parseFloat(p.amount) === 0 ? 'text-green-600' : 'text-red-500'}`}>
                                   {p.amount}{!p.amount.toString().includes('%') ? ' ' + (p.currency || 'INR') : ''}
                                 </td>
                               </tr>
@@ -695,16 +695,24 @@ const HotelReviewBooking = () => {
                         </table>
                       </div>
                     ) : (
-                      <>
+                      <div className="space-y-1 text-gray-400 italic">
                         <p>• Cancellation charges may apply</p>
-                        <p>• Check-in time: After 2:00 PM</p>
-                        <p>• Check-out time: Before 11:00 AM</p>
-                      </>
+                      </div>
                     )}
-                    <div className="pt-2 border-t border-gray-100">
-                      <p className="font-semibold text-gray-900 mb-1">Standard Policies:</p>
-                      <p>• Check-in time: After 2:00 PM</p>
-                      <p>• Check-out time: Before 11:00 AM</p>
+                    <div className="pt-4 border-t border-gray-100">
+                      <p className="font-bold text-gray-900 mb-3">Standard Policies:</p>
+                      <ul className="space-y-2 text-[13px] text-gray-600">
+                        <li className="flex items-center gap-3">
+                          <span className="w-1.5 h-1.5 bg-gray-300 rounded-full"></span>
+                          <span className="min-w-[110px]">Check-in time:</span>
+                          <span className="font-bold text-gray-900">{selectedRoom?.checkInTime || 'After 2:00 PM'}</span>
+                        </li>
+                        <li className="flex items-center gap-3">
+                          <span className="w-1.5 h-1.5 bg-gray-300 rounded-full"></span>
+                          <span className="min-w-[110px]">Check-out time:</span>
+                          <span className="font-bold text-gray-900">{selectedRoom?.checkOutTime || 'Before 11:00 AM'}</span>
+                        </li>
+                      </ul>
                     </div>
                   </div>
                 )}

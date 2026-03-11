@@ -26,6 +26,7 @@ interface HotelCardProps {
   description?: string | null;
   checkInTime?: string | null;
   checkOutTime?: string | null;
+  rateComments?: string | null;
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
@@ -52,6 +53,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   description,
   checkInTime,
   checkOutTime,
+  rateComments,
 }) => {
   const navigate = useNavigate();
   const [imgSrc, setImgSrc] = React.useState<string | null>(image);
@@ -90,6 +92,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
           description,
           checkInTime,
           checkOutTime,
+          rateComments,
         },
         searchParams: searchParams ? JSON.parse(searchParams) : null,
       },
@@ -176,6 +179,21 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 We have {allotment} left at this price
               </div>
             )}
+
+            {/* Check-in/out & Instructions Preview */}
+            <div className="flex flex-col gap-1 mt-2">
+              {(checkInTime || checkOutTime) && (
+                <div className="text-[#5e6d77] text-[12px] font-medium flex gap-3">
+                  {checkInTime && <span>Check-in: <span className="text-[#1a1a1a] font-bold">{checkInTime}</span></span>}
+                  {checkOutTime && <span>Check-out: <span className="text-[#1a1a1a] font-bold">{checkOutTime}</span></span>}
+                </div>
+              )}
+              {rateComments && (
+                <div className="text-[#5e6d77] text-[11px] font-medium italic line-clamp-1 border-l-2 border-gray-200 pl-2 mt-1">
+                  {rateComments}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

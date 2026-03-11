@@ -35,6 +35,7 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     description: hotel.description ?? null,
     checkInTime: hotel.checkInTime ?? null,
     checkOutTime: hotel.checkOutTime ?? null,
+    rateComments: hotel.rateComments ?? null,
   };
 };
 

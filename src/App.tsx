@@ -33,13 +33,7 @@ const NotFoundPage = lazy(() => import('./pages/Error'));
 
 // Visa Pages
 const VisaSelection = lazy(() => import('./pages/Visa/VisaSelection'));
-const VisaEligibility = lazy(() => import('./pages/Visa/VisaEligibility'));
-const VisaDocuments = lazy(() => import('./pages/Visa/VisaDocuments'));
 const VisaApplicationForm = lazy(() => import('./pages/Visa/VisaApplicationForm'));
-const VisaAppointment = lazy(() => import('./pages/Visa/VisaAppointment'));
-const VisaPayment = lazy(() => import('./pages/Visa/VisaPayment'));
-const VisaTracking = lazy(() => import('./pages/Visa/VisaTracking'));
-const VisaDecision = lazy(() => import('./pages/Visa/VisaDecision'));
 
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('./pages/Hotels/HotelSearchPage'));
@@ -91,13 +85,7 @@ const App = () => {
 
               {/* Visa Routes */}
               <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
-              <Route path={ROUTES.VISA_ELIGIBILITY} element={<VisaEligibility />} />
-              <Route path={ROUTES.VISA_DOCUMENTS} element={<VisaDocuments />} />
               <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
-              <Route path={ROUTES.VISA_APPOINTMENT} element={<VisaAppointment />} />
-              <Route path={ROUTES.VISA_PAYMENT} element={<VisaPayment />} />
-              <Route path={ROUTES.VISA_TRACKING} element={<VisaTracking />} />
-              <Route path={ROUTES.VISA_DECISION} element={<VisaDecision />} />
 
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />

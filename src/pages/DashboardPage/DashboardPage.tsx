@@ -48,7 +48,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       {/* Main Content with Blur Effect */}
       <div className={`transition-all duration-300 ${showProfileDropdown ? 'blur-md' : ''}`}>
         {/* Header Section with Airplane Wing Background */}
-        <div className="relative overflow-hidden">
+        <div className="relative">
           {/* Background Image - Airplane Wing Sunset */}
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -127,10 +127,10 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
       {/* User Icon and Dropdown - Positioned above the blur */}
       {user && (
-        <div 
+        <div
           ref={dropdownRef}
           className="fixed top-[72px] right-8 z-50"
-          style={{ 
+          style={{
             position: 'fixed',
             top: 25,
             right: 120

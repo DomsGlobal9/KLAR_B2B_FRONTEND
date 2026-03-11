@@ -27,13 +27,7 @@ export const ROUTES = {
 
   // Visa routes
   VISA_SELECTION: '/visa',
-  VISA_ELIGIBILITY: '/visa/eligibility',
-  VISA_DOCUMENTS: '/visa/documents',
   VISA_FORM: '/visa/form',
-  VISA_APPOINTMENT: '/visa/appointment',
-  VISA_PAYMENT: '/visa/payment',
-  VISA_TRACKING: '/visa/tracking',
-  VISA_DECISION: '/visa/decision',
 
   // Profile routes
   PROFILE: '/profile',

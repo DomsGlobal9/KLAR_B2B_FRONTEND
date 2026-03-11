@@ -198,11 +198,7 @@ export default function DashboardSearchCard({
   const [tourDeparture, setTourDeparture] = useState('');
   const [tourReturn, setTourReturn] = useState('');
 
-  const [visaTripType, setVisaTripType] = useState('return');
   const [visaDestination, setVisaDestination] = useState('');
-  const [visaCheckIn, setVisaCheckIn] = useState('');
-  const [visaCheckOut, setVisaCheckOut] = useState('');
-  const [visaRoomsGuests, setVisaRoomsGuests] = useState('');
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -1269,28 +1265,7 @@ export default function DashboardSearchCard({
             </>
           ) : activeTab === 'visa' ? (
             <>
-              <div className="flex gap-4 mb-4">
-                <button
-                  onClick={() => setVisaTripType('return')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${visaTripType === 'return'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  Return
-                </button>
-                <button
-                  onClick={() => setVisaTripType('one-way')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${visaTripType === 'one-way'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  One Way
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Destination
@@ -1298,71 +1273,20 @@ export default function DashboardSearchCard({
                   <CityAutocomplete
                     value={visaDestination}
                     onChange={setVisaDestination}
-                    placeholder="Select country"
+                    placeholder="Enter country you want to visit"
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Check-in</label>
-                  <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-                    <input
-                      type="date"
-                      min={new Date().toISOString().split('T')[0]}
-                      value={visaCheckIn}
-                      onChange={(e) =>
-                        handleStartDateChange(
-                          e.target.value,
-                          visaCheckOut,
-                          setVisaCheckIn,
-                          setVisaCheckOut,
-                        )
-                      }
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                    />
-                  </div>
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => navigate('/visa', { state: { destination: visaDestination } })}
+                    className="w-full md:w-auto bg-[#1F2A6B] hover:bg-[#162055] text-white px-12 py-3 rounded-lg font-bold transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Search className="w-5 h-5" />
+                    Search Visa
+                  </button>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Check-out</label>
-                  <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-                    <input
-                      type="date"
-                      min={visaCheckIn || new Date().toISOString().split('T')[0]}
-                      value={visaCheckOut}
-                      onChange={(e) => setVisaCheckOut(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Rooms & Guests
-                </label>
-                <div className="relative">
-                  <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
-                    type="text"
-                    value={visaRoomsGuests}
-                    onChange={(e) => setVisaRoomsGuests(e.target.value)}
-                    placeholder="1 Room, 2 Guests"
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => navigate('/visa')}
-                  className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
-                >
-                  <Search className="w-5 h-5" />
-                  Search Visa
-                </button>
               </div>
             </>
           ) : (

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -336,30 +335,36 @@ const HotelBookingConfirmed = () => {
             </div>
 
             {/* Important Notes */}
-            <div className="bg-blue-50 rounded-lg p-5 border border-blue-100 shadow-inner">
+            <div className="bg-blue-50/50 rounded-lg p-5 border border-blue-100/50 shadow-inner">
               <h2 className="font-bold text-[#1e1e6e] mb-3 text-sm uppercase tracking-wide">
                 Standard Procedures
               </h2>
-              <ul className="space-y-2 text-xs text-gray-700">
-                <li className="flex gap-2">
-                  <span>•</span>{' '}
+              <ul className="space-y-3 text-[13px] text-gray-600">
+                <li className="flex gap-3">
+                  <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 shrink-0"></span>
                   <span>
                     Please carry a valid government-issued ID (Passport/Aadhar) for check-in.
                   </span>
                 </li>
-                <li className="flex gap-2">
-                  <span>•</span>{' '}
+                <li className="flex gap-3">
+                  <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 shrink-0"></span>
                   <span>This confirmation voucher must be presented at the hotel reception.</span>
                 </li>
-                <li className="flex gap-2">
-                  <span>•</span>{' '}
-                  <span>
-                    Check-in ({roomsToBook[0]?.checkInTime || '2:00 PM'}) and Check-out ({roomsToBook[0]?.checkOutTime || '11:00 AM'}) times are strictly as per hotel policy. Early check-in is
-                    subject to availability.
-                  </span>
+                <li className="flex gap-3">
+                  <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 shrink-0"></span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-3">
+                      <span className="min-w-[110px]">Check-in time:</span>
+                      <span className="font-bold text-gray-900">{roomsToBook[0]?.checkInTime || 'After 2:00 PM'}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="min-w-[110px]">Check-out time:</span>
+                      <span className="font-bold text-gray-900">{roomsToBook[0]?.checkOutTime || 'Before 11:00 AM'}</span>
+                    </div>
+                  </div>
                 </li>
-                <li className="flex gap-2">
-                  <span>•</span>{' '}
+                <li className="flex gap-3">
+                  <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 shrink-0"></span>
                   <span>
                     Incidental charges (minibar, laundry, room service) must be settled directly
                     with the hotel.
