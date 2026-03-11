@@ -1,25 +1,31 @@
 // Add-ons Pricing API Service
-// Can integrate with external APIs or use mock data
+// Dynamically fetches add-ons data from priceAvailabilityResponse in session storage
 
 interface MealPricing {
   id: string;
+  code: string;
   name: string;
-  category: 'veg' | 'non-veg' | 'beverage' | 'snack';
+  category?: 'veg' | 'non-veg' | 'beverage' | 'snack';
   basePrice: number;
   economyPrice: number;
   businessPrice: number;
   firstClassPrice: number;
+  currentPrice: number;
   description: string;
+  iswca: boolean;
 }
 
 interface BaggagePricing {
   id: string;
+  code: string;
   weight: string;
-  weightKg: number;
+  weightKg?: number;
   economyPrice: number;
   businessPrice: number;
   firstClassPrice: number;
+  currentPrice: number;
   description: string;
+  iswca: boolean;
 }
 
 interface SeatPricing {
@@ -28,219 +34,227 @@ interface SeatPricing {
   economyPrice: number;
   businessPrice: number;
   firstClassPrice: number;
+  currentPrice: number;
   description: string;
 }
+
 
 interface ClassUpgradePricing {
   economy: {
     baseFare: number;
     mealIncluded: boolean;
-    baggageIncluded: number; // in kg
+    baggageIncluded: string; // in kg
     seatSelectionFee: number;
   };
   business: {
     baseFare: number;
     mealIncluded: boolean;
-    baggageIncluded: number;
+    baggageIncluded: string;
     seatSelectionFee: number;
     upgradeFromEconomy: number;
   };
   first: {
     baseFare: number;
     mealIncluded: boolean;
-    baggageIncluded: number;
+    baggageIncluded: string;
     seatSelectionFee: number;
     upgradeFromEconomy: number;
     upgradeFromBusiness: number;
   };
 }
 
-// Mock data - In production, this would come from external API
-const MEAL_PRICING: MealPricing[] = [
-  {
-    id: 'pizza',
-    name: 'Margherita Pizza',
-    category: 'veg',
-    basePrice: 450,
-    economyPrice: 450,
-    businessPrice: 0, // Included
-    firstClassPrice: 0, // Included
-    description: 'Fresh tomato, mozzarella, basil',
-  },
-  {
-    id: 'burger',
-    name: 'Chicken Burger',
-    category: 'non-veg',
-    basePrice: 380,
-    economyPrice: 380,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Grilled chicken patty with lettuce',
-  },
-  {
-    id: 'biryani',
-    name: 'Hyderabadi Biryani',
-    category: 'non-veg',
-    basePrice: 520,
-    economyPrice: 520,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Aromatic basmati rice with spiced chicken',
-  },
-  {
-    id: 'sandwich',
-    name: 'Veg Club Sandwich',
-    category: 'veg',
-    basePrice: 320,
-    economyPrice: 320,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Multi-layered with fresh vegetables',
-  },
-  {
-    id: 'pasta',
-    name: 'Penne Pasta',
-    category: 'veg',
-    basePrice: 410,
-    economyPrice: 410,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Creamy penne in white sauce',
-  },
-  {
-    id: 'beverages',
-    name: 'Premium Beverages',
-    category: 'beverage',
-    basePrice: 150,
-    economyPrice: 150,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Choice of soft drinks, juice, or coffee',
-  },
-];
+interface PriceAvailabilityResponse {
+  success: boolean;
+  message: string;
+  data: {
+    bookingId: string;
+    totalPrice: {
+      baseFare: number;
+      taxesAndFees: number;
+      totalFare: number;
+      netFare: number;
+      breakdown: {
+        otherTax: number;
+        serviceTax: number;
+      };
+    };
+    flights: Array<{
+      segmentId: string;
+      flightNumber: string;
+      airline: {
+        code: string;
+        name: string;
+        isLcc: boolean;
+      };
+      departure: {
+        airportCode: string;
+        airportName: string;
+        time: string;
+        date: string;
+        datetime: string;
+      };
+      arrival: {
+        airportCode: string;
+        airportName: string;
+        time: string;
+        date: string;
+        datetime: string;
+      };
+      duration: number;
+      stops: number;
+      fareOptions: Array<{
+        fareId: string;
+        fareIdentifier: string;
+        cabinClass: string;
+        bookingClass: string;
+        fareBasis: string;
+        baseFare: number;
+        taxesAndFees: number;
+        totalFare: number;
+        netFare: number;
+        refundable: boolean;
+        baggage: {
+          checked: string;
+          cabin: string;
+        };
+        seatAvailability: number;
+        meals?: {
+          [segmentId: string]: Array<{
+            code: string;
+            amount: number;
+            desc: string;
+            iswca: boolean;
+          }>;
+        };
+        baggageOptions?: {
+          [segmentId: string]: Array<{
+            code: string;
+            amount: number;
+            desc: string;
+            iswca: boolean;
+          }>;
+        };
+        passengerBreakdown: {
+          adult: {
+            baseFare: number;
+            taxesAndFees: number;
+            totalFare: number;
+          };
+        };
+        fareBreakdown: {
+          managementFee: number;
+          otherTax: number;
+          serviceTax: number;
+          airportTax: number;
+        };
+      }>;
+    }>;
+    passengerSummary: {
+      adult: number;
+      child: number;
+      infant: number;
+      totalPassengers: number;
+    };
+  };
+}
 
-const BAGGAGE_PRICING: BaggagePricing[] = [
-  {
-    id: 'bag-3kg',
-    weight: '3 KG',
-    weightKg: 3,
-    economyPrice: 850,
-    businessPrice: 0, // Included in ticket
-    firstClassPrice: 0,
-    description: 'Additional 3kg checked baggage',
-  },
-  {
-    id: 'bag-5kg',
-    weight: '5 KG',
-    weightKg: 5,
-    economyPrice: 1200,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Additional 5kg checked baggage',
-  },
-  {
-    id: 'bag-10kg',
-    weight: '10 KG',
-    weightKg: 10,
-    economyPrice: 2100,
-    businessPrice: 850,
-    firstClassPrice: 0,
-    description: 'Additional 10kg checked baggage',
-  },
-  {
-    id: 'bag-15kg',
-    weight: '15 KG',
-    weightKg: 15,
-    economyPrice: 2950,
-    businessPrice: 1500,
-    firstClassPrice: 0,
-    description: 'Additional 15kg checked baggage',
-  },
-  {
-    id: 'bag-20kg',
-    weight: '20 KG',
-    weightKg: 20,
-    economyPrice: 3800,
-    businessPrice: 2200,
-    firstClassPrice: 850,
-    description: 'Additional 20kg checked baggage',
-  },
-  {
-    id: 'bag-25kg',
-    weight: '25 KG',
-    weightKg: 25,
-    economyPrice: 4500,
-    businessPrice: 2800,
-    firstClassPrice: 1200,
-    description: 'Additional 25kg checked baggage',
-  },
-];
+// Helper function to get data from session storage
+const getPriceAvailabilityData = (): PriceAvailabilityResponse | null => {
+  try {
+    const storedData = sessionStorage.getItem('priceAvailabilityResponse');
+    if (storedData) {
+      return JSON.parse(storedData);
+    }
+    return null;
+  } catch (error) {
+    console.error('Failed to parse priceAvailabilityResponse from session storage:', error);
+    return null;
+  }
+};
 
-const SEAT_PRICING: SeatPricing[] = [
-  {
-    id: 'standard',
-    seatType: 'standard',
-    economyPrice: 0,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Standard seat selection',
-  },
-  {
-    id: 'extra-legroom',
-    seatType: 'extra-legroom',
-    economyPrice: 800,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Extra legroom seats (Exit rows)',
-  },
-  {
-    id: 'window-preferred',
-    seatType: 'window',
-    economyPrice: 300,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Preferred window seat',
-  },
-  {
-    id: 'aisle-preferred',
-    seatType: 'aisle',
-    economyPrice: 300,
-    businessPrice: 0,
-    firstClassPrice: 0,
-    description: 'Preferred aisle seat',
-  },
-  {
-    id: 'premium',
-    seatType: 'premium',
-    economyPrice: 1500,
-    businessPrice: 500,
-    firstClassPrice: 0,
-    description: 'Premium seat with extra comfort',
-  },
-];
+// Helper function to determine meal category from description
+const determineMealCategory = (description: string): 'veg' | 'non-veg' | 'beverage' | 'snack' => {
+  const lowerDesc = description.toLowerCase();
+  if (lowerDesc.includes('veg') || lowerDesc.includes('paneer') || lowerDesc.includes('vegetable')) {
+    return 'veg';
+  } else if (lowerDesc.includes('chicken') || lowerDesc.includes('egg') || lowerDesc.includes('fish')) {
+    return 'non-veg';
+  } else if (lowerDesc.includes('beverage') || lowerDesc.includes('drink') || lowerDesc.includes('juice')) {
+    return 'beverage';
+  } else {
+    return 'snack';
+  }
+};
 
-const CLASS_PRICING: ClassUpgradePricing = {
-  economy: {
-    baseFare: 10284.72,
-    mealIncluded: false,
-    baggageIncluded: 15, // 15kg
-    seatSelectionFee: 300,
-  },
-  business: {
-    baseFare: 25500.0,
-    mealIncluded: true,
-    baggageIncluded: 30, // 30kg
-    seatSelectionFee: 0,
-    upgradeFromEconomy: 15215.28,
-  },
-  first: {
-    baseFare: 45000.0,
-    mealIncluded: true,
-    baggageIncluded: 40, // 40kg
-    seatSelectionFee: 0,
-    upgradeFromEconomy: 34715.28,
-    upgradeFromBusiness: 19500.0,
-  },
+// Extract weight in kg from description
+const extractWeightKg = (description: string): number => {
+  const match = description.match(/(\d+)\s*kg/i);
+  return match ? parseInt(match[1]) : 0;
+};
+
+// Get base class pricing from flight data
+const getBaseClassPricing = (): ClassUpgradePricing => {
+  const priceData = getPriceAvailabilityData();
+  
+  if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]) {
+    // Return default values if no data available
+    return {
+      economy: {
+        baseFare: 0,
+        mealIncluded: false,
+        baggageIncluded: '0 Kg',
+        seatSelectionFee: 0,
+      },
+      business: {
+        baseFare: 0,
+        mealIncluded: true,
+        baggageIncluded: '0 Kg',
+        seatSelectionFee: 0,
+        upgradeFromEconomy: 0,
+      },
+      first: {
+        baseFare: 0,
+        mealIncluded: true,
+        baggageIncluded: '0 Kg',
+        seatSelectionFee: 0,
+        upgradeFromEconomy: 0,
+        upgradeFromBusiness: 0,
+      },
+    };
+  }
+
+  const fareOption = priceData.data.flights[0].fareOptions[0];
+  const economyBaseFare = fareOption.baseFare;
+  const economyBaggage = fareOption.baggage.checked;
+
+  // These values would typically come from a separate API or configuration
+  // For now, we'll use derived values based on the economy fare
+  const businessBaseFare = economyBaseFare * 2.5; // Example multiplier
+  const firstBaseFare = economyBaseFare * 4.5; // Example multiplier
+
+  return {
+    economy: {
+      baseFare: economyBaseFare,
+      mealIncluded: false,
+      baggageIncluded: economyBaggage,
+      seatSelectionFee: 300, // Default seat selection fee for economy
+    },
+    business: {
+      baseFare: businessBaseFare,
+      mealIncluded: true,
+      baggageIncluded: '30 Kg', // Default business baggage
+      seatSelectionFee: 0,
+      upgradeFromEconomy: businessBaseFare - economyBaseFare,
+    },
+    first: {
+      baseFare: firstBaseFare,
+      mealIncluded: true,
+      baggageIncluded: '40 Kg', // Default first class baggage
+      seatSelectionFee: 0,
+      upgradeFromEconomy: firstBaseFare - economyBaseFare,
+      upgradeFromBusiness: firstBaseFare - businessBaseFare,
+    },
+  };
 };
 
 // API Cache
@@ -248,7 +262,7 @@ const cache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 /**
- * Fetch meal pricing from external API or use fallback
+ * Fetch meal pricing from session storage data
  */
 export async function getMealPricing(
   flightClass: 'economy' | 'business' | 'first' = 'economy',
@@ -261,43 +275,54 @@ export async function getMealPricing(
   }
 
   try {
-    // Try to fetch from external API if configured
-    const apiUrl = import.meta.env.VITE_ADDONS_API_URL;
-
-    if (apiUrl) {
-      const response = await fetch(`${apiUrl}/meals?class=${flightClass}`, {
-        headers: {
-          Authorization: `Bearer ${import.meta.env.VITE_ADDONS_API_KEY || ''}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        cache.set(cacheKey, { data, timestamp: Date.now() });
-        return data;
-      }
+    const priceData = getPriceAvailabilityData();
+    
+    if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]?.meals) {
+      return [];
     }
+
+    const fareOption = priceData.data.flights[0].fareOptions[0];
+    const mealsData = fareOption.meals || {};
+    
+    // Collect all meals from all segments
+    const meals: MealPricing[] = [];
+    
+    Object.entries(mealsData).forEach(([segmentId, segmentMeals]) => {
+      segmentMeals.forEach((meal, index) => {
+        // Business and first class may have meals included
+        const businessPrice = flightClass === 'business' ? 0 : meal.amount;
+        const firstClassPrice = flightClass === 'first' ? 0 : meal.amount;
+        
+        meals.push({
+          id: `${segmentId}-${meal.code}-${index}`,
+          code: meal.code,
+          name: meal.desc,
+          category: determineMealCategory(meal.desc),
+          basePrice: meal.amount,
+          economyPrice: meal.amount,
+          businessPrice: businessPrice,
+          firstClassPrice: firstClassPrice,
+          currentPrice: flightClass === 'economy' 
+            ? meal.amount 
+            : flightClass === 'business' 
+              ? businessPrice 
+              : firstClassPrice,
+          description: meal.desc,
+          iswca: meal.iswca,
+        });
+      });
+    });
+
+    cache.set(cacheKey, { data: meals, timestamp: Date.now() });
+    return meals;
   } catch (error) {
-    console.warn('Failed to fetch meal pricing from API, using fallback data:', error);
+    console.warn('Failed to process meal pricing:', error);
+    return [];
   }
-
-  // Fallback to mock data
-  const pricedMeals = MEAL_PRICING.map((meal) => ({
-    ...meal,
-    currentPrice:
-      flightClass === 'economy'
-        ? meal.economyPrice
-        : flightClass === 'business'
-          ? meal.businessPrice
-          : meal.firstClassPrice,
-  }));
-
-  cache.set(cacheKey, { data: pricedMeals, timestamp: Date.now() });
-  return pricedMeals as any;
 }
 
 /**
- * Fetch baggage pricing from external API or use fallback
+ * Fetch baggage pricing from session storage data
  */
 export async function getBaggagePricing(
   flightClass: 'economy' | 'business' | 'first' = 'economy',
@@ -310,42 +335,54 @@ export async function getBaggagePricing(
   }
 
   try {
-    const apiUrl = import.meta.env.VITE_ADDONS_API_URL;
-
-    if (apiUrl) {
-      const response = await fetch(`${apiUrl}/baggage?class=${flightClass}`, {
-        headers: {
-          Authorization: `Bearer ${import.meta.env.VITE_ADDONS_API_KEY || ''}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        cache.set(cacheKey, { data, timestamp: Date.now() });
-        return data;
-      }
+    const priceData = getPriceAvailabilityData();
+    
+    if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]?.baggageOptions) {
+      return [];
     }
+
+    const fareOption = priceData.data.flights[0].fareOptions[0];
+    const baggageOptionsData = fareOption.baggageOptions || {};
+    
+    // Collect all baggage options from all segments
+    const baggage: BaggagePricing[] = [];
+    
+    Object.entries(baggageOptionsData).forEach(([segmentId, segmentBaggage]) => {
+      segmentBaggage.forEach((bag, index) => {
+        // Business and first class may have some baggage included
+        const businessPrice = flightClass === 'business' && bag.amount > 0 ? bag.amount * 0.5 : bag.amount;
+        const firstClassPrice = flightClass === 'first' ? 0 : bag.amount;
+        
+        baggage.push({
+          id: `${segmentId}-${bag.code}-${index}`,
+          code: bag.code,
+          weight: bag.desc,
+          weightKg: extractWeightKg(bag.desc),
+          economyPrice: bag.amount,
+          businessPrice: businessPrice,
+          firstClassPrice: firstClassPrice,
+          currentPrice: flightClass === 'economy' 
+            ? bag.amount 
+            : flightClass === 'business' 
+              ? businessPrice 
+              : firstClassPrice,
+          description: bag.desc,
+          iswca: bag.iswca,
+        });
+      });
+    });
+
+    cache.set(cacheKey, { data: baggage, timestamp: Date.now() });
+    return baggage;
   } catch (error) {
-    console.warn('Failed to fetch baggage pricing from API, using fallback data:', error);
+    console.warn('Failed to process baggage pricing:', error);
+    return [];
   }
-
-  // Fallback to mock data
-  const pricedBaggage = BAGGAGE_PRICING.map((bag) => ({
-    ...bag,
-    currentPrice:
-      flightClass === 'economy'
-        ? bag.economyPrice
-        : flightClass === 'business'
-          ? bag.businessPrice
-          : bag.firstClassPrice,
-  }));
-
-  cache.set(cacheKey, { data: pricedBaggage, timestamp: Date.now() });
-  return pricedBaggage as any;
 }
 
 /**
- * Fetch seat pricing from external API or use fallback
+ * Fetch seat pricing from session storage or use defaults
+ * Note: Seat pricing typically comes from a separate API
  */
 export async function getSeatPricing(
   flightClass: 'economy' | 'business' | 'first' = 'economy',
@@ -358,96 +395,163 @@ export async function getSeatPricing(
   }
 
   try {
-    const apiUrl = import.meta.env.VITE_ADDONS_API_URL;
+    // In a real implementation, seat pricing would come from an API
+    // For now, we'll use sensible defaults based on flight class
+    const baseSeatPrice = flightClass === 'economy' ? 500 : flightClass === 'business' ? 200 : 0;
+    
+    const seatPricing: SeatPricing[] = [
+      {
+        id: 'standard',
+        seatType: 'standard',
+        economyPrice: 0,
+        businessPrice: 0,
+        firstClassPrice: 0,
+        currentPrice: 0,
+        description: 'Standard seat selection',
+      },
+      {
+        id: 'extra-legroom',
+        seatType: 'extra-legroom',
+        economyPrice: baseSeatPrice * 1.6,
+        businessPrice: flightClass === 'business' ? 0 : baseSeatPrice * 0.8,
+        firstClassPrice: 0,
+        currentPrice: flightClass === 'economy' 
+          ? baseSeatPrice * 1.6 
+          : flightClass === 'business' 
+            ? 0 
+            : 0,
+        description: 'Extra legroom seats (Exit rows)',
+      },
+      {
+        id: 'window-preferred',
+        seatType: 'window',
+        economyPrice: baseSeatPrice * 0.6,
+        businessPrice: 0,
+        firstClassPrice: 0,
+        currentPrice: flightClass === 'economy' ? baseSeatPrice * 0.6 : 0,
+        description: 'Preferred window seat',
+      },
+      {
+        id: 'aisle-preferred',
+        seatType: 'aisle',
+        economyPrice: baseSeatPrice * 0.6,
+        businessPrice: 0,
+        firstClassPrice: 0,
+        currentPrice: flightClass === 'economy' ? baseSeatPrice * 0.6 : 0,
+        description: 'Preferred aisle seat',
+      },
+      {
+        id: 'premium',
+        seatType: 'premium',
+        economyPrice: baseSeatPrice * 3,
+        businessPrice: baseSeatPrice * 1.5,
+        firstClassPrice: 0,
+        currentPrice: flightClass === 'economy' 
+          ? baseSeatPrice * 3 
+          : flightClass === 'business' 
+            ? baseSeatPrice * 1.5 
+            : 0,
+        description: 'Premium seat with extra comfort',
+      },
+    ];
 
-    if (apiUrl) {
-      const response = await fetch(`${apiUrl}/seats?class=${flightClass}`, {
-        headers: {
-          Authorization: `Bearer ${import.meta.env.VITE_ADDONS_API_KEY || ''}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        cache.set(cacheKey, { data, timestamp: Date.now() });
-        return data;
-      }
-    }
+    cache.set(cacheKey, { data: seatPricing, timestamp: Date.now() });
+    return seatPricing;
   } catch (error) {
-    console.warn('Failed to fetch seat pricing from API, using fallback data:', error);
+    console.warn('Failed to process seat pricing:', error);
+    return [];
   }
-
-  // Fallback to mock data
-  const pricedSeats = SEAT_PRICING.map((seat) => ({
-    ...seat,
-    currentPrice:
-      flightClass === 'economy'
-        ? seat.economyPrice
-        : flightClass === 'business'
-          ? seat.businessPrice
-          : seat.firstClassPrice,
-  }));
-
-  cache.set(cacheKey, { data: pricedSeats, timestamp: Date.now() });
-  return pricedSeats as any;
 }
 
 /**
  * Get class pricing and upgrade costs
  */
 export function getClassPricing(): ClassUpgradePricing {
-  return CLASS_PRICING;
+  return getBaseClassPricing();
 }
 
 /**
  * Calculate total add-ons cost
  */
-export function calculateAddonsCost(
+export async function calculateAddonsCost(
   selectedMeals: string[],
   selectedBaggage: string[],
   seatType: string,
   flightClass: 'economy' | 'business' | 'first',
-): number {
+): Promise<number> {
   let total = 0;
+
+  // Get current pricing data
+  const meals = await getMealPricing(flightClass);
+  const baggage = await getBaggagePricing(flightClass);
+  const seats = await getSeatPricing(flightClass);
 
   // Meal costs
   selectedMeals.forEach((mealId) => {
-    const meal = MEAL_PRICING.find((m) => m.id === mealId);
+    const meal = meals.find((m) => m.id === mealId);
     if (meal) {
-      total +=
-        flightClass === 'economy'
-          ? meal.economyPrice
-          : flightClass === 'business'
-            ? meal.businessPrice
-            : meal.firstClassPrice;
+      total += meal.currentPrice;
     }
   });
 
   // Baggage costs
   selectedBaggage.forEach((bagId) => {
-    const bag = BAGGAGE_PRICING.find((b) => b.id === bagId);
+    const bag = baggage.find((b) => b.id === bagId);
     if (bag) {
-      total +=
-        flightClass === 'economy'
-          ? bag.economyPrice
-          : flightClass === 'business'
-            ? bag.businessPrice
-            : bag.firstClassPrice;
+      total += bag.currentPrice;
     }
   });
 
   // Seat costs
-  const seat = SEAT_PRICING.find((s) => s.id === seatType);
+  const seat = seats.find((s) => s.id === seatType);
   if (seat) {
-    total +=
-      flightClass === 'economy'
-        ? seat.economyPrice
-        : flightClass === 'business'
-          ? seat.businessPrice
-          : seat.firstClassPrice;
+    total += seat.currentPrice;
   }
 
   return total;
 }
 
-export type { MealPricing, BaggagePricing, SeatPricing, ClassUpgradePricing };
+/**
+ * Get included baggage for a specific class
+ */
+export function getIncludedBaggage(flightClass: 'economy' | 'business' | 'first'): string {
+  const priceData = getPriceAvailabilityData();
+  
+  if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]?.baggage) {
+    return flightClass === 'economy' ? '15 Kg' : flightClass === 'business' ? '30 Kg' : '40 Kg';
+  }
+
+  const fareOption = priceData.data.flights[0].fareOptions[0];
+  return fareOption.baggage.checked;
+}
+
+/**
+ * Check if meals are included in the class
+ */
+export function areMealsIncluded(flightClass: 'economy' | 'business' | 'first'): boolean {
+  return flightClass !== 'economy';
+}
+
+/**
+ * Get flight details from session storage
+ */
+export function getFlightDetails() {
+  const priceData = getPriceAvailabilityData();
+  return priceData?.data?.flights?.[0] || null;
+}
+
+/**
+ * Get booking reference
+ */
+export function getBookingReference(): string | null {
+  const priceData = getPriceAvailabilityData();
+  return priceData?.data?.bookingId || null;
+}
+
+export type { 
+  MealPricing, 
+  BaggagePricing, 
+  SeatPricing, 
+  ClassUpgradePricing,
+  PriceAvailabilityResponse 
+};

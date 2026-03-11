@@ -34,7 +34,13 @@ const convertToINR = (amount: number, currency: string = 'INR'): number => {
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { hotelData, searchParams, selectedRoom } = location.state || {};
+  const { hotelData, searchParams, selectedRoom, selectedRooms: selectedRoomsState } = location.state || {};
+
+  // Support both multi-room (selectedRooms[]) and single-room (selectedRoom) flows
+  const roomsToBook: any[] = (selectedRoomsState && selectedRoomsState.length > 0)
+    ? selectedRoomsState
+    : (selectedRoom ? [selectedRoom] : []);
+  const isMultiRoom = roomsToBook.length > 1;
 
   const [instructionOpen, setInstructionOpen] = useState(false);
   const [bookingPolicyOpen, setBookingPolicyOpen] = useState(false);
@@ -50,30 +56,30 @@ const HotelReviewBooking = () => {
   const [bookingStatus, setBookingStatus] = useState<string>('');
   const [bookingError, setBookingError] = useState<string | null>(null);
 
-  // Initial price state from selected room
+  // Initial price state from selected rooms (summed)
   const [baseFare] = useState(() => {
-    // Priority: netPriceInINR passed from detail page
-    if (selectedRoom?.netPriceInINR !== undefined) return selectedRoom.netPriceInINR;
-    return (selectedRoom?.price || 0) - (selectedRoom?.taxes || 0);
+    return roomsToBook.reduce((sum, room) => {
+      if (room?.netPriceInINR !== undefined) return sum + room.netPriceInINR;
+      return sum + ((room?.price || 0) - (room?.taxes || 0));
+    }, 0);
   });
 
   const [taxesFees] = useState(() => {
-    // Priority: taxesAmountInINR passed from detail page
-    if (selectedRoom?.taxesAmountInINR !== undefined) return selectedRoom.taxesAmountInINR;
-
-    // Fallback: itemized taxes or direct taxes field
-    if (selectedRoom?.taxesInfo?.taxes) {
-      let totalTaxes = 0;
-      selectedRoom.taxesInfo.taxes.forEach((t: any) => {
-        totalTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
-      });
-      return totalTaxes;
-    }
-    return selectedRoom?.taxes || 0;
+    return roomsToBook.reduce((sum, room) => {
+      if (room?.taxesAmountInINR !== undefined) return sum + room.taxesAmountInINR;
+      if (room?.taxesInfo?.taxes) {
+        let roomTaxes = 0;
+        room.taxesInfo.taxes.forEach((t: any) => {
+          roomTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
+        });
+        return sum + roomTaxes;
+      }
+      return sum + (room?.taxes || 0);
+    }, 0);
   });
 
   const [markup, setMarkup] = useState(0);
-  const [commission] = useState(0);
+  const [commission] = useState(2000);
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [additionalDiscount, setAdditionalDiscount] = useState(0);
@@ -96,9 +102,9 @@ const HotelReviewBooking = () => {
 
   useEffect(() => {
     console.log('--- ENTERING BOOKING REVIEW FLOW ---');
-    console.log('Received State Data:', { hotelData, searchParams, selectedRoom });
+    console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom });
 
-    if (!hotelData || !selectedRoom) {
+    if (!hotelData || roomsToBook.length === 0) {
       console.warn('Missing critical booking data, redirecting back...');
       navigate('/hotels/search');
       return;
@@ -145,7 +151,7 @@ const HotelReviewBooking = () => {
     (markupActive ? Number(additionalMarkup) : -Number(additionalDiscount)) -
     Number(commission) -
     Number(commissionTDS) -
-    Number(selectedRoom?.discountAmountInINR || 0);
+    roomsToBook.reduce((s, r) => s + Number(r?.discountAmountInINR || 0), 0);
 
   const handleContinueBooking = async () => {
     // Validation
@@ -165,37 +171,13 @@ const HotelReviewBooking = () => {
     setBookingStatus('Initializing booking request...');
 
     try {
-      // Build children array with proper structure
-      const childrenArray: ChildInfo[] = [];
-      const numberOfChildren = searchParams?.rooms?.[0]?.Children || selectedRoom.children || 0;
-
-      if (numberOfChildren > 0 && searchParams?.rooms?.[0]) {
-        const room = searchParams.rooms[0];
-        const childAges = room.childrenAges || [];
-
-        for (let i = 0; i < numberOfChildren; i++) {
-          childrenArray.push({
-            type: 'child',
-            age: childAges[i] || 5, // Default age if not specified
-          });
-        }
-      }
 
       // Generate dynamic session ID and timestamps
       const sessionId = `klar-session-${Date.now()}`;
       const timestamp = new Date().toISOString();
       const demandBookingId = `demand-${Date.now()}`;
 
-      console.log('Selected Room State:', selectedRoom);
-      const rateKey =
-        selectedRoom.rateKey || selectedRoom.RoomSelectionKey || selectedRoom.rateSelectionKey;
-
-      if (!rateKey) {
-        console.error('CRITICAL: Missing Rate Key/RoomSelectionKey', selectedRoom);
-        throw new Error(
-          'Room selection expired or invalid. Please go back and select the room again.',
-        );
-      }
+      console.log('Rooms to book:', roomsToBook);
 
       // Format Credit Card for RateGain Spec
       let formattedCreditCard = null;
@@ -210,7 +192,7 @@ const HotelReviewBooking = () => {
         };
       }
 
-      const bookingPayload = {
+      const bookingPayload: any = {
         ResStatus: 1,
         DemandBookingId: demandBookingId,
         TimeStamp: timestamp,
@@ -227,29 +209,39 @@ const HotelReviewBooking = () => {
         BrandCode: hotelData.brandCode,
         EchoToken: `klar-${Date.now()}`,
         BookingRate: Number(
-          Number(selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
-            2,
-          ),
+          roomsToBook.reduce((s, r) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0).toFixed(2)
         ),
         sellingRate: Number(totalAmount.toFixed(2)),
         Session: sessionId,
-        RoomSelection: [
-          {
-            RoomTypeCode: selectedRoom.roomTypeCode || selectedRoom.RoomTypeCode || 'Standard',
+        RoomSelection: roomsToBook.map((room, roomIdx) => {
+          const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
+          const roomRateKey = room.rateKey || room.RoomSelectionKey || room.rateSelectionKey;
+          if (!roomRateKey) {
+            throw new Error(`Room ${roomIdx + 1} has an expired or invalid rate. Please go back and re-select.`);
+          }
+          const childCount = searchRoom?.Children || room.children || 0;
+          const childAges = searchRoom?.childrenAges || [];
+          const childrenArray: ChildInfo[] = Array.from({ length: childCount }, (_, i) => ({
+            type: 'child',
+            age: childAges[i] || 5,
+          }));
+          const cleanAlphaNumeric = (str: string) => str.replace(/[^a-zA-Z0-9]/g, '');
+          const cleanFirstName = cleanAlphaNumeric(firstName) || 'Guest';
+          const cleanLastName = cleanAlphaNumeric(lastName || 'Guest');
+
+          return {
+            RoomTypeCode: room.roomTypeCode || room.RoomTypeCode || 'Standard',
             NumberOfRooms: 1,
-            NumberOfAdults: searchParams?.rooms?.[0]?.Adults || selectedRoom.adults || 1,
-            NumberOfChild: numberOfChildren,
-            RoomSelectionKey: rateKey,
-            RoomRate: Number(
-              Number(selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
-                2,
-              ),
-            ),
-            BoardName: selectedRoom.boardName || '',
+            NumberOfAdults: searchRoom?.Adults || room.adults || 1,
+            NumberOfChild: childCount,
+            RoomSelectionKey: roomRateKey,
+            RoomRate: Number(Number(room.price || room.totalPrice || room.RoomRate || 0).toFixed(2)),
+            BoardName: room.boardName || '',
             Guest: [
               {
-                FirstName: firstName,
-                LastName: lastName || 'Guest',
+                FirstName: cleanFirstName,
+                // Append "RoomX" (alphanumeric only) to the last name for 2nd room onwards to prevent RateGain duplicate name error (ErrorCode 1019)
+                LastName: cleanLastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : ''),
                 Primary: true,
                 Email: email,
                 Phone: mobile,
@@ -264,13 +256,11 @@ const HotelReviewBooking = () => {
             ],
             ...(childrenArray.length > 0 && { Children: childrenArray }),
             paxes: childrenArray.length > 0 ? childrenArray.map(c => ({ age: c.age || 5 })) : [],
-            ...(selectedRequests.length > 0 && { SpecialRequest: selectedRequests.join(',') }),
-            ...(customRemark && { Comment: customRemark }),
-            ...(selectedRoom.allocationDetails && {
-              allocationDetails: selectedRoom.allocationDetails,
-            }),
-          },
-        ],
+            ...(selectedRequests.length > 0 && roomIdx === 0 && { SpecialRequest: selectedRequests.join(',') }),
+            ...(customRemark && roomIdx === 0 && { Comment: customRemark }),
+            ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
+          };
+        }),
         ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
       };
 
@@ -334,6 +324,7 @@ const HotelReviewBooking = () => {
             state: {
               ...hotelData,
               selectedRoom,
+              selectedRooms: roomsToBook,
               searchParams,
               bookingDetails: commitResponse.body || commitPayload,
               traveler: { firstName, lastName, email, mobile },
@@ -360,8 +351,24 @@ const HotelReviewBooking = () => {
         error.response?.data?.message ||
         error.message ||
         'Connection lost during booking. Please check your network and try again.';
+
+      // Detect rate-expired / search-again errors for better UX
+      const isRateExpired =
+        errorMessage.includes('expired') ||
+        errorMessage.includes('search again') ||
+        errorMessage.includes('no longer available');
+
       setBookingError(errorMessage);
-      alert(`Booking Failed: ${errorMessage}`);
+      alert(
+        isRateExpired
+          ? `⚠️ ${errorMessage}\n\nPlease go back to hotel search and select the room again.`
+          : `Booking Failed: ${errorMessage}`
+      );
+
+      // Auto-navigate back to search for rate-expired errors
+      if (isRateExpired) {
+        navigate('/hotels/search');
+      }
     } finally {
       setIsBooking(false);
       setBookingStatus('');
@@ -407,8 +414,7 @@ const HotelReviewBooking = () => {
                 <div className="flex gap-4">
                   <img
                     src={
-                      hotelData.images?.[0] ||
-                      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=150&q=80'
+                      hotelData.images?.[0]
                     }
                     alt={hotelData.name}
                     className="w-24 h-24 rounded object-cover"
@@ -442,44 +448,61 @@ const HotelReviewBooking = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 flex justify-between items-center group relative cursor-pointer">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">1x {selectedRoom.title}</p>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <span className="text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded border border-purple-100 font-bold uppercase">
-                        {hotelData.hotelSegment || 'Standard Segment'}
-                      </span>
-                      {selectedRoom.amenities && selectedRoom.amenities.length > 0 ? (
-                        selectedRoom.amenities.slice(0, 5).map((amt: string, i: number) => (
-                          <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
-                            {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
-                            {amt.toLowerCase()}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-400 rounded border border-gray-100">
-                          Room Amenities
-                        </span>
+                {/* Per-room breakdown */}
+                <div className="mt-4 space-y-4">
+                  {roomsToBook.map((room: any, idx: number) => (
+                    <div key={idx} className={`${isMultiRoom ? 'border border-gray-100 rounded-lg p-3' : ''}`}>
+                      {isMultiRoom && (
+                        <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">
+                          Room {idx + 1}
+                        </p>
                       )}
-                      <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
-                        {selectedRoom.boardName || hotelData.hotelBoard || 'ROOM ONLY'}
-                      </span>
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-gray-900">1x {room.title}</p>
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            <span className="text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded border border-purple-100 font-bold uppercase">
+                              {hotelData.hotelSegment || 'Standard Segment'}
+                            </span>
+                            {room.amenities && room.amenities.length > 0 ? (
+                              room.amenities.slice(0, 3).map((amt: string, i: number) => (
+                                <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
+                                  {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
+                                  {amt.toLowerCase()}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-400 rounded border border-gray-100">
+                                Room Amenities
+                              </span>
+                            )}
+                            <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
+                              {room.boardName || hotelData.hotelBoard || 'ROOM ONLY'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-right ml-2">
+                          <p className="font-bold text-sm">
+                            {room.adults || 1} Adult{room.adults > 1 ? 's' : ''}
+                            {room.children ? `, ${room.children} Child` : ''}
+                          </p>
+                          {isMultiRoom && (
+                            <p className="text-xs text-[#E81919] font-semibold mt-1">
+                              ₹{convertToINR(Number(room.price || 0), hotelData?.currency || 'INR').toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-sm">
-                      {selectedRoom.adults || 2} Adult{selectedRoom.adults > 1 ? 's' : ''}
-                      {selectedRoom.children ? `, ${selectedRoom.children} Child` : ''}
-                    </p>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Detailed Cancellation Policies on Summary Card */}
-                {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 && (
+                {/* Cancellation Policies — show from first room */}
+                {roomsToBook[0]?.cancellationPolicies && roomsToBook[0].cancellationPolicies.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-gray-100">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Detailed Cancellation Windows</p>
                     <div className="space-y-2">
-                      {selectedRoom.cancellationPolicies.map((policy: any, idx: number) => (
+                      {roomsToBook[0].cancellationPolicies.map((policy: any, idx: number) => (
                         <div key={idx} className="flex justify-between items-center text-[11px] p-2 bg-gray-50 rounded border border-gray-100">
                           <div>
                             {policy.from && <p className="font-bold text-gray-700">From: {formatCancellationDate(policy.from)}</p>}
@@ -497,12 +520,12 @@ const HotelReviewBooking = () => {
                   </div>
                 )}
 
-                {/* Special Offers on Summary Card */}
-                {selectedRoom?.offers && selectedRoom.offers.length > 0 && (
+                {/* Special Offers — show from first room */}
+                {roomsToBook[0]?.offers && roomsToBook[0].offers.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-gray-100">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Applied Offers</p>
                     <div className="flex flex-wrap gap-2">
-                      {selectedRoom.offers.map((offer: any, idx: number) => (
+                      {roomsToBook[0].offers.map((offer: any, idx: number) => (
                         <div key={idx} className="flex items-center gap-1.5 bg-green-50 px-2 py-1 rounded border border-green-200">
                           <FaCheckCircle className="text-green-600" size={10} />
                           <span className="text-[10px] font-bold text-green-800">{offer.name}</span>
@@ -861,42 +884,29 @@ const HotelReviewBooking = () => {
                     <span className="text-gray-600">Base Fare (Room Rate)</span>
                     <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
                   </div>
-                  {selectedRoom?.taxesInfo?.taxes && selectedRoom.taxesInfo.taxes.length > 0 ? (
-                    <div className="space-y-1 mt-1">
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">Tax Breakdown</p>
-                      {selectedRoom.taxesInfo.taxes.map((tax: any, idx: number) => (
-                        <div key={idx} className="flex justify-between text-[10px] pl-2 border-l-2 border-blue-100">
-                          <span className="text-gray-500">
-                            {tax.included ? 'Included' : 'Excluded'} {tax.clientCurrency === 'INR' ? `₹${Number(tax.clientAmount).toLocaleString()}` : `${tax.currency} ${tax.amount}`}
-                          </span>
-                          <span className="text-gray-400 italic">API Value</span>
-                        </div>
-                      ))}
-                      <div className="flex justify-between pt-1 font-semibold">
-                        <span className="text-gray-600">Total Taxes & Fees</span>
-                        <span>INR {taxesFees.toLocaleString()}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Taxes & Fees</span>
-                      <span className="font-semibold">
-                        INR {taxesFees.toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+
+
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Taxes & Fees</span>
+                    <span className="font-semibold">
+                      INR {taxesFees.toLocaleString()}
+                    </span>
+                  </div>
+
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Admin Markup</span>
-                    <input
-                      type="number"
-                      value={markup}
-                      onChange={(e) => setMarkup(Number(e.target.value))}
-                      className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
-                    />
+                    <span className="font-semibold text-green-600">INR {commission}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Agent Commission</span>
-                    <span className="font-semibold text-green-600">INR {commission}</span>
+                    <input
+                      type="number"
+                      value={commission}
+                      onChange={(e) => setMarkup(Number(e.target.value))}
+                      className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
+                    />
+                    {/* <span className="font-semibold text-green-600">INR {commission}</span> */}
                   </div>
                   {selectedRoom?.discountAmountInINR > 0 && (
                     <div className="flex justify-between items-center text-green-600 font-bold">
@@ -925,29 +935,20 @@ const HotelReviewBooking = () => {
                     </button>
                   </div>
                   <div className="flex items-center justify-center gap-3">
-                    <button
-                      onClick={() =>
-                        markupActive
-                          ? setAdditionalMarkup(Math.max(0, additionalMarkup - 100))
-                          : setAdditionalDiscount(Math.max(0, additionalDiscount - 100))
-                      }
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
-                    >
-                      −
-                    </button>
-                    <span className="text-lg font-bold w-16 text-center text-gray-800">
-                      {markupActive ? additionalMarkup : additionalDiscount}
-                    </span>
-                    <button
-                      onClick={() =>
-                        markupActive
-                          ? setAdditionalMarkup(additionalMarkup + 100)
-                          : setAdditionalDiscount(additionalDiscount + 100)
-                      }
-                      className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all active:scale-90"
-                    >
-                      +
-                    </button>
+                    <input
+                      type="number"
+                      value={markupActive ? additionalMarkup : additionalDiscount}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        if (markupActive) {
+                          setAdditionalMarkup(Math.max(0, val));
+                        } else {
+                          setAdditionalDiscount(Math.max(0, val));
+                        }
+                      }}
+                      className="w-24 px-3 py-1.5 text-center border border-gray-300 rounded text-sm text-gray-800 focus:ring-2 focus:ring-blue-400 outline-none"
+                      placeholder="Amount"
+                    />
                   </div>
                 </div>
 

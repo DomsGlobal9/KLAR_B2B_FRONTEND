@@ -3,7 +3,7 @@ import HotelFilters from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
-import PackagesHeader from '@/components/Packages/PackagesHeader';
+
 import PackagesFooter from '@/components/Packages/PackagesFooter';
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
@@ -174,7 +174,7 @@ const HotelSearchPage = () => {
 
   return (
     <>
-      <PackagesHeader activeService="hotels" />
+
       <div className="min-h-screen bg-gray-50 pb-10">
         {/* Search Header */}
         <div className="bg-[#1e1e6e] text-white p-4 py-6">
@@ -239,15 +239,7 @@ const HotelSearchPage = () => {
           <div className="flex flex-col md:flex-row gap-6">
             {/* Sidebar */}
             <div className="w-full md:w-64 flex-shrink-0">
-              <div className="mb-4 bg-white p-3 rounded shadow-sm border border-gray-100 flex items-center gap-2">
-                <input type="checkbox" className="rounded" />
-                <span className="text-sm font-medium">Show Offer Price</span>
-              </div>
 
-              <div className="mb-4 bg-white p-3 rounded shadow-sm border border-gray-100 flex justify-between items-center">
-                <span className="text-sm font-medium text-gray-500">Currency : ₹ INR</span>
-                <FaChevronRight className="transform rotate-90 text-gray-400" />
-              </div>
 
               <HotelFilters hotels={allHotels} onFilterChange={setActiveFilters} />
 

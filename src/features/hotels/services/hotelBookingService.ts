@@ -36,6 +36,31 @@ const generateRequestId = (): string => {
 };
 
 /**
+ * RateGain error code → user-friendly message map
+ */
+const RATEGAIN_ERROR_MESSAGES: Record<string, string> = {
+  '1999': 'The room rate has expired or is no longer available. Please go back and search again.',
+  '1001': 'Invalid request sent to the hotel supplier. Please try a different room or contact support.',
+  '1002': 'Authentication failed with the hotel supplier. Please contact support.',
+  '1003': 'The requested room type is no longer available. Please select a different room.',
+  '1004': 'Rate mismatch detected. The room price has changed. Please search again for updated rates.',
+  '1005': 'The hotel is fully booked for your selected dates. Please try different dates.',
+};
+
+/**
+ * Parse RateGain-style error descriptions (e.g. "Message:... ; ErrorCode:1999")
+ */
+const parseRateGainError = (description: string): string | null => {
+  if (!description) return null;
+  const match = description.match(/ErrorCode:(\d+)/);
+  if (match && match[1]) {
+    const code: string = match[1];
+    return RATEGAIN_ERROR_MESSAGES[code] || null;
+  }
+  return null;
+};
+
+/**
  * Extract detailed error message from API response
  */
 const extractErrorMessage = (error: any): string => {
@@ -50,6 +75,11 @@ const extractErrorMessage = (error: any): string => {
     // Check for response data with error message
     if (axiosError.response?.data) {
       const data = axiosError.response.data as any;
+
+      // Try to parse RateGain error codes for user-friendly messages
+      const rateGainMsg = parseRateGainError(data.description || data.message || '');
+      if (rateGainMsg) return rateGainMsg;
+
       if (data.description) return data.description;
       if (data.message) return data.message;
       if (data.error) return data.error;
@@ -187,6 +217,29 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
     const errorMessage = extractErrorMessage(error);
     console.error(`[${requestId}] Commit error message:`, errorMessage);
 
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Fetch bookings list from the backend
+ */
+export const getBookings = async (status?: string) => {
+  const requestId = generateRequestId();
+
+  try {
+    const params: any = {};
+    if (status) params.status = status;
+
+    console.log(`[${requestId}] Fetching bookings...`, params);
+
+    const response = await api.get(BOOKING_API_ENDPOINTS.LIST, { params });
+
+    console.log(`[${requestId}] Bookings fetched successfully:`, response.data);
+    return response.data;
+  } catch (error) {
+    console.error(`[${requestId}] Error fetching bookings:`, error);
+    const errorMessage = extractErrorMessage(error);
     throw new Error(errorMessage);
   }
 };
