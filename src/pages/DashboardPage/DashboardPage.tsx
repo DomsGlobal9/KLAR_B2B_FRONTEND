@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
@@ -9,14 +9,17 @@ import ProfileDropdown2 from '../../components/ProfileComponents/profiledropdown
 
 interface DashboardProps {
   onLogout: () => void;
-  onFlightSearch?: (params: {
+    onFlightSearch?: (params: {
     tripType: string;
-    from: string;
-    to: string;
-    departureDate: string;
+    from?: string;
+    to?: string;
+    departureDate?: string;
+    returnDate?: string;
     travelers: string;
     class: string;
     fareType: string;
+    travelerDetails?: any;
+    segments?: any[];
   }) => void;
 }
 
@@ -26,6 +29,22 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userIconRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (user) {
+      const pendingSearch = sessionStorage.getItem('pendingFlightSearch');
+      if (pendingSearch) {
+        try {
+          const { params } = JSON.parse(pendingSearch);
+          onFlightSearch?.(params);
+          sessionStorage.removeItem('pendingFlightSearch');
+        } catch (error) {
+          console.error('Error recovering pending search:', error);
+          sessionStorage.removeItem('pendingFlightSearch');
+        }
+      }
+    }
+  }, [user, onFlightSearch]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
