@@ -125,7 +125,6 @@ const localAirports: Airport[] = [
 const cache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
-
 function getCachedData<T>(key: string): T | null {
   const cached = cache.get(key);
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
@@ -144,12 +143,14 @@ function setCachedData(key: string, data: any): void {
  */
 export async function searchAirports(query: string): Promise<Airport[]> {
   if (!query || query.trim().length === 0) {
-    return localAirports.slice(0, 10); // Return top 10 by default
+    console.log('📢 Using LOCAL airport data (default top 10 - query empty)');
+    return localAirports.slice(0, 10);
   }
 
   const cacheKey = `airports:${query.toLowerCase()}`;
   const cached = getCachedData<Airport[]>(cacheKey);
   if (cached) {
+    console.log('✅ Using CACHED airport data');
     return cached;
   }
 
@@ -159,6 +160,7 @@ export async function searchAirports(query: string): Promise<Airport[]> {
     const apiUrl = import.meta.env.VITE_AVIATION_API_URL;
 
     if (apiKey && apiUrl) {
+      console.log('🌐 Attempting API call (Aviation API)...');
       const response = await fetch(
         `${apiUrl}/autocomplete?access_key=${apiKey}&search=${encodeURIComponent(query)}`,
       );
@@ -166,26 +168,32 @@ export async function searchAirports(query: string): Promise<Airport[]> {
       if (response.ok) {
         const data = await response.json();
 
-        // Transform API response to our format
-        const airports: Airport[] =
-          data.data?.map((item: any) => ({
+        if (data.data?.length > 0) {
+          console.log(`✅ Using API data - ${data.data.length} results found for "${query}"`);
+          const airports: Airport[] = data.data.map((item: any) => ({
             city: item.city_name || item.city,
             code: item.iata_code || item.code,
             country: item.country_name || item.country,
             name: item.airport_name || item.name,
-          })) || [];
+          }));
 
-        if (airports.length > 0) {
           setCachedData(cacheKey, airports);
           return airports;
+        } else {
+          console.log(`⚠️ API call successful, but 0 results found for "${query}". Falling back to local.`);
         }
+      } else {
+        console.warn(`❌ API response not OK: ${response.status} ${response.statusText}`);
       }
+    } else {
+      console.log('ℹ️ API keys missing in .env. Skipping API call.');
     }
   } catch (error) {
-    console.warn('API call failed, falling back to local data:', error);
+    console.warn('❌ API call failed:', error);
   }
 
   // Fallback to local filtering
+  console.log(`📁 Using LOCAL airport data (filtered for "${query}")`);
   const lowerQuery = query.toLowerCase();
   const filtered = localAirports.filter(
     (airport) =>
@@ -197,83 +205,6 @@ export async function searchAirports(query: string): Promise<Airport[]> {
 
   setCachedData(cacheKey, filtered);
   return filtered;
-}
-
-/**
- * Search for flights
- * Currently returns mock data, can be enhanced with real API
- */
-export async function searchFlights(params: FlightSearchParams): Promise<Flight[]> {
-
-  const cacheKey = `flights:${params.from}:${params.to}:${params.date}`;
-  const cached = getCachedData<Flight[]>(cacheKey);
-  if (cached) {
-    return cached;
-  }
-
-  // Try API first (if configured)
-  try {
-    const apiKey = import.meta.env.VITE_FLIGHT_SEARCH_API_KEY;
-    const apiUrl = import.meta.env.VITE_FLIGHT_SEARCH_API_URL;
-
-    if (apiKey && apiUrl) {
-      // Add your flight search API integration here
-      // For now, we'll fall through to mock data
-    }
-  } catch (error) {
-    console.warn('Flight API call failed, using mock data:', error);
-  }
-
-  // Generate mock flights
-  const mockFlights = generateMockFlights(params);
-  setCachedData(cacheKey, mockFlights);
-  return mockFlights;
-}
-
-/**
- * Generate mock flight data for testing
- */
-function generateMockFlights(params: FlightSearchParams): Flight[] {
-  const airlines = [
-    { name: 'IndiGo', code: '6E' },
-    { name: 'Air India', code: 'AI' },
-    { name: 'Vistara', code: 'UK' },
-    { name: 'SpiceJet', code: 'SG' },
-    { name: 'Air India Express', code: 'IX' },
-  ];
-
-  const flights: Flight[] = [];
-  const count = 8 + Math.floor(Math.random() * 12); // 8-20 flights
-
-  for (let i = 0; i < count; i++) {
-    const airline = airlines[Math.floor(Math.random() * airlines.length)];
-    const stops = Math.random() > 0.6 ? 0 : Math.random() > 0.5 ? 1 : 2;
-    const basePrice = 3000 + Math.floor(Math.random() * 12000);
-    const departureHour = 6 + Math.floor(Math.random() * 16); // 6 AM to 10 PM
-    const durationHours = 2 + Math.floor(Math.random() * 8);
-    const durationMinutes = Math.floor(Math.random() * 60);
-    const arrivalHour = (departureHour + durationHours) % 24;
-
-    flights.push({
-      airline: airline.name,
-      flightNumber: `${airline.code}-${6000 + i}`,
-      departureAirport: params.from,
-      arrivalAirport: params.to,
-      departureTime: `${departureHour.toString().padStart(2, '0')}:${Math.floor(Math.random() * 60)
-        .toString()
-        .padStart(2, '0')}`,
-      arrivalTime: `${arrivalHour.toString().padStart(2, '0')}:${Math.floor(Math.random() * 60)
-        .toString()
-        .padStart(2, '0')}`,
-      duration: `${durationHours}h ${durationMinutes}m`,
-      stops: stops,
-      price: basePrice + stops * 500,
-      currency: 'INR',
-    });
-  }
-
-  // Sort by price
-  return flights.sort((a, b) => a.price - b.price);
 }
 
 /**
