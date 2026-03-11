@@ -1,5 +1,6 @@
 import React from 'react';
 import { useState, useEffect } from 'react';
+import Cookies from "js-cookie";
 import {
   Plane,
   Hotel,
@@ -10,7 +11,7 @@ import {
   Clock,
   ChevronRight,
 } from 'lucide-react';
-import { getSeatMap } from '../api/flights.api';
+import { getSeatMap, getBookingDetails } from '../api/flights.api';
 import { useLocation } from 'react-router-dom';
 
 interface TravellerInfoProps {
@@ -457,7 +458,17 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     setTravelers(updatedTravelers);
   };
 
-
+  // Helper function to get token from cookies
+  const getTokenFromCookies = (): string | null => {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+      const [name, value] = cookie.trim().split('=');
+      if (name === 'token') { // Adjust the cookie name based on your actual cookie name
+        return value;
+      }
+    }
+    return null;
+  };
 
   const handleContinue = async () => {
     console.log("Clicked continue button!!!!!!!!!!!!!!!!");
@@ -474,22 +485,17 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         try {
           const parsedData = JSON.parse(priceAvailabilityResponse);
           bookingId = parsedData.data.bookingId;
-          // If priceId comes from somewhere else, set it here too
         } catch (error) {
           console.error('Failed to parse priceAvailabilityResponse', error);
         }
       }
-
-
 
       if (fullFlightDetails) {
         const parsedData = JSON.parse(fullFlightDetails);
         const flightData = parsedData.data;
         const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
         priceId = selectedFare?.priceId || selectedFare?.id || '';
-        // bookingId = flightData.bookingId || parsedData.bookingId || '';
 
-        // Store booking ID in sessionStorage
         if (bookingId) {
           sessionStorage.setItem('bookingId', bookingId);
           console.log('Booking ID stored in sessionStorage:', bookingId);
@@ -566,8 +572,107 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         timestamp: new Date().toISOString()
       };
 
-      // Call seat map API if bookingId exists
+      // === CALL BOOKING DETAILS API FIRST ===
       if (bookingId) {
+        console.log('Calling Booking Details API for Booking ID:', bookingId);
+
+        // Transform traveler data to match the API format
+        const bookingDetailsPayload = {
+          bookingId: bookingId,
+          paymentInfos: [
+            {
+              amount: calculateTotal()
+            }
+          ],
+          travellerInfo: travelers.map(traveler => {
+            // Map traveler type to API format
+            let pt: 'ADULT' | 'CHILD' | 'INFANT' = 'ADULT';
+            if (traveler.type === 'child') pt = 'CHILD';
+            if (traveler.type === 'infant') pt = 'INFANT';
+
+            // Map title to API format (remove dots)
+            const ti = traveler.title.replace(/\./g, '');
+
+            return {
+              ti: ti,
+              fN: traveler.firstName,
+              lN: traveler.lastName,
+              pt: pt,
+              dob: traveler.dateOfBirth,
+              pNat: 'IN', // Default to India, you might want to make this dynamic
+              pNum: traveler.passportNumber || '',
+              eD: '', // Expiry date - you might want to add this to your form
+              pid: traveler.passportNumber ? '2020-01-01' : undefined, // Placeholder, make dynamic
+              di: traveler.aadharNumber || undefined,
+              ssrBaggageInfos: [], // Add baggage selections if needed
+              ssrMealInfos: [], // Add meal selections if needed
+              ssrSeatInfos: [], // Add seat selections if needed
+              ssrExtraServiceInfos: [] // Add extra services if needed
+            };
+          }),
+          deliveryInfo: {
+            emails: [email],
+            contacts: [`${countryCode}${mobileNumber}`]
+          },
+          contactInfo: {
+            emails: [email],
+            contacts: [`${countryCode}${mobileNumber}`],
+            ecn: '' // Emergency contact name - you might want to add this to your form
+          }
+        };
+
+        // Add GST info if available (you can add this to your form)
+        // bookingDetailsPayload.gstInfo = {
+        //   gstNumber: '',
+        //   registeredName: '',
+        //   email: '',
+        //   mobile: '',
+        //   address: ''
+        // };
+
+        try {
+          console.log('Booking Details Payload:', JSON.stringify(bookingDetailsPayload, null, 2));
+
+          // Get token from cookies
+          // const token = getTokenFromCookies();
+          const token = Cookies.get("token");
+          console.log(token);
+          console.log("%#%#%##%#%#%#%#%#%#",token);
+          
+          if (!token) {
+            console.warn('No authentication token found in cookies');
+            // You might want to handle this case - maybe redirect to login
+          }
+
+          // Call the booking details API with token from cookies
+          const bookingDetailsResult = await getBookingDetails(bookingDetailsPayload);
+          console.log('Booking Details API Response:', bookingDetailsResult);
+
+          // Store booking details response in sessionStorage
+          sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
+            data: bookingDetailsResult,
+            timestamp: new Date().toISOString(),
+            bookingId: bookingId
+          }));
+
+          console.log('Booking Details API called successfully');
+
+        } catch (bookingDetailsError) {
+          console.error('Booking Details API failed:', bookingDetailsError);
+
+          // Store error response but continue with seat map API
+          sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
+            error: true,
+            message: 'Failed to get booking details',
+            errorDetails: bookingDetailsError instanceof Error ? bookingDetailsError.message : String(bookingDetailsError),
+            timestamp: new Date().toISOString(),
+            bookingId: bookingId
+          }));
+
+          console.warn('Continuing with seat map despite booking details API failure');
+        }
+
+        // === THEN CALL SEAT MAP API ===
         console.log('Fetching seat map for Booking ID:', bookingId);
 
         try {
@@ -602,6 +707,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         console.warn('No booking ID found in sessionStorage');
 
         // Store warning in sessionStorage
+        sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
+          error: true,
+          message: 'No booking ID found for booking details',
+          timestamp: new Date().toISOString()
+        }));
+
         sessionStorage.setItem('seatMapResponse', JSON.stringify({
           error: true,
           message: 'No booking ID found for seat map',
@@ -643,7 +754,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       console.error('Error in handleContinue:', error);
 
       // Store error in sessionStorage
-      sessionStorage.setItem('seatMapResponse', JSON.stringify({
+      sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
         error: true,
         message: 'An error occurred while processing your request',
         errorDetails: error instanceof Error ? error.message : String(error),
@@ -653,6 +764,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       alert('An error occurred while processing your request. Please try again.');
     }
   };
+  
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;

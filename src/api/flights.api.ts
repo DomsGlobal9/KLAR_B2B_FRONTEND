@@ -4,6 +4,7 @@ import axios from 'axios';
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
   timeout: 20000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     apikey: '312879d86166f2-27d9-4b96-ae2b-292a8d0108f8',
@@ -107,6 +108,87 @@ export const getFareRule = async (fareRuleId: string) => {
     return data;
   } catch (error: any) {
     console.warn('Fare rule API failed:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get booking details and store user form data
+ * @param bookingData - The booking details including payment, traveller, GST, delivery and contact information
+ * @returns Booking details response
+ */
+export const getBookingDetails = async (bookingData: {
+  bookingId: string;
+  paymentInfos: Array<{
+    amount: number;
+  }>;
+  travellerInfo: Array<{
+    ti: string;
+    fN: string;
+    lN: string;
+    pt: 'ADULT' | 'CHILD' | 'INFANT';
+    dob: string;
+    pNat: string;
+    pNum: string;
+    eD: string;
+    pid?: string;
+    di?: string;
+    ssrBaggageInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+    ssrMealInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+    ssrSeatInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+    ssrExtraServiceInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+  }>;
+  gstInfo?: {
+    gstNumber: string;
+    registeredName: string;
+    email: string;
+    mobile: string;
+    address: string;
+  };
+  deliveryInfo: {
+    emails: string[];
+    contacts: string[];
+  };
+  contactInfo: {
+    emails: string[];
+    contacts: string[];
+    ecn?: string;
+  };
+}, token?: string ) => {
+  try {
+    // Get the authentication token from localStorage or your auth service
+    const headers: any = {
+      'Content-Type': 'application/json',
+    };
+    
+    // Add authorization header if token exists
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    
+    const response = await flightsAPI.post('/api/flights/booking-details', bookingData, {
+      headers: {
+        headers: headers,
+      },
+    });
+    
+    console.log("booking details response we got", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to get booking details:', error);
     throw error;
   }
 };
