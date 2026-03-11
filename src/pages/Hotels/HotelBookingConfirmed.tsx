@@ -80,14 +80,19 @@ const HotelBookingConfirmed = () => {
 
   // Derived prices
   const baseFare = selectedRoom?.price || 0;
-  const taxesFees = Math.round(baseFare * 0.12);
-  const gst = Math.round((totalAmount || 0) * 0.18);
-  const totalPaid = totalAmount || baseFare + taxesFees + gst;
+  const taxesFees = selectedRoom?.taxes || 0;
+  const totalPaid = totalAmount || baseFare + taxesFees;
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const formatCancellationDate = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   };
 
   return (
@@ -176,7 +181,7 @@ const HotelBookingConfirmed = () => {
                     </span>
                   </div>
                   <p className="font-bold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                  <p className="text-xs text-gray-500">After 2:00 PM</p>
+                  <p className="text-xs text-gray-500">{selectedRoom?.checkInTime || 'After 2:00 PM'}</p>
                 </div>
                 <div className="bg-gray-50 p-3 rounded">
                   <div className="flex items-center gap-2 mb-1">
@@ -186,7 +191,7 @@ const HotelBookingConfirmed = () => {
                     </span>
                   </div>
                   <p className="font-bold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                  <p className="text-xs text-gray-500">Before 11:00 AM</p>
+                  <p className="text-xs text-gray-500">{selectedRoom?.checkOutTime || 'Before 11:00 AM'}</p>
                 </div>
               </div>
 
@@ -199,6 +204,11 @@ const HotelBookingConfirmed = () => {
                   {selectedRoom?.boardName || 'Room Only'} • {selectedRoom?.adults || 2} Adults{' '}
                   {selectedRoom?.children ? `, ${selectedRoom.children} Children` : ''}
                 </p>
+                {selectedRoom?.rateComments && (
+                  <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded text-xs text-blue-800 italic">
+                    <strong>Tariff Note:</strong> {selectedRoom.rateComments}
+                  </div>
+                )}
                 {selectedRoom?.specialRequests && selectedRoom.specialRequests.length > 0 && (
                   <div className="mt-3">
                     <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
@@ -228,12 +238,8 @@ const HotelBookingConfirmed = () => {
                   <span className="font-medium">INR {baseFare.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Administrative Fee</span>
+                  <span className="text-gray-600">Taxes & Fees</span>
                   <span className="font-medium">INR {taxesFees.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-blue-600 font-medium">
-                  <span>Taxes (GST 18%)</span>
-                  <span>INR {gst.toLocaleString()}</span>
                 </div>
               </div>
               <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
@@ -266,7 +272,7 @@ const HotelBookingConfirmed = () => {
                 <li className="flex gap-2">
                   <span>•</span>{' '}
                   <span>
-                    Check-in and Check-out times are strictly as per hotel policy. Early check-in is
+                    Check-in ({selectedRoom?.checkInTime || '2:00 PM'}) and Check-out ({selectedRoom?.checkOutTime || '11:00 AM'}) times are strictly as per hotel policy. Early check-in is
                     subject to availability.
                   </span>
                 </li>
@@ -318,25 +324,31 @@ const HotelBookingConfirmed = () => {
                 Cancellation Policy
               </h2>
               <div className="space-y-4 text-xs">
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-green-500 mt-1 shrink-0"></div>
-                  <div>
-                    <p className="font-bold text-gray-900">Standard Refundable</p>
-                    <p className="text-gray-500 leading-relaxed">
-                      Cancellations made 48 hours prior to check-in are eligible for a full refund
-                      minus admin fees.
-                    </p>
+                {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 ? (
+                  selectedRoom.cancellationPolicies.map((p: any, i: number) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <div className={`w-2 h-2 rounded-full mt-1 shrink-0 ${parseFloat(p.amount) === 0 ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <div>
+                        <p className="font-bold text-gray-900">
+                          {formatCancellationDate(p.from)} onwards
+                        </p>
+                        <p className="text-gray-500 leading-relaxed">
+                          Penalty: {p.amount}{!p.amount.toString().includes('%') ? ' ' + (p.currency || 'INR') : ''}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 rounded-full bg-red-500 mt-1 shrink-0"></div>
+                    <div>
+                      <p className="font-bold text-gray-900">Non-Refundable</p>
+                      <p className="text-gray-500 leading-relaxed">
+                        This booking is non-refundable as per hotel policies.
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-red-500 mt-1 shrink-0"></div>
-                  <div>
-                    <p className="font-bold text-gray-900">No Show Policy</p>
-                    <p className="text-gray-500 leading-relaxed">
-                      No-shows or cancellations within 24 hours of check-in are non-refundable.
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>

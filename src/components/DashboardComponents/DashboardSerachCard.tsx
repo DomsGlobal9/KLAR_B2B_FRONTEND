@@ -18,138 +18,26 @@ import RoomGuestSelector from '../../features/hotels/components/RoomGuestSelecto
 import DestinationAutocomplete from '../../features/hotels/components/DestinationAutocomplete';
 import { searchHotels } from '../../features/hotels/services/hotelSearchService';
 import type { RoomOccupancy } from '../../features/hotels/types/hotelTypes';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
 
 interface DashboardSearchCardProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
-  onFlightSearch?: (params: {
+  onFlightSearch?: ((params: {
     tripType: string;
-    from: string;
-    to: string;
-    departureDate: string;
-    returnDate: string;
+    from?: string;
+    to?: string;
+    departureDate?: string;
+    returnDate?: string;
     travelers: string;
     class: string;
     fareType: string;
-  }) => void;
+    travelerDetails?: any;
+    segments?: any[];
+  }) => void) | undefined;
 }
 
-interface Location {
-  city: string;
-  country: string;
-  code: string;
-}
 
-const locations: Location[] = [
-  { city: 'Mumbai', country: 'India', code: 'BOM' },
-  { city: 'Delhi', country: 'India', code: 'DEL' },
-  { city: 'Bangalore', country: 'India', code: 'BLR' },
-  { city: 'Chennai', country: 'India', code: 'MAA' },
-  { city: 'Kolkata', country: 'India', code: 'CCU' },
-  { city: 'Hyderabad', country: 'India', code: 'HYD' },
-  { city: 'Pune', country: 'India', code: 'PNQ' },
-  { city: 'Ahmedabad', country: 'India', code: 'AMD' },
-  { city: 'Jaipur', country: 'India', code: 'JAI' },
-  { city: 'Chandigarh', country: 'India', code: 'IXC' },
-  { city: 'Goa', country: 'India', code: 'GOI' },
-  { city: 'Kochi', country: 'India', code: 'COK' },
-  { city: 'Dubai', country: 'UAE', code: 'DXB' },
-  { city: 'Abu Dhabi', country: 'UAE', code: 'AUH' },
-  { city: 'Singapore', country: 'Singapore', code: 'SIN' },
-  { city: 'Bangkok', country: 'Thailand', code: 'BKK' },
-  { city: 'Kuala Lumpur', country: 'Malaysia', code: 'KUL' },
-  { city: 'London', country: 'UK', code: 'LHR' },
-  { city: 'New York', country: 'USA', code: 'JFK' },
-  { city: 'Paris', country: 'France', code: 'CDG' },
-  { city: 'Sydney', country: 'Australia', code: 'SYD' },
-  { city: 'Tokyo', country: 'Japan', code: 'NRT' },
-];
-
-const CityAutocomplete = ({
-  value,
-  onChange,
-  placeholder,
-  className,
-}: {
-  value: string;
-  onChange: (val: string) => void;
-  placeholder: string;
-  className: string;
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [filteredLocations, setFilteredLocations] = useState<Location[]>([]);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleChange = (input: string) => {
-    onChange(input);
-    setIsOpen(true);
-    if (input.trim() === '') {
-      setFilteredLocations(locations);
-    } else {
-      setFilteredLocations(
-        locations.filter(
-          (loc) =>
-            loc.city.toLowerCase().includes(input.toLowerCase()) ||
-            loc.country.toLowerCase().includes(input.toLowerCase()) ||
-            loc.code.toLowerCase().includes(input.toLowerCase()),
-        ),
-      );
-    }
-  };
-
-  const handleSelect = (loc: Location) => {
-    onChange(`${loc.city} (${loc.code}), ${loc.country}`);
-    setIsOpen(false);
-  };
-
-  return (
-    <div className="relative" ref={wrapperRef}>
-      <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => handleChange(e.target.value)}
-        onFocus={() => {
-          setIsOpen(true);
-          setFilteredLocations(locations);
-        }}
-        placeholder={placeholder}
-        className={className}
-      />
-      {isOpen && (
-        <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-xl max-h-64 overflow-y-auto">
-          {filteredLocations.map((loc, idx) => (
-            <button
-              key={idx}
-              onClick={() => handleSelect(loc)}
-              className="w-full px-4 py-3 text-left hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <MapPin className="w-4 h-4 text-gray-400" />
-                <div>
-                  <p className="font-medium text-gray-900">
-                    {loc.city} ({loc.code})
-                  </p>
-                  <p className="text-sm text-gray-500">{loc.country}</p>
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
 
 export default function DashboardSearchCard({
   activeTab,
@@ -157,6 +45,7 @@ export default function DashboardSearchCard({
   onFlightSearch,
 }: DashboardSearchCardProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [tripType, setTripType] = useState('return');
   const [fromLocation, setFromLocation] = useState('');
   const [toLocation, setToLocation] = useState('');
@@ -165,19 +54,44 @@ export default function DashboardSearchCard({
   const [travelers, setTravelers] = useState('1 Traveler');
   const [validationErrors, setValidationErrors] = useState<{ [key: string]: string }>({});
 
-  const [showFromDropdown, setShowFromDropdown] = useState(false);
-  const [showToDropdown, setShowToDropdown] = useState(false);
   const [showTravelerDropdown, setShowTravelerDropdown] = useState(false);
-  const [filteredFromLocations, setFilteredFromLocations] = useState<Location[]>([]);
-  const [filteredToLocations, setFilteredToLocations] = useState<Location[]>([]);
 
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [travelClass, setTravelClass] = useState('Economy');
+  const MAX_TRAVELERS = 9;
+  const MIN_ADULTS = 1;
 
-  const fromInputRef = useRef<HTMLInputElement>(null);
-  const toInputRef = useRef<HTMLInputElement>(null);
+  const handleAddAdult = () => {
+    if (adults + children + infants < 9) setAdults(adults + 1);
+  };
+
+  const handleRemoveAdult = () => {
+    if (adults > 1) {
+      const newAdults = adults - 1;
+      setAdults(newAdults);
+      if (children > newAdults) setChildren(newAdults);
+      if (infants > newAdults) setInfants(newAdults);
+    }
+  };
+
+  const handleAddChild = () => {
+    if (adults + children + infants < 9 && children < adults) setChildren(children + 1);
+  };
+
+  const handleRemoveChild = () => {
+    setChildren(Math.max(0, children - 1));
+  };
+
+  const handleAddInfant = () => {
+    if (adults + children + infants < 9 && infants < adults) setInfants(infants + 1);
+  };
+
+  const handleRemoveInfant = () => {
+    setInfants(Math.max(0, infants - 1));
+  };
+
   const travelerRef = useRef<HTMLDivElement>(null);
 
   const [multiCitySegments, setMultiCitySegments] = useState([
@@ -206,12 +120,6 @@ export default function DashboardSearchCard({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (fromInputRef.current && !fromInputRef.current.contains(event.target as Node)) {
-        setShowFromDropdown(false);
-      }
-      if (toInputRef.current && !toInputRef.current.contains(event.target as Node)) {
-        setShowToDropdown(false);
-      }
       if (travelerRef.current && !travelerRef.current.contains(event.target as Node)) {
         setShowTravelerDropdown(false);
       }
@@ -253,68 +161,46 @@ export default function DashboardSearchCard({
     }
   };
 
-  const handleFromLocationChange = (value: string) => {
-    setFromLocation(value);
-    setShowFromDropdown(true);
-    if (value.trim() === '') {
-      setFilteredFromLocations(locations);
-    } else {
-      const filtered = locations.filter(
-        (loc) =>
-          loc.city.toLowerCase().includes(value.toLowerCase()) ||
-          loc.country.toLowerCase().includes(value.toLowerCase()) ||
-          loc.code.toLowerCase().includes(value.toLowerCase()),
-      );
-      setFilteredFromLocations(filtered);
-    }
-  };
-
-  const handleToLocationChange = (value: string) => {
-    setToLocation(value);
-    setShowToDropdown(true);
-    if (value.trim() === '') {
-      setFilteredToLocations(locations);
-    } else {
-      const filtered = locations.filter(
-        (loc) =>
-          loc.city.toLowerCase().includes(value.toLowerCase()) ||
-          loc.country.toLowerCase().includes(value.toLowerCase()) ||
-          loc.code.toLowerCase().includes(value.toLowerCase()),
-      );
-      setFilteredToLocations(filtered);
-    }
-  };
-
-  const selectFromLocation = (location: Location) => {
-    setFromLocation(`${location.city} (${location.code}), ${location.country}`);
-    setShowFromDropdown(false);
-  };
-
-  const selectToLocation = (location: Location) => {
-    setToLocation(`${location.city} (${location.code}), ${location.country}`);
-    setShowToDropdown(false);
-  };
 
   const validateFlightSearch = () => {
     const errors: { [key: string]: string } = {};
 
+    // Validate traveler counts first
+    if (adults + children + infants > MAX_TRAVELERS) {
+      errors.travelers = `Total travelers cannot exceed ${MAX_TRAVELERS}`;
+    }
+    if (children > adults) {
+      errors.children = 'Number of children cannot exceed number of adults';
+    }
+    if (infants > adults) {
+      errors.infants = 'Number of infants cannot exceed number of adults';
+    }
+
     if (tripType === 'multi-city') {
       multiCitySegments.forEach((segment, index) => {
-        if (!segment.from.trim()) {
+        if (!segment.from?.trim()) {
           errors[`multi_from_${index}`] = 'Departure city is required';
         }
-        if (!segment.to.trim()) {
+        if (!segment.to?.trim()) {
           errors[`multi_to_${index}`] = 'Arrival city is required';
         }
         if (!segment.date) {
           errors[`multi_date_${index}`] = 'Departure date is required';
         }
+
+        // Validate date sequence
+        if (index > 0 && segment.date) {
+          const prevSegment = multiCitySegments[index - 1];
+          if (prevSegment?.date && new Date(segment.date) < new Date(prevSegment.date)) {
+            errors[`multi_date_${index}`] = 'Departure date cannot be before previous segment';
+          }
+        }
       });
     } else {
-      if (!fromLocation.trim()) {
+      if (!fromLocation?.trim()) {
         errors.from = 'Departure city is required';
       }
-      if (!toLocation.trim()) {
+      if (!toLocation?.trim()) {
         errors.to = 'Arrival city is required';
       }
       if (!departureDate) {
@@ -323,10 +209,42 @@ export default function DashboardSearchCard({
       if (tripType === 'return' && !returnDate) {
         errors.return = 'Return date is required';
       }
+      if (tripType === 'return' && departureDate && returnDate) {
+        if (new Date(returnDate) < new Date(departureDate)) {
+          errors.return = 'Return date cannot be before departure date';
+        }
+      }
     }
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const validateTravelerCounts = () => {
+    const totalTravelers = adults + children + infants;
+
+    if (totalTravelers > MAX_TRAVELERS) {
+      return {
+        isValid: false,
+        error: `Total travelers cannot exceed ${MAX_TRAVELERS}`
+      };
+    }
+
+    if (children > adults) {
+      return {
+        isValid: false,
+        error: 'Number of children cannot exceed number of adults'
+      };
+    }
+
+    if (infants > adults) {
+      return {
+        isValid: false,
+        error: 'Number of infants cannot exceed number of adults'
+      };
+    }
+
+    return { isValid: true, error: null };
   };
 
   return (
@@ -447,7 +365,9 @@ export default function DashboardSearchCard({
                               value={segment.from}
                               onChange={(value) => {
                                 const newSegments = [...multiCitySegments];
-                                newSegments[index].from = value;
+                                if (newSegments[index]) {
+                                  newSegments[index].from = value;
+                                }
                                 setMultiCitySegments(newSegments);
                                 if (validationErrors[`multi_from_${index}`]) {
                                   setValidationErrors((prev) => ({
@@ -481,7 +401,9 @@ export default function DashboardSearchCard({
                               value={segment.to}
                               onChange={(value) => {
                                 const newSegments = [...multiCitySegments];
-                                newSegments[index].to = value;
+                                if (newSegments[index]) {
+                                  newSegments[index].to = value;
+                                }
                                 setMultiCitySegments(newSegments);
                               }}
                               placeholder="Delhi"
@@ -490,7 +412,7 @@ export default function DashboardSearchCard({
                           </div>
                         </div>
 
-                        {/* Departure */}
+                        {/* Departure Date with validation */}
                         <div>
                           <label className="block text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
                             Departure
@@ -499,10 +421,27 @@ export default function DashboardSearchCard({
                             <Calendar className="text-gray-400 w-4 h-4 mr-2" />
                             <input
                               type="date"
+                              min={
+                                index === 0
+                                  ? new Date().toISOString().split('T')[0]
+                                  : multiCitySegments[index - 1]?.date || new Date().toISOString().split('T')[0]
+                              }
                               value={segment.date}
                               onChange={(e) => {
                                 const newSegments = [...multiCitySegments];
-                                newSegments[index].date = e.target.value;
+                                const newDate = e.target.value;
+
+                                if (newSegments[index]) {
+                                  newSegments[index].date = newDate;
+
+                                  // Cascade date updates to subsequent flights
+                                  for (let i = index + 1; i < newSegments.length; i++) {
+                                    const nextSegment = newSegments[i];
+                                    if (nextSegment && nextSegment.date && nextSegment.date < newDate) {
+                                      nextSegment.date = newDate;
+                                    }
+                                  }
+                                }
                                 setMultiCitySegments(newSegments);
                               }}
                               className="w-full text-base font-normal text-gray-900 bg-transparent border-0 outline-none focus:outline-none"
@@ -510,7 +449,7 @@ export default function DashboardSearchCard({
                           </div>
                         </div>
 
-                        {/* Travellers, Class - Only on first segment */}
+                        {/* Travelers and Class - Only on first segment */}
                         {index === 0 ? (
                           <div className="flex items-end gap-3">
                             <div className="flex-1" ref={travelerRef}>
@@ -524,9 +463,12 @@ export default function DashboardSearchCard({
                                 <Users className="text-gray-400 w-4 h-4 mr-2" />
                                 <span>{travelers}</span>
                               </button>
+
+                              {/* Traveler Dropdown with enhanced validation */}
                               {showTravelerDropdown && (
                                 <div className="absolute z-50 mt-2 w-96 bg-white border border-gray-200 rounded-lg shadow-xl p-6">
                                   <div className="space-y-4">
+                                    {/* Adults */}
                                     <div className="flex items-center justify-between">
                                       <div>
                                         <div className="font-medium text-gray-900">Adults</div>
@@ -534,23 +476,30 @@ export default function DashboardSearchCard({
                                       </div>
                                       <div className="flex items-center gap-3">
                                         <button
-                                          onClick={() => setAdults(Math.max(1, adults - 1))}
-                                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                          onClick={handleRemoveAdult}
+                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults > MIN_ADULTS
+                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
+                                            }`}
+                                          disabled={adults <= MIN_ADULTS}
                                         >
                                           <Minus className="w-4 h-4" />
                                         </button>
-                                        <span className="w-8 text-center font-medium">
-                                          {adults}
-                                        </span>
+                                        <span className="w-8 text-center font-medium">{adults}</span>
                                         <button
-                                          onClick={() => setAdults(adults + 1)}
-                                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                          onClick={handleAddAdult}
+                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < MAX_TRAVELERS
+                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
+                                            }`}
+                                          disabled={adults + children + infants >= MAX_TRAVELERS}
                                         >
                                           <Plus className="w-4 h-4" />
                                         </button>
                                       </div>
                                     </div>
 
+                                    {/* Children */}
                                     <div className="flex items-center justify-between">
                                       <div>
                                         <div className="font-medium text-gray-900">Children</div>
@@ -558,23 +507,30 @@ export default function DashboardSearchCard({
                                       </div>
                                       <div className="flex items-center gap-3">
                                         <button
-                                          onClick={() => setChildren(Math.max(0, children - 1))}
-                                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                          onClick={handleRemoveChild}
+                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${children > 0
+                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
+                                            }`}
+                                          disabled={children <= 0}
                                         >
                                           <Minus className="w-4 h-4" />
                                         </button>
-                                        <span className="w-8 text-center font-medium">
-                                          {children}
-                                        </span>
+                                        <span className="w-8 text-center font-medium">{children}</span>
                                         <button
-                                          onClick={() => setChildren(children + 1)}
-                                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                          onClick={handleAddChild}
+                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < MAX_TRAVELERS && children < adults
+                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
+                                            }`}
+                                          disabled={adults + children + infants >= MAX_TRAVELERS || children >= adults}
                                         >
                                           <Plus className="w-4 h-4" />
                                         </button>
                                       </div>
                                     </div>
 
+                                    {/* Infants */}
                                     <div className="flex items-center justify-between">
                                       <div>
                                         <div className="font-medium text-gray-900">Infants</div>
@@ -582,36 +538,47 @@ export default function DashboardSearchCard({
                                       </div>
                                       <div className="flex items-center gap-3">
                                         <button
-                                          onClick={() => setInfants(Math.max(0, infants - 1))}
-                                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                          onClick={handleRemoveInfant}
+                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${infants > 0
+                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
+                                            }`}
+                                          disabled={infants <= 0}
                                         >
                                           <Minus className="w-4 h-4" />
                                         </button>
-                                        <span className="w-8 text-center font-medium">
-                                          {infants}
-                                        </span>
+                                        <span className="w-8 text-center font-medium">{infants}</span>
                                         <button
-                                          onClick={() => setInfants(infants + 1)}
-                                          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                          onClick={handleAddInfant}
+                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < MAX_TRAVELERS && infants < adults
+                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
+                                            }`}
+                                          disabled={adults + children + infants >= MAX_TRAVELERS || infants >= adults}
                                         >
                                           <Plus className="w-4 h-4" />
                                         </button>
                                       </div>
                                     </div>
 
+                                    {/* Error message if any */}
+                                    {adults + children + infants > MAX_TRAVELERS && (
+                                      <p className="text-sm text-red-600">
+                                        Maximum {MAX_TRAVELERS} travelers allowed
+                                      </p>
+                                    )}
+                                    {(children > adults || infants > adults) && (
+                                      <p className="text-sm text-red-600">
+                                        Children and infants cannot exceed number of adults
+                                      </p>
+                                    )}
+
+                                    {/* Travel Class */}
                                     <div className="pt-4 border-t border-gray-200">
                                       <div className="font-medium text-gray-900 mb-3">Class</div>
                                       <div className="space-y-2">
-                                        {[
-                                          'Economy',
-                                          'Premium Economy',
-                                          'Business',
-                                          'First Class',
-                                        ].map((cls) => (
-                                          <label
-                                            key={cls}
-                                            className="flex items-center gap-2 cursor-pointer"
-                                          >
+                                        {['Economy', 'Premium Economy', 'Business', 'First Class'].map((cls) => (
+                                          <label key={cls} className="flex items-center gap-2 cursor-pointer">
                                             <input
                                               type="radio"
                                               name="class"
@@ -626,7 +593,12 @@ export default function DashboardSearchCard({
                                     </div>
 
                                     <button
-                                      onClick={() => setShowTravelerDropdown(false)}
+                                      onClick={() => {
+                                        const validation = validateTravelerCounts();
+                                        if (validation.isValid) {
+                                          setShowTravelerDropdown(false);
+                                        }
+                                      }}
                                       className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium"
                                     >
                                       Done
@@ -637,7 +609,17 @@ export default function DashboardSearchCard({
                             </div>
 
                             {/* Search Button */}
-                            <button className="bg-black hover:bg-gray-800 text-white p-3 rounded-full transition-colors">
+                            <button
+                              onClick={() => {
+                                const validation = validateTravelerCounts();
+                                if (!validation.isValid) {
+                                  alert(validation.error);
+                                  return;
+                                }
+                                // Proceed with search
+                              }}
+                              className="bg-black hover:bg-gray-800 text-white p-3 rounded-full transition-colors"
+                            >
                               <Search className="w-5 h-5" />
                             </button>
                           </div>
@@ -646,12 +628,18 @@ export default function DashboardSearchCard({
                           <div className="flex justify-end">
                             <button
                               onClick={() => {
-                                setMultiCitySegments([
-                                  ...multiCitySegments,
-                                  { from: '', to: '', date: '' },
-                                ]);
+                                if (multiCitySegments.length < 6) { // Limit to 6 segments
+                                  setMultiCitySegments([
+                                    ...multiCitySegments,
+                                    { from: '', to: '', date: '' },
+                                  ]);
+                                }
                               }}
-                              className="flex items-center gap-2 px-5 py-2.5 border-2 border-gray-300 rounded-full text-gray-700 font-medium hover:border-gray-400 transition-colors"
+                              disabled={multiCitySegments.length >= 6}
+                              className={`flex items-center gap-2 px-5 py-2.5 border-2 rounded-full font-medium transition-colors ${multiCitySegments.length >= 6
+                                ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                : 'border-gray-300 text-gray-700 hover:border-gray-400'
+                                }`}
                             >
                               <Plus className="w-4 h-4" />
                               Add Another City
@@ -661,125 +649,48 @@ export default function DashboardSearchCard({
                       </div>
                     </div>
                   ))}
-
-                  {/* Special Fare Section */}
-                  <div className="mt-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-sm text-gray-600">Special Fare (optional)</span>
-                      <span className="text-sm text-green-600 font-medium">Extra savings</span>
-                    </div>
-                    <div className="flex gap-3">
-                      {['Regular', 'Student', 'Senior Citizen', 'Armed Forced'].map((fare) => (
-                        <button
-                          key={fare}
-                          className="px-6 py-2 bg-white border border-gray-300 rounded-full text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-                        >
-                          {fare}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               ) : (
                 <div
                   className={`grid gap-4 ${tripType === 'return' ? 'grid-cols-5' : 'grid-cols-4'}`}
                 >
                   {/* From Input Field */}
-                  <div className="relative" ref={fromInputRef}>
+                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">From</label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                      <input
-                        type="text"
-                        value={fromLocation}
-                        onChange={(e) => {
-                          handleFromLocationChange(e.target.value);
-                          if (validationErrors.from) {
-                            setValidationErrors((prev) => ({ ...prev, from: '' }));
-                          }
-                        }}
-                        onFocus={() => {
-                          setShowFromDropdown(true);
-                          setFilteredFromLocations(locations);
-                        }}
-                        placeholder="Enter city or airport"
-                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.from ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                      />
-                    </div>
+                    <LocationAutocomplete
+                      value={fromLocation}
+                      onChange={(value) => {
+                        setFromLocation(value);
+                        if (validationErrors.from) {
+                          setValidationErrors((prev) => ({ ...prev, from: '' }));
+                        }
+                      }}
+                      placeholder="Enter city or airport"
+                      className={`w-full pl-4 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.from ? 'border-red-500' : 'border-gray-300'
+                        }`}
+                    />
                     {validationErrors.from && (
                       <p className="mt-1 text-sm text-red-600">{validationErrors.from}</p>
-                    )}
-                    {showFromDropdown && (
-                      <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-xl max-h-64 overflow-y-auto">
-                        {filteredFromLocations.map((location, index) => (
-                          <button
-                            key={index}
-                            onClick={() => selectFromLocation(location)}
-                            className="w-full px-4 py-3 text-left hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
-                          >
-                            <div className="flex items-center gap-3">
-                              <MapPin className="w-4 h-4 text-gray-400" />
-                              <div>
-                                <p className="font-medium text-gray-900">
-                                  {location.city} ({location.code})
-                                </p>
-                                <p className="text-sm text-gray-500">{location.country}</p>
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
                     )}
                   </div>
 
                   {/* To Input field */}
-                  <div className="relative" ref={toInputRef}>
+                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">To</label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                      <input
-                        type="text"
-                        value={toLocation}
-                        onChange={(e) => {
-                          handleToLocationChange(e.target.value);
-                          if (validationErrors.to) {
-                            setValidationErrors((prev) => ({ ...prev, to: '' }));
-                          }
-                        }}
-                        onFocus={() => {
-                          setShowToDropdown(true);
-                          setFilteredToLocations(locations);
-                        }}
-                        placeholder="Enter city or airport"
-                        className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.to ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                      />
-                    </div>
+                    <LocationAutocomplete
+                      value={toLocation}
+                      onChange={(value) => {
+                        setToLocation(value);
+                        if (validationErrors.to) {
+                          setValidationErrors((prev) => ({ ...prev, to: '' }));
+                        }
+                      }}
+                      placeholder="Enter city or airport"
+                      className={`w-full pl-4 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${validationErrors.to ? 'border-red-500' : 'border-gray-300'
+                        }`}
+                    />
                     {validationErrors.to && (
                       <p className="mt-1 text-sm text-red-600">{validationErrors.to}</p>
-                    )}
-
-                    {showToDropdown && (
-                      <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-xl max-h-64 overflow-y-auto">
-                        {filteredToLocations.map((location, index) => (
-                          <button
-                            key={index}
-                            onClick={() => selectToLocation(location)}
-                            className="w-full px-4 py-3 text-left hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
-                          >
-                            <div className="flex items-center gap-3">
-                              <MapPin className="w-4 h-4 text-gray-400" />
-                              <div>
-                                <p className="font-medium text-gray-900">
-                                  {location.city} ({location.code})
-                                </p>
-                                <p className="text-sm text-gray-500">{location.country}</p>
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
                     )}
                   </div>
 
@@ -864,17 +775,19 @@ export default function DashboardSearchCard({
                             </div>
                             <div className="flex items-center gap-3">
                               <button
-                                onClick={() => setAdults(Math.max(1, adults - 1))}
-                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                onClick={handleRemoveAdult}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults > 1 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
+                                disabled={adults <= 1}
                               >
-                                <Minus className="w-4 h-4 text-gray-600" />
+                                <Minus className="w-4 h-4" />
                               </button>
                               <span className="w-8 text-center font-medium">{adults}</span>
                               <button
-                                onClick={() => setAdults(adults + 1)}
-                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                onClick={handleAddAdult}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < 9 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
+                                disabled={adults + children + infants >= 9}
                               >
-                                <Plus className="w-4 h-4 text-gray-600" />
+                                <Plus className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -886,17 +799,19 @@ export default function DashboardSearchCard({
                             </div>
                             <div className="flex items-center gap-3">
                               <button
-                                onClick={() => setChildren(Math.max(0, children - 1))}
-                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                onClick={handleRemoveChild}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${children > 0 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
+                                disabled={children <= 0}
                               >
-                                <Minus className="w-4 h-4 text-gray-600" />
+                                <Minus className="w-4 h-4" />
                               </button>
                               <span className="w-8 text-center font-medium">{children}</span>
                               <button
-                                onClick={() => setChildren(children + 1)}
-                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                onClick={handleAddChild}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < 9 && children < adults ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
+                                disabled={adults + children + infants >= 9 || children >= adults}
                               >
-                                <Plus className="w-4 h-4 text-gray-600" />
+                                <Plus className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -908,17 +823,19 @@ export default function DashboardSearchCard({
                             </div>
                             <div className="flex items-center gap-3">
                               <button
-                                onClick={() => setInfants(Math.max(0, infants - 1))}
-                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                onClick={handleRemoveInfant}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${infants > 0 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
+                                disabled={infants <= 0}
                               >
-                                <Minus className="w-4 h-4 text-gray-600" />
+                                <Minus className="w-4 h-4" />
                               </button>
                               <span className="w-8 text-center font-medium">{infants}</span>
                               <button
-                                onClick={() => setInfants(infants + 1)}
-                                className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100"
+                                onClick={handleAddInfant}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < 9 && infants < adults ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
+                                disabled={adults + children + infants >= 9 || infants >= adults}
                               >
-                                <Plus className="w-4 h-4 text-gray-600" />
+                                <Plus className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -997,7 +914,18 @@ export default function DashboardSearchCard({
                     };
 
                     // Create search params object based on trip type
-                    let searchParams: any = {
+                    let searchParams: {
+                      tripType: string;
+                      travelers: string;
+                      class: string;
+                      fareType: string;
+                      travelerDetails: any;
+                      from?: string;
+                      to?: string;
+                      departureDate?: string;
+                      returnDate?: string;
+                      segments?: any[];
+                    } = {
                       tripType: tripType,
                       travelers: travelers,
                       class: travelClass,
@@ -1007,10 +935,8 @@ export default function DashboardSearchCard({
 
                     if (tripType === 'multi-city') {
                       // For multi-city
-                      searchParams = {
-                        ...searchParams,
-                        segments: multiCitySegments
-                      };
+                      searchParams.segments = multiCitySegments;
+                      
                       sessionStorage.setItem(
                         'multiCitySearchParams',
                         JSON.stringify({
@@ -1022,13 +948,10 @@ export default function DashboardSearchCard({
                       );
                     } else {
                       // For one-way and round trip
-                      searchParams = {
-                        ...searchParams,
-                        from: fromLocation,
-                        to: toLocation,
-                        departureDate: departureDate,
-                        returnDate: returnDate
-                      };
+                      searchParams.from = fromLocation;
+                      searchParams.to = toLocation;
+                      searchParams.departureDate = departureDate;
+                      searchParams.returnDate = returnDate;
 
                       // Store one-way/round trip params
                       sessionStorage.setItem(
@@ -1047,7 +970,17 @@ export default function DashboardSearchCard({
                       );
                     }
 
-                    console.log("!#!#!#!#!#!#!#!#!", travelerDetails);
+                    if (!user) {
+                      sessionStorage.setItem(
+                        'pendingFlightSearch',
+                        JSON.stringify({
+                          type: 'flights',
+                          params: searchParams
+                        })
+                      );
+                      navigate('/login');
+                      return;
+                    }
 
                     onFlightSearch?.(searchParams);
                   }}
@@ -1153,7 +1086,14 @@ export default function DashboardSearchCard({
                         destinationCode: hotelDestinationCode,
                         checkin: checkInDate,
                         checkout: checkOutDate,
-                        Rooms: hotelRooms,
+                        Rooms: hotelRooms.map((room) => ({
+                          ...room,
+                          paxes: room.Children > 0
+                            ? Array.from({ length: room.Children }, (_, i) => ({
+                              age: room.childrenAges?.[i] || 5,
+                            }))
+                            : [],
+                        })),
                       });
 
                       // Store search params and results in session storage
@@ -1209,11 +1149,11 @@ export default function DashboardSearchCard({
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Destination
                   </label>
-                  <CityAutocomplete
+                  <LocationAutocomplete
                     value={tourDestination}
                     onChange={setTourDestination}
                     placeholder="Where do you want to go?"
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    className="w-full pl-4 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   />
                 </div>
 
@@ -1288,11 +1228,11 @@ export default function DashboardSearchCard({
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Destination
                   </label>
-                  <CityAutocomplete
+                  <LocationAutocomplete
                     value={visaDestination}
                     onChange={setVisaDestination}
                     placeholder="Select country"
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    className="w-full pl-4 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   />
                 </div>
 

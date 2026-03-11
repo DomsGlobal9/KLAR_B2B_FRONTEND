@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
+import { getHotelBookings, cancelBooking } from '@/features/hotels/services/hotelBookingService';
 
 // Static booking data (same as before)
 const bookingsData = {

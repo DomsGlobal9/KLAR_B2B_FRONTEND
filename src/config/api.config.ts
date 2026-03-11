@@ -1,10 +1,13 @@
 import { config } from './env.config';
 
 // API endpoint configuration
-export const API_BASE_URL = (config.apiBaseUrl || 'http://localhost:5000/api').replace(
-  /\/api$/,
-  '',
-);
+// In local dev: these are '' (empty) → requests go through Vite proxy
+// In production (Vercel): these are the full live backend URLs (e.g. https://search-api.example.com)
+export const SEARCH_API_BASE_URL = config.searchApiUrl.trim();
+export const BOOKING_API_BASE_URL = config.bookingApiUrl.trim();
+
+// Backward compatibility alias
+export const API_BASE_URL = SEARCH_API_BASE_URL;
 
 export const API_ENDPOINTS = {
   // Authentication
@@ -58,4 +61,6 @@ export const BOOKING_API_ENDPOINTS = {
   COMMIT: '/api/booking/commit',
   CANCEL: '/api/booking/cancel',
   CREATE: '/api/booking/bookings',
+  LIST: '/api/booking/bookings',
+  DETAILS: (id: string) => `/api/booking/bookings/${id}`,
 };

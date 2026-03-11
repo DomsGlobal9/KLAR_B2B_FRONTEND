@@ -1,8 +1,16 @@
-// Room occupancy for a single room
 export interface RoomOccupancy {
   Adults: number;
   Children: number;
   childrenAges?: number[];
+  paxes?: any[];
+}
+
+export interface CancellationPolicy {
+  amount: number | string;
+  from: string;
+  to: string;
+  currency?: string;
+  description?: string;
 }
 
 // Hotel search request parameters
@@ -50,6 +58,13 @@ export interface Hotel {
   description?: string;
   latitude?: string | number;
   longitude?: string | number;
+  allotment?: number;
+  hotelSegment?: string;
+  cancellationPolicy?: string | null;
+  cancellationPolicies?: CancellationPolicy[];
+  rateComments?: string;
+  checkInTime?: string;
+  checkOutTime?: string;
 }
 
 // Hotel search response
@@ -68,6 +83,10 @@ export interface RoomProduct {
   numberOfRooms: number;
   adults: number;
   children: number;
+  rateComments?: string;
+  cancellationPolicies?: CancellationPolicy[];
+  taxes?: number;
+  totalPrice?: number;
 }
 
 // Hotel product response

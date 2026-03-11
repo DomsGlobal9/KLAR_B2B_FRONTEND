@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import HotelFilters from '@/features/hotels/components/HotelFilters';
+import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
 import PackagesHeader from '@/components/Packages/PackagesHeader';
@@ -17,10 +18,21 @@ const HotelSearchPage = () => {
     bookForGroup: boolean;
   } | null>(null);
 
-  const [hotels, setHotels] = useState<Hotel[]>([]);
+  // allHotels = full unfiltered API result
+  const [allHotels, setAllHotels] = useState<Hotel[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalHotels, setTotalHotels] = useState(0);
+
+  // Active filter state
+  const [activeFilters, setActiveFilters] = useState<FilterState>({
+    starRatings: [],
+    priceRange: [0, 0],
+    mealTypes: [],
+    propertyTypes: [],
+    amenities: [],
+    searchText: '',
+  });
 
   const ITEMS_per_PAGE = 10;
 
@@ -40,7 +52,7 @@ const HotelSearchPage = () => {
     if (storedResults) {
       try {
         const results: HotelSearchResponse = JSON.parse(storedResults);
-        setHotels(results.hotels || []);
+        setAllHotels(results.hotels || []);
         setTotalHotels(results.total || 0);
       } catch (error) {
         console.error('Error parsing search results:', error);
@@ -53,7 +65,7 @@ const HotelSearchPage = () => {
 
     setIsLoading(true);
     setCurrentPage(page);
-    console.log('Current Search Params State:', searchParams); // Debug log to check state
+    console.log('Current Search Params State:', searchParams);
 
     try {
       const apiParams = {
@@ -64,6 +76,7 @@ const HotelSearchPage = () => {
           Adults: room.Adults,
           Children: room.Children,
           childrenAges: room.childrenAges || [],
+          paxes: room.paxes || [],
         })),
         pageNo: page,
       };
@@ -71,15 +84,74 @@ const HotelSearchPage = () => {
       console.log('Sending Search Request:', apiParams);
       const response = await searchHotels(apiParams);
       console.log('Received Search Response:', response);
-      setHotels(response.hotels);
+      setAllHotels(response.hotels);
       setTotalHotels(response.total || response.hotels.length);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
+      // Reset filters on new search
+      setActiveFilters({
+        starRatings: [],
+        priceRange: [0, 0],
+        mealTypes: [],
+        propertyTypes: [],
+        amenities: [],
+        searchText: '',
+      });
     } catch (error) {
       console.error('Search failed', error);
     } finally {
       setIsLoading(false);
     }
   };
+
+  // ── Client-side filtering ────────────────────────────────────────────────────
+  const filteredHotels = useMemo(() => {
+    if (!allHotels.length) return [];
+
+    return allHotels.filter((hotel) => {
+      // 1. Text search (hotel name or city)
+      if (activeFilters.searchText.trim()) {
+        const q = activeFilters.searchText.toLowerCase();
+        const name = (hotel.name || '').toLowerCase();
+        const city = (hotel.city || '').toLowerCase();
+        const address = (hotel.address || '').toLowerCase();
+        if (!name.includes(q) && !city.includes(q) && !address.includes(q)) return false;
+      }
+
+      // 2. Star rating
+      if (activeFilters.starRatings.length > 0) {
+        if (!activeFilters.starRatings.includes(hotel.starRating || 0)) return false;
+      }
+
+      // 3. Price range (only filter if non-zero max set)
+      if (activeFilters.priceRange[1] > 0) {
+        const price = hotel.price || 0;
+        if (price > activeFilters.priceRange[1]) return false;
+      }
+
+      // 4. Meal types
+      if (activeFilters.mealTypes.length > 0) {
+        const hotelMealType = getHotelMealType(hotel);
+        if (!hotelMealType || !activeFilters.mealTypes.includes(hotelMealType)) return false;
+      }
+
+      // 5. Property types
+      if (activeFilters.propertyTypes.length > 0) {
+        const hotelPropType = getPropertyTypeLabel(hotel);
+        if (!hotelPropType || !activeFilters.propertyTypes.includes(hotelPropType)) return false;
+      }
+
+      // 6. Amenities — hotel must have ALL selected amenities
+      if (activeFilters.amenities.length > 0) {
+        const hotelAmenities = (hotel.amenities || []).map((a) => a.toLowerCase());
+        const allPresent = activeFilters.amenities.every((a) =>
+          hotelAmenities.some((ha) => ha.includes(a.toLowerCase())),
+        );
+        if (!allPresent) return false;
+      }
+
+      return true;
+    });
+  }, [allHotels, activeFilters]);
 
   const getRoomsGuestsSummary = () => {
     if (!searchParams || !searchParams.rooms || searchParams.rooms.length === 0) {
@@ -138,7 +210,7 @@ const HotelSearchPage = () => {
                 </div>
               </div>
               <div className="relative">
-                <label className="text-[10px] text-gray-300 block mb-1">Rooms & Guests</label>
+                <label className="text-[10px] text-gray-300 block mb-1">Rooms &amp; Guests</label>
                 <div className="flex justify-between items-center border-b border-gray-400 pb-2">
                   <span className="text-sm font-medium">{getRoomsGuestsSummary()}</span>
                 </div>
@@ -177,7 +249,7 @@ const HotelSearchPage = () => {
                 <FaChevronRight className="transform rotate-90 text-gray-400" />
               </div>
 
-              <HotelFilters />
+              <HotelFilters hotels={allHotels} onFilterChange={setActiveFilters} />
 
               <button className="w-full mt-4 bg-white border border-blue-200 text-blue-500 font-bold py-3 rounded shadow-sm uppercase text-sm flex justify-center items-center hover:bg-blue-50">
                 SCROLL TO TOP <span className="ml-2">↑</span>
@@ -188,7 +260,8 @@ const HotelSearchPage = () => {
             <div className="flex-grow">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-md font-bold text-gray-800">
-                  Showing Properties in {searchParams?.location || 'Selected Location'}
+                  Showing {filteredHotels.length} of {allHotels.length} Properties in{' '}
+                  {searchParams?.location || 'Selected Location'}
                 </h2>
                 <div className="flex items-center gap-2">
                   <button className="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm">
@@ -197,10 +270,10 @@ const HotelSearchPage = () => {
                 </div>
               </div>
               <HotelList
-                hotels={hotels}
+                hotels={filteredHotels}
                 isLoading={isLoading}
                 currentPage={currentPage}
-                totalRecords={totalHotels}
+                totalRecords={filteredHotels.length}
                 onPageChange={handleSearch}
               />
             </div>
@@ -210,6 +283,71 @@ const HotelSearchPage = () => {
       <PackagesFooter />
     </>
   );
+};
+
+// ── Helpers (mirrored from HotelFilters so page can apply the same logic) ─────
+
+const MEAL_TYPE_KEYWORDS: Record<string, string> = {
+  'room only': 'Room Only',
+  ro: 'Room Only',
+  'bed and breakfast': 'Bed and Breakfast',
+  bb: 'Bed and Breakfast',
+  'b&b': 'Bed and Breakfast',
+  'half board': 'Half Board',
+  hb: 'Half Board',
+  'full board': 'Full Board',
+  fb: 'Full Board',
+  'all inclusive': 'All Inclusive',
+  ai: 'All Inclusive',
+  'all-inclusive': 'All Inclusive',
+};
+
+const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
+  hotel: 'Hotel',
+  apartment: 'Apartment',
+  villa: 'Villa',
+  resort: 'Resort',
+  hostel: 'Hostel',
+  guesthouse: 'Guesthouse',
+  motel: 'Motel',
+};
+
+const getMealTypeLabel = (raw: string): string | null => {
+  const lower = raw.toLowerCase().trim();
+  for (const [key, label] of Object.entries(MEAL_TYPE_KEYWORDS)) {
+    if (lower === key || lower.includes(key)) return label;
+  }
+  return null;
+};
+
+const getHotelMealType = (hotel: Hotel): string | null => {
+  const sources: string[] = [
+    ...(hotel.features || []),
+    ...(hotel.amenities || []),
+    ...(Array.isArray(hotel.hotelSegment) ? hotel.hotelSegment : [hotel.hotelSegment || '']),
+  ];
+  for (const src of sources) {
+    const label = getMealTypeLabel(src);
+    if (label) return label;
+  }
+  return null;
+};
+
+const getPropertyTypeLabel = (hotel: Hotel): string | null => {
+  const sources = [
+    hotel.hotelSegment,
+    ...(hotel.amenities || []),
+    ...(hotel.features || []),
+    hotel.name || '',
+  ];
+  for (const src of sources) {
+    const text = Array.isArray(src) ? src.join(' ') : String(src || '');
+    const lower = text.toLowerCase();
+    for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
+      if (lower.includes(key)) return label;
+    }
+  }
+  return 'Hotel';
 };
 
 export default HotelSearchPage;

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -7,10 +6,8 @@ import {
   FaChevronUp,
   FaMapMarkerAlt,
   FaWifi,
-  FaClock,
   FaCheckCircle,
 } from 'react-icons/fa';
-import PackagesHeader from '@/components/Packages/PackagesHeader';
 import PackagesFooter from '@/components/Packages/PackagesFooter';
 import {
   getSpecialRequests,
@@ -20,12 +17,25 @@ import {
 import CreditCardForm from '@/features/bookings/components/CreditCardForm';
 import { CreditCardInfo, ChildInfo } from '@/features/bookings/types/booking.types';
 
+// Helper for currency conversion (Mock implementation for common currencies back to INR)
+const convertToINR = (amount: number, currency: string = 'INR'): number => {
+  const rates: { [key: string]: number } = {
+    'INR': 1,
+    'USD': 83,
+    'EUR': 90,
+    'GBP': 105,
+    'AED': 22,
+    'THB': 2.3,
+  };
+  const rate = rates[currency.toUpperCase()] || 1;
+  return amount * rate;
+};
+
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { hotelData, searchParams, selectedRoom } = location.state || {};
 
-  const [timeLeft, setTimeLeft] = useState(14 * 60 + 46);
   const [instructionOpen, setInstructionOpen] = useState(false);
   const [bookingPolicyOpen, setBookingPolicyOpen] = useState(false);
   const [specialRequestsOpen, setSpecialRequestsOpen] = useState(true);
@@ -41,9 +51,27 @@ const HotelReviewBooking = () => {
   const [bookingError, setBookingError] = useState<string | null>(null);
 
   // Initial price state from selected room
-  const roomRate = selectedRoom?.price || 0;
-  const [baseFare] = useState(roomRate);
-  const [taxesFees] = useState(Math.round(roomRate * 0.12)); // Mock tax calculation
+  const [baseFare] = useState(() => {
+    // Priority: netPriceInINR passed from detail page
+    if (selectedRoom?.netPriceInINR !== undefined) return selectedRoom.netPriceInINR;
+    return (selectedRoom?.price || 0) - (selectedRoom?.taxes || 0);
+  });
+
+  const [taxesFees] = useState(() => {
+    // Priority: taxesAmountInINR passed from detail page
+    if (selectedRoom?.taxesAmountInINR !== undefined) return selectedRoom.taxesAmountInINR;
+
+    // Fallback: itemized taxes or direct taxes field
+    if (selectedRoom?.taxesInfo?.taxes) {
+      let totalTaxes = 0;
+      selectedRoom.taxesInfo.taxes.forEach((t: any) => {
+        totalTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
+      });
+      return totalTaxes;
+    }
+    return selectedRoom?.taxes || 0;
+  });
+
   const [markup, setMarkup] = useState(0);
   const [commission] = useState(0);
   const [commissionTDS] = useState(0);
@@ -77,11 +105,6 @@ const HotelReviewBooking = () => {
     }
 
     fetchSpecialRequests();
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
   }, []);
 
   const fetchSpecialRequests = async () => {
@@ -102,11 +125,6 @@ const HotelReviewBooking = () => {
     );
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
@@ -114,13 +132,20 @@ const HotelReviewBooking = () => {
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  const formatCancellationDate = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  };
+
   const totalAmount =
-    baseFare +
-    taxesFees +
-    markup +
-    (markupActive ? additionalMarkup : -additionalDiscount) -
-    commission -
-    commissionTDS;
+    Number(baseFare) +
+    Number(taxesFees) +
+    Number(markup) +
+    (markupActive ? Number(additionalMarkup) : -Number(additionalDiscount)) -
+    Number(commission) -
+    Number(commissionTDS) -
+    Number(selectedRoom?.discountAmountInINR || 0);
 
   const handleContinueBooking = async () => {
     // Validation
@@ -142,7 +167,7 @@ const HotelReviewBooking = () => {
     try {
       // Build children array with proper structure
       const childrenArray: ChildInfo[] = [];
-      const numberOfChildren = selectedRoom.children || 0;
+      const numberOfChildren = searchParams?.rooms?.[0]?.Children || selectedRoom.children || 0;
 
       if (numberOfChildren > 0 && searchParams?.rooms?.[0]) {
         const room = searchParams.rooms[0];
@@ -156,8 +181,10 @@ const HotelReviewBooking = () => {
         }
       }
 
-      // Generate dynamic session ID
+      // Generate dynamic session ID and timestamps
       const sessionId = `klar-session-${Date.now()}`;
+      const timestamp = new Date().toISOString();
+      const demandBookingId = `demand-${Date.now()}`;
 
       console.log('Selected Room State:', selectedRoom);
       const rateKey =
@@ -169,8 +196,25 @@ const HotelReviewBooking = () => {
           'Room selection expired or invalid. Please go back and select the room again.',
         );
       }
+
+      // Format Credit Card for RateGain Spec
+      let formattedCreditCard = null;
+      if (creditCardDetails) {
+        const [month, year] = creditCardDetails.expiryDate.split('/');
+        const fullYear = `20${year}`;
+        formattedCreditCard = {
+          Number: creditCardDetails.cardNumber.replace(/\s/g, ''),
+          IssuedName: creditCardDetails.cardHolderName,
+          ExpirationDate: `${fullYear}-${month}`,
+          TypeIdentifier: 'VISA', // Default or detect from number if possible
+        };
+      }
+
       const bookingPayload = {
         ResStatus: 1,
+        DemandBookingId: demandBookingId,
+        TimeStamp: timestamp,
+        ReservationDate: timestamp,
         CurrencyCode: hotelData.currency || 'USD',
         Currency: hotelData.currency || 'USD',
         CountryCode: nationality || 'IN',
@@ -182,19 +226,26 @@ const HotelReviewBooking = () => {
         PropertyCode: hotelData.propertyCode,
         BrandCode: hotelData.brandCode,
         EchoToken: `klar-${Date.now()}`,
-        BookingRate: Number(totalAmount.toFixed(2)),
+        BookingRate: Number(
+          Number(selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
+            2,
+          ),
+        ),
+        sellingRate: Number(totalAmount.toFixed(2)),
         Session: sessionId,
         RoomSelection: [
           {
             RoomTypeCode: selectedRoom.roomTypeCode || selectedRoom.RoomTypeCode || 'Standard',
             NumberOfRooms: 1,
-            NumberOfAdults: selectedRoom.adults || 2,
+            NumberOfAdults: searchParams?.rooms?.[0]?.Adults || selectedRoom.adults || 1,
             NumberOfChild: numberOfChildren,
             RoomSelectionKey: rateKey,
             RoomRate: Number(
-              selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0,
+              Number(selectedRoom.price || selectedRoom.totalPrice || selectedRoom.RoomRate || 0).toFixed(
+                2,
+              ),
             ),
-            BoardName: selectedRoom.boardName || 'ROOM ONLY',
+            BoardName: selectedRoom.boardName || '',
             Guest: [
               {
                 FirstName: firstName,
@@ -204,19 +255,23 @@ const HotelReviewBooking = () => {
                 Phone: mobile,
                 EmailType: 1,
                 ProfileType: 1,
-                Line1: 'Not provided',
-                City: 'Not provided',
-                StateCode: 'XX',
-                CountryCode: 'IN',
-                PostalCode: '000000',
+                Line1: '',
+                City: '',
+                StateCode: '',
+                CountryCode: '',
+                PostalCode: '',
               },
             ],
             ...(childrenArray.length > 0 && { Children: childrenArray }),
+            paxes: childrenArray.length > 0 ? childrenArray.map(c => ({ age: c.age || 5 })) : [],
             ...(selectedRequests.length > 0 && { SpecialRequest: selectedRequests.join(',') }),
             ...(customRemark && { Comment: customRemark }),
+            ...(selectedRoom.allocationDetails && {
+              allocationDetails: selectedRoom.allocationDetails,
+            }),
           },
         ],
-        ...(creditCardDetails && { CreditCard: creditCardDetails }),
+        ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
       };
 
       setBookingStatus('Step 1/2: Running RateGain Precheck...');
@@ -232,35 +287,36 @@ const HotelReviewBooking = () => {
         setBookingStatus('Step 2/2: Committing Reservation to RateGain...');
         console.log('Phase 2: Commit');
 
-        // Use the updated rateKey from precheck if available, otherwise use original payload
-        let commitPayload = { ...bookingPayload };
+        // Extract fresh data from Precheck response (v1.5.3 structure)
+        const preCheckData = precheckResponse.body?.preCheckResponse || precheckResponse.body;
+        const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate;
 
-        // RateGain precheck response structure: body.rooms[0].rates[0].rateKey
+        // Use the updated rateKey from precheck if available
+        let commitPayload = {
+          ...bookingPayload,
+          // Mandatory: BookingRate must exactly match the totalNet from precheck for Commit
+          ...(freshTotalNet && { BookingRate: Number(Number(freshTotalNet).toFixed(2)) }),
+        };
+
         const newRateKey =
-          precheckResponse.body?.RoomSelection?.[0]?.RoomSelectionKey ||
-          precheckResponse.body?.rooms?.[0]?.rates?.[0]?.rateKey;
+          preCheckData?.rooms?.[0]?.rates?.[0]?.rateKey ||
+          preCheckData?.RoomSelection?.[0]?.RoomSelectionKey;
 
-        if (newRateKey) {
-          // Extract allocationDetails if present in precheck response
-          const allocationDetails =
-            precheckResponse.body?.RoomSelection?.[0]?.allocationDetails ||
-            precheckResponse.body?.rooms?.[0]?.rates?.[0]?.allocationDetails;
+        const allocationDetails =
+          preCheckData?.rooms?.[0]?.rates?.[0]?.allocationDetails ||
+          preCheckData?.RoomSelection?.[0]?.allocationDetails;
 
-          commitPayload = {
-            ...bookingPayload,
-            RoomSelection: [
-              {
-                ...bookingPayload.RoomSelection[0],
-                RoomSelectionKey: newRateKey,
-                ...(allocationDetails && { allocationDetails }),
-              },
-            ],
+        if (newRateKey || allocationDetails) {
+          commitPayload.RoomSelection[0] = {
+            ...commitPayload.RoomSelection[0],
+            ...(newRateKey && { RoomSelectionKey: newRateKey }),
+            ...(allocationDetails && { allocationDetails }),
+            // Sync RoomRate with confirmed TotalNet if single room
+            ...(freshTotalNet && { RoomRate: Number(Number(freshTotalNet).toFixed(2)) }),
           };
-          console.log('Updated commit payload with precheck data:', {
-            newRateKey,
-            allocationDetails,
-          });
         }
+
+        console.log('Final Commit Payload:', JSON.stringify(commitPayload, null, 2));
         const commitResponse = await commitBooking(commitPayload);
 
         if (commitResponse.status === 'success' || commitResponse.statusCode === 200) {
@@ -294,7 +350,7 @@ const HotelReviewBooking = () => {
         console.error('Precheck failed:', precheckResponse);
         setBookingError(
           precheckResponse.message ||
-            'RateGain could not verify this room availability. Please try another room.',
+          'RateGain could not verify this room availability. Please try another room.',
         );
       }
     } catch (error: any) {
@@ -315,17 +371,8 @@ const HotelReviewBooking = () => {
   if (!hotelData || !selectedRoom) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <PackagesHeader activeService="hotels" />
-      <div className="flex-grow pt-4">
-        {/* Blue Header Bar */}
-        <div className="bg-[#2c3e91] text-white py-3 px-6 flex justify-between items-center">
-          <h1 className="text-base font-semibold">Review your booking</h1>
-          <div className="flex items-center gap-2">
-            <FaClock className="text-sm" />
-            <span className="text-sm font-semibold">Time Left : {formatTime(timeLeft)}</span>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gray-50 flex flex-col pt-4">
+      <div className="flex-grow">
 
         {/* Breadcrumb */}
         <div className="bg-white border-b border-gray-200 py-2 px-6">
@@ -386,35 +433,84 @@ const HotelReviewBooking = () => {
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                    <p className="text-xs text-gray-500">After 2:00 PM</p>
+                    <p className="text-xs text-gray-500">{selectedRoom.checkInTime || 'After 2:00 PM'}</p>
                   </div>
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                    <p className="text-xs text-gray-500">Before 11:00 AM</p>
+                    <p className="text-xs text-gray-500">{selectedRoom.checkOutTime || 'Before 11:00 AM'}</p>
                   </div>
                 </div>
 
-                <div className="mt-4 flex justify-between items-center">
+                <div className="mt-4 flex justify-between items-center group relative cursor-pointer">
                   <div>
                     <p className="text-sm font-semibold text-gray-900">1x {selectedRoom.title}</p>
-                    <div className="flex flex-wrap gap-3 mt-2">
-                      <span className="text-xs px-2 py-1 bg-gray-100 rounded flex items-center gap-1">
-                        <FaWifi size={10} /> Free WiFi
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      <span className="text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded border border-purple-100 font-bold uppercase">
+                        {hotelData.hotelSegment || 'Standard Segment'}
                       </span>
-                      <span className="text-xs px-2 py-1 bg-gray-100 rounded">
-                        {selectedRoom.boardName || 'Room Only'}
+                      {selectedRoom.amenities && selectedRoom.amenities.length > 0 ? (
+                        selectedRoom.amenities.slice(0, 5).map((amt: string, i: number) => (
+                          <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
+                            {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
+                            {amt.toLowerCase()}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-400 rounded border border-gray-100">
+                          Room Amenities
+                        </span>
+                      )}
+                      <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
+                        {selectedRoom.boardName || hotelData.hotelBoard || 'ROOM ONLY'}
                       </span>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-gray-500">Primary Room</p>
                     <p className="font-bold text-sm">
                       {selectedRoom.adults || 2} Adult{selectedRoom.adults > 1 ? 's' : ''}
                       {selectedRoom.children ? `, ${selectedRoom.children} Child` : ''}
                     </p>
                   </div>
                 </div>
+
+                {/* Detailed Cancellation Policies on Summary Card */}
+                {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-gray-100">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Detailed Cancellation Windows</p>
+                    <div className="space-y-2">
+                      {selectedRoom.cancellationPolicies.map((policy: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-center text-[11px] p-2 bg-gray-50 rounded border border-gray-100">
+                          <div>
+                            {policy.from && <p className="font-bold text-gray-700">From: {formatCancellationDate(policy.from)}</p>}
+                            {policy.toDate && <p className="text-gray-500">To: {formatCancellationDate(policy.toDate)}</p>}
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold text-red-600">{policy.amount} {policy.currency || ''}</p>
+                            <span className={`text-[9px] px-1 rounded font-bold ${policy.cancelRestricted ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+                              {policy.cancelRestricted ? 'Restricted' : 'Flexible'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Special Offers on Summary Card */}
+                {selectedRoom?.offers && selectedRoom.offers.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-gray-100">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Applied Offers</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedRoom.offers.map((offer: any, idx: number) => (
+                        <div key={idx} className="flex items-center gap-1.5 bg-green-50 px-2 py-1 rounded border border-green-200">
+                          <FaCheckCircle className="text-green-600" size={10} />
+                          <span className="text-[10px] font-bold text-green-800">{offer.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Selected Special Requests Summary */}
@@ -468,11 +564,10 @@ const HotelReviewBooking = () => {
                           {specialRequests.map((req) => (
                             <label
                               key={req.code}
-                              className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${
-                                selectedRequests.includes(req.code)
-                                  ? 'bg-blue-50 border-blue-300'
-                                  : 'hover:bg-gray-50 border-gray-100'
-                              }`}
+                              className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
+                                ? 'bg-blue-50 border-blue-300'
+                                : 'hover:bg-gray-50 border-gray-100'
+                                }`}
                             >
                               <input
                                 type="checkbox"
@@ -531,7 +626,13 @@ const HotelReviewBooking = () => {
                 </button>
                 {instructionOpen && (
                   <div className="px-5 pb-4 text-xs text-gray-600">
-                    <p>Check-in instructions and hotel policies will be displayed here.</p>
+                    {selectedRoom?.rateComments ? (
+                      <div className="whitespace-pre-line bg-blue-50 p-3 rounded border border-blue-100 text-blue-800">
+                        {selectedRoom.rateComments}
+                      </div>
+                    ) : (
+                      <p>Check-in instructions and hotel policies will be displayed here.</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -546,10 +647,42 @@ const HotelReviewBooking = () => {
                   {bookingPolicyOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
                 </button>
                 {bookingPolicyOpen && (
-                  <div className="px-5 pb-4 text-xs text-gray-600 space-y-2">
-                    <p>• Cancellation charges may apply</p>
-                    <p>• Check-in time: After 2:00 PM</p>
-                    <p>• Check-out time: Before 11:00 AM</p>
+                  <div className="px-5 pb-4 text-xs text-gray-600 space-y-3">
+                    {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 ? (
+                      <div className="border border-gray-100 rounded-lg overflow-hidden">
+                        <table className="w-full text-left">
+                          <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-400">
+                            <tr>
+                              <th className="px-3 py-2">Cancel From</th>
+                              <th className="px-3 py-2 text-right">Penalty</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {selectedRoom.cancellationPolicies.map((p: any, i: number) => (
+                              <tr key={i} className={parseFloat(p.amount) === 0 ? "text-green-600 font-medium" : "text-red-600"}>
+                                <td className="px-3 py-2">
+                                  {formatCancellationDate(p.from)} onwards
+                                </td>
+                                <td className="px-3 py-2 text-right">
+                                  {p.amount}{!p.amount.toString().includes('%') ? ' ' + (p.currency || 'INR') : ''}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <>
+                        <p>• Cancellation charges may apply</p>
+                        <p>• Check-in time: After 2:00 PM</p>
+                        <p>• Check-out time: Before 11:00 AM</p>
+                      </>
+                    )}
+                    <div className="pt-2 border-t border-gray-100">
+                      <p className="font-semibold text-gray-900 mb-1">Standard Policies:</p>
+                      <p>• Check-in time: After 2:00 PM</p>
+                      <p>• Check-out time: Before 11:00 AM</p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -728,10 +861,30 @@ const HotelReviewBooking = () => {
                     <span className="text-gray-600">Base Fare (Room Rate)</span>
                     <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Taxes & Fees</span>
-                    <span className="font-semibold">INR {taxesFees.toLocaleString()}</span>
-                  </div>
+                  {selectedRoom?.taxesInfo?.taxes && selectedRoom.taxesInfo.taxes.length > 0 ? (
+                    <div className="space-y-1 mt-1">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase">Tax Breakdown</p>
+                      {selectedRoom.taxesInfo.taxes.map((tax: any, idx: number) => (
+                        <div key={idx} className="flex justify-between text-[10px] pl-2 border-l-2 border-blue-100">
+                          <span className="text-gray-500">
+                            {tax.included ? 'Included' : 'Excluded'} {tax.clientCurrency === 'INR' ? `₹${Number(tax.clientAmount).toLocaleString()}` : `${tax.currency} ${tax.amount}`}
+                          </span>
+                          <span className="text-gray-400 italic">API Value</span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between pt-1 font-semibold">
+                        <span className="text-gray-600">Total Taxes & Fees</span>
+                        <span>INR {taxesFees.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Taxes & Fees</span>
+                      <span className="font-semibold">
+                        INR {taxesFees.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Admin Markup</span>
                     <input
@@ -745,6 +898,12 @@ const HotelReviewBooking = () => {
                     <span className="text-gray-600">Agent Commission</span>
                     <span className="font-semibold text-green-600">INR {commission}</span>
                   </div>
+                  {selectedRoom?.discountAmountInINR > 0 && (
+                    <div className="flex justify-between items-center text-green-600 font-bold">
+                      <span>Special Offer Discount</span>
+                      <span>- INR {selectedRoom.discountAmountInINR.toLocaleString()}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Additional Markup/Discount */}
@@ -752,17 +911,15 @@ const HotelReviewBooking = () => {
                   <div className="flex gap-2 mb-2">
                     <button
                       onClick={() => setMarkupActive(true)}
-                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${
-                        markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                      }`}
+                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}
                     >
                       Extra Markup
                     </button>
                     <button
                       onClick={() => setMarkupActive(false)}
-                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${
-                        !markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                      }`}
+                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${!markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}
                     >
                       Extra Discount
                     </button>
@@ -815,11 +972,10 @@ const HotelReviewBooking = () => {
                     ].map((option) => (
                       <label
                         key={option.id}
-                        className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${
-                          selectedPayment === option.id
-                            ? 'bg-blue-50 border-blue-400 shadow-sm'
-                            : 'border-gray-100 hover:bg-gray-50'
-                        }`}
+                        className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
+                          ? 'bg-blue-50 border-blue-400 shadow-sm'
+                          : 'border-gray-100 hover:bg-gray-50'
+                          }`}
                       >
                         <input
                           type="radio"
@@ -850,11 +1006,10 @@ const HotelReviewBooking = () => {
                 <button
                   onClick={handleContinueBooking}
                   disabled={isBooking}
-                  className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${
-                    isBooking
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
-                  }`}
+                  className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${isBooking
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : 'bg-[#E81919] hover:bg-red-700 active:scale-[0.98]'
+                    }`}
                 >
                   {isBooking ? (
                     <>
