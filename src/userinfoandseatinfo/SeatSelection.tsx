@@ -124,7 +124,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [selectedTravelerForBaggage, setSelectedTravelerForBaggage] = useState(0);
   const [selectedBaggagePerTraveler, setSelectedBaggagePerTraveler] = useState<Array<{ [key: string]: number }>>([]);
   const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<Array<{ [key: string]: number }>>([]);
-  
+
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -271,25 +271,25 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   }, [seatMapData]);
 
   // Add this useEffect to validate no duplicates in selectedSeatPrices
-useEffect(() => {
-  const seatIds = selectedSeatPrices.map(s => s.seatId);
-  const duplicates = seatIds.filter((id, index) => seatIds.indexOf(id) !== index);
-  
-  if (duplicates.length > 0) {
-    console.error('DUPLICATE SEATS FOUND IN selectedSeatPrices:', duplicates);
-    console.error('Current selectedSeatPrices:', selectedSeatPrices);
-    
-    // Fix duplicates by keeping only unique seats
-    const uniqueSeats = selectedSeatPrices.filter((seat, index, self) => 
-      index === self.findIndex(s => s.seatId === seat.seatId)
-    );
-    
-    if (uniqueSeats.length !== selectedSeatPrices.length) {
-      console.log('Fixing duplicates, new unique seats:', uniqueSeats);
-      setSelectedSeatPrices(uniqueSeats);
+  useEffect(() => {
+    const seatIds = selectedSeatPrices.map(s => s.seatId);
+    const duplicates = seatIds.filter((id, index) => seatIds.indexOf(id) !== index);
+
+    if (duplicates.length > 0) {
+      console.error('DUPLICATE SEATS FOUND IN selectedSeatPrices:', duplicates);
+      console.error('Current selectedSeatPrices:', selectedSeatPrices);
+
+      // Fix duplicates by keeping only unique seats
+      const uniqueSeats = selectedSeatPrices.filter((seat, index, self) =>
+        index === self.findIndex(s => s.seatId === seat.seatId)
+      );
+
+      if (uniqueSeats.length !== selectedSeatPrices.length) {
+        console.log('Fixing duplicates, new unique seats:', uniqueSeats);
+        setSelectedSeatPrices(uniqueSeats);
+      }
     }
-  }
-}, [selectedSeatPrices]);
+  }, [selectedSeatPrices]);
 
   useEffect(() => {
     if (travelerCount > 0) {
@@ -811,242 +811,242 @@ useEffect(() => {
   ];
 
   const handleSeatClick = (seat: Seat) => {
-  // Only allow clicking on available, free, or selected seats
-  if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-    setSelectedSeats(prevSelected => {
-      // Check if seat is already selected
-      const isSelected = prevSelected.includes(seat.id);
+    // Only allow clicking on available, free, or selected seats
+    if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
+      setSelectedSeats(prevSelected => {
+        // Check if seat is already selected
+        const isSelected = prevSelected.includes(seat.id);
 
-      if (isSelected) {
-        // Deselect the seat
-        setShowSeatLimitWarning(false);
+        if (isSelected) {
+          // Deselect the seat
+          setShowSeatLimitWarning(false);
 
-        // Update seat status
-        setSeats(prevSeats =>
-          prevSeats.map(s => ({
-            ...s,
-            status: s.id === seat.id
-              ? (s.price === 0 ? 'free' : 'available')
-              : s.status
-          }))
-        );
+          // Update seat status
+          setSeats(prevSeats =>
+            prevSeats.map(s => ({
+              ...s,
+              status: s.id === seat.id
+                ? (s.price === 0 ? 'free' : 'available')
+                : s.status
+            }))
+          );
 
-        // Remove seat price from tracking - FIXED: Remove only this specific seat
-        setSelectedSeatPrices(prev => {
-          // Create a new array without the deselected seat
-          const filtered = prev.filter(item => item.seatId !== seat.id);
-          
-          // Log deselection
-          console.log(`❌ Seat deselected: ${seat.id}`);
-          console.log('Remaining selected seats:', filtered);
-          
-          return filtered;
-        });
+          // Remove seat price from tracking - FIXED: Remove only this specific seat
+          setSelectedSeatPrices(prev => {
+            // Create a new array without the deselected seat
+            const filtered = prev.filter(item => item.seatId !== seat.id);
 
-        // Update the selectedSeats array
-        const updatedSeats = prevSelected.filter(id => id !== seat.id);
-        
-        // Update the selectedSeat state for backward compatibility
-        if (updatedSeats.length === 0) {
-          setSelectedSeat('');
-        }
+            // Log deselection
+            console.log(`❌ Seat deselected: ${seat.id}`);
+            console.log('Remaining selected seats:', filtered);
 
-        return updatedSeats;
-      } else {
-        // Check if we've reached the maximum number of seats
-        if (prevSelected.length >= maxSelections) {
-          setShowSeatLimitWarning(true);
-          setTimeout(() => setShowSeatLimitWarning(false), 3000);
-          return prevSelected;
-        }
-
-        // Check if seat is already in selectedSeatPrices (additional safety check)
-        const alreadyInPrices = selectedSeatPrices.some(item => item.seatId === seat.id);
-        if (alreadyInPrices) {
-          console.warn('Seat already in selectedSeatPrices, preventing duplicate');
-          return prevSelected;
-        }
-
-        // Select the new seat
-        setShowSeatLimitWarning(false);
-
-        // Update seat status
-        setSeats(prevSeats =>
-          prevSeats.map(s => ({
-            ...s,
-            status: s.id === seat.id ? 'selected' : s.status
-          }))
-        );
-
-        // Get the actual segment ID from the seat data or from your data source
-        const segmentId = getActualSegmentIdForSeat(seat);
-
-        console.log(`🎯 Seat ${seat.id} assigned to segment:`, segmentId);
-
-        // Add seat price to tracking - FIXED: Ensure no duplicates
-        setSelectedSeatPrices(prev => {
-          // Double-check no duplicate before adding
-          if (prev.some(item => item.seatId === seat.id)) {
-            console.warn('Attempted to add duplicate seat to selectedSeatPrices');
-            return prev;
-          }
-          
-          const newSelection = [
-            ...prev,
-            { 
-              seatId: seat.id, 
-              price: seat.price || 0,
-              segmentId: segmentId, 
-              seatNumber: seat.id   
-            }
-          ];
-          
-          // Log the selection with segment ID
-          console.log('✅ Seat selected:', {
-            seatNumber: seat.id,
-            segmentId: segmentId,
-            price: seat.price || 0,
-            timestamp: new Date().toISOString()
+            return filtered;
           });
-          
-          return newSelection;
-        });
 
-        // Update the selectedSeats array
-        const updatedSeats = [...prevSelected, seat.id];
-        
-        // Update the selectedSeat state for backward compatibility
-        setSelectedSeat(seat.id);
+          // Update the selectedSeats array
+          const updatedSeats = prevSelected.filter(id => id !== seat.id);
 
-        return updatedSeats;
-      }
-    });
-  }
-};
+          // Update the selectedSeat state for backward compatibility
+          if (updatedSeats.length === 0) {
+            setSelectedSeat('');
+          }
 
-const getActualSegmentIdForSeat = (seat: Seat): string => {
-  console.log(`🔍 Looking for segment ID for seat: ${seat.id}`);
-  // First, try to get from seatMapData which contains the actual segment IDs
-  const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-  console.log('SeatMapData structure (full):', JSON.stringify(seatMapData, null, 2));
-  console.log('SeatMapData path seatMapData?.data?.data?.flights:', seatMapData?.data?.data?.flights);
-  
-  // Check if we have multiple flights/segments
-  if (seatMapData?.data?.data?.flights && Array.isArray(seatMapData.data.data.flights)) {
-    console.log(`Found ${seatMapData.data.data.flights.length} flights in seatMapData.data.data.flights`);
-    
-    // For now, try to find the segment that has this seat
-    for (const flight of seatMapData.data.data.flights) {
-      if (flight.segmentId && flight.seatMap?.rows) {
-        // Check if this seat exists in this flight's seat map
-        const seatExists = flight.seatMap.rows.some((row: any) => 
-          row.seats.some((s: any) => s.seatNo === seat.id)
-        );
-        
-        if (seatExists) {
-          console.log(`Found seat ${seat.id} in segment ${flight.segmentId}`);
-          return flight.segmentId;
+          return updatedSeats;
+        } else {
+          // Check if we've reached the maximum number of seats
+          if (prevSelected.length >= maxSelections) {
+            setShowSeatLimitWarning(true);
+            setTimeout(() => setShowSeatLimitWarning(false), 3000);
+            return prevSelected;
+          }
+
+          // Check if seat is already in selectedSeatPrices (additional safety check)
+          const alreadyInPrices = selectedSeatPrices.some(item => item.seatId === seat.id);
+          if (alreadyInPrices) {
+            console.warn('Seat already in selectedSeatPrices, preventing duplicate');
+            return prevSelected;
+          }
+
+          // Select the new seat
+          setShowSeatLimitWarning(false);
+
+          // Update seat status
+          setSeats(prevSeats =>
+            prevSeats.map(s => ({
+              ...s,
+              status: s.id === seat.id ? 'selected' : s.status
+            }))
+          );
+
+          // Get the actual segment ID from the seat data or from your data source
+          const segmentId = getActualSegmentIdForSeat(seat);
+
+          console.log(`🎯 Seat ${seat.id} assigned to segment:`, segmentId);
+
+          // Add seat price to tracking - FIXED: Ensure no duplicates
+          setSelectedSeatPrices(prev => {
+            // Double-check no duplicate before adding
+            if (prev.some(item => item.seatId === seat.id)) {
+              console.warn('Attempted to add duplicate seat to selectedSeatPrices');
+              return prev;
+            }
+
+            const newSelection = [
+              ...prev,
+              {
+                seatId: seat.id,
+                price: seat.price || 0,
+                segmentId: segmentId,
+                seatNumber: seat.id
+              }
+            ];
+
+            // Log the selection with segment ID
+            console.log('✅ Seat selected:', {
+              seatNumber: seat.id,
+              segmentId: segmentId,
+              price: seat.price || 0,
+              timestamp: new Date().toISOString()
+            });
+
+            return newSelection;
+          });
+
+          // Update the selectedSeats array
+          const updatedSeats = [...prevSelected, seat.id];
+
+          // Update the selectedSeat state for backward compatibility
+          setSelectedSeat(seat.id);
+
+          return updatedSeats;
+        }
+      });
+    }
+  };
+
+  const getActualSegmentIdForSeat = (seat: Seat): string => {
+    console.log(`🔍 Looking for segment ID for seat: ${seat.id}`);
+    // First, try to get from seatMapData which contains the actual segment IDs
+    const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+    console.log('SeatMapData structure (full):', JSON.stringify(seatMapData, null, 2));
+    console.log('SeatMapData path seatMapData?.data?.data?.flights:', seatMapData?.data?.data?.flights);
+
+    // Check if we have multiple flights/segments
+    if (seatMapData?.data?.data?.flights && Array.isArray(seatMapData.data.data.flights)) {
+      console.log(`Found ${seatMapData.data.data.flights.length} flights in seatMapData.data.data.flights`);
+
+      // For now, try to find the segment that has this seat
+      for (const flight of seatMapData.data.data.flights) {
+        if (flight.segmentId && flight.seatMap?.rows) {
+          // Check if this seat exists in this flight's seat map
+          const seatExists = flight.seatMap.rows.some((row: any) =>
+            row.seats.some((s: any) => s.seatNo === seat.id)
+          );
+
+          if (seatExists) {
+            console.log(`Found seat ${seat.id} in segment ${flight.segmentId}`);
+            return flight.segmentId;
+          }
         }
       }
     }
-  }
-  
-  // Fallback to price data
-  const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-  
-  // For now, return the first segment ID from price data as fallback
-  if (priceData?.data?.segments?.[0]?.segmentId) {
-    return priceData.data.segments[0].segmentId;
-  }
-  
-  if (priceData?.data?.flightSegments?.[0]?.segmentId) {
-    return priceData.data.flightSegments[0].segmentId;
-  }
-  
-  console.warn(`Could not find actual segment ID for seat ${seat.id}, using fallback`);
-  return 'SEG1'; 
-};
 
-// Add this useEffect after your other useEffects (around line where you have other useEffects)
-useEffect(() => {
-  if (selectedSeatPrices.length > 0) {
-    console.log('=== CURRENT SEAT SELECTIONS ===');
-    selectedSeatPrices.forEach((seat, index) => {
-      console.log(`Seat ${index + 1}:`, {
-        seatNumber: seat.seatId || seat.seatNumber,
-        segmentId: seat.segmentId,
-        price: seat.price
+    // Fallback to price data
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+
+    // For now, return the first segment ID from price data as fallback
+    if (priceData?.data?.segments?.[0]?.segmentId) {
+      return priceData.data.segments[0].segmentId;
+    }
+
+    if (priceData?.data?.flightSegments?.[0]?.segmentId) {
+      return priceData.data.flightSegments[0].segmentId;
+    }
+
+    console.warn(`Could not find actual segment ID for seat ${seat.id}, using fallback`);
+    return 'SEG1';
+  };
+
+  // Add this useEffect after your other useEffects (around line where you have other useEffects)
+  useEffect(() => {
+    if (selectedSeatPrices.length > 0) {
+      console.log('=== CURRENT SEAT SELECTIONS ===');
+      selectedSeatPrices.forEach((seat, index) => {
+        console.log(`Seat ${index + 1}:`, {
+          seatNumber: seat.seatId || seat.seatNumber,
+          segmentId: seat.segmentId,
+          price: seat.price
+        });
       });
+      console.log('Total seats selected:', selectedSeatPrices.length);
+      console.log('================================');
+    } else {
+      console.log('No seats currently selected');
+    }
+  }, [selectedSeatPrices]);
+
+  const getCurrentSegmentId = (): string => {
+    // Try to get from priceAvailabilityResponse first
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+
+    // Log all possible segment ID locations
+    console.log('Looking for segment IDs in priceData:', {
+      segments: priceData?.data?.segments?.map((s: any) => s.segmentId),
+      flightSegments: priceData?.data?.flightSegments?.map((s: any) => s.segmentId),
+      bookingId: priceData?.data?.bookingId
     });
-    console.log('Total seats selected:', selectedSeatPrices.length);
-    console.log('================================');
-  } else {
-    console.log('No seats currently selected');
-  }
-}, [selectedSeatPrices]);
 
- const getCurrentSegmentId = (): string => {
-  // Try to get from priceAvailabilityResponse first
-  const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-  
-  // Log all possible segment ID locations
-  console.log('Looking for segment IDs in priceData:', {
-    segments: priceData?.data?.segments?.map((s: any) => s.segmentId),
-    flightSegments: priceData?.data?.flightSegments?.map((s: any) => s.segmentId),
-    bookingId: priceData?.data?.bookingId
-  });
-  
-  if (priceData?.data?.segments?.[0]?.segmentId) {
-    return priceData.data.segments[0].segmentId;
-  }
-  if (priceData?.data?.flightSegments?.[0]?.segmentId) {
-    return priceData.data.flightSegments[0].segmentId;
-  }
-  
-  // Fallback to seatMapData
-  const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-  
-  console.log('Looking for segment IDs in seatMapData:', {
-    flights: seatMapData?.data?.flights?.map((f: any) => f.segmentId)
-  });
-  
-  if (seatMapData?.data?.flights?.[0]?.segmentId) {
-    return seatMapData.data.flights[0].segmentId;
-  }
-  
-  // If we have multiple segments but couldn't determine which one,
-  // log a warning and return the first one we find
-  const allSegments = [
-    ...(priceData?.data?.segments?.map((s: any) => s.segmentId) || []),
-    ...(priceData?.data?.flightSegments?.map((s: any) => s.segmentId) || []),
-    ...(seatMapData?.data?.flights?.map((f: any) => f.segmentId) || [])
-  ].filter(Boolean);
-  
-  if (allSegments.length > 0) {
-    console.warn('Multiple segments found, using first one:', allSegments[0]);
-    return allSegments[0];
-  }
-  
-  return 'SEG1'; // Default fallback
-};
+    if (priceData?.data?.segments?.[0]?.segmentId) {
+      return priceData.data.segments[0].segmentId;
+    }
+    if (priceData?.data?.flightSegments?.[0]?.segmentId) {
+      return priceData.data.flightSegments[0].segmentId;
+    }
 
-// Add this helper function (you can call it from console for debugging)
-const logSelectedSeats = () => {
-  console.log('=== ALL SELECTED SEATS ===');
-  if (selectedSeatPrices.length === 0) {
-    console.log('No seats selected');
-  } else {
-    selectedSeatPrices.forEach((seat, index) => {
-      console.log(`Seat ${index + 1}:`, {
-        seatNumber: seat.seatId || seat.seatNumber,
-        segmentId: seat.segmentId,
-        price: seat.price
+    // Fallback to seatMapData
+    const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+
+    console.log('Looking for segment IDs in seatMapData:', {
+      flights: seatMapData?.data?.flights?.map((f: any) => f.segmentId)
+    });
+
+    if (seatMapData?.data?.flights?.[0]?.segmentId) {
+      return seatMapData.data.flights[0].segmentId;
+    }
+
+    // If we have multiple segments but couldn't determine which one,
+    // log a warning and return the first one we find
+    const allSegments = [
+      ...(priceData?.data?.segments?.map((s: any) => s.segmentId) || []),
+      ...(priceData?.data?.flightSegments?.map((s: any) => s.segmentId) || []),
+      ...(seatMapData?.data?.flights?.map((f: any) => f.segmentId) || [])
+    ].filter(Boolean);
+
+    if (allSegments.length > 0) {
+      console.warn('Multiple segments found, using first one:', allSegments[0]);
+      return allSegments[0];
+    }
+
+    return 'SEG1'; // Default fallback
+  };
+
+  // Add this helper function (you can call it from console for debugging)
+  const logSelectedSeats = () => {
+    console.log('=== ALL SELECTED SEATS ===');
+    if (selectedSeatPrices.length === 0) {
+      console.log('No seats selected');
+    } else {
+      selectedSeatPrices.forEach((seat, index) => {
+        console.log(`Seat ${index + 1}:`, {
+          seatNumber: seat.seatId || seat.seatNumber,
+          segmentId: seat.segmentId,
+          price: seat.price
+        });
       });
-    });
-    console.log(`Total: ${selectedSeatPrices.length} seat(s)`);
-  }
-  console.log('==========================');
-};
+      console.log(`Total: ${selectedSeatPrices.length} seat(s)`);
+    }
+    console.log('==========================');
+  };
 
   const toggleMeal = (mealId: string) => {
     setSelectedMeals((prev) =>
@@ -1235,12 +1235,12 @@ const logSelectedSeats = () => {
     const baseTotal = priceData?.data?.totalPrice?.totalFare || 0;
     const totalAmount = baseTotal + addonsTotal;
 
-    // Get dynamic segment ID from various possible locations with detailed logging
+    // Get dynamic segment ID from various possible locations
     console.log('=== SEGMENT ID DEBUGGING ===');
 
     const allSegmentIds: string[] = [];
 
-    // Get all segment IDs from seatMapData - with safe navigation
+    // Get all segment IDs from seatMapData
     if (seatMapData?.data?.data?.flights && Array.isArray(seatMapData.data.data.flights)) {
       console.log('Number of flights in seatMapData.data.data.flights:', seatMapData.data.data.flights.length);
       seatMapData.data.data.flights.forEach((flight: any, index: number) => {
@@ -1251,7 +1251,7 @@ const logSelectedSeats = () => {
       });
     }
 
-    // Get all segment IDs from priceData - with safe navigation and checking both possible paths
+    // Get all segment IDs from priceData
     const priceDataSegments = priceData?.data?.segments || priceData?.data?.data?.segments;
     if (priceDataSegments && Array.isArray(priceDataSegments)) {
       console.log('Number of segments in priceData:', priceDataSegments.length);
@@ -1263,7 +1263,7 @@ const logSelectedSeats = () => {
       });
     }
 
-    // Get all segment IDs from priceData flightSegments - with safe navigation
+    // Get all segment IDs from priceData flightSegments
     const flightSegments = priceData?.data?.flightSegments || priceData?.data?.data?.flightSegments;
     if (flightSegments && Array.isArray(flightSegments)) {
       console.log('Number of flightSegments in priceData:', flightSegments.length);
@@ -1278,18 +1278,15 @@ const logSelectedSeats = () => {
     const uniqueSegmentIds = [...new Set(allSegmentIds)];
     console.log('=== ALL UNIQUE SEGMENT IDS FOUND ===');
     console.log('All segment IDs:', uniqueSegmentIds);
-    console.log('Total unique segment IDs:', uniqueSegmentIds.length);
     console.log('=====================================');
 
-    // Determine the segment ID to use with safe navigation
+    // Determine the segment ID to use
     let segmentId = '';
 
-    // Check the correct path first (double data)
     if (seatMapData?.data?.data?.flights?.[0]?.segmentId) {
       segmentId = seatMapData.data.data.flights[0].segmentId;
       console.log('✓ Using segmentId from seatMapData.data.data.flights[0].segmentId:', segmentId);
     } 
-    // Then check other paths as fallbacks
     else if (seatMapData?.data?.flights?.[0]?.segmentId) {
       segmentId = seatMapData.data.flights[0].segmentId;
       console.log('✓ Using segmentId from seatMapData.data.flights[0].segmentId:', segmentId);
@@ -1327,48 +1324,8 @@ const logSelectedSeats = () => {
         const travelerMeals = selectedMealsPerTraveler[index] || {};
         const travelerBaggage = selectedBaggagePerTraveler[index] || {};
 
-        // Build SSR selections object with proper structure
-        const ssrSelections: any = {};
-
-        // Add seat SSR - Using the correct format based on your API
-        if (travelerSeat) {
-          const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
-          ssrSelections.seat = [{
-            segmentId: seatInfo?.segmentId || segmentId,
-            seatNumber: travelerSeat,
-            status: "CONFIRMED"
-          }];
-        }
-
-        // Add meal SSR
-        if (Object.keys(travelerMeals).length > 0) {
-          ssrSelections.meal = Object.entries(travelerMeals).map(([mealId, quantity]) => {
-            const meal = mealOptions.find(m => m.id === mealId);
-            return {
-              segmentId: segmentId,
-              mealCode: meal?.code || mealId,
-              mealName: meal?.name || '',
-              quantity: quantity,
-              status: "CONFIRMED"
-            };
-          });
-        }
-
-        // Add baggage SSR
-        if (Object.keys(travelerBaggage).length > 0) {
-          ssrSelections.baggage = Object.entries(travelerBaggage).map(([bagId, quantity]) => {
-            const bag = baggageOptions.find(b => b.id === bagId);
-            return {
-              segmentId: segmentId,
-              baggageCode: bag?.code || bagId,
-              weight: bag?.weight || '',
-              quantity: quantity,
-              status: "CONFIRMED"
-            };
-          });
-        }
-
-        return {
+        // Build base traveler object
+        const traveler: any = {
           type: t.type || 'adult',
           title: t.title || 'Mr',
           firstName: t.firstName || '',
@@ -1378,9 +1335,76 @@ const logSelectedSeats = () => {
           ed: t.ed || '',
           pnat: t.pnat || t.nationality || 'IN',
           pid: t.pid || '',
-          di: t.di || '',
-          // ...(Object.keys(ssrSelections).length > 0 && { ssrSelections })
+          di: t.di || ''
         };
+
+        // Build SSR selections array
+        const ssrSelections: any[] = [];
+
+        // Add seat SSR
+        if (travelerSeat) {
+          const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
+          ssrSelections.push({
+            segmentId: seatInfo?.segmentId || segmentId,
+            type: "SEAT",
+            code: "SEAT",
+            description: `Seat ${travelerSeat}`,
+            seatNumber: travelerSeat,
+            status: "CONFIRMED",
+            price: seatInfo?.price || 0
+          });
+        }
+
+        // Add meal SSR
+        if (Object.keys(travelerMeals).length > 0) {
+          Object.entries(travelerMeals).forEach(([mealId, quantity]) => {
+            const meal = mealOptions.find(m => m.id === mealId);
+            for (let i = 0; i < quantity; i++) {
+              ssrSelections.push({
+                segmentId: segmentId,
+                type: "MEAL",
+                code: meal?.code || mealId,
+                description: meal?.name || mealId,
+                mealName: meal?.name || '',
+                status: "CONFIRMED",
+                price: selectedClass === 'economy'
+                  ? meal?.economyPrice || 0
+                  : selectedClass === 'business'
+                    ? meal?.businessPrice || 0
+                    : meal?.firstClassPrice || 0
+              });
+            }
+          });
+        }
+
+        // Add baggage SSR
+        if (Object.keys(travelerBaggage).length > 0) {
+          Object.entries(travelerBaggage).forEach(([bagId, quantity]) => {
+            const bag = baggageOptions.find(b => b.id === bagId);
+            for (let i = 0; i < quantity; i++) {
+              ssrSelections.push({
+                segmentId: segmentId,
+                type: "BAGGAGE",
+                code: bag?.code || bagId,
+                description: bag?.weight || bagId,
+                weight: bag?.weight || '',
+                status: "CONFIRMED",
+                price: selectedClass === 'economy'
+                  ? bag?.economyPrice || 0
+                  : selectedClass === 'business'
+                    ? bag?.businessPrice || 0
+                    : bag?.firstClassPrice || 0
+              });
+            }
+          });
+        }
+
+        // Only add ssrSelections if there are any selections
+        if (ssrSelections.length > 0) {
+          traveler.ssrSelections = ssrSelections;
+        }
+
+        return traveler;
       });
     }
     // Handle structure with adults/children counts
@@ -1396,38 +1420,7 @@ const logSelectedSeats = () => {
         const travelerMeals = selectedMealsPerTraveler[travelerIndex] || {};
         const travelerBaggage = selectedBaggagePerTraveler[travelerIndex] || {};
 
-        const ssrSelections: any = {};
-
-        if (travelerSeat) {
-          const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
-          ssrSelections.seat = [{
-            segmentId: seatInfo?.segmentId || segmentId,
-            seatNumber: travelerSeat,
-            status: "CONFIRMED"
-          }];
-        }
-
-        if (Object.keys(travelerBaggage).length > 0) {
-          ssrSelections.baggage = Object.entries(travelerBaggage).map(([bagId, quantity]) => ({
-            segmentId: segmentId,
-            baggageCode: getBaggageCode(bagId, baggageOptions),
-            weight: baggageOptions.find(b => b.id === bagId)?.weight || '',
-            quantity: quantity,
-            status: "CONFIRMED"
-          }));
-        }
-
-        if (Object.keys(travelerMeals).length > 0) {
-          ssrSelections.meal = Object.entries(travelerMeals).map(([mealId, quantity]) => ({
-            segmentId: segmentId,
-            mealCode: getMealCode(mealId, mealOptions),
-            mealName: mealOptions.find(m => m.id === mealId)?.name || '',
-            quantity: quantity,
-            status: "CONFIRMED"
-          }));
-        }
-
-        travelers.push({
+        const traveler: any = {
           type: 'adult',
           title: travelerInfo[`adultsTitle${i}`] || 'Mr',
           firstName: travelerInfo[`adultsFirstName${i}`] || '',
@@ -1437,9 +1430,71 @@ const logSelectedSeats = () => {
           ed: travelerInfo[`adultsEd${i}`] || '',
           pnat: travelerInfo[`adultsNationality${i}`] || 'IN',
           pid: travelerInfo[`adultsPid${i}`] || '',
-          di: travelerInfo[`adultsDi${i}`] || '',
-          ...(Object.keys(ssrSelections).length > 0 && { ssrSelections })
-        });
+          di: travelerInfo[`adultsDi${i}`] || ''
+        };
+
+        const ssrSelections: any[] = [];
+
+        if (travelerSeat) {
+          const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
+          ssrSelections.push({
+            segmentId: seatInfo?.segmentId || segmentId,
+            type: "SEAT",
+            code: "SEAT",
+            description: `Seat ${travelerSeat}`,
+            seatNumber: travelerSeat,
+            status: "CONFIRMED",
+            price: seatInfo?.price || 0
+          });
+        }
+
+        if (Object.keys(travelerMeals).length > 0) {
+          Object.entries(travelerMeals).forEach(([mealId, quantity]) => {
+            const meal = mealOptions.find(m => m.id === mealId);
+            for (let j = 0; j < quantity; j++) {
+              ssrSelections.push({
+                segmentId: segmentId,
+                type: "MEAL",
+                code: meal?.code || mealId,
+                description: meal?.name || mealId,
+                mealName: meal?.name || '',
+                status: "CONFIRMED",
+                price: selectedClass === 'economy'
+                  ? meal?.economyPrice || 0
+                  : selectedClass === 'business'
+                    ? meal?.businessPrice || 0
+                    : meal?.firstClassPrice || 0
+              });
+            }
+          });
+        }
+
+        if (Object.keys(travelerBaggage).length > 0) {
+          Object.entries(travelerBaggage).forEach(([bagId, quantity]) => {
+            const bag = baggageOptions.find(b => b.id === bagId);
+            for (let j = 0; j < quantity; j++) {
+              ssrSelections.push({
+                segmentId: segmentId,
+                type: "BAGGAGE",
+                code: bag?.code || bagId,
+                description: bag?.weight || bagId,
+                weight: bag?.weight || '',
+                status: "CONFIRMED",
+                price: selectedClass === 'economy'
+                  ? bag?.economyPrice || 0
+                  : selectedClass === 'business'
+                    ? bag?.businessPrice || 0
+                    : bag?.firstClassPrice || 0
+              });
+            }
+          });
+        }
+
+        if (ssrSelections.length > 0) {
+          traveler.ssrSelections = ssrSelections;
+        }
+
+        travelers.push(traveler);
         travelerIndex++;
       }
 
@@ -1449,28 +1504,7 @@ const logSelectedSeats = () => {
         const travelerMeals = selectedMealsPerTraveler[travelerIndex] || {};
         const travelerBaggage = selectedBaggagePerTraveler[travelerIndex] || {};
 
-        const ssrSelections: any = {};
-
-        if (travelerSeat) {
-          const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
-          ssrSelections.seat = [{
-            segmentId: seatInfo?.segmentId || segmentId,
-            seatNumber: travelerSeat,
-            status: "CONFIRMED"
-          }];
-        }
-
-        if (Object.keys(travelerMeals).length > 0) {
-          ssrSelections.meal = Object.entries(travelerMeals).map(([mealId, quantity]) => ({
-            segmentId: segmentId,
-            mealCode: getMealCode(mealId, mealOptions),
-            mealName: mealOptions.find(m => m.id === mealId)?.name || '',
-            quantity: quantity,
-            status: "CONFIRMED"
-          }));
-        }
-
-        travelers.push({
+        const traveler: any = {
           type: 'child',
           title: travelerInfo[`childrenTitle${i}`] || 'Master',
           firstName: travelerInfo[`childrenFirstName${i}`] || '',
@@ -1480,9 +1514,71 @@ const logSelectedSeats = () => {
           ed: travelerInfo[`childrenEd${i}`] || '',
           pnat: travelerInfo[`childrenNationality${i}`] || 'IN',
           pid: travelerInfo[`childrenPid${i}`] || '',
-          di: travelerInfo[`childrenDi${i}`] || '',
-          ...(Object.keys(ssrSelections).length > 0 && { ssrSelections })
-        });
+          di: travelerInfo[`childrenDi${i}`] || ''
+        };
+
+        const ssrSelections: any[] = [];
+
+        if (travelerSeat) {
+          const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
+          ssrSelections.push({
+            segmentId: seatInfo?.segmentId || segmentId,
+            type: "SEAT",
+            code: "SEAT",
+            description: `Seat ${travelerSeat}`,
+            seatNumber: travelerSeat,
+            status: "CONFIRMED",
+            price: seatInfo?.price || 0
+          });
+        }
+
+        if (Object.keys(travelerMeals).length > 0) {
+          Object.entries(travelerMeals).forEach(([mealId, quantity]) => {
+            const meal = mealOptions.find(m => m.id === mealId);
+            for (let j = 0; j < quantity; j++) {
+              ssrSelections.push({
+                segmentId: segmentId,
+                type: "MEAL",
+                code: meal?.code || mealId,
+                description: meal?.name || mealId,
+                mealName: meal?.name || '',
+                status: "CONFIRMED",
+                price: selectedClass === 'economy'
+                  ? meal?.economyPrice || 0
+                  : selectedClass === 'business'
+                    ? meal?.businessPrice || 0
+                    : meal?.firstClassPrice || 0
+              });
+            }
+          });
+        }
+
+        if (Object.keys(travelerBaggage).length > 0) {
+          Object.entries(travelerBaggage).forEach(([bagId, quantity]) => {
+            const bag = baggageOptions.find(b => b.id === bagId);
+            for (let j = 0; j < quantity; j++) {
+              ssrSelections.push({
+                segmentId: segmentId,
+                type: "BAGGAGE",
+                code: bag?.code || bagId,
+                description: bag?.weight || bagId,
+                weight: bag?.weight || '',
+                status: "CONFIRMED",
+                price: selectedClass === 'economy'
+                  ? bag?.economyPrice || 0
+                  : selectedClass === 'business'
+                    ? bag?.businessPrice || 0
+                    : bag?.firstClassPrice || 0
+              });
+            }
+          });
+        }
+
+        if (ssrSelections.length > 0) {
+          traveler.ssrSelections = ssrSelections;
+        }
+
+        travelers.push(traveler);
         travelerIndex++;
       }
     }
@@ -1502,6 +1598,15 @@ const logSelectedSeats = () => {
         di: ''
       }];
     }
+
+    // Log the final travelers array with SSR selections to verify
+    console.log("=== FINAL TRAVELERS WITH SSR SELECTIONS ===");
+    travelers.forEach((traveler: any, index: number) => {
+      console.log(`Traveler ${index + 1}:`, {
+        ...traveler,
+        ssrSelections: traveler.ssrSelections || 'No SSR selections'
+      });
+    });
 
     // Get GST information from travelerInfo if available
     const gstInfo = travelerInfo?.gst || {};
@@ -1537,7 +1642,9 @@ const logSelectedSeats = () => {
     };
 
     // Log the final booking data for debugging
-    console.log("Final Booking Data:", JSON.stringify(bookingData, null, 2));
+    console.log("=== FINAL BOOKING PAYLOAD TO BE SENT ===");
+    console.log(JSON.stringify(bookingData, null, 2));
+    console.log("=====================================");
 
     // Save seat/meal/baggage selections
     sessionStorage.setItem(
@@ -1550,13 +1657,11 @@ const logSelectedSeats = () => {
         seatPrices: selectedSeatPrices,
         addonsTotal: addonsTotal,
         segmentId: segmentId,
-        travelers: travelers
+        travelers: travelers,
+        mealPerTraveler: selectedMealsPerTraveler,
+        baggagePerTraveler: selectedBaggagePerTraveler
       })
     );
-
-    console.log('=== FINAL BOOKING PAYLOAD TO BE SENT ===');
-    console.log('Booking Data being sent:', JSON.stringify(bookingData, null, 2));
-    console.log('=====================================');
 
     // Call the API
     const response = await createInstantBooking(bookingData);
@@ -1575,7 +1680,10 @@ const logSelectedSeats = () => {
           totalAmount: totalAmount,
           selectedSeats: selectedSeats,
           selectedMeals: selectedMeals,
-          selectedBaggage: selectedBaggage
+          selectedBaggage: selectedBaggage,
+          selectedSeatPrices: selectedSeatPrices,
+          mealPerTraveler: selectedMealsPerTraveler,
+          baggagePerTraveler: selectedBaggagePerTraveler
         }
       });
     }
