@@ -304,7 +304,7 @@ export const createInstantBooking = async (bookingData: {
  * @param token - Authentication token (optional if using withCredentials)
  * @returns List of user's flight bookings
  */
-export const getMyFlightBookings = async (token?: string) => {
+export const getMyFlightBookings = async (token?: string, id?: string ) => {
   try {
     // Prepare headers
     const headers: any = {};
@@ -313,7 +313,7 @@ export const getMyFlightBookings = async (token?: string) => {
     }
 
     // Make the GET request
-    const response = await flightsAPI.get('/api/flights/my-booking', {
+    const response = await flightsAPI.get(`/api/flights/my-booking/${id}`, {
       headers: Object.keys(headers).length ? headers : undefined,
     });
 

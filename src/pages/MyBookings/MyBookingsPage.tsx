@@ -19,9 +19,38 @@ const getTypeIcon = () => {
   return '✈️'; // Always flight icon since this is flight bookings page
 };
 
+// Helper function to format date
+const formatDate = (dateString) => {
+  if (!dateString) return 'N/A';
+  return new Date(dateString).toLocaleDateString('en-US', { 
+    month: 'long', 
+    day: 'numeric', 
+    year: 'numeric' 
+  });
+};
+
+// Helper function to get passenger names
+const getPassengerNames = (travellerInfo) => {
+  if (!travellerInfo || travellerInfo.length === 0) return 'N/A';
+  return travellerInfo.map(t => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
+};
+
+// Helper function to get contact info
+const getContactInfo = (contactInfo) => {
+  if (!contactInfo) return { email: 'N/A', phone: 'N/A' };
+  return {
+    email: contactInfo.emails?.[0] || 'N/A',
+    phone: contactInfo.contacts?.[0] || 'N/A'
+  };
+};
+
 // Booking Details Modal Component
 const BookingDetailsModal = ({ booking, onClose }) => {
   if (!booking) return null;
+
+  const contactInfo = getContactInfo(booking.contactInfo);
+  const passengerNames = getPassengerNames(booking.travellerInfo);
+  const totalAmount = booking.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -44,8 +73,8 @@ const BookingDetailsModal = ({ booking, onClose }) => {
           {/* Image */}
           <div className="relative h-64 rounded-lg overflow-hidden mb-6">
             <img
-              src={booking.image || 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
-              alt={booking.name}
+              src={'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
+              alt="Flight"
               className="w-full h-full object-cover"
             />
             <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-sm font-semibold shadow-md flex items-center gap-1">
@@ -61,59 +90,59 @@ const BookingDetailsModal = ({ booking, onClose }) => {
 
           {/* Basic Info */}
           <div className="mb-6">
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">{booking.name || booking.airline}</h3>
-            <p className="text-gray-600 mb-1">{booking.location || `${booking.origin} to ${booking.destination}`}</p>
-            <p className="text-sm text-gray-500">Booking ID: {booking.id || booking.bookingId}</p>
-            <p className="text-sm text-gray-500">Booked on: {new Date(booking.bookingDate || booking.createdAt).toLocaleDateString('en-US', { 
-              month: 'long', 
-              day: 'numeric', 
-              year: 'numeric' 
-            })}</p>
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">Flight Booking</h3>
+            <p className="text-gray-600 mb-1">Passenger: {passengerNames}</p>
+            <p className="text-sm text-gray-500">Booking ID: {booking.bookingId}</p>
+            <p className="text-sm text-gray-500">Booked on: {formatDate(booking.bookingDate)}</p>
           </div>
 
           {/* Details Grid */}
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Departure Date</p>
-              <p className="font-semibold">{new Date(booking.checkIn || booking.departureDate).toLocaleDateString('en-US', { 
-                month: 'long', 
-                day: 'numeric', 
-                year: 'numeric' 
-              })}</p>
+              <p className="text-xs text-gray-500">Booking ID</p>
+              <p className="font-semibold">{booking.bookingId}</p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Duration</p>
-              <p className="font-semibold">{booking.checkOut || booking.duration || 'N/A'}</p>
+              <p className="text-xs text-gray-500">Status</p>
+              <p className={`font-semibold capitalize ${getStatusColor(booking.status)}`}>{booking.status}</p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Airline</p>
-              <p className="font-semibold">{booking.airline || booking.name}</p>
+              <p className="text-xs text-gray-500">Number of Passengers</p>
+              <p className="font-semibold">{booking.travellerInfo?.length || 0} Passenger(s)</p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Flight Number</p>
-              <p className="font-semibold">{booking.flightNumber || 'N/A'}</p>
+              <p className="text-xs text-gray-500">Contact Email</p>
+              <p className="font-semibold truncate">{contactInfo.email}</p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Departure Time</p>
-              <p className="font-semibold">{booking.departureTime || 'N/A'}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Arrival Time</p>
-              <p className="font-semibold">{booking.arrivalTime || 'N/A'}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Class</p>
-              <p className="font-semibold capitalize">{booking.class || booking.cabinClass || 'Economy'}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Passengers</p>
-              <p className="font-semibold">{booking.guests || booking.passengers || 1} Passenger(s)</p>
+              <p className="text-xs text-gray-500">Contact Phone</p>
+              <p className="font-semibold">{contactInfo.phone}</p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg col-span-2">
               <p className="text-xs text-gray-500">Total Price</p>
-              <p className="font-semibold text-lg text-green-600">{booking.currency || 'USD'} {booking.totalPrice?.toLocaleString() || booking.amount?.toLocaleString()}</p>
+              <p className="font-semibold text-lg text-green-600">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
             </div>
           </div>
+
+          {/* Passenger Details */}
+          {booking.travellerInfo && booking.travellerInfo.length > 0 && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
+              <div className="space-y-3">
+                {booking.travellerInfo.map((passenger, index) => (
+                  <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                    <p className="font-semibold">{passenger.ti} {passenger.fN} {passenger.lN}</p>
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                      <p className="text-gray-600">Type: <span className="text-gray-900">{passenger.pt}</span></p>
+                      <p className="text-gray-600">DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span></p>
+                      <p className="text-gray-600">Nationality: <span className="text-gray-900">{passenger.pNat}</span></p>
+                      <p className="text-gray-600">Document: <span className="text-gray-900">{passenger.di}</span></p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Action Buttons */}
           <div className="flex gap-3 border-t border-gray-200 pt-6">
@@ -142,13 +171,16 @@ const BookingDetailsModal = ({ booking, onClose }) => {
 
 // Booking Card Component
 const BookingCard = ({ booking, onViewDetails }) => {
+  const passengerNames = getPassengerNames(booking.travellerInfo);
+  const totalAmount = booking.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
+
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
       {/* Image Section */}
       <div className="relative h-40 overflow-hidden">
         <img
-          src={booking.image || 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
-          alt={booking.name || booking.airline}
+          src={'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
+          alt="Flight"
           className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
         />
         <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full text-xs font-semibold shadow-md flex items-center gap-1">
@@ -165,9 +197,11 @@ const BookingCard = ({ booking, onViewDetails }) => {
       {/* Content Section */}
       <div className="p-4 flex-1 flex flex-col">
         <div className="mb-4">
-          <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{booking.name || booking.airline}</h3>
-          <p className="text-sm text-gray-600 mb-2 line-clamp-1">{booking.location || `${booking.origin || ''} to ${booking.destination || ''}`}</p>
-          <p className="text-xs text-gray-500">Booking ID: {booking.id || booking.bookingId}</p>
+          <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">Flight Booking</h3>
+          <p className="text-sm text-gray-600 mb-2 line-clamp-1">Passenger: {passengerNames}</p>
+          <p className="text-xs text-gray-500">Booking ID: {booking.bookingId}</p>
+          <p className="text-xs text-gray-500 mt-1">Passengers: {booking.travellerInfo?.length || 0}</p>
+          <p className="text-xs font-semibold text-green-600 mt-1">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
 
         {/* Three Action Buttons */}
@@ -203,6 +237,7 @@ const MyBookingsPage = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [pagination, setPagination] = useState(null);
 
   const mainTabs = [
     { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
@@ -216,35 +251,64 @@ const MyBookingsPage = () => {
     { id: 'cancelled', label: 'Cancelled' }
   ];
 
-  // Fetch flight bookings when component mounts or when mainTab changes to flight
-  useEffect(() => {
-    const fetchFlightBookings = async () => {
-      if (mainTab !== 'flight') return;
+// Fetch flight bookings when component mounts or when mainTab changes to flight
+useEffect(() => {
+  const fetchFlightBookings = async () => {
+    if (mainTab !== 'flight') return;
+    
+    setLoading(true);
+    setError(null);
+    
+    try {
+      // Get token from localStorage
+      const token = localStorage.getItem('authToken');
       
-      setLoading(true);
-      setError(null);
+      // Get user ID from sessionStorage
+      const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
+      let userId = '';
       
-      try {
-        // Get token from localStorage or your auth service
-        const token = localStorage.getItem('authToken'); // Adjust based on your auth implementation
-        
-        const response = await getMyFlightBookings(token);
-        console.log("@#@#@#@#@#@#@#@",response.data);
-        
-        // Assuming response.data contains the bookings array
-        const bookingsData = response.data || response;
-        setBookings(Array.isArray(bookingsData) ? bookingsData : []);
-      } catch (err) {
-        console.error('Error fetching flight bookings:', err);
-        setError('Failed to load flight bookings. Please try again later.');
-        setBookings([]);
-      } finally {
-        setLoading(false);
+      if (bookingDetailsResponse) {
+        try {
+          const parsedData = JSON.parse(bookingDetailsResponse);
+          // Extract user ID - adjust the path based on your actual data structure
+          userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
+          console.log("User ID from session storage:", userId);
+        } catch (parseError) {
+          console.error('Error parsing bookingDetailsResponse:', parseError);
+        }
       }
-    };
+      
+      // Make API call with userId if available
+      const response = await getMyFlightBookings(token, userId);
+      console.log("API Response:", response);
+      
+      // Check if response has the expected structure
+      if (response?.data?.bookings && Array.isArray(response.data.bookings)) {
+        setBookings(response.data.bookings);
+        setPagination(response.data.pagination || null);
+      } else if (response?.bookings && Array.isArray(response.bookings)) {
+        // Alternative structure
+        setBookings(response.bookings);
+        setPagination(response.pagination || null);
+      } else if (Array.isArray(response)) {
+        // If response is directly an array
+        setBookings(response);
+      } else {
+        console.error('Unexpected response structure:', response);
+        setError('Unexpected response format from server');
+        setBookings([]);
+      }
+    } catch (err) {
+      console.error('Error fetching flight bookings:', err);
+      setError('Failed to load flight bookings. Please try again later.');
+      setBookings([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchFlightBookings();
-  }, [mainTab]);
+  fetchFlightBookings();
+}, [mainTab]);
 
   // This is placeholder for now
   const hotelBookings = [];
@@ -263,13 +327,13 @@ const MyBookingsPage = () => {
       case 'upcoming':
         return bookings.filter(b => 
           b.status?.toLowerCase() !== 'cancelled' && 
-          b.status?.toLowerCase() !== 'completed' &&
-          new Date(b.checkIn || b.departureDate) > new Date()
+          b.status?.toLowerCase() !== 'completed'
+          // Note: You might want to add date comparison if you have departure dates
         );
       case 'past':
         return bookings.filter(b => 
-          b.status?.toLowerCase() === 'completed' ||
-          new Date(b.checkIn || b.departureDate) < new Date()
+          b.status?.toLowerCase() === 'completed'
+          // Note: You might want to add date comparison if you have departure dates
         );
       case 'cancelled':
         return bookings.filter(b => b.status?.toLowerCase() === 'cancelled');
@@ -295,12 +359,10 @@ const MyBookingsPage = () => {
       all: bookings.length,
       upcoming: bookings.filter(b => 
         b.status?.toLowerCase() !== 'cancelled' && 
-        b.status?.toLowerCase() !== 'completed' &&
-        new Date(b.checkIn || b.departureDate) > new Date()
+        b.status?.toLowerCase() !== 'completed'
       ).length,
       past: bookings.filter(b => 
-        b.status?.toLowerCase() === 'completed' ||
-        new Date(b.checkIn || b.departureDate) < new Date()
+        b.status?.toLowerCase() === 'completed'
       ).length,
       cancelled: bookings.filter(b => b.status?.toLowerCase() === 'cancelled').length
     };
@@ -367,13 +429,15 @@ const MyBookingsPage = () => {
                   }`}
                 >
                   {tab.label}
-                  <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
-                    subTab === tab.id
-                      ? 'bg-blue-100 text-blue-600'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}>
-                    {counts[tab.id]}
-                  </span>
+                  {counts[tab.id] > 0 && (
+                    <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
+                      subTab === tab.id
+                        ? 'bg-blue-100 text-blue-600'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {counts[tab.id]}
+                    </span>
+                  )}
                 </button>
               ))}
             </nav>
@@ -457,7 +521,7 @@ const MyBookingsPage = () => {
             {filteredBookings.length > 0 ? (
               filteredBookings.map((booking) => (
                 <BookingCard 
-                  key={booking.id || booking.bookingId} 
+                  key={booking._id || booking.bookingId} 
                   booking={booking} 
                   onViewDetails={handleViewDetails}
                 />
@@ -483,6 +547,37 @@ const MyBookingsPage = () => {
           </div>
         )}
 
+        {/* Pagination */}
+        {pagination && pagination.totalPages > 1 && (
+          <div className="mt-8 flex justify-center">
+            <nav className="flex items-center gap-2">
+              <button
+                disabled={!pagination.hasPrevPage}
+                className={`px-3 py-2 rounded-lg border ${
+                  pagination.hasPrevPage 
+                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50' 
+                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                }`}
+              >
+                Previous
+              </button>
+              <span className="px-4 py-2 bg-blue-600 text-white rounded-lg">
+                {pagination.currentPage}
+              </span>
+              <button
+                disabled={!pagination.hasNextPage}
+                className={`px-3 py-2 rounded-lg border ${
+                  pagination.hasNextPage 
+                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50' 
+                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                }`}
+              >
+                Next
+              </button>
+            </nav>
+          </div>
+        )}
+
         {/* Summary Section */}
         {!loading && !error && filteredBookings.length > 0 && subTab === 'upcoming' && mainTab === 'flight' && (
           <div className="mt-8 bg-blue-50 rounded-lg p-6">
@@ -497,17 +592,16 @@ const MyBookingsPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Total Spent</p>
                 <p className="text-2xl font-bold text-green-600">
-                  ${filteredBookings.reduce((sum, booking) => sum + (booking.totalPrice || booking.amount || 0), 0).toLocaleString()}
+                  ₹ {filteredBookings.reduce((sum, booking) => {
+                    const amount = booking.paymentInfos?.reduce((s, p) => s + (p.amount || 0), 0) || 0;
+                    return sum + amount;
+                  }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Next Trip</p>
-                <p className="font-semibold">
-                  {new Date(Math.min(...filteredBookings.map(b => new Date(b.checkIn || b.departureDate)))).toLocaleDateString('en-US', {
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric'
-                  })}
+                <p className="text-sm text-gray-600">Total Passengers</p>
+                <p className="text-2xl font-bold text-purple-600">
+                  {filteredBookings.reduce((sum, booking) => sum + (booking.travellerInfo?.length || 0), 0)}
                 </p>
               </div>
             </div>
