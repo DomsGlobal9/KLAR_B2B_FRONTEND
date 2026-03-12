@@ -1,87 +1,142 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import klar from '@/assets/images/klar_logo1.svg';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import klar from '/logo/klarLogo.png';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
-import { Menu as MenuIcon } from 'lucide-react';
+import { Menu, User, Plane, Hotel, FileText, Shield, Calendar } from 'lucide-react';
 
-const MainNavbar: React.FC = () => {
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+interface MainNavbarProps {
+  activeService?: 'flights' | 'hotels' | 'visa' | 'insurance' | 'holiday';
+}
+
+const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
+  const location = useLocation();
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowProfileDropdown(false);
+      }
+    };
+
+    if (showProfileDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showProfileDropdown]);
+
+  const navItems = [
+    { id: 'flights', name: 'Flights', path: '/dashboard', icon: Plane },
+    { id: 'hotels', name: 'Hotels', path: '/hotels/search', icon: Hotel },
+    { id: 'visa', name: 'Visa', path: '/visa', icon: FileText },
+    { id: 'insurance', name: 'Insurance', path: '/insurance', icon: Shield },
+    { id: 'holiday', name: 'Holiday', path: '/holiday', icon: Calendar },
+  ];
 
   return (
     <nav
-      className="bg-white/90 backdrop-blur-md sticky top-0 z-50 shadow-sm border-b border-gray-100"
-      onClick={() => setIsProfileOpen(false)}
+      className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300 `}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="flex-shrink-0 flex items-center gap-2 group">
-            <img
-              src={klar}
-              alt="Klar Travel"
-              className="h-8 w-auto transition-transform duration-300 group-hover:scale-105"
-            />
-          </Link>
+      <div
+        className="flex items-center pointer-events-auto bg-white/90 backdrop-blur-md px-4 "
+        style={{
+          width: '1215px',
+          height: '58px',
+        }}
+      >
+        {/* Logo */}
+        <Link to="/" className="flex-shrink-0 flex items-center gap-2 group mr-auto">
+          <img
+            src={klar}
+            alt="Klar Travel"
+            className="h-9 w-auto transition-transform duration-500 group-hover:scale-110"
+          />
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-1">
-            {['Flights', 'Hotels', 'Visa', 'Insurance'].map((item) => (
-              <Link
-                key={item}
-                to={`/${item.toLowerCase()}`}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                  item === 'Flights'
-                    ? 'bg-black text-white shadow-md'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  {item === 'Flights' && <span>✈️</span>}
-                  {item}
-                </span>
-              </Link>
-            ))}
-          </div>
+        {/* Desktop Navigation - Center Pill */}
+        <div className="flex-1 hidden md:flex items-center justify-center">
+          <div className="bg-gray-100/50 backdrop-blur-md rounded-full px-3 py-2 flex items-center gap-1 shadow-inner ring-1 ring-black/5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeService === item.id;
 
-          {/* Right Side - Profile & Menu */}
-          <div className="flex items-center gap-3 relative">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsProfileOpen(!isProfileOpen);
-              }}
-              className="flex items-center gap-3 pl-3 pr-1 py-1 rounded-full border border-gray-300 hover:shadow-md transition-shadow bg-white outline-none"
-            >
-              <MenuIcon size={20} className="text-gray-600" />
-              <div className="bg-gray-500 text-white rounded-full p-1.5">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+              return (
+                <Link
+                  key={item.id}
+                  to={item.path}
+                  className={`flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-500 font-semibold group ${active
+                    ? 'bg-white text-gray-900 shadow-lg scale-105'
+                    : 'text-gray-500 hover:text-white hover:bg-white/10'
+                    }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  <Icon
+                    size={18}
+                    className={`transition-colors duration-500 ${active ? 'text-gray-900' : 'text-gray-500'}`}
                   />
-                </svg>
-              </div>
-            </button>
-
-            {isProfileOpen && (
-              <div
-                className="absolute right-0 top-full mt-2 w-72 z-50"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <ProfileDropdown />
-              </div>
-            )}
+                  <span className="text-sm tracking-wide">{item.name}</span>
+                </Link>
+              );
+            })}
           </div>
         </div>
+
+        {/* Right Action Pill */}
+
+        <div
+          className="flex items-center gap-2 p-1.5 pr-3 bg-gray-50 border border-gray-200 rounded-full cursor-pointer hover:bg-white hover:shadow-md transition-all duration-300 group"
+          onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+        >
+          <div className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors">
+            <User size={18} className="text-white" />
+          </div>
+          <Menu className="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" />
+        </div>
+
+        {showProfileDropdown && (
+          <div className="absolute right-0 top-full mt-4 w-64 animate-in fade-in slide-in-from-top-2 duration-300">
+            <ProfileDropdown />
+          </div>
+        )}
       </div>
+
+
+      {/* Mobile Navigation - Bottom Bar */}
+      <div className="md:hidden fixed bottom-6 left-6 right-6 pointer-events-auto z-50">
+        <div className="bg-white/90 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl flex justify-around items-center h-20 px-2">
+          {navItems.map((item) => {
+            const active = activeService === item.id;
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.id}
+                to={item.path}
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-2xl transition-all duration-300 ${active ? 'text-blue-600 bg-blue-50/50 scale-110' : 'text-gray-400 hover:text-gray-900'
+                  }`}
+              >
+                <div className={`p-2 rounded-xl ${active ? 'bg-blue-100/50' : ''}`}>
+                  <Icon size={22} />
+                </div>
+                <span className="text-[10px] font-bold mt-1 uppercase tracking-tighter">{item.name}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes slideIn {
+          from { transform: translateY(-10px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-in {
+          animation: slideIn 0.3s ease-out forwards;
+        }
+      `}</style>
     </nav>
   );
 };

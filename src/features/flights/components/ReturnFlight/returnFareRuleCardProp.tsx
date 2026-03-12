@@ -13,6 +13,7 @@ interface FareRuleCardProps {
     onCancel: () => void;
     fareType: string;
     currency?: string;
+    setActiveFlightTab: (tab: 'departure' | 'return') => void;
 }
 
 export default function FareRuleCard({
@@ -22,7 +23,8 @@ export default function FareRuleCard({
     onSelect,
     onCancel,
     fareType,
-    currency = 'INR'
+    currency = 'INR',
+    setActiveFlightTab
 }: FareRuleCardProps) {
     const [activeTab, setActiveTab] = useState<'cancellation' | 'dateChange' | 'noShow' | 'seat'>('cancellation');
 
@@ -294,7 +296,7 @@ export default function FareRuleCard({
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center">
             <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
                 {/* Header */}
                 <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4">
@@ -405,6 +407,7 @@ export default function FareRuleCard({
                             onClick={() => {
                                 onCancel();
                                 onClose();
+                                setActiveFlightTab('departure')
                             }}
                             className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
                         >
@@ -414,6 +417,7 @@ export default function FareRuleCard({
                             onClick={() => {
                                 onSelect();
                                 onClose();
+                                setActiveFlightTab('return')
                             }}
                             className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
                         >

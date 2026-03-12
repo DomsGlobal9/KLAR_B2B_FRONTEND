@@ -59,13 +59,33 @@ const BookingDetailsModal = ({ booking, onClose }) => {
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-gray-900">Booking Details</h2>
           <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 transition-colors"
+            onClick={onConfirm}
+            disabled={isLoading}
+            className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isLoading
+              ? 'bg-red-300 text-white cursor-not-allowed'
+              : 'bg-red-600 text-white hover:bg-red-700 active:scale-95'
+              }`}
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            {isLoading ? (
+              <span className="flex items-center gap-2">
+                <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Cancelling...
+              </span>
+            ) : (
+              'Yes, Cancel Booking'
+            )}
           </button>
+          {!isLoading && (
+            <button
+              onClick={onClose}
+              className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-semibold text-sm hover:bg-gray-50 transition-colors active:scale-95"
+            >
+              Keep Booking
+            </button>
+          )}
         </div>
 
         {/* Modal Content */}
@@ -192,7 +212,26 @@ const BookingCard = ({ booking, onViewDetails }) => {
             {booking.status}
           </span>
         </div>
-      </div>
+
+        {/* Details grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+          <div>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Check-in</p>
+            <p className="text-sm font-semibold text-gray-900">{formatDate(booking.checkIn)}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Check-out</p>
+            <p className="text-sm font-semibold text-gray-900">{formatDate(booking.checkOut)}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Duration</p>
+            <p className="text-sm font-semibold text-gray-900">{nights} Night{nights !== 1 ? 's' : ''}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Total</p>
+            <p className="text-sm font-bold text-blue-700">{booking.currencyCode} {booking.totalAmount?.toLocaleString()}</p>
+          </div>
+        </div>
 
       {/* Content Section */}
       <div className="p-4 flex-1 flex flex-col">
@@ -228,6 +267,7 @@ const BookingCard = ({ booking, onViewDetails }) => {
   );
 };
 
+// ─── Main Page ──────────────────────────────────────
 const MyBookingsPage = () => {
   const [mainTab, setMainTab] = useState('flight'); // Set flight as default since this is flight bookings page
   const [subTab, setSubTab] = useState('all');
@@ -376,26 +416,27 @@ useEffect(() => {
     setIsModalOpen(true);
   };
 
-  // Handle close modal
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setSelectedBooking(null);
-  };
+  // Tab buttons
+  const tabs: { key: TabFilter; label: string }[] = [
+    { key: 'ALL', label: 'All Bookings' },
+    { key: 'CONFIRMED', label: 'Confirmed' },
+    { key: 'CANCELLED', label: 'Cancelled' },
+  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <PackagesHeader activeService="flights" />
 
-      <div className="flex-1 container mx-auto px-4 py-8 pt-35">
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">My Bookings</h1>
-          <p className="text-gray-600 mt-2">Manage and track all your travel bookings in one place</p>
+      <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
+        {/* Page Title */}
+        <div className="mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage and track all your hotel bookings</p>
         </div>
 
-        {/* Main Tabs - Hotel/Flight */}
-        <div className="bg-white rounded-lg p-2 mb-6 inline-flex shadow-sm">
-          {mainTabs.map((tab) => (
+        {/* Tabs */}
+        <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
+          {tabs.map((t) => (
             <button
               key={tab.id}
               onClick={() => {

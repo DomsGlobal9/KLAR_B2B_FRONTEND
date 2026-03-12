@@ -11,7 +11,6 @@ import {
   Users,
   Search,
   Plus,
-  Minus,
 } from 'lucide-react';
 import LocationAutocomplete from '../../features/search/components/LocationAutocomplete';
 import RoomGuestSelector from '../../features/hotels/components/RoomGuestSelector';
@@ -19,6 +18,7 @@ import DestinationAutocomplete from '../../features/hotels/components/Destinatio
 import { searchHotels } from '../../features/hotels/services/hotelSearchService';
 import type { RoomOccupancy } from '../../features/hotels/types/hotelTypes';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
+import TravelerDropdown from '../../features/flights/components/Common/TravelerDropdown';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -59,7 +59,8 @@ export default function DashboardSearchCard({
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
-  const [travelClass, setTravelClass] = useState('Economy');
+  const [travelClass, setTravelClass] = useState('ECONOMY');
+  const [fareType, setFareType] = useState('Regular');
   const MAX_TRAVELERS = 9;
   const MIN_ADULTS = 1;
 
@@ -146,7 +147,14 @@ export default function DashboardSearchCard({
 
   useEffect(() => {
     const total = adults + children + infants;
-    setTravelers(`${total} Traveler${total > 1 ? 's' : ''}, ${travelClass}`);
+    const classLabels: { [key: string]: string } = {
+      'ECONOMY': 'Economy',
+      'PREMIUM_ECONOMY': 'Premium Economy',
+      'BUSINESS': 'Business',
+      'FIRST': 'First'
+    };
+    const displayClass = classLabels[travelClass] || travelClass;
+    setTravelers(`${total} Traveler${total > 1 ? 's' : ''}, ${displayClass}`);
   }, [adults, children, infants, travelClass]);
 
   const handleStartDateChange = (
@@ -230,12 +238,14 @@ export default function DashboardSearchCard({
       };
     }
 
+
     if (children > adults) {
       return {
         isValid: false,
         error: 'Number of children cannot exceed number of adults'
       };
     }
+
 
     if (infants > adults) {
       return {
@@ -466,145 +476,25 @@ export default function DashboardSearchCard({
 
                               {/* Traveler Dropdown with enhanced validation */}
                               {showTravelerDropdown && (
-                                <div className="absolute z-50 mt-2 w-96 bg-white border border-gray-200 rounded-lg shadow-xl p-6">
-                                  <div className="space-y-4">
-                                    {/* Adults */}
-                                    <div className="flex items-center justify-between">
-                                      <div>
-                                        <div className="font-medium text-gray-900">Adults</div>
-                                        <div className="text-sm text-gray-500">12+ years</div>
-                                      </div>
-                                      <div className="flex items-center gap-3">
-                                        <button
-                                          onClick={handleRemoveAdult}
-                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults > MIN_ADULTS
-                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
-                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                                            }`}
-                                          disabled={adults <= MIN_ADULTS}
-                                        >
-                                          <Minus className="w-4 h-4" />
-                                        </button>
-                                        <span className="w-8 text-center font-medium">{adults}</span>
-                                        <button
-                                          onClick={handleAddAdult}
-                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < MAX_TRAVELERS
-                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
-                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                                            }`}
-                                          disabled={adults + children + infants >= MAX_TRAVELERS}
-                                        >
-                                          <Plus className="w-4 h-4" />
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {/* Children */}
-                                    <div className="flex items-center justify-between">
-                                      <div>
-                                        <div className="font-medium text-gray-900">Children</div>
-                                        <div className="text-sm text-gray-500">2-12 years</div>
-                                      </div>
-                                      <div className="flex items-center gap-3">
-                                        <button
-                                          onClick={handleRemoveChild}
-                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${children > 0
-                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
-                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                                            }`}
-                                          disabled={children <= 0}
-                                        >
-                                          <Minus className="w-4 h-4" />
-                                        </button>
-                                        <span className="w-8 text-center font-medium">{children}</span>
-                                        <button
-                                          onClick={handleAddChild}
-                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < MAX_TRAVELERS && children < adults
-                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
-                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                                            }`}
-                                          disabled={adults + children + infants >= MAX_TRAVELERS || children >= adults}
-                                        >
-                                          <Plus className="w-4 h-4" />
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {/* Infants */}
-                                    <div className="flex items-center justify-between">
-                                      <div>
-                                        <div className="font-medium text-gray-900">Infants</div>
-                                        <div className="text-sm text-gray-500">Under 2 years</div>
-                                      </div>
-                                      <div className="flex items-center gap-3">
-                                        <button
-                                          onClick={handleRemoveInfant}
-                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${infants > 0
-                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
-                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                                            }`}
-                                          disabled={infants <= 0}
-                                        >
-                                          <Minus className="w-4 h-4" />
-                                        </button>
-                                        <span className="w-8 text-center font-medium">{infants}</span>
-                                        <button
-                                          onClick={handleAddInfant}
-                                          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < MAX_TRAVELERS && infants < adults
-                                            ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
-                                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                                            }`}
-                                          disabled={adults + children + infants >= MAX_TRAVELERS || infants >= adults}
-                                        >
-                                          <Plus className="w-4 h-4" />
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {/* Error message if any */}
-                                    {adults + children + infants > MAX_TRAVELERS && (
-                                      <p className="text-sm text-red-600">
-                                        Maximum {MAX_TRAVELERS} travelers allowed
-                                      </p>
-                                    )}
-                                    {(children > adults || infants > adults) && (
-                                      <p className="text-sm text-red-600">
-                                        Children and infants cannot exceed number of adults
-                                      </p>
-                                    )}
-
-                                    {/* Travel Class */}
-                                    <div className="pt-4 border-t border-gray-200">
-                                      <div className="font-medium text-gray-900 mb-3">Class</div>
-                                      <div className="space-y-2">
-                                        {['Economy', 'Premium Economy', 'Business', 'First Class'].map((cls) => (
-                                          <label key={cls} className="flex items-center gap-2 cursor-pointer">
-                                            <input
-                                              type="radio"
-                                              name="class"
-                                              checked={travelClass === cls}
-                                              onChange={() => setTravelClass(cls)}
-                                              className="w-4 h-4 text-blue-600"
-                                            />
-                                            <span className="text-gray-700">{cls}</span>
-                                          </label>
-                                        ))}
-                                      </div>
-                                    </div>
-
-                                    <button
-                                      onClick={() => {
-                                        const validation = validateTravelerCounts();
-                                        if (validation.isValid) {
-                                          setShowTravelerDropdown(false);
-                                        }
-                                      }}
-                                      className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium"
-                                    >
-                                      Done
-                                    </button>
-                                  </div>
-                                </div>
+                                <TravelerDropdown
+                                  adults={adults}
+                                  children={children}
+                                  infants={infants}
+                                  travelClass={travelClass}
+                                  onAddAdult={handleAddAdult}
+                                  onRemoveAdult={handleRemoveAdult}
+                                  onAddChild={handleAddChild}
+                                  onRemoveChild={handleRemoveChild}
+                                  onAddInfant={handleAddInfant}
+                                  onRemoveInfant={handleRemoveInfant}
+                                  onClassChange={setTravelClass}
+                                  fareType={fareType}
+                                  onFareTypeChange={setFareType}
+                                  onClose={() => setShowTravelerDropdown(false)}
+                                  validateTravelerCounts={validateTravelerCounts}
+                                  maxTravelers={MAX_TRAVELERS}
+                                  minAdults={MIN_ADULTS}
+                                />
                               )}
                             </div>
 
@@ -766,132 +656,25 @@ export default function DashboardSearchCard({
                       />
                     </div>
                     {showTravelerDropdown && (
-                      <div className="absolute z-50 w-80 mt-2 bg-white border border-gray-200 rounded-lg shadow-xl p-4">
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="font-medium text-gray-900">Adults</p>
-                              <p className="text-xs text-gray-500">12+ years</p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <button
-                                onClick={handleRemoveAdult}
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults > 1 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
-                                disabled={adults <= 1}
-                              >
-                                <Minus className="w-4 h-4" />
-                              </button>
-                              <span className="w-8 text-center font-medium">{adults}</span>
-                              <button
-                                onClick={handleAddAdult}
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < 9 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
-                                disabled={adults + children + infants >= 9}
-                              >
-                                <Plus className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="font-medium text-gray-900">Children</p>
-                              <p className="text-xs text-gray-500">2-12 years</p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <button
-                                onClick={handleRemoveChild}
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${children > 0 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
-                                disabled={children <= 0}
-                              >
-                                <Minus className="w-4 h-4" />
-                              </button>
-                              <span className="w-8 text-center font-medium">{children}</span>
-                              <button
-                                onClick={handleAddChild}
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < 9 && children < adults ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
-                                disabled={adults + children + infants >= 9 || children >= adults}
-                              >
-                                <Plus className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="font-medium text-gray-900">Infants</p>
-                              <p className="text-xs text-gray-500">Below 2 years</p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <button
-                                onClick={handleRemoveInfant}
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${infants > 0 ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
-                                disabled={infants <= 0}
-                              >
-                                <Minus className="w-4 h-4" />
-                              </button>
-                              <span className="w-8 text-center font-medium">{infants}</span>
-                              <button
-                                onClick={handleAddInfant}
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < 9 && infants < adults ? 'border-gray-300 hover:bg-gray-100 text-gray-600' : 'border-gray-200 text-gray-300 cursor-not-allowed'}`}
-                                disabled={adults + children + infants >= 9 || infants >= adults}
-                              >
-                                <Plus className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="pt-4 border-t border-gray-200">
-                            <p className="font-medium text-gray-900 mb-2">Travel Class</p>
-                            <div className="overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                              <div className="flex gap-2 min-w-min">
-                                <button
-                                  onClick={() => setTravelClass('Economy')}
-                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'Economy'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                    }`}
-                                >
-                                  Economy
-                                </button>
-                                <button
-                                  onClick={() => setTravelClass('Business')}
-                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'Business'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                    }`}
-                                >
-                                  Business
-                                </button>
-                                <button
-                                  onClick={() => setTravelClass('First Class')}
-                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'First Class'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                    }`}
-                                >
-                                  First Class
-                                </button>
-                                <button
-                                  onClick={() => setTravelClass('Premium Economy')}
-                                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${travelClass === 'Premium Economy'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                    }`}
-                                >
-                                  Premium Economy
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={() => setShowTravelerDropdown(false)}
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium"
-                          >
-                            Done
-                          </button>
-                        </div>
-                      </div>
+                      <TravelerDropdown
+                        adults={adults}
+                        children={children}
+                        infants={infants}
+                        travelClass={travelClass}
+                        onAddAdult={handleAddAdult}
+                        onRemoveAdult={handleRemoveAdult}
+                        onAddChild={handleAddChild}
+                        onRemoveChild={handleRemoveChild}
+                        onAddInfant={handleAddInfant}
+                        onRemoveInfant={handleRemoveInfant}
+                        onClassChange={setTravelClass}
+                        fareType={fareType}
+                        onFareTypeChange={setFareType}
+                        onClose={() => setShowTravelerDropdown(false)}
+                        validateTravelerCounts={validateTravelerCounts}
+                        maxTravelers={MAX_TRAVELERS}
+                        minAdults={MIN_ADULTS}
+                      />
                     )}
                   </div>
                 </div>
@@ -929,14 +712,14 @@ export default function DashboardSearchCard({
                       tripType: tripType,
                       travelers: travelers,
                       class: travelClass,
-                      fareType: 'Regular',
+                      fareType: fareType,
                       travelerDetails: travelerDetails
                     };
 
                     if (tripType === 'multi-city') {
                       // For multi-city
                       searchParams.segments = multiCitySegments;
-                      
+
                       sessionStorage.setItem(
                         'multiCitySearchParams',
                         JSON.stringify({
@@ -1006,7 +789,7 @@ export default function DashboardSearchCard({
                 </label>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
                   <DestinationAutocomplete
@@ -1054,13 +837,13 @@ export default function DashboardSearchCard({
                     />
                   </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Rooms & Guests
-                </label>
-                <RoomGuestSelector rooms={hotelRooms} onChange={setHotelRooms} />
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Rooms & Guests
+                  </label>
+                  <RoomGuestSelector rooms={hotelRooms} onChange={setHotelRooms} />
+                </div>
               </div>
 
               <div className="flex justify-end">
