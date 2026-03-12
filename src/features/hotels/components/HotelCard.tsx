@@ -1,6 +1,6 @@
 import React from 'react';
-import { FaHeart, FaCheck } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
+import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle } from 'lucide-react';
 
 interface HotelCardProps {
   id: string;
@@ -30,215 +30,221 @@ interface HotelCardProps {
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
-  id,
-  name,
-  location,
-  distance,
-  rating,
-  reviews,
-  reviewScore,
-  reviewLabel,
-  price,
-  originalPrice,
-  discount,
-  image,
-  images = [],
-  propertyCode,
-  brandCode,
-  city,
-  address,
-  amenities,
-  allotment,
-  cancellationPolicy,
-  description,
-  checkInTime,
-  checkOutTime,
-  rateComments,
+  id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
+  price, originalPrice, discount, image, images = [], propertyCode, brandCode,
+  city, address, amenities, allotment, cancellationPolicy, description,
+  checkInTime, checkOutTime, rateComments,
 }) => {
   const navigate = useNavigate();
   const [imgSrc, setImgSrc] = React.useState<string | null>(image);
 
-  // Reset image state when id changes
-  React.useEffect(() => {
-    setImgSrc(image);
-  }, [id, image]);
-
-  const handleImageError = () => {
-    // If the image URL is broken, clear it to show our "API DATA IS NOT COMING" fallback UI
-    setImgSrc(null);
-  };
+  React.useEffect(() => { setImgSrc(image); }, [id, image]);
 
   const handleClick = () => {
     const searchParams = sessionStorage.getItem('hotelSearchParams');
     navigate(`/hotels/${id}`, {
       state: {
         hotel: {
-          id,
-          name,
-          location,
-          city,
-          address,
-          rating,
-          images,
-          amenities,
-          propertyCode,
-          brandCode,
-          price,
-          reviewScore,
-          reviewLabel,
-          reviews,
-          allotment,
-          cancellationPolicy,
-          description,
-          checkInTime,
-          checkOutTime,
-          rateComments,
+          id, name, location, city, address, rating, images, amenities,
+          propertyCode, brandCode, price, reviewScore, reviewLabel, reviews,
+          allotment, cancellationPolicy, description, checkInTime, checkOutTime, rateComments,
         },
         searchParams: searchParams ? JSON.parse(searchParams) : null,
       },
     });
   };
 
+  // Determine if cancellation is free or non-refundable
+  const isNonRefundable = cancellationPolicy?.toUpperCase().includes('NFR') ||
+    cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
+  const isFreeCancel = !isNonRefundable && !!cancellationPolicy;
+
+  // Parse offers from rateComments / amenities
+  const offerTags: string[] = [];
+  if (rateComments) {
+    if (rateComments.toLowerCase().includes('long stay')) offerTags.push('Long Stay Discount');
+    if (rateComments.toLowerCase().includes('special')) offerTags.push('Special Offer');
+    if (rateComments.toLowerCase().includes('early')) offerTags.push('Early Bird Deal');
+  }
+  if (amenities?.some(a => a.toLowerCase().includes('breakfast'))) offerTags.push('Breakfast Included');
+
+  const discountAmount = originalPrice && originalPrice > price
+    ? Math.round(((originalPrice - price) / originalPrice) * 100)
+    : null;
+
+  const displayDiscount = discount || (discountAmount ? `${discountAmount}%` : null);
+
   return (
     <div
-      className="bg-white rounded-[14px] shadow-sm border border-gray-200 mb-6 flex flex-col md:flex-row overflow-hidden hover:shadow-md transition-shadow cursor-pointer group md:w-[891px] md:h-[203px]"
       onClick={handleClick}
+      className="group bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl hover:border-blue-200 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col md:flex-row w-full mb-4"
+      style={{ minHeight: '220px' }}
     >
-      {/* Left: Image Container (288x201) */}
-      <div className="relative w-full md:w-[288px] h-full m-[1px] rounded-l-[13px] flex-shrink-0 bg-gray-100 overflow-hidden">
+      {/* ── Image ── */}
+      <div className="relative md:w-[280px] w-full md:min-h-full min-h-[200px] flex-shrink-0">
         {imgSrc ? (
           <img
             src={imgSrc}
             alt={name}
+            onError={() => setImgSrc(null)}
             className="w-full h-full object-cover"
-            onError={handleImageError}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 text-gray-300 text-[10px] text-center p-4">
-            <span className="mb-2 uppercase tracking-wider">Property Photo</span>
-            <span className="text-[10px] font-bold">API DATA IS NOT COMING</span>
+          <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+            <span className="text-gray-400 text-sm font-medium">No Image Available</span>
           </div>
         )}
 
-        {/* Wishlist Heart */}
-        <div className="absolute top-3 right-3 text-white drop-shadow-lg hover:text-red-500 transition-colors">
-          <FaHeart size={20} className="stroke-black stroke-1" />
-        </div>
+        {/* Discount Badge */}
+        {displayDiscount && (
+          <div className="absolute top-3 left-3 bg-red-500 text-white text-[13px] font-black px-2.5 py-1 rounded-lg shadow-md">
+            {displayDiscount.includes('%') ? displayDiscount : `${displayDiscount}% OFF`}
+          </div>
+        )}
+
+        {/* Allotment Warning */}
+        {allotment && allotment <= 3 && (
+          <div className="absolute bottom-3 left-3 bg-amber-500 text-white text-[11px] font-bold px-2 py-1 rounded-md flex items-center gap-1">
+            <AlertTriangle size={11} />
+            Only {allotment} left!
+          </div>
+        )}
       </div>
 
-      {/* Right: Main Content Area */}
-      <div className="flex-grow flex flex-col md:flex-row p-4 md:p-5 pr-6">
+      {/* ── Main Content ── */}
+      <div className="flex-1 flex flex-col md:flex-row p-4 md:p-5 gap-4">
 
-        {/* Middle: Info Column */}
-        <div className="flex-grow flex flex-col justify-start">
-          <h3
-            className="text-[20px] font-[800] text-[#1a1a1a] leading-[25px] tracking-[0px] mb-0.5 relative top-[-2px] md:w-[219px]"
-            style={{ fontFamily: "'M PLUS 1p', sans-serif" }}
-          >
+        {/* ── Left: Info ── */}
+        <div className="flex-1 flex flex-col gap-2">
+
+          {/* Star Rating */}
+          {rating > 0 && (
+            <div className="flex items-center gap-0.5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  size={13}
+                  className={i < Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'fill-gray-200 text-gray-200'}
+                />
+              ))}
+              <span className="text-gray-400 text-[12px] ml-1">{rating}-star hotel</span>
+            </div>
+          )}
+
+          {/* Hotel Name */}
+          <h3 className="text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors">
             {name}
           </h3>
 
-          <div className="text-[#5e6d77] text-[15px] font-medium leading-tight mb-0.5">
-            {address?.split(',')[0] || city || 'API DATA IS NOT COMING'}{city ? `, ${city}` : ''}
+          {/* Location */}
+          <div className="flex items-start gap-1.5 text-gray-500 text-[13px]">
+            <MapPin size={13} className="flex-shrink-0 mt-0.5" />
+            <span className="line-clamp-1">
+              {address?.split(',')[0] || city || location}
+              {city ? `, ${city}` : ''}
+              {distance ? ` · ${distance}` : ''}
+            </span>
           </div>
 
-          {distance && (
-            <div className="text-[#5e6d77] text-[14px] font-medium mb-2.5">
-              {distance}
+          {/* Check-in / out times */}
+          {(checkInTime || checkOutTime) && (
+            <div className="flex items-center gap-3 text-[12px] text-gray-500">
+              <Clock size={12} />
+              {checkInTime && <span>Check-in: <strong className="text-gray-700">{checkInTime}</strong></span>}
+              {checkOutTime && <span>Check-out: <strong className="text-gray-700">{checkOutTime}</strong></span>}
             </div>
           )}
 
-          {/* Amenities Dot Separated */}
-          {amenities && amenities.length > 0 ? (
-            <div className="text-[#5e6d77] text-[14px] font-medium mb-4 flex items-center gap-1.5 flex-wrap">
-              {amenities.slice(0, 3).map((amt, i) => (
-                <React.Fragment key={i}>
-                  <span className="capitalize">{amt.toLowerCase()}</span>
-                  {i < Math.min(amenities.length, 3) - 1 && <span className="text-gray-300 font-bold px-0.5">·</span>}
-                </React.Fragment>
+          {/* Offer Tags */}
+          {offerTags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-1">
+              {offerTags.map((tag, i) => (
+                <span key={i} className="flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                  <Tag size={9} />
+                  {tag}
+                </span>
               ))}
             </div>
-          ) : (
-            <div className="mb-4 h-5"></div>
           )}
 
-          {/* Value Props & Status - ALL API DRIVEN */}
-          <div className="mt-auto space-y-1.5">
-            {cancellationPolicy && (
-              <div className="flex items-center text-[#008009] text-[14px] font-bold">
-                <FaCheck className="mr-2 text-[12px]" />
+          {/* Cancellation Policy */}
+          <div className="mt-auto flex items-start gap-1.5">
+            {cancellationPolicy ? (
+              <div className={`flex items-center gap-1.5 text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
+                <ShieldCheck size={13} className="flex-shrink-0" />
                 <span>{cancellationPolicy}</span>
               </div>
-            )}
-            <div className="flex items-center text-[#008009] text-[14px] font-bold">
-              <FaCheck className="mr-2 text-[12px]" />
-              <span>Reserve now, pay later</span>
-            </div>
-            {allotment && allotment > 0 && (
-              <div className="text-[#d93025] text-[13px] font-bold mt-1.5">
-                We have {allotment} left at this price
+            ) : (
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-emerald-600">
+                <ShieldCheck size={13} />
+                <span>Free Cancellation Available</span>
               </div>
             )}
-
-            {/* Check-in/out & Instructions Preview */}
-            <div className="flex flex-col gap-1 mt-2">
-              {(checkInTime || checkOutTime) && (
-                <div className="text-[#5e6d77] text-[12px] font-medium flex gap-3">
-                  {checkInTime && <span>Check-in: <span className="text-[#1a1a1a] font-bold">{checkInTime}</span></span>}
-                  {checkOutTime && <span>Check-out: <span className="text-[#1a1a1a] font-bold">{checkOutTime}</span></span>}
-                </div>
-              )}
-              {rateComments && (
-                <div className="text-[#5e6d77] text-[11px] font-medium italic line-clamp-1 border-l-2 border-gray-200 pl-2 mt-1">
-                  {rateComments}
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
-        {/* Right: Review & Price Column */}
-        <div className="w-full md:w-[220px] flex flex-col items-end justify-between mt-4 md:mt-0">
-          {/* Review Block - Only show if reviewScore exists */}
+        {/* ── Right: Price & Review ── */}
+        <div className="flex flex-col items-end justify-between md:w-[200px] md:border-l md:border-gray-100 md:pl-4 gap-3">
+
+          {/* Review Score */}
           {reviewScore && Number(reviewScore) > 0 ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 w-full justify-end">
               <div className="text-right">
-                {reviewLabel && <div className="text-[#1a1a1a] font-black text-[15px] leading-none">{reviewLabel}</div>}
-                <div className="text-[#5e6d77] text-[13px] font-medium mt-1">{reviews.toLocaleString()} reviews</div>
+                {reviewLabel && <div className="text-gray-800 font-bold text-[14px] leading-none">{reviewLabel}</div>}
+                <div className="text-gray-400 text-[12px] mt-0.5">{reviews.toLocaleString()} reviews</div>
               </div>
-              <div className="bg-[#1e3d7d] text-white font-black text-[16px] w-[38px] h-[38px] flex items-center justify-center rounded-[8px]">
+              <div
+                className="text-white font-black text-[15px] w-[38px] h-[38px] flex items-center justify-center rounded-lg flex-shrink-0"
+                style={{ background: Number(reviewScore) >= 8 ? '#1b5e20' : Number(reviewScore) >= 6 ? '#e65100' : '#c62828' }}
+              >
                 {reviewScore}
               </div>
             </div>
           ) : (
-            <div className="h-10"></div>
+            <div />
           )}
 
           {/* Price Block */}
-          <div className="text-right mt-auto">
-            <div className="flex flex-col items-end">
-              {discount && (
-                <div className="bg-[#008a1c] text-white text-[12px] font-black px-2 py-0.5 rounded-[4px] mb-1.5 uppercase">
-                  {discount.includes('%') ? discount : `${discount}% off`}
-                </div>
-              )}
-              {originalPrice && originalPrice > price && (
-                <span className="text-[#5e6d77] text-[15px] line-through font-medium leading-none mb-1">
-                  ₹ {originalPrice.toLocaleString()}
-                </span>
-              )}
-              <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-black text-[#1a1a1a] tracking-tight">
-                  ₹ {price.toLocaleString()}
-                </span>
+          <div className="flex flex-col items-end gap-1 mt-auto">
+
+            {/* Savings callout */}
+            {originalPrice && originalPrice > price && (
+              <div className="text-emerald-600 text-[12px] font-bold bg-emerald-50 rounded-md px-2 py-0.5">
+                Save ₹{(originalPrice - price).toLocaleString()}
               </div>
-              <span className="text-[13px] text-[#5e6d77] font-medium mt-1">
-                includes taxes & fees
+            )}
+
+            {/* Striking original price */}
+            {originalPrice && originalPrice > price && (
+              <span className="text-gray-400 text-[14px] line-through font-medium">
+                ₹{originalPrice.toLocaleString()}
+              </span>
+            )}
+
+            {/* Main price */}
+            <div className="flex items-baseline gap-1">
+              <span className="text-[28px] font-black text-gray-900 leading-none">
+                ₹{price.toLocaleString()}
               </span>
             </div>
+
+            <span className="text-gray-400 text-[11px] font-medium">per night · incl. taxes</span>
+
+            {/* Book CTA */}
+            <button
+              onClick={(e) => { e.stopPropagation(); handleClick(); }}
+              className="mt-2 w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[13px] font-bold px-4 py-2.5 rounded-xl transition-all duration-150 shadow-sm"
+            >
+              View Deal
+            </button>
+
+            {isFreeCancel && (
+              <span className="text-emerald-600 text-[11px] font-semibold text-center w-full">
+                ✓ Free cancellation
+              </span>
+            )}
           </div>
         </div>
-
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { BOOKING_API_BASE_URL, BOOKING_API_ENDPOINTS } from '@/config/api.config';
+import { tokenStore } from '@/utils/tokenStore';
 import {
   BookingPayload,
   PrecheckResponse,
@@ -16,17 +17,17 @@ const api = axios.create({
 
 console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.baseURL);
 
-// TODO: Add auth interceptor when authentication is implemented
-// api.interceptors.request.use(
-//     (config) => {
-//         const token = localStorage.getItem('token');
-//         if (token) {
-//             config.headers.Authorization = `Bearer ${token}`;
-//         }
-//         return config;
-//     },
-//     (error) => Promise.reject(error)
-// );
+// Attach auth token to every request via tokenStore (set by AuthContext on login/rehydration)
+api.interceptors.request.use(
+    (config) => {
+        const token = tokenStore.getToken();
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
 
 /**
  * Generate unique request ID for tracking

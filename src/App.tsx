@@ -1,14 +1,10 @@
-import React from 'react';
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './features/authentication/hooks/useAuth';
-import { Provider } from 'react-redux';
 import { ProtectedRoute } from './routes/ProtectedRoute';
-import { store } from './app/store';
 import { PublicRoute } from './routes/PublicRoute';
 import { ROUTES } from './routes/routes.config';
 import AuthContainer from './features/authentication/AuthContainer';
-import Dashboard from './pages/DashboardPage/DashboardPage';
 import BookingConfirmation from './userinfoandseatinfo/BookingConfirmation';
 
 // Loading component
@@ -62,15 +58,15 @@ const App = () => {
               <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
             </Route>
 
-            {/* Hotel Routes - Public */}
-            <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
-            <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
-            <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
-            <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
-
             {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+              
+              {/* Hotel Routes - Now Protected */}
+              <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
+              <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+              <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+              <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
 
               {/* Flight Search Routes */}
               <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />

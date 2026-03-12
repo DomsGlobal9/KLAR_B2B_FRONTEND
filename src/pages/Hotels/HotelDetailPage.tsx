@@ -220,24 +220,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         <div className="absolute top-4 right-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white cursor-pointer hover:bg-white/40 transition-all shadow-sm">
           <FaCamera size={16} />
         </div>
-        {savePercent && (
-          <div className="absolute top-4 left-4 bg-[#E81919] text-white text-[10px] font-black px-2.5 py-1 rounded-lg shadow-lg uppercase tracking-tighter animate-pulse">
-            Save {savePercent}
-          </div>
-        )}
-        {offers && offers.length > 0 && (
-          <div className={`absolute left-4 flex flex-col gap-1.5 ${savePercent ? 'top-14' : 'top-4'}`}>
-            {offers.map((offer: any, idx: number) => {
-              const cleanedName = (offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '');
-              return (
-                <div key={idx} className="bg-green-600 text-white text-[9px] font-black px-2.5 py-1 rounded-lg shadow-lg uppercase tracking-widest flex items-center gap-1.5 border border-white/20">
-                  <FaCheckCircle className="text-[8px]" />
-                  {cleanedName}
-                </div>
-              );
-            })}
-          </div>
-        )}
+
       </div>
 
       <div className="p-5 flex flex-col flex-grow">
@@ -265,6 +248,32 @@ const RoomCard: React.FC<RoomCardProps> = ({
               <p className="text-[9px] text-gray-400 italic mt-1">
                 * Mod/No-show: Penalty applies.
               </p>
+            </div>
+          )}
+
+          {/* Offers below cancellation policy */}
+          {(savePercent || (offers && offers.length > 0)) && (
+            <div className="mt-2 pt-2 border-t border-gray-50 flex flex-col gap-1.5">
+              {savePercent && (
+                <div className="self-start bg-[#E81919] text-white text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-tighter">
+                  Save {savePercent}
+                </div>
+              )}
+              {offers && offers.map((offer: any, idx: number) => {
+                const cleanedName = (offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '');
+                const offerValue = offer.amount || offer.value;
+                return (
+                  <div key={idx} className="self-start text-green-600 text-[11px] font-bold flex items-center gap-1.5">
+                    <FaCheckCircle className="text-[10px]" />
+                    <span>{cleanedName}</span>
+                    {offerValue && (
+                      <span className="bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-[10px] ml-1">
+                        {offerValue.toString().includes('-') ? offerValue : `-${offerValue}`}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -673,6 +682,20 @@ const HotelDetailPage = () => {
   // Multi-room selection: one selected room per search-room slot
   const [selectedRooms, setSelectedRooms] = useState<Record<number, any>>({});
   const [selectedRoomType, setSelectedRoomType] = useState('All');
+  
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const hasFetchedRef = useRef(false);
 
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
@@ -1133,23 +1156,6 @@ const HotelDetailPage = () => {
                   )}
                 </div>
               </div>
-
-              {/* Review Score */}
-              {(hotelData.reviewScore || hotelData.reviews) && (
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 min-w-[180px]">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-blue-600 text-white text-2xl font-bold px-4 py-3 rounded-lg">
-                      {hotelData.reviewScore || '4.5'}
-                    </div>
-                    <div>
-                      <div className="font-bold text-gray-900 text-sm">
-                        {hotelData.reviewLabel || 'Excellent'}
-                      </div>
-                      <div className="text-xs text-gray-500">{hotelData.reviews || 0} reviews</div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -1300,49 +1306,54 @@ const HotelDetailPage = () => {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row lg:items-center gap-6 bg-white p-2 rounded-[28px] border border-gray-100 shadow-xl shadow-blue-50/20">
-              <div className="flex-1 flex gap-2 overflow-x-auto no-scrollbar p-1">
-                <button
-                  onClick={() => setSelectedRoomType('All')}
-                  className={`px-6 py-3.5 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all whitespace-nowrap flex items-center gap-2 ${selectedRoomType === 'All'
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-100'
-                    : 'bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-                    }`}
-                >
-                  <Sparkles size={14} />
-                  All Rooms
-                  <span className={`px-1.5 py-0.5 rounded-md text-[9px] ${selectedRoomType === 'All' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-500'}`}>
-                    {roomProducts.length}
-                  </span>
-                </button>
-                {[...new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))].map((type: any) => (
-                  <button
-                    key={type}
-                    onClick={() => setSelectedRoomType(type)}
-                    className={`px-6 py-3.5 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all whitespace-nowrap flex items-center gap-2 ${selectedRoomType === type
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-100'
-                      : 'bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-                      }`}
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-6 bg-[#ebf4fa] p-4 rounded-xl border border-blue-50/50 shadow-sm">
+              {/* Left Side: Scrollable Segments/Amenities (White Pills) */}
+              <div className="flex-1 w-full flex overflow-x-auto gap-3 items-center no-scrollbar">
+                {(hotelData.amenities && hotelData.amenities.length > 0 ? hotelData.amenities : ['Room Only', 'Free Wifi', 'Express Check In', 'Parking']).slice(0, 15).map((amenity: string, idx: number) => (
+                  <div 
+                    key={idx} 
+                    className="whitespace-nowrap px-5 py-2.5 bg-white rounded-xl text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default"
                   >
-                    {type}
-                    <span className={`px-1.5 py-0.5 rounded-md text-[9px] ${selectedRoomType === type ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-500'}`}>
-                      {roomProducts.filter(r => (r.roomTypeName || r.roomType) === type).length}
-                    </span>
-                  </button>
+                    {amenity}
+                  </div>
                 ))}
               </div>
-              <div className="h-10 w-px bg-gray-100 hidden lg:block"></div>
-              <div className="px-6 flex items-center gap-4 py-2 lg:py-0">
-                <div className="flex -space-x-3">
-                  {[Wifi, Utensils, Waves, Car].map((Icon, i) => (
-                    <div key={i} className="w-10 h-10 rounded-full border-2 border-white bg-blue-50 flex items-center justify-center text-blue-600">
-                      <Icon size={16} />
+
+              {/* Right Side: Dropdown Filter */}
+              <div className="w-full lg:w-auto flex items-center bg-white px-5 py-3 rounded-xl shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-white flex-shrink-0 min-w-[280px]">
+                <span className="text-[13px] text-gray-500 font-medium mr-3">Room Type :</span>
+                <div className="relative flex-1" ref={dropdownRef}>
+                  <div 
+                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                    className="w-full flex items-center justify-between text-[14px] font-bold text-[#1e1e6e] bg-transparent cursor-pointer select-none py-0.5"
+                  >
+                    <span className="truncate pr-4">{selectedRoomType === 'All' ? 'All Rooms' : selectedRoomType}</span>
+                    <svg className={`fill-current h-4 w-4 text-gray-600 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg>
+                  </div>
+                  
+                  {isDropdownOpen && (
+                    <div className="absolute top-full right-[-20px] mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
+                        <div 
+                          className={`px-5 py-3 cursor-pointer text-[13.5px] transition-colors flex items-center justify-between ${selectedRoomType === 'All' ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`}
+                          onClick={() => { setSelectedRoomType('All'); setIsDropdownOpen(false); }}
+                        >
+                          All Rooms
+                          {selectedRoomType === 'All' && <FaCheckCircle size={14} className="text-white" />}
+                        </div>
+                        {[...new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))].map(type => (
+                          <div 
+                            key={type as string}
+                            className={`px-5 py-3 cursor-pointer text-[13.5px] border-t border-gray-50 flex items-center justify-between transition-colors ${selectedRoomType === type ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`}
+                            onClick={() => { setSelectedRoomType(type as string); setIsDropdownOpen(false); }}
+                          >
+                            <span className="truncate pr-2">{type as string}</span>
+                            {selectedRoomType === type && <FaCheckCircle size={14} className="text-white shrink-0" />}
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  ))}
-                </div>
-                <div className="hidden sm:block">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">Essential Facilities</p>
-                  <p className="text-xs font-black text-gray-900">Included in all rooms</p>
+                  )}
                 </div>
               </div>
             </div>

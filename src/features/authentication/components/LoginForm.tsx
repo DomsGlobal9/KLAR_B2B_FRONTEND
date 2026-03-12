@@ -54,7 +54,8 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
     if (isSuccess && user && token) {
       console.log('Login successful - User:', user);
       console.log('Login successful - Token:', token);
-      console.log('Login successful - isAuthenticated:', !!token);
+      // Sync token to localStorage for hotel/flight API interceptors
+      localStorage.setItem('token', token);
       // First, handle user status for any specific flows
       handleUserStatus(user);
 

@@ -8,7 +8,7 @@ import {
   FaWifi,
   FaCheckCircle,
 } from 'react-icons/fa';
-import PackagesFooter from '@/components/Packages/PackagesFooter';
+
 import {
   getSpecialRequests,
   precheckBooking,
@@ -1221,7 +1221,6 @@ const HotelReviewBooking = () => {
           </div>
         </div>
       </div>
-      <PackagesFooter />
     </div>
   );
 };

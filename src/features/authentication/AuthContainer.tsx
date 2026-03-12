@@ -5,13 +5,14 @@ import Signup from './components/SignupStep1';
 import SignupStep2 from './components/SignupStep2';
 import VerificationPending from './components/Auth/VerificationPending';
 import { SignupStep1Data } from './types/signup.types';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const AuthContainer: React.FC = () => {
   const [currentView, setCurrentView] = useState<'login' | 'signup' | 'signup-step2' | 'verification-pending'>('login');
   const [step1Data, setStep1Data] = useState<SignupStep1Data | null>(null);
   const [loginState, setLoginState] = useState<LoginResult | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLoginResult = (result: LoginResult) => {
     setLoginState(result);
@@ -20,7 +21,10 @@ const AuthContainer: React.FC = () => {
     switch (result.type) {
       case 'DASHBOARD':
         console.log('Redirecting to dashboard...', result.user);
-        navigate('/');
+        // Get the redirect path from state, or default to home
+        const from = (location.state as any)?.from?.pathname || '/';
+        const search = (location.state as any)?.from?.search || '';
+        navigate(from + search, { replace: true });
         break;
 
       case 'VERIFICATION_PENDING':

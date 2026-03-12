@@ -1076,6 +1076,24 @@ export default function DashboardSearchCard({
                     setHotelSearchError(null);
                     setIsSearchingHotels(true);
 
+                    // Check auth before calling API
+                    if (!user) {
+                      setIsSearchingHotels(false);
+                      sessionStorage.setItem(
+                        'hotelSearchParams',
+                        JSON.stringify({
+                          location: hotelLocation,
+                          destinationCode: hotelDestinationCode,
+                          checkIn: checkInDate,
+                          checkOut: checkOutDate,
+                          rooms: hotelRooms,
+                          bookForGroup: bookForGroup,
+                        }),
+                      );
+                      navigate('/login');
+                      return;
+                    }
+
                     try {
                       // Call the API
                       const response = await searchHotels({
