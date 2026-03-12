@@ -28,6 +28,7 @@ const HotelBookingConfirmed = () => {
     searchParams,
     bookingDetails,
     traveler,
+    pricingBreakdown,
     totalAmount,
   } = location.state || {};
 
@@ -41,6 +42,22 @@ const HotelBookingConfirmed = () => {
   const isMultiRoom = roomsToBook.length > 1;
 
   const [timeLeft, setTimeLeft] = useState(120); // 2 minutes
+
+  // Handle browser back button - redirect to dashboard
+  useEffect(() => {
+    const handlePopState = () => {
+      navigate('/dashboard', { replace: true });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    
+    // Add an entry to the history stack so the first back button click triggers popstate
+    window.history.pushState(null, '', window.location.href);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [navigate]);
 
   // Auto-redirect to dashboard after 2 minutes
   useEffect(() => {
@@ -127,7 +144,8 @@ const HotelBookingConfirmed = () => {
       pdf.save(`Klar_${type}_${bookingId}.pdf`);
     } catch (error: any) {
       console.error(`Failed to download ${type}:`, error);
-      alert(`Failed to download ${type}. Error: ${error?.message || error}. Please try again.`);
+      const errorMsg = error instanceof Error ? error.message : (typeof error === 'string' ? error : JSON.stringify(error));
+      alert(`Failed to download ${type}. Error: ${errorMsg}. Please try again.`);
     } finally {
       setIsDownloading(false);
     }
@@ -190,6 +208,7 @@ const HotelBookingConfirmed = () => {
               search={searchParams}
               traveler={traveler}
               prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
+              pricingBreakdown={pricingBreakdown}
             />
           </div>
           <div ref={invoiceRef}>
@@ -200,6 +219,7 @@ const HotelBookingConfirmed = () => {
               search={searchParams}
               traveler={traveler}
               prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
+              pricingBreakdown={pricingBreakdown}
             />
           </div>
         </div>

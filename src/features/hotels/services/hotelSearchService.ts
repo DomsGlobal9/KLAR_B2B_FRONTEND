@@ -60,15 +60,15 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       id: hotel.propertyId || '',
       name: hotel.propertyName || 'Hotel Name',
       address:
-        typeof hotel.address === 'object'
+        (hotel.address && typeof hotel.address === 'object')
           ? hotel.address.addressLine1 || ''
           : hotel.address || '',
       city:
-        typeof hotel.city === 'object'
+        (hotel.city && typeof hotel.city === 'object')
           ? hotel.city.name || ''
           : hotel.city || '',
       country:
-        typeof hotel.countryName === 'object'
+        (hotel.countryName && typeof hotel.countryName === 'object')
           ? hotel.countryName.name || ''
           : hotel.countryName || '',
       rating: hotel.rating || 0,
@@ -176,7 +176,7 @@ const parseStarRating = (categoryName?: string): number => {
 };
 
 // Helper function for short cancellation dates
-const formatCancellationDateShort = (dateString: string): string => {
+export const formatCancellationDateShort = (dateString: string): string => {
   if (!dateString) return '';
   const date = new Date(dateString);
   return date.toLocaleDateString('en-GB', {
@@ -204,8 +204,8 @@ export const getCancellationPolicyString = (hotel: any): string | null => {
       // If no paid policy found, it might be free throughout or we just use the from date of the free policy
       return `NOR - Free Cancellation from ${formatCancellationDateShort(freePolicy.from)}`;
     } else if (firstPaidPolicy) {
-      // User says: show the date from when it strt
-      return `NOR - Cancellation charges apply from ${formatCancellationDateShort(firstPaidPolicy.from)}`;
+      const penalty = firstPaidPolicy.amount + (firstPaidPolicy.amount.toString().includes('%') ? '' : ' ' + (firstPaidPolicy.currency || 'INR'));
+      return `NOR - Cancellation charges of ${penalty} apply from ${formatCancellationDateShort(firstPaidPolicy.from)}`;
     } else {
       return 'NFR - Non-Refundable';
     }

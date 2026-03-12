@@ -261,6 +261,20 @@ const HotelSearchPage = () => {
                   </button>
                 </div>
               </div>
+
+              {/* Tax & Fee Disclaimer */}
+              <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl mb-6 flex items-center gap-3 shadow-sm">
+                <div className="bg-blue-600 p-1 rounded-full shrink-0">
+                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <p className="text-[11px] text-blue-900 font-semibold leading-relaxed">
+                  Important: The rates displayed are exclusive of taxes and service fees. 
+                  The final inclusive price will be calculated and shown on the Booking Review page.
+                </p>
+              </div>
+
               <HotelList
                 hotels={filteredHotels}
                 isLoading={isLoading}

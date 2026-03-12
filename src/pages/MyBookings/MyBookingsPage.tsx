@@ -555,7 +555,7 @@ const MyBookingsPage = () => {
         }
       `}</style>
 
-     
+
     </div>
   );
 };

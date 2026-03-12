@@ -42,7 +42,7 @@ const HotelReviewBooking = () => {
     : (selectedRoom ? [selectedRoom] : []);
   const isMultiRoom = roomsToBook.length > 1;
 
-  const [instructionOpen, setInstructionOpen] = useState(false);
+  const [instructionOpen, setInstructionOpen] = useState(true); // Open by default for visibility
   const [bookingPolicyOpen, setBookingPolicyOpen] = useState(false);
   const [specialRequestsOpen, setSpecialRequestsOpen] = useState(true);
   const [showTravelerForm, setShowTravelerForm] = useState(false);
@@ -59,8 +59,11 @@ const HotelReviewBooking = () => {
   // Initial price state from selected rooms (summed)
   const [baseFare] = useState(() => {
     return roomsToBook.reduce((sum, room) => {
-      if (room?.netPriceInINR !== undefined) return sum + room.netPriceInINR;
-      return sum + ((room?.price || 0) - (room?.taxes || 0));
+      const netInINR = room?.netPriceInINR !== undefined
+        ? room.netPriceInINR
+        : convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
+      const discInINR = room?.discountAmountInINR || 0;
+      return sum + netInINR + discInINR;
     }, 0);
   });
 
@@ -78,8 +81,8 @@ const HotelReviewBooking = () => {
     }, 0);
   });
 
-  const [markup, setMarkup] = useState(0);
-  const [commission] = useState(2000);
+  const [adminMarkup] = useState(2000); // Fixed admin markup
+  const [agentCommission, setAgentCommission] = useState(0); // Editable agent commission
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [additionalDiscount, setAdditionalDiscount] = useState(0);
@@ -93,12 +96,22 @@ const HotelReviewBooking = () => {
   const [email, setEmail] = useState('');
   const [countryCode] = useState('+91');
   const [mobile, setMobile] = useState('');
+  const [addressLine1, setAddressLine1] = useState('');
+  const [city, setCity] = useState('');
+  const [stateCode, setStateCode] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [profileCountryCode, setProfileCountryCode] = useState('IN');
 
   // Credit card state
   const [creditCardDetails, setCreditCardDetails] = useState<CreditCardInfo | null>(null);
   const [isCreditCardValid, setIsCreditCardValid] = useState(false);
 
   const [selectedPayment, setSelectedPayment] = useState('credit');
+  const [dynamicRateComments, setDynamicRateComments] = useState<string>(() => {
+    const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
+    const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
+    return fromRoom || fromHotel || '';
+  });
 
   useEffect(() => {
     console.log('--- ENTERING BOOKING REVIEW FLOW ---');
@@ -144,14 +157,21 @@ const HotelReviewBooking = () => {
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   };
 
+  const totalDiscount = roomsToBook.reduce((sum, room) => {
+    return sum + (room.offers || []).reduce((oSum: number, o: any) => {
+      const val = Math.abs(parseFloat(o.value || o.amount || '0'));
+      return oSum + convertToINR(val, hotelData?.currency || 'INR');
+    }, 0);
+  }, 0);
+
   const totalAmount =
     Number(baseFare) +
     Number(taxesFees) +
-    Number(markup) +
+    Number(adminMarkup) +
+    Number(agentCommission) +
     (markupActive ? Number(additionalMarkup) : -Number(additionalDiscount)) -
-    Number(commission) -
     Number(commissionTDS) -
-    roomsToBook.reduce((s, r) => s + Number(r?.discountAmountInINR || 0), 0);
+    totalDiscount;
 
   const handleContinueBooking = async () => {
     // Validation
@@ -202,8 +222,8 @@ const HotelReviewBooking = () => {
         CountryCode: nationality || 'IN',
         GuaranteeMethod: 'CreditCard',
         GuaranteeType: 'Guarantee',
-        checkin: searchParams.checkIn,
-        checkout: searchParams.checkOut,
+        checkin: searchParams?.checkIn || searchParams?.checkin || '',
+        checkout: searchParams?.checkOut || searchParams?.checkout || '',
         propertyID: hotelData.id || hotelData.propertyID,
         PropertyCode: hotelData.propertyCode,
         BrandCode: hotelData.brandCode,
@@ -247,11 +267,11 @@ const HotelReviewBooking = () => {
                 Phone: mobile,
                 EmailType: 1,
                 ProfileType: 1,
-                Line1: '',
-                City: '',
-                StateCode: '',
-                CountryCode: '',
-                PostalCode: '',
+                Line1: addressLine1,
+                City: city,
+                StateCode: stateCode,
+                CountryCode: profileCountryCode,
+                PostalCode: postalCode,
               },
             ],
             ...(childrenArray.length > 0 && { Children: childrenArray }),
@@ -266,8 +286,16 @@ const HotelReviewBooking = () => {
 
       setBookingStatus('Step 1/2: Running RateGain Precheck...');
       console.log('--- START BOOKING FLOW ---');
-      console.log('Phase 1: Precheck');
+      console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
+      console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
+
+      // Validate required fields before sending
+      if (!bookingPayload.checkin || !bookingPayload.checkout) {
+        throw new Error('Check-in or Check-out date is missing in search params.');
+      }
+
       const precheckResponse = await precheckBooking(bookingPayload);
+      console.log('Phase 1: Precheck Response:', precheckResponse);
 
       if (
         precheckResponse.status === 'success' ||
@@ -280,6 +308,12 @@ const HotelReviewBooking = () => {
         // Extract fresh data from Precheck response (v1.5.3 structure)
         const preCheckData = precheckResponse.body?.preCheckResponse || precheckResponse.body;
         const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate;
+        const freshComments = preCheckData?.rateComments || preCheckData?.RoomSelection?.[0]?.Comment || preCheckData?.RoomSelection?.[0]?.RateComments;
+        
+        if (freshComments) {
+          console.log('Capture fresh Tariff Notes from Precheck:', freshComments);
+          setDynamicRateComments(freshComments);
+        }
 
         // Use the updated rateKey from precheck if available
         let commitPayload = {
@@ -313,6 +347,15 @@ const HotelReviewBooking = () => {
           setBookingStatus('Booking confirmed successfully!');
           console.log('--- BOOKING FLOW COMPLETE ---');
 
+          const commitData = commitResponse.body;
+          // Capture fresh rate comments from the final reservation commit
+          const commitComments = commitData?.rateComments || commitData?.RoomSelection?.[0]?.Comment || commitData?.RoomSelection?.[0]?.RateComments;
+          
+          if (commitComments) {
+            console.log('Capture fresh Tariff Notes from Commit:', commitComments);
+            setDynamicRateComments(commitComments);
+          }
+
           // If booking succeeded but DB save failed (e.g., no DB), alert the user
           if (commitResponse.dbError) {
             alert(
@@ -323,13 +366,31 @@ const HotelReviewBooking = () => {
           navigate('/hotels/booking-confirmed', {
             state: {
               ...hotelData,
-              selectedRoom,
-              selectedRooms: roomsToBook,
+              selectedRoom: {
+                ...selectedRoom,
+                rateComments: dynamicRateComments,
+              },
+              selectedRooms: roomsToBook.map(r => ({ ...r, rateComments: dynamicRateComments })),
               searchParams,
               bookingDetails: commitResponse.body || commitPayload,
-              traveler: { firstName, lastName, email, mobile },
-              totalAmount,
+              traveler: { 
+                title, firstName, lastName, email, mobile, 
+                addressLine1, city, stateCode, postalCode, profileCountryCode,
+                nationality 
+              },
+              pricingBreakdown: {
+                baseFare,
+                taxesFees,
+                adminMarkup,
+                agentCommission,
+                additionalMarkup,
+                additionalDiscount,
+                totalDiscount,
+                totalAmount,
+                markupActive
+              }
             },
+            replace: true
           });
         } else {
           console.error('Commit failed:', commitResponse);
@@ -641,7 +702,7 @@ const HotelReviewBooking = () => {
                   onClick={() => setInstructionOpen(!instructionOpen)}
                   className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
                 >
-                  <h3 className="font-semibold text-gray-900 text-sm">Instruction Information</h3>
+                  <h3 className="font-semibold text-gray-900 text-sm">Tariff Notes</h3>
                   <div className="flex items-center gap-2">
                     <span className="text-blue-600 text-[11px] font-semibold">View more</span>
                     {instructionOpen ? <FaChevronUp size={10} className="text-gray-400" /> : <FaChevronDown size={10} className="text-gray-400" />}
@@ -649,12 +710,12 @@ const HotelReviewBooking = () => {
                 </button>
                 {instructionOpen && (
                   <div className="px-5 pb-5 text-xs text-gray-600">
-                    {selectedRoom?.rateComments ? (
+                    {dynamicRateComments ? (
                       <div className="whitespace-pre-line bg-blue-50/50 p-4 rounded-xl border border-blue-100/50 text-blue-900">
-                        {selectedRoom.rateComments}
+                        {dynamicRateComments}
                       </div>
                     ) : (
-                      <p className="text-gray-500">Check-in instructions and hotel policies will be displayed here.</p>
+                      <p className="text-gray-500">Tariff notes and hotel policies will be displayed here.</p>
                     )}
                   </div>
                 )}
@@ -699,6 +760,21 @@ const HotelReviewBooking = () => {
                         <p>• Cancellation charges may apply</p>
                       </div>
                     )}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      <div className="bg-red-50 p-3 rounded-xl border border-red-100">
+                        <p className="text-[10px] text-red-800 font-bold uppercase tracking-tight mb-1">Modification Policy</p>
+                        <p className="text-[11px] text-red-700 leading-relaxed">
+                          Amendment or modification of this booking is subject to the same penalty as cancellation at the time of the request.
+                          A modification fee may apply in addition to any rate difference.
+                        </p>
+                      </div>
+                      <div className="bg-orange-50 p-3 rounded-xl border border-orange-100">
+                        <p className="text-[10px] text-orange-800 font-bold uppercase tracking-tight mb-1">No-Show Policy</p>
+                        <p className="text-[11px] text-orange-700 leading-relaxed">
+                          Failure to arrive at the hotel will be treated as a No-Show and will incur a 100% penalty of the total booking amount.
+                        </p>
+                      </div>
+                    </div>
                     <div className="pt-4 border-t border-gray-100">
                       <p className="font-bold text-gray-900 mb-3">Standard Policies:</p>
                       <ul className="space-y-2 text-[13px] text-gray-600">
@@ -839,6 +915,70 @@ const HotelReviewBooking = () => {
                           className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
                         />
                       </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                            Address Line 1
+                          </label>
+                          <input
+                            type="text"
+                            value={addressLine1}
+                            onChange={(e) => setAddressLine1(e.target.value)}
+                            placeholder="Street address"
+                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                            City
+                          </label>
+                          <input
+                            type="text"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            placeholder="City name"
+                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                            State Code
+                          </label>
+                          <input
+                            type="text"
+                            value={stateCode}
+                            onChange={(e) => setStateCode(e.target.value)}
+                            placeholder="e.g. MH"
+                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                            Postal Code
+                          </label>
+                          <input
+                            type="text"
+                            value={postalCode}
+                            onChange={(e) => setPostalCode(e.target.value)}
+                            placeholder="Zip code"
+                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                            Country Code
+                          </label>
+                          <input
+                            type="text"
+                            value={profileCountryCode}
+                            onChange={(e) => setProfileCountryCode(e.target.value)}
+                            placeholder="e.g. IN"
+                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          />
+                        </div>
+                      </div>
                       <div className="mt-4 flex flex-col gap-2">
                         <label className="flex items-center gap-2 text-xs cursor-pointer group">
                           <input
@@ -884,88 +1024,127 @@ const HotelReviewBooking = () => {
 
             {/* Right Column - Price Information */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200 sticky top-6">
-                <h3 className="font-semibold text-gray-900 mb-4 text-sm">Price information</h3>
-
-                <div className="space-y-2 mb-4 pb-4 border-b border-gray-200 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Base Fare (Room Rate)</span>
-                    <span className="font-semibold">INR {baseFare.toLocaleString()}</span>
-                  </div>
-
-
-
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Taxes & Fees</span>
-                    <span className="font-semibold">
-                      INR {taxesFees.toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Admin Markup</span>
-                    <span className="font-semibold text-green-600">INR {commission}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Agent Commission</span>
-                    <input
-                      type="number"
-                      value={commission}
-                      onChange={(e) => setMarkup(Number(e.target.value))}
-                      className="w-20 px-2 py-1 text-right border border-gray-300 rounded text-xs"
-                    />
-                    {/* <span className="font-semibold text-green-600">INR {commission}</span> */}
-                  </div>
-                  {selectedRoom?.discountAmountInINR > 0 && (
-                    <div className="flex justify-between items-center text-green-600 font-bold">
-                      <span>Special Offer Discount</span>
-                      <span>- INR {selectedRoom.discountAmountInINR.toLocaleString()}</span>
-                    </div>
-                  )}
+              <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 p-6 sticky top-6">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                  <h3 className="font-bold text-gray-900 text-lg">Price Summary</h3>
                 </div>
 
-                {/* Additional Markup/Discount */}
-                <div className="mb-4 pb-4 border-b border-gray-200">
-                  <div className="flex gap-2 mb-2">
+                <div className="space-y-6">
+                  {/* Fare Section */}
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 font-medium">Base Fare (Room Rate)</span>
+                      <span className="font-bold text-gray-900 tracking-tight text-base">INR {baseFare.toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  {/* Savings Section */}
+                  {totalDiscount > 0 && (
+                    <div className="bg-green-50/50 rounded-2xl p-4 border border-green-100/50">
+                      <div className="flex items-center gap-2 mb-3 text-green-700 font-bold text-[11px] uppercase tracking-wider">
+                        <FaCheckCircle size={12} />
+                        Your Savings
+                      </div>
+                      <div className="space-y-2.5">
+                        {roomsToBook.map((room, rIdx) => (
+                          room.offers && room.offers.map((offer: any, oIdx: number) => {
+                            const offerVal = Math.abs(parseFloat(offer.value || offer.amount || '0'));
+                            if (offerVal === 0) return null;
+                            const cleanedName = (offer.name || (room.offers.length > 1 ? `Offer ${oIdx + 1}` : 'Special Offer')).replace(/\s?\(\d+\)/g, '');
+                            return (
+                              <div key={`${rIdx}-${oIdx}`} className="flex justify-between items-center text-sm">
+                                <span className="text-green-700 font-medium">{cleanedName} {isMultiRoom ? `(R${rIdx + 1})` : ''}</span>
+                                <span className="font-bold text-green-600">- INR {convertToINR(offerVal, hotelData?.currency || 'INR').toLocaleString()}</span>
+                              </div>
+                            );
+                          })
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Taxes & Fees Section */}
+                  <div className="pt-4 border-t border-gray-50 space-y-3">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 font-medium">Taxes & Fees</span>
+                      <span className="font-bold text-gray-900 tracking-tight">INR {taxesFees.toLocaleString()}</span>
+                    </div>
+                    
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 font-medium">Admin Markup</span>
+                      <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString()}</span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 font-medium">Agent Commission</span>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
+                        <input
+                          type="number"
+                          value={agentCommission}
+                          onChange={(e) => setAgentCommission(Number(e.target.value) || 0)}
+                          className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Inclusive Price Note */}
+                  <div className="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50 flex gap-2">
+                    <div className="bg-blue-600 p-1 rounded-full shrink-0 h-fit mt-0.5">
+                      <svg className="w-2 h-2 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <p className="text-[10px] text-blue-800 font-medium leading-relaxed">
+                      Rates itemized above are finalized for booking.
+                    </p>
+                  </div>
+
+                  {/* Total Payable */}
+                  <div className="pt-6">
+                    <div className="bg-blue-600 rounded-[20px] p-5 shadow-lg shadow-blue-100 flex items-center justify-between group hover:scale-[1.02] transition-transform cursor-pointer">
+                      <span className="text-blue-100 text-sm font-bold uppercase tracking-widest">Total Payable</span>
+                      <div className="text-right">
+                        <div className="text-white text-2xl font-black tracking-tight leading-none mb-1">
+                          INR {Math.round(totalAmount).toLocaleString()}
+                        </div>
+                        <div className="text-blue-200 text-[10px] font-bold">Inclusive of all taxes</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Additional Markup/Discount (Restored for functionality) */}
+                <div className="mt-4 pt-4 border-t border-gray-50">
+                  <div className="flex gap-2 mb-3">
                     <button
                       onClick={() => setMarkupActive(true)}
-                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
+                      className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all uppercase ${markupActive ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-400'}`}
                     >
-                      Extra Markup
+                      Markup
                     </button>
                     <button
                       onClick={() => setMarkupActive(false)}
-                      className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-colors uppercase ${!markupActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
+                      className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all uppercase ${!markupActive ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-400'}`}
                     >
-                      Extra Discount
+                      Discount
                     </button>
                   </div>
-                  <div className="flex items-center justify-center gap-3">
+                  <div className="relative">
                     <input
                       type="number"
                       value={markupActive ? additionalMarkup : additionalDiscount}
                       onChange={(e) => {
                         const val = Number(e.target.value) || 0;
-                        if (markupActive) {
-                          setAdditionalMarkup(Math.max(0, val));
-                        } else {
-                          setAdditionalDiscount(Math.max(0, val));
-                        }
+                        if (markupActive) setAdditionalMarkup(Math.max(0, val));
+                        else setAdditionalDiscount(Math.max(0, val));
                       }}
-                      className="w-24 px-3 py-1.5 text-center border border-gray-300 rounded text-sm text-gray-800 focus:ring-2 focus:ring-blue-400 outline-none"
-                      placeholder="Amount"
+                      className="w-full px-3 py-1.5 text-center border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none"
+                      placeholder="Extra Amount"
                     />
-                  </div>
-                </div>
-
-                <div className="bg-blue-50 p-4 rounded-xl mb-4 border border-blue-100 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-700 text-sm">TOTAL PAYABLE</span>
-                    <span className="text-xl font-black text-blue-700">
-                      INR {totalAmount.toLocaleString()}
-                    </span>
                   </div>
                 </div>
 
