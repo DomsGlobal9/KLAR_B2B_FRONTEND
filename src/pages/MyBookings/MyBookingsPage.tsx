@@ -1,292 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getHotelBookings, cancelBooking } from '@/features/hotels/services/hotelBookingService';
-
-// Static booking data (same as before)
-const bookingsData = {
-  hotel: {
-    upcoming: [
-      {
-        id: 'BK001',
-        type: 'hotel',
-        name: 'Grand Hyatt Dubai',
-        location: 'Dubai, UAE',
-        checkIn: '2024-03-15',
-        checkOut: '4 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 1250,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500',
-        bookingDate: '2024-02-10',
-        bedType: 'King Bed',
-        mealPlan: 'Breakfast Included'
-      },
-      {
-        id: 'BK007',
-        type: 'hotel',
-        name: 'Burj Al Arab Jumeirah',
-        location: 'Dubai, UAE',
-        checkIn: '2024-04-05',
-        checkOut: '3 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 4500,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=500',
-        bookingDate: '2024-03-01',
-        bedType: 'Suite',
-        mealPlan: 'All Inclusive'
-      },
-      {
-        id: 'BK011',
-        type: 'hotel',
-        name: 'Atlantis The Palm',
-        location: 'Dubai, UAE',
-        checkIn: '2024-06-20',
-        checkOut: '5 Nights',
-        guests: 4,
-        rooms: 2,
-        totalPrice: 3800,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=500',
-        bookingDate: '2024-04-15',
-        bedType: 'Twin Beds',
-        mealPlan: 'Half Board'
-      },
-      {
-        id: 'BK012',
-        type: 'hotel',
-        name: 'Four Seasons Hotel',
-        location: 'Sydney, Australia',
-        checkIn: '2024-07-10',
-        checkOut: '6 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 4200,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=500',
-        bookingDate: '2024-05-01',
-        bedType: 'King Bed',
-        mealPlan: 'Breakfast Included'
-      }
-    ],
-    past: [
-      {
-        id: 'BK004',
-        type: 'hotel',
-        name: 'Marina Bay Sands',
-        location: 'Singapore',
-        checkIn: '2024-01-10',
-        checkOut: '5 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 2800,
-        currency: 'USD',
-        status: 'completed',
-        image: 'https://images.unsplash.com/photo-1542259418-7330e3e4f286?w=500',
-        bookingDate: '2023-12-05',
-        bedType: 'King Bed',
-        mealPlan: 'Room Only'
-      },
-      {
-        id: 'BK008',
-        type: 'hotel',
-        name: 'The Ritz Carlton',
-        location: 'Paris, France',
-        checkIn: '2023-11-15',
-        checkOut: '4 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 3200,
-        currency: 'USD',
-        status: 'cancelled',
-        image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=500',
-        bookingDate: '2023-10-20',
-        bedType: 'Double Bed',
-        mealPlan: 'Breakfast Included'
-      },
-      {
-        id: 'BK013',
-        type: 'hotel',
-        name: 'Waldorf Astoria',
-        location: 'New York, USA',
-        checkIn: '2023-09-05',
-        checkOut: '4 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 3600,
-        currency: 'USD',
-        status: 'completed',
-        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500',
-        bookingDate: '2023-08-10',
-        bedType: 'King Bed',
-        mealPlan: 'Breakfast Included'
-      },
-      {
-        id: 'BK014',
-        type: 'hotel',
-        name: 'The Savoy',
-        location: 'London, UK',
-        checkIn: '2023-07-15',
-        checkOut: '3 Nights',
-        guests: 2,
-        rooms: 1,
-        totalPrice: 2900,
-        currency: 'USD',
-        status: 'completed',
-        image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=500',
-        bookingDate: '2023-06-20',
-        bedType: 'Double Bed',
-        mealPlan: 'Room Only'
-      }
-    ]
-  },
-  flight: {
-    upcoming: [
-      {
-        id: 'BK002',
-        type: 'flight',
-        name: 'Emirates Airlines',
-        location: 'New York to London',
-        checkIn: '2024-03-25',
-        checkOut: '5 Days',
-        guests: 1,
-        class: 'business',
-        totalPrice: 3450,
-        currency: 'USD',
-        status: 'pending',
-        image: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500',
-        bookingDate: '2024-02-15',
-        airline: 'Emirates',
-        flightNumber: 'EK202',
-        departureTime: '22:30',
-        arrivalTime: '11:45'
-      },
-      {
-        id: 'BK009',
-        type: 'flight',
-        name: 'Singapore Airlines',
-        location: 'London to Singapore',
-        checkIn: '2024-05-10',
-        checkOut: '12 Days',
-        guests: 1,
-        class: 'economy',
-        totalPrice: 1200,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1542296332-2e4473faf563?w=500',
-        bookingDate: '2024-03-15',
-        airline: 'Singapore Airlines',
-        flightNumber: 'SQ317',
-        departureTime: '11:30',
-        arrivalTime: '07:45'
-      },
-      {
-        id: 'BK015',
-        type: 'flight',
-        name: 'Qatar Airways',
-        location: 'Doha to Maldives',
-        checkIn: '2024-06-15',
-        checkOut: '7 Days',
-        guests: 2,
-        class: 'business',
-        totalPrice: 5200,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1542296332-2e4473faf563?w=500',
-        bookingDate: '2024-04-20',
-        airline: 'Qatar Airways',
-        flightNumber: 'QR670',
-        departureTime: '08:15',
-        arrivalTime: '09:45'
-      },
-      {
-        id: 'BK016',
-        type: 'flight',
-        name: 'Emirates Airlines',
-        location: 'Dubai to Tokyo',
-        checkIn: '2024-07-05',
-        checkOut: '10 Days',
-        guests: 1,
-        class: 'first',
-        totalPrice: 6800,
-        currency: 'USD',
-        status: 'confirmed',
-        image: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500',
-        bookingDate: '2024-05-10',
-        airline: 'Emirates',
-        flightNumber: 'EK318',
-        departureTime: '02:55',
-        arrivalTime: '17:20'
-      }
-    ],
-    past: [
-      {
-        id: 'BK005',
-        type: 'flight',
-        name: 'Qatar Airways',
-        location: 'Paris to Tokyo',
-        checkIn: '2024-01-20',
-        checkOut: '16 Days',
-        guests: 2,
-        class: 'economy',
-        totalPrice: 1800,
-        currency: 'USD',
-        status: 'completed',
-        image: 'https://images.unsplash.com/photo-1542296332-2e4473faf563?w=500',
-        bookingDate: '2023-12-15',
-        airline: 'Qatar Airways',
-        flightNumber: 'QR41',
-        departureTime: '15:20',
-        arrivalTime: '16:40'
-      },
-      {
-        id: 'BK010',
-        type: 'flight',
-        name: 'British Airways',
-        location: 'London to New York',
-        checkIn: '2023-12-10',
-        checkOut: '7 Days',
-        guests: 1,
-        class: 'business',
-        totalPrice: 2800,
-        currency: 'USD',
-        status: 'cancelled',
-        image: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500',
-        bookingDate: '2023-11-05',
-        airline: 'British Airways',
-        flightNumber: 'BA177',
-        departureTime: '18:30',
-        arrivalTime: '21:15'
-      },
-      {
-        id: 'BK017',
-        type: 'flight',
-        name: 'Delta Airlines',
-        location: 'Atlanta to Paris',
-        checkIn: '2023-10-12',
-        checkOut: '8 Days',
-        guests: 1,
-        class: 'economy',
-        totalPrice: 950,
-        currency: 'USD',
-        status: 'completed',
-        image: 'https://images.unsplash.com/photo-1542296332-2e4473faf563?w=500',
-        bookingDate: '2023-09-05',
-        airline: 'Delta',
-        flightNumber: 'DL86',
-        departureTime: '18:35',
-        arrivalTime: '08:40'
-      }
-    ]
-  }
-};
+import { getMyFlightBookings } from '../../api/flights.api'; // Adjust the import path as needed
 
 // Helper function to get status color
 const getStatusColor = (status) => {
@@ -296,16 +11,12 @@ const getStatusColor = (status) => {
     completed: 'bg-blue-100 text-blue-800',
     cancelled: 'bg-red-100 text-red-800'
   };
-  return colors[status] || 'bg-gray-100 text-gray-800';
+  return colors[status?.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };
 
 // Helper function to get booking type icon
-const getTypeIcon = (type) => {
-  const icons = {
-    hotel: '🏨',
-    flight: '✈️'
-  };
-  return icons[type] || '📅';
+const getTypeIcon = () => {
+  return '✈️'; // Always flight icon since this is flight bookings page
 };
 
 // Booking Details Modal Component
@@ -333,27 +44,27 @@ const BookingDetailsModal = ({ booking, onClose }) => {
           {/* Image */}
           <div className="relative h-64 rounded-lg overflow-hidden mb-6">
             <img
-              src={booking.image}
+              src={booking.image || 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
               alt={booking.name}
               className="w-full h-full object-cover"
             />
             <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-sm font-semibold shadow-md flex items-center gap-1">
-              <span>{getTypeIcon(booking.type)}</span>
-              <span className="text-gray-800">{booking.type.charAt(0).toUpperCase() + booking.type.slice(1)}</span>
+              <span>{getTypeIcon()}</span>
+              <span className="text-gray-800">Flight</span>
             </div>
             <div className="absolute top-3 right-3">
               <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(booking.status)}`}>
-                {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                {booking.status?.charAt(0).toUpperCase() + booking.status?.slice(1) || 'Unknown'}
               </span>
             </div>
           </div>
 
           {/* Basic Info */}
           <div className="mb-6">
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">{booking.name}</h3>
-            <p className="text-gray-600 mb-1">{booking.location}</p>
-            <p className="text-sm text-gray-500">Booking ID: {booking.id}</p>
-            <p className="text-sm text-gray-500">Booked on: {new Date(booking.bookingDate).toLocaleDateString('en-US', { 
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">{booking.name || booking.airline}</h3>
+            <p className="text-gray-600 mb-1">{booking.location || `${booking.origin} to ${booking.destination}`}</p>
+            <p className="text-sm text-gray-500">Booking ID: {booking.id || booking.bookingId}</p>
+            <p className="text-sm text-gray-500">Booked on: {new Date(booking.bookingDate || booking.createdAt).toLocaleDateString('en-US', { 
               month: 'long', 
               day: 'numeric', 
               year: 'numeric' 
@@ -362,80 +73,45 @@ const BookingDetailsModal = ({ booking, onClose }) => {
 
           {/* Details Grid */}
           <div className="grid grid-cols-2 gap-4 mb-6">
-            {booking.type === 'hotel' ? (
-              <>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Check-in Date</p>
-                  <p className="font-semibold">{new Date(booking.checkIn).toLocaleDateString('en-US', { 
-                    month: 'long', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  })}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Duration</p>
-                  <p className="font-semibold">{booking.checkOut}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Guests</p>
-                  <p className="font-semibold">{booking.guests} Guests</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Rooms</p>
-                  <p className="font-semibold">{booking.rooms} Room(s)</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Bed Type</p>
-                  <p className="font-semibold">{booking.bedType}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Meal Plan</p>
-                  <p className="font-semibold">{booking.mealPlan}</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Departure Date</p>
-                  <p className="font-semibold">{new Date(booking.checkIn).toLocaleDateString('en-US', { 
-                    month: 'long', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  })}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Duration</p>
-                  <p className="font-semibold">{booking.checkOut}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Airline</p>
-                  <p className="font-semibold">{booking.airline}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Flight Number</p>
-                  <p className="font-semibold">{booking.flightNumber}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Departure Time</p>
-                  <p className="font-semibold">{booking.departureTime}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Arrival Time</p>
-                  <p className="font-semibold">{booking.arrivalTime}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Class</p>
-                  <p className="font-semibold capitalize">{booking.class}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Passengers</p>
-                  <p className="font-semibold">{booking.guests} Passenger(s)</p>
-                </div>
-              </>
-            )}
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Departure Date</p>
+              <p className="font-semibold">{new Date(booking.checkIn || booking.departureDate).toLocaleDateString('en-US', { 
+                month: 'long', 
+                day: 'numeric', 
+                year: 'numeric' 
+              })}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Duration</p>
+              <p className="font-semibold">{booking.checkOut || booking.duration || 'N/A'}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Airline</p>
+              <p className="font-semibold">{booking.airline || booking.name}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Flight Number</p>
+              <p className="font-semibold">{booking.flightNumber || 'N/A'}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Departure Time</p>
+              <p className="font-semibold">{booking.departureTime || 'N/A'}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Arrival Time</p>
+              <p className="font-semibold">{booking.arrivalTime || 'N/A'}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Class</p>
+              <p className="font-semibold capitalize">{booking.class || booking.cabinClass || 'Economy'}</p>
+            </div>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-xs text-gray-500">Passengers</p>
+              <p className="font-semibold">{booking.guests || booking.passengers || 1} Passenger(s)</p>
+            </div>
             <div className="bg-gray-50 p-3 rounded-lg col-span-2">
               <p className="text-xs text-gray-500">Total Price</p>
-              <p className="font-semibold text-lg text-green-600">{booking.currency} {booking.totalPrice.toLocaleString()}</p>
+              <p className="font-semibold text-lg text-green-600">{booking.currency || 'USD'} {booking.totalPrice?.toLocaleString() || booking.amount?.toLocaleString()}</p>
             </div>
           </div>
 
@@ -447,12 +123,12 @@ const BookingDetailsModal = ({ booking, onClose }) => {
             >
               Close
             </button>
-            {booking.status === 'confirmed' && (
+            {booking.status?.toLowerCase() === 'confirmed' && (
               <button className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium">
                 Modify
               </button>
             )}
-            {(booking.status === 'confirmed' || booking.status === 'pending') && (
+            {(booking.status?.toLowerCase() === 'confirmed' || booking.status?.toLowerCase() === 'pending') && (
               <button className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium">
                 Cancel
               </button>
@@ -464,20 +140,20 @@ const BookingDetailsModal = ({ booking, onClose }) => {
   );
 };
 
-// Updated BookingCard Component
+// Booking Card Component
 const BookingCard = ({ booking, onViewDetails }) => {
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
       {/* Image Section */}
       <div className="relative h-40 overflow-hidden">
         <img
-          src={booking.image}
-          alt={booking.name}
+          src={booking.image || 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
+          alt={booking.name || booking.airline}
           className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
         />
         <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full text-xs font-semibold shadow-md flex items-center gap-1">
-          <span>{getTypeIcon(booking.type)}</span>
-          <span className="text-gray-800">{booking.type}</span>
+          <span>{getTypeIcon()}</span>
+          <span className="text-gray-800">Flight</span>
         </div>
         <div className="absolute top-3 right-3">
           <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(booking.status)}`}>
@@ -486,12 +162,12 @@ const BookingCard = ({ booking, onViewDetails }) => {
         </div>
       </div>
 
-      {/* Content Section - Only showing name, location, and booking ID */}
+      {/* Content Section */}
       <div className="p-4 flex-1 flex flex-col">
         <div className="mb-4">
-          <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{booking.name}</h3>
-          <p className="text-sm text-gray-600 mb-2 line-clamp-1">{booking.location}</p>
-          <p className="text-xs text-gray-500">Booking ID: {booking.id}</p>
+          <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{booking.name || booking.airline}</h3>
+          <p className="text-sm text-gray-600 mb-2 line-clamp-1">{booking.location || `${booking.origin || ''} to ${booking.destination || ''}`}</p>
+          <p className="text-xs text-gray-500">Booking ID: {booking.id || booking.bookingId}</p>
         </div>
 
         {/* Three Action Buttons */}
@@ -502,12 +178,12 @@ const BookingCard = ({ booking, onViewDetails }) => {
           >
             View Details
           </button>
-          {booking.status === 'confirmed' && (
+          {booking.status?.toLowerCase() === 'confirmed' && (
             <button className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs font-medium">
               Modify
             </button>
           )}
-          {(booking.status === 'confirmed' || booking.status === 'pending') && (
+          {(booking.status?.toLowerCase() === 'confirmed' || booking.status?.toLowerCase() === 'pending') && (
             <button className="flex-1 px-3 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-xs font-medium">
               Cancel
             </button>
@@ -519,11 +195,14 @@ const BookingCard = ({ booking, onViewDetails }) => {
 };
 
 const MyBookingsPage = () => {
-  const [mainTab, setMainTab] = useState('hotel');
+  const [mainTab, setMainTab] = useState('flight'); // Set flight as default since this is flight bookings page
   const [subTab, setSubTab] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const mainTabs = [
     { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
@@ -537,33 +216,66 @@ const MyBookingsPage = () => {
     { id: 'cancelled', label: 'Cancelled' }
   ];
 
-  // Get filtered bookings based on main tab, sub tab, and status
-  const getFilteredBookings = () => {
-    let bookings = [];
+  // Fetch flight bookings when component mounts or when mainTab changes to flight
+  useEffect(() => {
+    const fetchFlightBookings = async () => {
+      if (mainTab !== 'flight') return;
+      
+      setLoading(true);
+      setError(null);
+      
+      try {
+        // Get token from localStorage or your auth service
+        const token = localStorage.getItem('authToken'); // Adjust based on your auth implementation
+        
+        const response = await getMyFlightBookings(token);
+        
+        // Assuming response.data contains the bookings array
+        const bookingsData = response.data || response;
+        setBookings(Array.isArray(bookingsData) ? bookingsData : []);
+      } catch (err) {
+        console.error('Error fetching flight bookings:', err);
+        setError('Failed to load flight bookings. Please try again later.');
+        setBookings([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
+    fetchFlightBookings();
+  }, [mainTab]);
+
+  // For hotel tab, you would implement a similar fetch function
+  // This is placeholder for now
+  const hotelBookings = [];
+
+  // Get filtered bookings based on sub tab and status
+  const getFilteredBookings = () => {
     if (mainTab === 'hotel') {
-      if (subTab === 'all') {
-        bookings = [...bookingsData.hotel.upcoming, ...bookingsData.hotel.past];
-      } else if (subTab === 'upcoming') {
-        bookings = bookingsData.hotel.upcoming.filter(b => b.status !== 'cancelled');
-      } else if (subTab === 'past') {
-        bookings = bookingsData.hotel.past.filter(b => b.status === 'completed');
-      } else if (subTab === 'cancelled') {
-        bookings = bookingsData.hotel.past.filter(b => b.status === 'cancelled');
-      }
-    } else {
-      if (subTab === 'all') {
-        bookings = [...bookingsData.flight.upcoming, ...bookingsData.flight.past];
-      } else if (subTab === 'upcoming') {
-        bookings = bookingsData.flight.upcoming.filter(b => b.status !== 'cancelled');
-      } else if (subTab === 'past') {
-        bookings = bookingsData.flight.past.filter(b => b.status === 'completed');
-      } else if (subTab === 'cancelled') {
-        bookings = bookingsData.flight.past.filter(b => b.status === 'cancelled');
-      }
+      return hotelBookings; // Will implement hotel API later
     }
 
-    return bookings;
+    if (!bookings.length) return [];
+
+    switch (subTab) {
+      case 'all':
+        return bookings;
+      case 'upcoming':
+        return bookings.filter(b => 
+          b.status?.toLowerCase() !== 'cancelled' && 
+          b.status?.toLowerCase() !== 'completed' &&
+          new Date(b.checkIn || b.departureDate) > new Date()
+        );
+      case 'past':
+        return bookings.filter(b => 
+          b.status?.toLowerCase() === 'completed' ||
+          new Date(b.checkIn || b.departureDate) < new Date()
+        );
+      case 'cancelled':
+        return bookings.filter(b => b.status?.toLowerCase() === 'cancelled');
+      default:
+        return bookings;
+    }
   };
 
   const filteredBookings = getFilteredBookings();
@@ -572,19 +284,26 @@ const MyBookingsPage = () => {
   const getCounts = () => {
     if (mainTab === 'hotel') {
       return {
-        all: bookingsData.hotel.upcoming.length + bookingsData.hotel.past.length,
-        upcoming: bookingsData.hotel.upcoming.filter(b => b.status !== 'cancelled').length,
-        past: bookingsData.hotel.past.filter(b => b.status === 'completed').length,
-        cancelled: bookingsData.hotel.past.filter(b => b.status === 'cancelled').length
-      };
-    } else {
-      return {
-        all: bookingsData.flight.upcoming.length + bookingsData.flight.past.length,
-        upcoming: bookingsData.flight.upcoming.filter(b => b.status !== 'cancelled').length,
-        past: bookingsData.flight.past.filter(b => b.status === 'completed').length,
-        cancelled: bookingsData.flight.past.filter(b => b.status === 'cancelled').length
+        all: 0,
+        upcoming: 0,
+        past: 0,
+        cancelled: 0
       };
     }
+
+    return {
+      all: bookings.length,
+      upcoming: bookings.filter(b => 
+        b.status?.toLowerCase() !== 'cancelled' && 
+        b.status?.toLowerCase() !== 'completed' &&
+        new Date(b.checkIn || b.departureDate) > new Date()
+      ).length,
+      past: bookings.filter(b => 
+        b.status?.toLowerCase() === 'completed' ||
+        new Date(b.checkIn || b.departureDate) < new Date()
+      ).length,
+      cancelled: bookings.filter(b => b.status?.toLowerCase() === 'cancelled').length
+    };
   };
 
   const counts = getCounts();
@@ -603,7 +322,7 @@ const MyBookingsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <PackagesHeader activeService="hotels" />
+      <PackagesHeader activeService="flights" />
 
       <div className="flex-1 container mx-auto px-4 py-8 pt-35">
         {/* Page Header */}
@@ -621,10 +340,11 @@ const MyBookingsPage = () => {
                 setMainTab(tab.id);
                 setSubTab('all');
               }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
+              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${
+                mainTab === tab.id
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'text-gray-600 hover:bg-gray-100'
-                }`}
+              }`}
             >
               <span>{tab.icon}</span>
               {tab.label}
@@ -640,16 +360,18 @@ const MyBookingsPage = () => {
                 <button
                   key={tab.id}
                   onClick={() => setSubTab(tab.id)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${subTab === tab.id
+                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${
+                    subTab === tab.id
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    }`}
+                  }`}
                 >
                   {tab.label}
-                  <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${subTab === tab.id
+                  <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
+                    subTab === tab.id
                       ? 'bg-blue-100 text-blue-600'
                       : 'bg-gray-100 text-gray-600'
-                    }`}>
+                  }`}>
                     {counts[tab.id]}
                   </span>
                 </button>
@@ -706,38 +428,66 @@ const MyBookingsPage = () => {
           </div>
         </div>
 
-        {/* Bookings Grid - Four cards per row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredBookings.length > 0 ? (
-            filteredBookings.map((booking) => (
-              <BookingCard 
-                key={booking.id} 
-                booking={booking} 
-                onViewDetails={handleViewDetails}
-              />
-            ))
-          ) : (
-            <div className="col-span-1 sm:col-span-2 lg:col-span-3 xl:col-span-4 text-center py-12 bg-white rounded-lg">
-              <div className="text-6xl mb-4">📅</div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
-              <p className="text-gray-600 mb-6">
-                {subTab === 'all' && "You don't have any bookings yet. Start planning your next trip!"}
-                {subTab === 'upcoming' && "You don't have any upcoming bookings."}
-                {subTab === 'past' && "You don't have any past bookings."}
-                {subTab === 'cancelled' && "You don't have any cancelled bookings."}
-              </p>
-              <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                Browse {mainTab === 'hotel' ? 'Hotels' : 'Flights'}
-              </button>
-            </div>
-          )}
-        </div>
+        {/* Loading State */}
+        {loading && mainTab === 'flight' && (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
+            <p className="text-gray-600">Loading your flight bookings...</p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && mainTab === 'flight' && (
+          <div className="text-center py-12 bg-white rounded-lg">
+            <div className="text-6xl mb-4">⚠️</div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
+            <p className="text-gray-600 mb-6">{error}</p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* Bookings Grid */}
+        {!loading && !error && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredBookings.length > 0 ? (
+              filteredBookings.map((booking) => (
+                <BookingCard 
+                  key={booking.id || booking.bookingId} 
+                  booking={booking} 
+                  onViewDetails={handleViewDetails}
+                />
+              ))
+            ) : (
+              <div className="col-span-1 sm:col-span-2 lg:col-span-3 xl:col-span-4 text-center py-12 bg-white rounded-lg">
+                <div className="text-6xl mb-4">📅</div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
+                <p className="text-gray-600 mb-6">
+                  {mainTab === 'hotel' 
+                    ? "You don't have any hotel bookings yet."
+                    : subTab === 'all' && "You don't have any flight bookings yet. Start planning your next trip!"
+                  }
+                  {mainTab === 'flight' && subTab === 'upcoming' && "You don't have any upcoming flight bookings."}
+                  {mainTab === 'flight' && subTab === 'past' && "You don't have any past flight bookings."}
+                  {mainTab === 'flight' && subTab === 'cancelled' && "You don't have any cancelled flight bookings."}
+                </p>
+                <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                  Browse {mainTab === 'hotel' ? 'Hotels' : 'Flights'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Summary Section */}
-        {filteredBookings.length > 0 && subTab === 'upcoming' && (
+        {!loading && !error && filteredBookings.length > 0 && subTab === 'upcoming' && mainTab === 'flight' && (
           <div className="mt-8 bg-blue-50 rounded-lg p-6">
             <h3 className="font-semibold text-lg mb-2">
-              Upcoming {mainTab === 'hotel' ? 'Hotel' : 'Flight'} Summary
+              Upcoming Flight Summary
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -747,13 +497,13 @@ const MyBookingsPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Total Spent</p>
                 <p className="text-2xl font-bold text-green-600">
-                  ${filteredBookings.reduce((sum, booking) => sum + booking.totalPrice, 0).toLocaleString()}
+                  ${filteredBookings.reduce((sum, booking) => sum + (booking.totalPrice || booking.amount || 0), 0).toLocaleString()}
                 </p>
               </div>
               <div>
                 <p className="text-sm text-gray-600">Next Trip</p>
                 <p className="font-semibold">
-                  {new Date(Math.min(...filteredBookings.map(b => new Date(b.checkIn)))).toLocaleDateString('en-US', {
+                  {new Date(Math.min(...filteredBookings.map(b => new Date(b.checkIn || b.departureDate)))).toLocaleDateString('en-US', {
                     month: 'long',
                     day: 'numeric',
                     year: 'numeric'

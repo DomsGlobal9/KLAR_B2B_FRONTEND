@@ -299,6 +299,32 @@ export const createInstantBooking = async (bookingData: {
   }
 };
 
+/**
+ * Get user's flight bookings
+ * @param token - Authentication token (optional if using withCredentials)
+ * @returns List of user's flight bookings
+ */
+export const getMyFlightBookings = async (token?: string) => {
+  try {
+    // Prepare headers
+    const headers: any = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    // Make the GET request
+    const response = await flightsAPI.get('/flights/my-booking', {
+      headers: Object.keys(headers).length ? headers : undefined,
+    });
+
+    console.log("My flight bookings response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch flight bookings:', error);
+    throw error;
+  }
+};
+
 
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
