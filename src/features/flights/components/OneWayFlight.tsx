@@ -398,17 +398,17 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header & Common Search Bar */}
-      <div className="bg-blue-600 pb-20 pt-35">
+      <div className="mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 text-white mb-8">
-            <button
-              onClick={onBack}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
-            >
-              <ArrowLeft className="w-6 h-6" />
-            </button>
-            <h1 className="text-2xl font-bold">Search Results</h1>
-          </div>
+             <div className="flex items-center gap-4 text-white mb-2">
+                      <button
+                        onClick={onBack}
+                        className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                      >
+                        <ArrowLeft className="w-6 h-6 text-blue-700" />
+                      </button>
+                      <h1 className="text-2xl font-bold text-blue-700">Search Results</h1>
+                    </div>
           <CommonSearchBar
             onSearch={handleSearch}
             isLoading={isFetching}
@@ -420,14 +420,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               cabinClass: searchParams?.class || 'ECONOMY',
             }}
           />
-          {/* Pagination */}
-          <PaginationControls
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            itemsPerPage={itemsPerPage}
-            onItemsPerPageChange={handleItemsPerPageChange}
-          />
+
         </div>
       </div>
 
@@ -450,7 +443,18 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
-              <OneWayFlightList flights={filteredFlights} />
+              <>
+                <OneWayFlightList flights={filteredFlights} />
+
+                {/*  Pagination */}
+                <PaginationControls
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                  itemsPerPage={itemsPerPage}
+                  onItemsPerPageChange={handleItemsPerPageChange}
+                />
+              </>
             )}
           </div>
         </div>

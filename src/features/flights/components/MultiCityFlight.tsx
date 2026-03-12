@@ -8,6 +8,7 @@ import SegmentTabs from './MultiCity/SegmentTabs';
 import FlightList from './MultiCity/FlightList';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
+import DateSelector from './OneWayFlights/DateSelector';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -38,6 +39,71 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalFlights, setTotalFlights] = useState(0);
+  const [selectedDate, setSelectedDate] = useState('');
+
+  useEffect(() => {
+    if (segments[currentSegment]) {
+      setSelectedDate(segments[currentSegment].date);
+    }
+  }, [currentSegment, segments]);
+
+  const getDatesWithPrices = () => {
+    if (!selectedDate) return [];
+    const dates = [];
+    const baseDate = new Date(selectedDate);
+
+    for (let i = -3; i <= 3; i++) {
+      const date = new Date(baseDate);
+      date.setDate(date.getDate() + i);
+      const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+      const monthName = date.toLocaleDateString('en-US', { month: 'short' });
+      const day = date.getDate();
+      const price = 6299 + Math.floor(Math.random() * 3000);
+      const dateStr = date.toISOString().split('T')[0];
+
+      dates.push({
+        dayName,
+        monthName,
+        day,
+        price,
+        dateStr: dateStr || '',
+        isSelected: dateStr === selectedDate,
+      });
+    }
+
+    return dates;
+  };
+
+  const handleDateSelect = (dateStr: string) => {
+    setSelectedDate(dateStr);
+
+    // Update the specific segment date
+    const updatedSegments = [...segments];
+    updatedSegments[currentSegment] = {
+      ...updatedSegments[currentSegment],
+      date: dateStr
+    };
+    setSegments(updatedSegments);
+
+    // Update the search payload and trigger new search
+    if (searchPayload) {
+      const updatedRouteInfos = [...searchPayload.searchQuery.routeInfos];
+      updatedRouteInfos[currentSegment] = {
+        ...updatedRouteInfos[currentSegment],
+        travelDate: dateStr
+      };
+
+      const updatedPayload = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          routeInfos: updatedRouteInfos
+        }
+      };
+
+      setSearchPayload(updatedPayload);
+    }
+  };
 
   const handleSegmentClick = (index: number) => {
     setCurrentSegment(index);
@@ -411,6 +477,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           currentSegment={currentSegment}
           setCurrentSegment={setCurrentSegment}
           selectedFlights={selectedFlights}
+        />
+
+        <DateSelector
+          dates={getDatesWithPrices()}
+          selectedDate={selectedDate}
+          onSelectDate={handleDateSelect}
         />
 
         {/* Main Content - Flight Results */}
