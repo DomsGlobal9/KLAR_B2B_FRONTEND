@@ -313,7 +313,7 @@ export const getMyFlightBookings = async (token?: string) => {
     }
 
     // Make the GET request
-    const response = await flightsAPI.get('/flights/my-booking', {
+    const response = await flightsAPI.get('/api/flights/my-booking', {
       headers: Object.keys(headers).length ? headers : undefined,
     });
 

@@ -229,6 +229,7 @@ const MyBookingsPage = () => {
         const token = localStorage.getItem('authToken'); // Adjust based on your auth implementation
         
         const response = await getMyFlightBookings(token);
+        console.log("@#@#@#@#@#@#@#@",response.data);
         
         // Assuming response.data contains the bookings array
         const bookingsData = response.data || response;
@@ -245,14 +246,13 @@ const MyBookingsPage = () => {
     fetchFlightBookings();
   }, [mainTab]);
 
-  // For hotel tab, you would implement a similar fetch function
   // This is placeholder for now
   const hotelBookings = [];
 
   // Get filtered bookings based on sub tab and status
   const getFilteredBookings = () => {
     if (mainTab === 'hotel') {
-      return hotelBookings; // Will implement hotel API later
+      return hotelBookings; 
     }
 
     if (!bookings.length) return [];
