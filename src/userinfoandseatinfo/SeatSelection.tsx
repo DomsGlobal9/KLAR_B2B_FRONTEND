@@ -1307,7 +1307,7 @@ const logSelectedSeats = () => {
       console.log('✓ Using first available segmentId from collected IDs:', segmentId);
     }
     else {
-      segmentId = 'SEG1'; // Fallback only if none found
+      segmentId = 'SEG1';
       console.log('⚠ No segmentId found in any location, using fallback:', segmentId);
     }
 
@@ -1379,7 +1379,7 @@ const logSelectedSeats = () => {
           pnat: t.pnat || t.nationality || 'IN',
           pid: t.pid || '',
           di: t.di || '',
-          ...(Object.keys(ssrSelections).length > 0 && { ssrSelections })
+          // ...(Object.keys(ssrSelections).length > 0 && { ssrSelections })
         };
       });
     }
