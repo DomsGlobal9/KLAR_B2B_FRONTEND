@@ -808,11 +808,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
         const bookingDetailsPayload = {
           bookingId: bookingId,
-          paymentInfos: [
-            {
-              amount: calculateTotal()
-            }
-          ],
+          // paymentInfos: [
+          //   {
+          //     amount: calculateTotal()
+          //   }
+          // ],
           travellerInfo: travelers.map(traveler => {
             let pt: 'ADULT' | 'CHILD' | 'INFANT' = 'ADULT';
             if (traveler.type === 'child') pt = 'CHILD';
