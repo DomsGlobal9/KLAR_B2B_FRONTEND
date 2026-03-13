@@ -14,8 +14,17 @@ import {
   precheckBooking,
   commitBooking,
 } from '@/features/hotels/services/hotelBookingService';
-import CreditCardForm from '@/features/bookings/components/CreditCardForm';
-import { CreditCardInfo, ChildInfo } from '@/features/bookings/types/booking.types';
+import { ChildInfo } from '@/features/bookings/types/booking.types';
+
+const loadRazorpay = () => {
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 // Helper for currency conversion (Mock implementation for common currencies back to INR)
 const convertToINR = (amount: number, currency: string = 'INR'): number => {
@@ -102,11 +111,7 @@ const HotelReviewBooking = () => {
   const [postalCode, setPostalCode] = useState('');
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
 
-  // Credit card state
-  const [creditCardDetails, setCreditCardDetails] = useState<CreditCardInfo | null>(null);
-  const [isCreditCardValid, setIsCreditCardValid] = useState(false);
-
-  const [selectedPayment, setSelectedPayment] = useState('credit');
+  const [selectedPayment, setSelectedPayment] = useState('razorpay');
   const [dynamicRateComments, setDynamicRateComments] = useState<string>(() => {
     const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
     const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
@@ -181,11 +186,6 @@ const HotelReviewBooking = () => {
       return;
     }
 
-    if (selectedPayment === 'credit' && !isCreditCardValid) {
-      setBookingError('Please enter valid credit card details');
-      return;
-    }
-
     setIsBooking(true);
     setBookingError(null);
     setBookingStatus('Initializing booking request...');
@@ -200,17 +200,13 @@ const HotelReviewBooking = () => {
       console.log('Rooms to book:', roomsToBook);
 
       // Format Credit Card for RateGain Spec
-      let formattedCreditCard = null;
-      if (creditCardDetails) {
-        const [month, year] = creditCardDetails.expiryDate.split('/');
-        const fullYear = `20${year}`;
-        formattedCreditCard = {
-          Number: creditCardDetails.cardNumber.replace(/\s/g, ''),
-          IssuedName: creditCardDetails.cardHolderName,
-          ExpirationDate: `${fullYear}-${month}`,
-          TypeIdentifier: 'VISA', // Default or detect from number if possible
-        };
-      }
+      // Note: Passing a dummy card structure for RateGain when not collecting card info explicitly
+      let formattedCreditCard = {
+        Number: "1111222233334444",
+        IssuedName: `${firstName} ${lastName}`,
+        ExpirationDate: "2030-12",
+        TypeIdentifier: "VISA",
+      };
 
       const bookingPayload: any = {
         ResStatus: 1,
@@ -302,6 +298,68 @@ const HotelReviewBooking = () => {
         precheckResponse.status === true ||
         precheckResponse.statusCode === 200
       ) {
+        // --- PAYMENT INTERCEPTION ---
+        if (selectedPayment === 'razorpay') {
+            setBookingStatus('Awaiting Payment: Please complete the Razorpay checkout...');
+            console.log('Phase 1.5: Processing Payment');
+            await new Promise(async (resolve, reject) => {
+                try {
+                    const loaded = await loadRazorpay();
+                    if (!loaded) throw new Error('Razorpay SDK failed to load. Are you online?');
+                    
+                    const paymentServiceUrl = import.meta.env.VITE_PAYMENT_SERVICE_URL || 'http://localhost:5004';
+                    const orderRes = await fetch(`${paymentServiceUrl}/api/payment/create-order`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ amount: totalAmount, currency: 'INR', receipt: demandBookingId })
+                    });
+                    const orderData = await orderRes.json();
+                    if (!orderRes.ok || !orderData.success) throw new Error(orderData?.error || 'Failed to create payment order');
+                    
+                    const options = {
+                        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+                        amount: orderData.order.amount,
+                        currency: orderData.order.currency,
+                        name: "Klar Travels",
+                        description: `Booking for ${hotelData.name}`,
+                        order_id: orderData.order.id,
+                        handler: async function (response: any) {
+                             const verifyRes = await fetch(`${paymentServiceUrl}/api/payment/verify`, {
+                                 method: 'POST',
+                                 headers: { 'Content-Type': 'application/json' },
+                                 body: JSON.stringify({
+                                     razorpay_order_id: response.razorpay_order_id,
+                                     razorpay_payment_id: response.razorpay_payment_id,
+                                     razorpay_signature: response.razorpay_signature
+                                 })
+                             });
+                             const verifyData = await verifyRes.json();
+                             if (verifyRes.ok && verifyData.success) {
+                                 resolve(true);
+                             } else {
+                                 reject(new Error("Payment Verification Failed by server."));
+                             }
+                        },
+                        prefill: {
+                            name: `${firstName} ${lastName}`,
+                            email: email,
+                            contact: mobile
+                        },
+                        theme: {
+                            color: "#E81919"
+                        }
+                    };
+                    const rzp = new (window as any).Razorpay(options);
+                    rzp.on('payment.failed', function (response: any) {
+                          reject(new Error(response.error.description || "Payment failed"));
+                    });
+                    rzp.open();
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
         setBookingStatus('Step 2/2: Committing Reservation to RateGain...');
         console.log('Phase 2: Commit');
 
@@ -388,7 +446,10 @@ const HotelReviewBooking = () => {
                 totalDiscount,
                 totalAmount,
                 markupActive
-              }
+              },
+              selectedRequests,
+              specialRequests,
+              customRemark
             },
             replace: true
           });
@@ -1148,49 +1209,39 @@ const HotelReviewBooking = () => {
                   </div>
                 </div>
 
-                {/* Payment Options */}
-                <div className="mb-6">
-                  <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">
-                    Payment Method
-                  </h4>
-                  <div className="space-y-2 text-[11px]">
-                    {[
-                      { id: 'credit', label: 'Credit/Debit Card', desc: 'Secure payment via card' },
-                      { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
-                    ].map((option) => (
-                      <label
-                        key={option.id}
-                        className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
-                          ? 'bg-blue-50 border-blue-400 shadow-sm'
-                          : 'border-gray-100 hover:bg-gray-50'
-                          }`}
-                      >
-                        <input
-                          type="radio"
-                          name="payment"
-                          value={option.id}
-                          checked={selectedPayment === option.id}
-                          onChange={() => setSelectedPayment(option.id)}
-                          className="mt-0.5"
-                        />
-                        <div>
-                          <p className="font-bold text-gray-800">{option.label}</p>
-                          <p className="text-gray-500 leading-tight">{option.desc}</p>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-
-                  {/* Credit Card Form */}
-                  {selectedPayment === 'credit' && (
-                    <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                      <CreditCardForm
-                        onCardDetailsChange={setCreditCardDetails}
-                        isValid={setIsCreditCardValid}
-                      />
+                  {/* Payment Options */}
+                  <div className="mb-6">
+                    <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                      Payment Method
+                    </h4>
+                    <div className="space-y-2 text-[11px]">
+                      {[
+                        { id: 'razorpay', label: 'Razorpay', desc: 'Pay securely via Cards, UPI, NetBanking' },
+                        { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
+                      ].map((option) => (
+                        <label
+                          key={option.id}
+                          className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
+                            ? 'bg-blue-50 border-blue-400 shadow-sm'
+                            : 'border-gray-100 hover:bg-gray-50'
+                            }`}
+                        >
+                          <input
+                            type="radio"
+                            name="payment"
+                            value={option.id}
+                            checked={selectedPayment === option.id}
+                            onChange={() => setSelectedPayment(option.id)}
+                            className="mt-0.5"
+                          />
+                          <div>
+                            <p className="font-bold text-gray-800">{option.label}</p>
+                            <p className="text-gray-500 leading-tight">{option.desc}</p>
+                          </div>
+                        </label>
+                      ))}
                     </div>
-                  )}
-                </div>
+                  </div>
                 <button
                   onClick={handleContinueBooking}
                   disabled={isBooking}

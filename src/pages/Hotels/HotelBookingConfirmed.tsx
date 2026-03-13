@@ -30,6 +30,9 @@ const HotelBookingConfirmed = () => {
     traveler,
     pricingBreakdown,
     totalAmount,
+    selectedRequests = [],
+    specialRequests = [],
+    customRemark = '',
   } = location.state || {};
 
   const voucherRef = useRef<HTMLDivElement>(null);
@@ -336,23 +339,72 @@ const HotelBookingConfirmed = () => {
               <div className="space-y-2 text-sm mb-4">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Base Room Rate</span>
-                  <span className="font-medium">INR {baseFare.toLocaleString()}</span>
+                  <span className="font-medium">INR {pricingBreakdown?.baseFare?.toLocaleString() || baseFare.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Taxes & Fees</span>
-                  <span className="font-medium">INR {taxesFees.toLocaleString()}</span>
+                  <span className="font-medium">INR {pricingBreakdown?.taxesFees?.toLocaleString() || taxesFees.toLocaleString()}</span>
                 </div>
+                {pricingBreakdown?.adminMarkup > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Admin Markup</span>
+                    <span className="font-medium">INR {pricingBreakdown.adminMarkup.toLocaleString()}</span>
+                  </div>
+                )}
+                {pricingBreakdown?.agentCommission > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Agent Commission</span>
+                    <span className="font-medium text-blue-600">INR {pricingBreakdown.agentCommission.toLocaleString()}</span>
+                  </div>
+                )}
               </div>
               <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
                 <span className="font-bold text-lg text-gray-800">Total Amount Paid</span>
                 <span className="font-black text-2xl text-blue-700 font-mono">
-                  INR {totalPaid.toLocaleString()}
+                  INR {Math.round(totalAmount || totalPaid).toLocaleString()}
                 </span>
               </div>
               <div className="mt-4 flex items-center gap-2 text-[10px] text-gray-400 uppercase font-bold tracking-widest bg-gray-50 p-2 rounded justify-center border border-dashed border-gray-200">
-                <span>Paid via B2B Wallet Balance</span>
+                <span>Paid via Razorpay / Wallet</span>
               </div>
             </div>
+
+            {/* Special Requests & Remarks */}
+            {(selectedRequests.length > 0 || customRemark) && (
+              <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
+                <h2 className="font-bold text-gray-900 mb-4 text-sm uppercase tracking-wider">
+                  Special Requests & Remarks
+                </h2>
+                <div className="space-y-4">
+                  {selectedRequests.length > 0 && (
+                    <div>
+                      <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Selected Options</p>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedRequests.map((code: string) => {
+                          const req = specialRequests.find((r: any) => r.code === code || r.code === Number(code));
+                          return (
+                            <span
+                              key={code}
+                              className="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded-full border border-blue-100 font-medium"
+                            >
+                              {req?.specialrequest || req?.name || code}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {customRemark && (
+                    <div>
+                      <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Custom Remark</p>
+                      <div className="bg-yellow-50 border border-yellow-100 p-3 rounded text-sm text-yellow-800 italic">
+                        "{customRemark}"
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Important Notes */}
             <div className="bg-blue-50/50 rounded-lg p-5 border border-blue-100/50 shadow-inner">
@@ -407,21 +459,38 @@ const HotelBookingConfirmed = () => {
                     Primary Guest
                   </p>
                   <p className="text-base font-bold text-gray-900">
-                    {traveler?.firstName} {traveler?.lastName}
+                    {traveler?.title} {traveler?.firstName} {traveler?.lastName}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
-                    Contact Email
-                  </p>
-                  <p className="text-blue-600 break-all">{traveler?.email}</p>
+                    <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
+                        Contact Details
+                    </p>
+                    <p className="text-gray-900 mb-1">📧 {traveler?.email}</p>
+                    <p className="text-gray-900">📞 {traveler?.mobile}</p>
                 </div>
-                <div>
-                  <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
-                    Contact Number
-                  </p>
-                  <p className="text-gray-900">{traveler?.mobile}</p>
-                </div>
+                {traveler?.nationality && (
+                    <div>
+                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
+                            Nationality
+                        </p>
+                        <p className="text-gray-900">{traveler?.nationality}</p>
+                    </div>
+                )}
+                {traveler?.addressLine1 && (
+                    <div>
+                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
+                            Address
+                        </p>
+                        <p className="text-gray-900 leading-relaxed">
+                            {traveler.addressLine1}
+                            {traveler.city && `, ${traveler.city}`}
+                            {traveler.stateCode && `, ${traveler.stateCode}`}
+                            {traveler.postalCode && ` - ${traveler.postalCode}`}
+                        </p>
+                        <p className="text-gray-900 mt-0.5">{traveler.profileCountryCode}</p>
+                    </div>
+                )}
               </div>
             </div>
 
