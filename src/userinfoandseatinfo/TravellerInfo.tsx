@@ -50,6 +50,11 @@ interface TravelerFormData {
   passportNumber?: string;
 }
 
+interface DateRange {
+  min: string;
+  max: string;
+}
+
 export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
   const [activeTab, setActiveTab] = useState('flights');
   const [currentStep] = useState(2);
@@ -59,7 +64,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const location = useLocation();
   const [departureFareId, setDepartureFareId] = useState<string | null>(null);
   const [returnFareId, setReturnFareId] = useState<string | null>(null);
-
 
   // Form state for multiple travelers
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
@@ -72,7 +76,94 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [withInsurance, setWithInsurance] = useState(true);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [timeLeft, setTimeLeft] = useState(15 * 60);
+  const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
 
+  // Helper function to get date ranges based on traveler type
+  const getDateRangeForType = (type: 'adult' | 'child' | 'infant'): DateRange => {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+
+    // Format date as YYYY-MM-DD for input max/min attributes
+    const formatDate = (date: Date): string => {
+      return date.toISOString().split('T')[0];
+    };
+
+    switch (type) {
+      case 'adult': {
+        // Adults: Must be 12 years or older
+        const maxDate = new Date(today);
+        maxDate.setFullYear(today.getFullYear() - 12);
+        return {
+          max: formatDate(maxDate),
+          min: '1900-01-01' // Far past date
+        };
+      }
+
+      case 'child': {
+        // Children: Between 2 and 12 years old (2-11 years)
+        const maxDate = new Date(today);
+        maxDate.setFullYear(today.getFullYear() - 2);
+        maxDate.setDate(maxDate.getDate() + 1); // Add one day to include today's date 2 years ago
+
+        const minDate = new Date(today);
+        minDate.setFullYear(today.getFullYear() - 12);
+        return {
+          max: formatDate(maxDate),
+          min: formatDate(minDate)
+        };
+      }
+
+      case 'infant': {
+        // Infants: Under 2 years old (0-23 months)
+        const maxDate = new Date(today);
+        const minDate = new Date(today);
+        minDate.setFullYear(today.getFullYear() - 2);
+        return {
+          max: formatDate(today),
+          min: formatDate(minDate)
+        };
+      }
+
+      default:
+        return {
+          max: todayStr,
+          min: '1900-01-01'
+        };
+    }
+  };
+
+  // Validate if a date is within acceptable range for the traveler type
+  const isDateValidForType = (dateStr: string, type: 'adult' | 'child' | 'infant'): boolean => {
+    if (!dateStr) return false;
+
+    const date = new Date(dateStr);
+    const today = new Date();
+
+    // Reset time part for accurate age calculation
+    date.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+
+    // Calculate age
+    let age = today.getFullYear() - date.getFullYear();
+    const monthDiff = today.getMonth() - date.getMonth();
+    const dayDiff = today.getDate() - date.getDate();
+
+    // Adjust age if birthday hasn't occurred this year
+    if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
+      age--;
+    }
+
+    switch (type) {
+      case 'adult':
+        return age >= 12;
+      case 'child':
+        return age >= 2 && age < 12;
+      case 'infant':
+        return age >= 0 && age < 2;
+      default:
+        return false;
+    }
+  };
 
   useEffect(() => {
     if (timeLeft <= 0) return;
@@ -93,7 +184,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const parsedPriceResponse = JSON.parse(priceAvailabilityResponse);
         console.log('Price Availability Response from sessionStorage:', parsedPriceResponse);
 
-        // setPriceAvailabilityData(parsedPriceResponse);
         if (parsedPriceResponse.data) {
           const { bookingId, flights, passengerSummary, totalPrice } = parsedPriceResponse.data;
 
@@ -101,11 +191,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           console.log('Flight Details:', flights);
           console.log('Passenger Summary:', passengerSummary);
           console.log('Total Price Breakdown:', totalPrice);
-
-          // setBookingId(bookingId);
-          // setFlightSegments(flights);
-          // setPassengerCounts(passengerSummary);
-          // setPriceBreakdown(totalPrice);
 
           if (passengerSummary) {
             setTravelerCounts({
@@ -125,7 +210,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const parsedData = JSON.parse(flightSearchParams);
         console.log('Flight Search Params from sessionStorage:', parsedData);
 
-        // Set traveler counts from the data
         if (parsedData.travelerDetails) {
           const counts = {
             adults: parsedData.travelerDetails.adults || 1,
@@ -134,10 +218,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           };
           setTravelerCounts(counts);
 
-          // Initialize travelers array
           const initialTravelers: TravelerFormData[] = [];
 
-          // Add adults
           for (let i = 0; i < counts.adults; i++) {
             initialTravelers.push({
               type: 'adult',
@@ -151,7 +233,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             });
           }
 
-          // Add children
           for (let i = 0; i < counts.children; i++) {
             initialTravelers.push({
               type: 'child',
@@ -165,7 +246,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             });
           }
 
-          // Add infants
           for (let i = 0; i < counts.infants; i++) {
             initialTravelers.push({
               type: 'infant',
@@ -198,34 +278,27 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // Handle Full Flight Details
     if (fullFlightDetails) {
       try {
         const parsedFlightDetails = JSON.parse(fullFlightDetails);
         console.log('Full Flight Details from sessionStorage:', parsedFlightDetails);
 
-        // Set flight details in state (assuming you have a setter for this)
         if (setFlightDetails) {
           setFlightDetails(parsedFlightDetails);
         }
 
-        // You can also extract specific information from flight details
-        // For example, if you need to display flight segments or pricing
         if (parsedFlightDetails.flightSegments) {
           console.log('Flight Segments:', parsedFlightDetails.flightSegments);
-          // setFlightSegments(parsedFlightDetails.flightSegments);
         }
 
         if (parsedFlightDetails.price) {
           console.log('Flight Price:', parsedFlightDetails.price);
-          // setFlightPrice(parsedFlightDetails.price);
         }
       } catch (error) {
         console.error('Error parsing full flight details:', error);
       }
     }
 
-    // Handle Fare Rule Data
     if (fareRuleData) {
       try {
         const parsedFareRule = JSON.parse(fareRuleData);
@@ -237,27 +310,20 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
         if (parsedFareRule.fareRules) {
           console.log('Fare Rules:', parsedFareRule.fareRules);
-          // setFareRules(parsedFareRule.fareRules);
         }
-
 
         if (parsedFareRule.cancellationPolicy) {
           console.log('Cancellation Policy:', parsedFareRule.cancellationPolicy);
-          // setCancellationPolicy(parsedFareRule.cancellationPolicy);
         }
 
         if (parsedFareRule.baggageAllowance) {
           console.log('Baggage Allowance:', parsedFareRule.baggageAllowance);
-          // setBaggageAllowance(parsedFareRule.baggageAllowance);
         }
       } catch (error) {
         console.error('Error parsing fare rule data:', error);
       }
     }
 
-    // === NEW CODE FOR ROUND TRIP FARE IDs (add this at the end) ===
-
-    // Retrieve round trip fare IDs from sessionStorage
     const departureFareId = sessionStorage.getItem('selectedDepartureFareId');
     const returnFareId = sessionStorage.getItem('selectedReturnFareId');
     const roundTripData = sessionStorage.getItem('roundTripBookingData');
@@ -266,29 +332,17 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       console.log('=== ROUND TRIP FARE IDs ===');
       console.log('Departure Fare ID:', departureFareId);
       console.log('Return Fare ID:', returnFareId);
-
-      // You can store these in state if needed
-      // You'll need to add these state variables at the top of your component:
-      // const [departureFareId, setDepartureFareId] = useState<string | null>(null);
-      // const [returnFareId, setReturnFareId] = useState<string | null>(null);
-
-      // setDepartureFareId(departureFareId);
-      // setReturnFareId(returnFareId);
     }
 
     if (roundTripData) {
       try {
         const parsedRoundTripData = JSON.parse(roundTripData);
         console.log('Round Trip Booking Data:', parsedRoundTripData);
-
-        // You can use this data to populate flight details
-        // For example, if you need to show both flights in the summary
       } catch (error) {
         console.error('Error parsing round trip data:', error);
       }
     }
 
-    // Retrieve total fare
     const totalFare = sessionStorage.getItem('totalRoundTripFare');
     const currency = sessionStorage.getItem('currency');
 
@@ -301,13 +355,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }).format(parseFloat(totalFare))
       );
     }
-
   }, []);
 
-
-
   const getFlightDetails = (): FlightDetails => {
-    // Get flight search params for route information
     const flightSearchParams = sessionStorage.getItem('flightSearchParams');
     const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
     const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
@@ -316,7 +366,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     let to = 'DEL';
     let departureDate = '2025-05-12';
 
-    // Parse flight search params first for route information
     if (flightSearchParams) {
       try {
         const searchParams = JSON.parse(flightSearchParams);
@@ -334,21 +383,17 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // Get flight-specific details from fullFlightDetails
     if (fullFlightDetails) {
       try {
         const parsedData = JSON.parse(fullFlightDetails);
         const flightData = parsedData.data;
         const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
 
-        // Get baggage information
         const baggageInfo = selectedFare?.bI || { cB: '7 Kg', iB: '15 kg' };
 
-        // Get first and last segment for departure and arrival
         const firstSegment = flightData.tripInfo?.sI?.[0];
         const lastSegment = flightData.tripInfo?.sI?.[flightData.tripInfo.sI.length - 1];
 
-        // Format dates
         const formatDate = (dateTimeStr: string) => {
           if (!dateTimeStr) return departureDate;
           const date = new Date(dateTimeStr);
@@ -369,28 +414,20 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           });
         };
 
-        // Calculate total duration
         const totalDuration = flightData.totalDuration || 290;
         const hours = Math.floor(totalDuration / 60);
         const minutes = totalDuration % 60;
         const formattedDuration = `${hours}h ${minutes}m`;
 
-        // Get stop information
         const totalStops = flightData.totalStops || 0;
         const stopText = totalStops === 0 ? 'Non-stop' :
           totalStops === 1 ? '1 Stop' :
             `${totalStops} Stops`;
 
-        // Get airline name
         const airlineName = flightData.airlines?.[0]?.name || 'Air India';
-
-        // Get flight numbers
         const flightNumbers = flightData.flightNumbers?.join(', ') || 'AI-640';
-
-        // Get fare details
         const baseFare = selectedFare?.fC?.BF || 16186;
         const taxes = selectedFare?.fC?.TAF || 2041.5;
-        const totalFare = selectedFare?.fC?.TF || 18227.5;
 
         return {
           airline: airlineName,
@@ -416,7 +453,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // Fallback to default values if nothing is found
     return {
       airline: 'Air India',
       flightNumber: 'AI-640',
@@ -436,6 +472,16 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         checkin: '15 kg'
       }
     };
+  };
+
+  const validateNameInput = (value: string, field: string): string => {
+    let cleaned = value.replace(/[^a-zA-Z.\s]/g, '');
+    cleaned = cleaned.replace(/\s+/g, ' ');
+    cleaned = cleaned.trim();
+    if (field === 'lastName') {
+      cleaned = cleaned.replace(/\s/g, '');
+    }
+    return cleaned;
   };
 
   const flightDetails = getFlightDetails();
@@ -458,22 +504,151 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     setTravelers(updatedTravelers);
   };
 
-  // Helper function to get token from cookies
   const getTokenFromCookies = (): string | null => {
     const cookies = document.cookie.split(';');
     for (let cookie of cookies) {
       const [name, value] = cookie.trim().split('=');
-      if (name === 'token') { // Adjust the cookie name based on your actual cookie name
+      if (name === 'token')
         return value;
-      }
     }
     return null;
   };
 
   const handleContinue = async () => {
     console.log("Clicked continue button!!!!!!!!!!!!!!!!");
+
+    // ========== VALIDATION SECTION ==========
+    let hasErrors = false;
+    const newErrors: { [key: string]: string } = {};
+
+    travelers.forEach((traveler, index) => {
+      // First Name validation
+      if (!traveler.firstName.trim()) {
+        newErrors[`firstName_${index}`] = 'First name is required';
+        hasErrors = true;
+      } else if (traveler.firstName.length < 2) {
+        newErrors[`firstName_${index}`] = 'First name must be at least 2 characters';
+        hasErrors = true;
+      } else if (!/^[a-zA-Z.]+(\s[a-zA-Z.]+)*$/.test(traveler.firstName)) {
+        newErrors[`firstName_${index}`] = 'First name can only contain letters, dots, and single spaces';
+        hasErrors = true;
+      }
+
+      // Last Name validation
+      if (!traveler.lastName.trim()) {
+        newErrors[`lastName_${index}`] = 'Last name is required';
+        hasErrors = true;
+      } else if (traveler.lastName.length < 2) {
+        newErrors[`lastName_${index}`] = 'Last name must be at least 2 characters';
+        hasErrors = true;
+      } else if (!/^[a-zA-Z.]+$/.test(traveler.lastName)) {
+        newErrors[`lastName_${index}`] = 'Last name can only contain letters and dots (no spaces)';
+        hasErrors = true;
+      }
+
+      // Gender validation
+      if (!traveler.gender) {
+        newErrors[`gender_${index}`] = 'Please select a gender';
+        hasErrors = true;
+      }
+
+      // Date of Birth validation with age requirements
+      if (!traveler.dateOfBirth) {
+        newErrors[`dob_${index}`] = 'Date of birth is required';
+        hasErrors = true;
+      } else if (!isDateValidForType(traveler.dateOfBirth, traveler.type)) {
+        const range = getDateRangeForType(traveler.type);
+        const today = new Date();
+        const minDate = new Date(range.min);
+        const maxDate = new Date(range.max);
+
+        if (traveler.type === 'adult') {
+          newErrors[`dob_${index}`] = `Adult must be at least 12 years old (born on or before ${maxDate.toLocaleDateString()})`;
+        } else if (traveler.type === 'child') {
+          newErrors[`dob_${index}`] = `Child must be between 2-11 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`;
+        } else if (traveler.type === 'infant') {
+          newErrors[`dob_${index}`] = `Infant must be under 2 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`;
+        }
+        hasErrors = true;
+      }
+
+      // Title validation
+      if (!traveler.title) {
+        newErrors[`title_${index}`] = 'Please select a title';
+        hasErrors = true;
+      }
+
+      if (traveler.aadharNumber && traveler.aadharNumber.length !== 12) {
+        newErrors[`aadhar_${index}`] = 'Aadhar number must be exactly 12 digits';
+        hasErrors = true;
+      } else if (traveler.aadharNumber && !/^\d{12}$/.test(traveler.aadharNumber)) {
+        newErrors[`aadhar_${index}`] = 'Aadhar number must contain only numbers';
+        hasErrors = true;
+      }
+
+      if (traveler.passportNumber) {
+        const passportValue = traveler.passportNumber;
+
+        if (passportValue.length < 6 || passportValue.length > 9) {
+          newErrors[`passport_${index}`] = 'Passport number must be between 6-9 characters';
+          hasErrors = true;
+        } else if (!/^[A-Z][A-Z0-9]{5,8}$/.test(passportValue)) {
+          newErrors[`passport_${index}`] = 'Passport number must start with a letter and contain only letters and numbers';
+          hasErrors = true;
+        } else if (!/[0-9]/.test(passportValue)) {
+          newErrors[`passport_${index}`] = 'Passport number must contain at least one number';
+          hasErrors = true;
+        }
+      }
+
+      // Optional field validation
+      if (traveler.aadharNumber && !/^\d{12}$/.test(traveler.aadharNumber.replace(/\s/g, ''))) {
+        newErrors[`aadhar_${index}`] = 'Aadhar number must be 12 digits';
+        hasErrors = true;
+      }
+
+      if (traveler.passportNumber && !/^[A-Z0-9]{6,9}$/.test(traveler.passportNumber)) {
+        newErrors[`passport_${index}`] = 'Please enter a valid passport number';
+        hasErrors = true;
+      }
+    });
+
+    // Validate contact details
+    if (!email) {
+      newErrors['email'] = 'Email is required';
+      hasErrors = true;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      newErrors['email'] = 'Please enter a valid email address';
+      hasErrors = true;
+    }
+
+    if (!countryCode) {
+      newErrors['countryCode'] = 'Country code is required';
+      hasErrors = true;
+    }
+
+    if (!mobileNumber) {
+      newErrors['mobileNumber'] = 'Mobile number is required';
+      hasErrors = true;
+    } else if (!/^\d{10}$/.test(mobileNumber.replace(/\s/g, ''))) {
+      newErrors['mobileNumber'] = 'Please enter a valid 10-digit mobile number';
+      hasErrors = true;
+    }
+
+    if (hasErrors) {
+      setNameErrors(newErrors);
+
+      const firstErrorField = Object.keys(newErrors)[0];
+      const errorElement = document.querySelector(`[name="${firstErrorField}"]`);
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      // alert('Please fix the errors in the form before continuing.');
+      return;
+    }
+
     try {
-      // Get price ID and booking ID from sessionStorage
       const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
       const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
       const priceAvailabilityResponse = sessionStorage.getItem('priceAvailabilityResponse');
@@ -484,67 +659,55 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       if (priceAvailabilityResponse) {
         try {
           const parsedData = JSON.parse(priceAvailabilityResponse);
-          bookingId = parsedData.data.bookingId;
+          bookingId = parsedData.data?.bookingId || '';
         } catch (error) {
           console.error('Failed to parse priceAvailabilityResponse', error);
         }
       }
 
       if (fullFlightDetails) {
-        const parsedData = JSON.parse(fullFlightDetails);
-        const flightData = parsedData.data;
-        const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
-        priceId = selectedFare?.priceId || selectedFare?.id || '';
+        try {
+          const parsedData = JSON.parse(fullFlightDetails);
+          const flightData = parsedData.data;
+          const selectedFare = flightData?.fareOptions?.[parseInt(selectedFareIndex)];
+          priceId = selectedFare?.priceId || selectedFare?.id || '';
 
-        if (bookingId) {
-          sessionStorage.setItem('bookingId', bookingId);
-          console.log('Booking ID stored in sessionStorage:', bookingId);
+          if (bookingId) {
+            sessionStorage.setItem('bookingId', bookingId);
+            console.log('Booking ID stored in sessionStorage:', bookingId);
+          }
+        } catch (error) {
+          console.error('Failed to parse fullFlightDetails', error);
         }
       }
 
-      // Prepare traveler information object
       const travelerInfo = {
         travelers: travelers.map(traveler => ({
           type: traveler.type,
           title: traveler.title,
-          firstName: traveler.firstName,
-          lastName: traveler.lastName,
+          firstName: traveler.firstName.trim().replace(/\s+/g, ' '),
+          lastName: traveler.lastName.trim(),
           gender: traveler.gender,
           dateOfBirth: traveler.dateOfBirth,
-          aadharNumber: traveler.aadharNumber || null,
-          passportNumber: traveler.passportNumber || null
+          aadharNumber: traveler.aadharNumber?.replace(/\s/g, '') || null,
+          passportNumber: traveler.passportNumber?.toUpperCase() || null
         })),
         contactDetails: {
-          email,
-          countryCode,
-          mobileNumber
+          email: email.trim().toLowerCase(),
+          countryCode: countryCode.trim(),
+          mobileNumber: mobileNumber.replace(/\s/g, '')
         },
         withInsurance,
         timestamp: new Date().toISOString()
       };
 
-      // Store traveler information in sessionStorage
       sessionStorage.setItem('travelerInfo', JSON.stringify(travelerInfo));
 
-      // Prepare complete booking data object
       const bookingData = {
         bookingId: bookingId,
         priceId: priceId,
-        travelers: travelers.map(traveler => ({
-          type: traveler.type,
-          title: traveler.title,
-          firstName: traveler.firstName,
-          lastName: traveler.lastName,
-          gender: traveler.gender,
-          dateOfBirth: traveler.dateOfBirth,
-          aadharNumber: traveler.aadharNumber || null,
-          passportNumber: traveler.passportNumber || null
-        })),
-        contactDetails: {
-          email,
-          countryCode,
-          mobileNumber
-        },
+        travelers: travelerInfo.travelers,
+        contactDetails: travelerInfo.contactDetails,
         withInsurance,
         flightDetails: {
           airline: flightDetails.airline,
@@ -572,11 +735,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         timestamp: new Date().toISOString()
       };
 
-      // === CALL BOOKING DETAILS API FIRST ===
       if (bookingId) {
         console.log('Calling Booking Details API for Booking ID:', bookingId);
 
-        // Transform traveler data to match the API format
         const bookingDetailsPayload = {
           bookingId: bookingId,
           paymentInfos: [
@@ -585,70 +746,53 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             }
           ],
           travellerInfo: travelers.map(traveler => {
-            // Map traveler type to API format
             let pt: 'ADULT' | 'CHILD' | 'INFANT' = 'ADULT';
             if (traveler.type === 'child') pt = 'CHILD';
             if (traveler.type === 'infant') pt = 'INFANT';
 
-            // Map title to API format (remove dots)
             const ti = traveler.title.replace(/\./g, '');
 
             return {
               ti: ti,
-              fN: traveler.firstName,
-              lN: traveler.lastName,
+              fN: traveler.firstName.trim().replace(/\s+/g, ' '),
+              lN: traveler.lastName.trim(),
               pt: pt,
               dob: traveler.dateOfBirth,
-              pNat: 'IN', // Default to India, you might want to make this dynamic
-              pNum: traveler.passportNumber || '',
-              eD: '', // Expiry date - you might want to add this to your form
-              pid: traveler.passportNumber ? '2020-01-01' : undefined, // Placeholder, make dynamic
-              di: traveler.aadharNumber || undefined,
-              ssrBaggageInfos: [], // Add baggage selections if needed
-              ssrMealInfos: [], // Add meal selections if needed
-              ssrSeatInfos: [], // Add seat selections if needed
-              ssrExtraServiceInfos: [] // Add extra services if needed
+              pNat: 'IN',
+              pNum: traveler.passportNumber?.toUpperCase() || '',
+              eD: '',
+              pid: traveler.passportNumber ? '2020-01-01' : undefined,
+              di: traveler.aadharNumber?.replace(/\s/g, '') || undefined,
+              ssrBaggageInfos: [],
+              ssrMealInfos: [],
+              ssrSeatInfos: [],
+              ssrExtraServiceInfos: []
             };
           }),
           deliveryInfo: {
-            emails: [email],
-            contacts: [`${countryCode}${mobileNumber}`]
+            emails: [email.trim().toLowerCase()],
+            contacts: [`${countryCode.trim()}${mobileNumber.replace(/\s/g, '')}`]
           },
           contactInfo: {
-            emails: [email],
-            contacts: [`${countryCode}${mobileNumber}`],
-            ecn: '' // Emergency contact name - you might want to add this to your form
+            emails: [email.trim().toLowerCase()],
+            contacts: [`${countryCode.trim()}${mobileNumber.replace(/\s/g, '')}`],
+            ecn: ''
           }
         };
-
-        // Add GST info if available (you can add this to your form)
-        // bookingDetailsPayload.gstInfo = {
-        //   gstNumber: '',
-        //   registeredName: '',
-        //   email: '',
-        //   mobile: '',
-        //   address: ''
-        // };
 
         try {
           console.log('Booking Details Payload:', JSON.stringify(bookingDetailsPayload, null, 2));
 
-          // Get token from cookies
-          // const token = getTokenFromCookies();
           const token = Cookies.get("token");
-          console.log(token);
-          console.log("%#%#%##%#%#%#%#%#%#",token);
-          
+          console.log('Token present:', !!token);
+
           if (!token) {
             console.warn('No authentication token found in cookies');
-            // You might want to handle this case - maybe redirect to login
           }
 
-          // Call the booking details API with token from cookies
           const bookingDetailsResult = await getBookingDetails(bookingDetailsPayload);
           console.log('Booking Details API Response:', bookingDetailsResult);
 
-          // Store booking details response in sessionStorage
           sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
             data: bookingDetailsResult,
             timestamp: new Date().toISOString(),
@@ -660,7 +804,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         } catch (bookingDetailsError) {
           console.error('Booking Details API failed:', bookingDetailsError);
 
-          // Store error response but continue with seat map API
           sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
             error: true,
             message: 'Failed to get booking details',
@@ -672,27 +815,23 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           console.warn('Continuing with seat map despite booking details API failure');
         }
 
-        // === THEN CALL SEAT MAP API ===
         console.log('Fetching seat map for Booking ID:', bookingId);
 
         try {
           const seatMapResult = await getSeatMap(bookingId);
           console.log('Seat Map API Response:', seatMapResult);
 
-          // Store seat map response in sessionStorage
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             data: seatMapResult,
             timestamp: new Date().toISOString(),
             bookingId: bookingId
           }));
 
-          // Add seat map data to bookingData
           bookingData.seatMap = seatMapResult;
 
         } catch (apiError) {
           console.error('Seat map API failed:', apiError);
 
-          // Store error response in sessionStorage but continue with booking
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             error: true,
             message: 'Failed to fetch seat map',
@@ -706,7 +845,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       } else {
         console.warn('No booking ID found in sessionStorage');
 
-        // Store warning in sessionStorage
         sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
           error: true,
           message: 'No booking ID found for booking details',
@@ -720,7 +858,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }));
       }
 
-      // Log all user-filled data
       console.log('=== BOOKING DATA ===');
       console.log('Booking ID:', bookingData.bookingId);
       console.log('Price ID:', bookingData.priceId);
@@ -729,23 +866,14 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       console.log('Price Details:', bookingData.priceDetails);
       console.log('Complete Data:', bookingData);
 
-      // Log traveler info separately
       console.log('=== TRAVELER INFO STORED ===');
       console.log('Traveler Info:', travelerInfo);
 
-      // Store everything under a single key in sessionStorage
       sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
+      sessionStorage.setItem('currentTravelers', JSON.stringify(travelerInfo.travelers));
+      sessionStorage.setItem('currentContactDetails', JSON.stringify(travelerInfo.contactDetails));
+      sessionStorage.setItem('travellerInfoValidated', 'true');
 
-      // Optionally store travelers separately for easy access
-      sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
-      sessionStorage.setItem('currentTravelers', JSON.stringify(travelers));
-      sessionStorage.setItem('currentContactDetails', JSON.stringify({
-        email,
-        countryCode,
-        mobileNumber
-      }));
-
-      // Call onContinue callback
       if (onContinue) {
         onContinue();
       }
@@ -753,7 +881,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     } catch (error) {
       console.error('Error in handleContinue:', error);
 
-      // Store error in sessionStorage
       sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
         error: true,
         message: 'An error occurred while processing your request',
@@ -764,7 +891,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       alert('An error occurred while processing your request. Please try again.');
     }
   };
-  
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -949,143 +1076,379 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
             {/* Traveller Forms */}
             <div className="space-y-4">
-              {travelers.map((traveler, index) => (
-                <div key={index} className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-red-500 text-white px-6 py-3 font-medium text-sm">
-                    {getTravelerTypeLabel(
-                      traveler.type,
-                      travelers.slice(0, index).filter(t => t.type === traveler.type).length
-                    )}
+              {travelers.map((traveler, index) => {
+                const dateRange = getDateRangeForType(traveler.type);
+
+                return (
+                  <div key={index} className="bg-white rounded-lg border border-gray-200">
+                    <div className="bg-red-500 text-white px-6 py-3 font-medium text-sm">
+                      {getTravelerTypeLabel(
+                        traveler.type,
+                        travelers.slice(0, index).filter(t => t.type === traveler.type).length
+                      )}
+                    </div>
+
+                    <div className="p-6 space-y-4">
+                      {/* Row 1: Title, First Name, Last Name */}
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                            Title
+                          </label>
+                          <select
+                            value={traveler.title}
+                            onChange={(e) => updateTraveler(index, "title", e.target.value)}
+                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                          >
+                            {titleOptions[
+                              traveler.type as keyof typeof titleOptions
+                            ].map((option) => (
+                              <option key={option}>{option}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                            First & Middle Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.firstName}
+                            onChange={(e) => {
+                              const cleaned = validateNameInput(e.target.value, 'firstName');
+                              updateTraveler(index, "firstName", cleaned);
+
+                              if (cleaned.length > 0 && nameErrors[`firstName_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`firstName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value.trim()) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`firstName_${index}`]: 'First name is required'
+                                }));
+                              } else if (e.target.value.length < 2) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`firstName_${index}`]: 'Name must be at least 2 characters'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`firstName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter first & middle name"
+                            maxLength={50}
+                          />
+                          {nameErrors[`firstName_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`firstName_${index}`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                            Last Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.lastName}
+                            onChange={(e) => {
+                              const cleaned = validateNameInput(e.target.value, 'lastName');
+                              updateTraveler(index, "lastName", cleaned);
+
+                              if (cleaned.length > 0 && nameErrors[`lastName_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`lastName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value.trim()) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`lastName_${index}`]: 'Last name is required'
+                                }));
+                              } else if (e.target.value.length < 2) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`lastName_${index}`]: 'Name must be at least 2 characters'
+                                }));
+                              } else if (/\s/.test(e.target.value)) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`lastName_${index}`]: 'Last name cannot contain spaces'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`lastName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter last name"
+                            maxLength={30}
+                          />
+                          {nameErrors[`lastName_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`lastName_${index}`]}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Date of Birth with dynamic min/max based on traveler type */}
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          Date of Birth <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="date"
+                            value={traveler.dateOfBirth}
+                            min={dateRange.min}
+                            max={dateRange.max}
+                            onChange={(e) => {
+                              updateTraveler(index, "dateOfBirth", e.target.value);
+                              // Clear DOB error when user selects a new date
+                              if (nameErrors[`dob_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`dob_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`dob_${index}`]: 'Date of birth is required'
+                                }));
+                              } else if (!isDateValidForType(e.target.value, traveler.type)) {
+                                const range = getDateRangeForType(traveler.type);
+                                const maxDate = new Date(range.max);
+
+                                if (traveler.type === 'adult') {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`dob_${index}`]: `Adult must be at least 12 years old (born on or before ${maxDate.toLocaleDateString()})`
+                                  }));
+                                } else if (traveler.type === 'child') {
+                                  const minDate = new Date(range.min);
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`dob_${index}`]: `Child must be between 2-11 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`
+                                  }));
+                                } else if (traveler.type === 'infant') {
+                                  const minDate = new Date(range.min);
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`dob_${index}`]: `Infant must be under 2 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`
+                                  }));
+                                }
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`dob_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                          />
+                          <CalendarIcon className="absolute right-3 top-2.5 text-gray-400 w-4 h-4 pointer-events-none" />
+                        </div>
+                        {nameErrors[`dob_${index}`] && (
+                          <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${index}`]}</p>
+                        )}
+                        <p className="text-xs text-gray-500 mt-1">
+                          {traveler.type === 'adult' && 'Must be 12 years or older'}
+                          {traveler.type === 'child' && 'Must be between 2-11 years old'}
+                          {traveler.type === 'infant' && 'Must be under 2 years old'}
+                        </p>
+                      </div>
+
+                      {/* Row 2: Gender, Aadhar, Passport */}
+                      <div className="grid grid-cols-2 gap-4">
+                        {/* Gender */}
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                            Gender <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            value={traveler.gender || ""}
+                            onChange={(e) => {
+                              updateTraveler(index, "gender", e.target.value);
+                              if (nameErrors[`gender_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`gender_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`gender_${index}`]: 'Please select a gender'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`gender_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`gender_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                          >
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                            <option value="prefer-not-to-say">Prefer not to say</option>
+                          </select>
+                          {nameErrors[`gender_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`gender_${index}`]}</p>
+                          )}
+                        </div>
+
+                        {/* Aadhar */}
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                            Aadhar Number <span className="text-gray-400">(optional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.aadharNumber || ""}
+                            onChange={(e) => {
+                              // Allow only numbers and limit to 12 digits
+                              const value = e.target.value.replace(/\D/g, '').slice(0, 12);
+                              updateTraveler(index, "aadharNumber", value);
+                              if (nameErrors[`aadhar_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`aadhar_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const value = e.target.value;
+                              if (value && value.length !== 12) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`aadhar_${index}`]: 'Aadhar number must be exactly 12 digits'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`aadhar_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`aadhar_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter 12-digit Aadhar number"
+                            maxLength={12}
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                          />
+                          {nameErrors[`aadhar_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`aadhar_${index}`]}</p>
+                          )}
+                        </div>
+
+                        {/* Passport */}
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                            Passport Number <span className="text-gray-400">(optional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.passportNumber || ""}
+                            onChange={(e) => {
+                              // Convert to uppercase and allow only alphanumeric characters
+                              const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
+                              updateTraveler(index, "passportNumber", value);
+                              if (nameErrors[`passport_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`passport_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const value = e.target.value;
+                              if (value) {
+                                // Passport number validation rules:
+                                // - 6-9 alphanumeric characters
+                                // - First character must be a letter
+                                // - Should contain at least one number
+                                if (value.length < 6 || value.length > 9) {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`passport_${index}`]: 'Passport number must be between 6-9 characters'
+                                  }));
+                                } else if (!/^[A-Z][A-Z0-9]{5,8}$/.test(value)) {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`passport_${index}`]: 'Passport number must start with a letter and contain only letters and numbers'
+                                  }));
+                                } else if (!/[0-9]/.test(value)) {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`passport_${index}`]: 'Passport number must contain at least one number'
+                                  }));
+                                } else {
+                                  setNameErrors(prev => {
+                                    const newErrors = { ...prev };
+                                    delete newErrors[`passport_${index}`];
+                                    return newErrors;
+                                  });
+                                }
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`passport_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter passport number (e.g., A1234567)"
+                            maxLength={9}
+                            inputMode="text"
+                          />
+                          {nameErrors[`passport_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`passport_${index}`]}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-
-                  <div className="p-6 space-y-4">
-                    {/* Row 1: Title, First Name, Last Name */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Title
-                        </label>
-                        <select
-                          value={traveler.title}
-                          onChange={(e) => updateTraveler(index, "title", e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                        >
-                          {titleOptions[
-                            traveler.type as keyof typeof titleOptions
-                          ].map((option) => (
-                            <option key={option}>{option}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          First & Middle Name
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.firstName}
-                          onChange={(e) =>
-                            updateTraveler(index, "firstName", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter first & middle name"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Last Name
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.lastName}
-                          onChange={(e) =>
-                            updateTraveler(index, "lastName", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter last name"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Date of Birth */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                        Date of Birth
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="date"
-                          value={traveler.dateOfBirth}
-                          onChange={(e) =>
-                            updateTraveler(index, "dateOfBirth", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                        />
-                        <CalendarIcon className="absolute right-3 top-2.5 text-gray-400 w-4 h-4 pointer-events-none" />
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1">DD/MM/YY</p>
-                    </div>
-
-                    {/* Row 2: Gender, Aadhar, Passport */}
-                    <div className="grid grid-cols-2 gap-4">
-                      {/* Gender */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Gender <span className="text-red-500">*</span>
-                        </label>
-                        <select
-                          value={traveler.gender || ""}
-                          onChange={(e) =>
-                            updateTraveler(index, "gender", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          required
-                        >
-                          <option value="">Select Gender</option>
-                          <option value="male">Male</option>
-                          <option value="female">Female</option>
-                          <option value="other">Other</option>
-                          <option value="prefer-not-to-say">Prefer not to say</option>
-                        </select>
-                      </div>
-
-                      {/* Aadhar */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Aadhar Number <span className="text-gray-400">(optional)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.aadharNumber || ""}
-                          onChange={(e) =>
-                            updateTraveler(index, "aadharNumber", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter Aadhar number"
-                        />
-                      </div>
-
-                      {/* Passport */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Passport Number <span className="text-gray-400">(optional)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.passportNumber || ""}
-                          onChange={(e) =>
-                            updateTraveler(index, "passportNumber", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter passport number"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
 
               {/* Contact Details Form - Common for all travelers */}
               <div className="bg-white rounded-lg border border-gray-200">
@@ -1099,10 +1462,42 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (nameErrors['email']) {
+                          setNameErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors['email'];
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      onBlur={(e) => {
+                        if (!e.target.value) {
+                          setNameErrors(prev => ({
+                            ...prev,
+                            email: 'Email is required'
+                          }));
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value)) {
+                          setNameErrors(prev => ({
+                            ...prev,
+                            email: 'Please enter a valid email address'
+                          }));
+                        } else {
+                          setNameErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors['email'];
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['email'] ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="Enter email address"
                     />
+                    {nameErrors['email'] && (
+                      <p className="text-xs text-red-500 mt-1">{nameErrors['email']}</p>
+                    )}
                   </div>
 
                   {/* Country Code & Mobile */}
@@ -1114,9 +1509,36 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       <input
                         type="text"
                         value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                        onChange={(e) => {
+                          setCountryCode(e.target.value);
+                          if (nameErrors['countryCode']) {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['countryCode'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (!e.target.value) {
+                            setNameErrors(prev => ({
+                              ...prev,
+                              countryCode: 'Country code is required'
+                            }));
+                          } else {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['countryCode'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['countryCode'] ? 'border-red-500' : 'border-gray-300'
+                          }`}
                       />
+                      {nameErrors['countryCode'] && (
+                        <p className="text-xs text-red-500 mt-1">{nameErrors['countryCode']}</p>
+                      )}
                     </div>
                     <div className="col-span-3">
                       <label className="block text-xs font-medium text-gray-700 mb-1.5">
@@ -1125,10 +1547,43 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       <input
                         type="tel"
                         value={mobileNumber}
-                        onChange={(e) => setMobileNumber(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                        onChange={(e) => {
+                          setMobileNumber(e.target.value);
+                          if (nameErrors['mobileNumber']) {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['mobileNumber'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (!e.target.value) {
+                            setNameErrors(prev => ({
+                              ...prev,
+                              mobileNumber: 'Mobile number is required'
+                            }));
+                          } else if (!/^\d{10}$/.test(e.target.value.replace(/\s/g, ''))) {
+                            setNameErrors(prev => ({
+                              ...prev,
+                              mobileNumber: 'Please enter a valid 10-digit mobile number'
+                            }));
+                          } else {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['mobileNumber'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-gray-300'
+                          }`}
                         placeholder="Enter mobile number"
+                        maxLength={10}
                       />
+                      {nameErrors['mobileNumber'] && (
+                        <p className="text-xs text-red-500 mt-1">{nameErrors['mobileNumber']}</p>
+                      )}
                     </div>
                   </div>
                 </div>
