@@ -1942,8 +1942,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           key={i}
                           onClick={() => setSelectedTravelerForBaggage(i)}
                           className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForBaggage === i
-                            ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
-                            : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
+                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
+                              : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
                             }`}
                         >
                           <div className="flex items-center gap-2">
@@ -1988,18 +1988,18 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                     const isSelected = quantity > 0;
 
-                    const handleAddMeal = (meal: MealPricing, travelerIndex: number) => {
+                    const handleAddMeal = () => {
                       if (travelerCount > 1) {
                         // Handle per traveler meal selection
                         setSelectedMealsPerTraveler(prev => {
                           const newSelections = [...prev];
-                          if (!newSelections[travelerIndex]) {
-                            newSelections[travelerIndex] = {};
+                          if (!newSelections[selectedTravelerForBaggage]) {
+                            newSelections[selectedTravelerForBaggage] = {};
                           }
 
-                          const currentCount = newSelections[travelerIndex][meal.id] || 0;
-                          newSelections[travelerIndex] = {
-                            ...newSelections[travelerIndex],
+                          const currentCount = newSelections[selectedTravelerForBaggage][meal.id] || 0;
+                          newSelections[selectedTravelerForBaggage] = {
+                            ...newSelections[selectedTravelerForBaggage],
                             [meal.id]: currentCount + 1
                           };
 
@@ -2028,21 +2028,21 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       }
                     };
 
-                    const handleRemoveMeal = (meal: MealPricing, travelerIndex: number) => {
+                    const handleRemoveMeal = () => {
                       if (travelerCount > 1) {
                         // Handle per traveler meal removal
                         setSelectedMealsPerTraveler(prev => {
                           const newSelections = [...prev];
-                          if (!newSelections[travelerIndex]) return prev;
+                          if (!newSelections[selectedTravelerForBaggage]) return prev;
 
-                          const currentCount = newSelections[travelerIndex][meal.id] || 0;
+                          const currentCount = newSelections[selectedTravelerForBaggage][meal.id] || 0;
 
                           if (currentCount <= 1) {
-                            const { [meal.id]: _, ...rest } = newSelections[travelerIndex];
-                            newSelections[travelerIndex] = rest;
+                            const { [meal.id]: _, ...rest } = newSelections[selectedTravelerForBaggage];
+                            newSelections[selectedTravelerForBaggage] = rest;
                           } else {
-                            newSelections[travelerIndex] = {
-                              ...newSelections[travelerIndex],
+                            newSelections[selectedTravelerForBaggage] = {
+                              ...newSelections[selectedTravelerForBaggage],
                               [meal.id]: currentCount - 1
                             };
                           }
@@ -2087,8 +2087,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div
                         key={meal.id}
                         className={`group relative flex items-center justify-between p-5 border-2 rounded-xl transition-all duration-300 hover:shadow-lg ${isSelected
-                          ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
-                          : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
+                            ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
+                            : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
                           }`}
                       >
                         {/* Decorative element */}
@@ -2097,8 +2097,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                         <div className="flex items-center gap-4">
                           <div className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 ${isSelected
-                            ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
-                            : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
+                              ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
+                              : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
                             }`}>
                             <Utensils className="w-7 h-7" />
                           </div>
@@ -2170,8 +2170,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                             <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
                               <div className="flex items-center gap-3">
                                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
-                                  ? 'bg-orange-500 text-white'
-                                  : 'bg-gray-200 text-gray-700'
+                                    ? 'bg-orange-500 text-white'
+                                    : 'bg-gray-200 text-gray-700'
                                   }`}>
                                   {i + 1}
                                 </div>
@@ -2218,8 +2218,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           key={i}
                           onClick={() => setSelectedTravelerForBaggage(i)}
                           className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForBaggage === i
-                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
-                              : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
+                            ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
+                            : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
                             }`}
                         >
                           <div className="flex items-center gap-2">
@@ -2394,8 +2394,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div
                         key={baggage.id}
                         className={`group relative flex items-center justify-between p-5 border-2 rounded-xl transition-all duration-300 hover:shadow-lg ${isSelected
-                            ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
-                            : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
+                          ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
+                          : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
                           }`}
                       >
                         {/* Decorative element */}
@@ -2404,8 +2404,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                         <div className="flex items-center gap-4">
                           <div className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 ${isSelected
-                              ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
-                              : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
+                            ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
+                            : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
                             }`}>
                             <Package className="w-7 h-7" />
                           </div>
@@ -2447,8 +2447,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                               onClick={handleAddBaggageClick}
                               disabled={travelerHasReachedLimit}
                               className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 group ${!travelerHasReachedLimit
-                                  ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600 shadow-lg hover:shadow-xl'
-                                  : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600 shadow-lg hover:shadow-xl'
+                                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                                 }`}
                               title="Add"
                             >
@@ -2481,8 +2481,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                             <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
                               <div className="flex items-center gap-3">
                                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
-                                    ? 'bg-orange-500 text-white'
-                                    : 'bg-gray-200 text-gray-700'
+                                  ? 'bg-orange-500 text-white'
+                                  : 'bg-gray-200 text-gray-700'
                                   }`}>
                                   {i + 1}
                                 </div>
