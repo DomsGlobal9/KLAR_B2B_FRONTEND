@@ -219,6 +219,23 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     return () => clearInterval(timer);
   }, [timeLeft]);
 
+  useEffect(() => {
+    if (timeLeft === 0) {
+      // Clear all session storage data
+      sessionStorage.removeItem('travelerInfo');
+      sessionStorage.removeItem('seatMapResponse');
+      sessionStorage.removeItem('priceAvailabilityResponse');
+      sessionStorage.removeItem('seatSelection');
+
+      // Redirect to main page (adjust the path as needed)
+      navigate('/');
+
+      // Optional: Show alert message
+      alert('Session expired. Please start your booking again.');
+    }
+  }, [timeLeft, navigate]);
+
+
   // Format time as MM:SS
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -1942,8 +1959,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           key={i}
                           onClick={() => setSelectedTravelerForBaggage(i)}
                           className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForBaggage === i
-                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
-                              : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
+                            ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
+                            : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
                             }`}
                         >
                           <div className="flex items-center gap-2">
@@ -2087,8 +2104,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div
                         key={meal.id}
                         className={`group relative flex items-center justify-between p-5 border-2 rounded-xl transition-all duration-300 hover:shadow-lg ${isSelected
-                            ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
-                            : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
+                          ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
+                          : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
                           }`}
                       >
                         {/* Decorative element */}
@@ -2097,8 +2114,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                         <div className="flex items-center gap-4">
                           <div className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 ${isSelected
-                              ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
-                              : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
+                            ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
+                            : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
                             }`}>
                             <Utensils className="w-7 h-7" />
                           </div>
@@ -2170,8 +2187,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                             <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
                               <div className="flex items-center gap-3">
                                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
-                                    ? 'bg-orange-500 text-white'
-                                    : 'bg-gray-200 text-gray-700'
+                                  ? 'bg-orange-500 text-white'
+                                  : 'bg-gray-200 text-gray-700'
                                   }`}>
                                   {i + 1}
                                 </div>
