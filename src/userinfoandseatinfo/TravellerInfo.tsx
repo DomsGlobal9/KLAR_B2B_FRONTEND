@@ -12,7 +12,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { getSeatMap, getBookingDetails } from '../api/flights.api';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -56,6 +56,7 @@ interface DateRange {
 }
 
 export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('flights');
   const [currentStep] = useState(2);
   const [travelerCounts, setTravelerCounts] = useState({ adults: 1, children: 0, infants: 0 });
@@ -75,8 +76,77 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   const [withInsurance, setWithInsurance] = useState(true);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(15 * 60);
+  const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 minutes in seconds
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
+  const [hasTimerExpired, setHasTimerExpired] = useState(false);
+
+  // Timer redirect effect
+  useEffect(() => {
+    // Check if timer has expired
+    if (timeLeft <= 0) {
+      setHasTimerExpired(true);
+      // Clear any session storage related to the current booking
+      sessionStorage.removeItem('travelerInfo');
+      sessionStorage.removeItem('currentBooking');
+      sessionStorage.removeItem('currentTravelers');
+      sessionStorage.removeItem('currentContactDetails');
+      sessionStorage.removeItem('travellerInfoValidated');
+      
+      // Redirect to main page
+      navigate('/', { replace: true });
+      return;
+    }
+
+    // Set up timer interval
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    // Cleanup interval on component unmount
+    return () => clearInterval(timer);
+  }, [timeLeft, navigate]);
+
+  // Store timer in sessionStorage to persist across refreshes
+  useEffect(() => {
+    // Check if there's a stored timer value
+    const storedTimer = sessionStorage.getItem('bookingTimer');
+    const timerStartTime = sessionStorage.getItem('timerStartTime');
+    
+    if (storedTimer && timerStartTime) {
+      const elapsedSeconds = Math.floor((Date.now() - parseInt(timerStartTime)) / 1000);
+      const remainingTime = Math.max(0, parseInt(storedTimer) - elapsedSeconds);
+      
+      if (remainingTime <= 0) {
+        setTimeLeft(0);
+        setHasTimerExpired(true);
+        sessionStorage.removeItem('bookingTimer');
+        sessionStorage.removeItem('timerStartTime');
+        navigate('/', { replace: true });
+      } else {
+        setTimeLeft(remainingTime);
+      }
+    } else {
+      // Initialize timer
+      const initialTime = 15 * 60; // 15 minutes
+      setTimeLeft(initialTime);
+      sessionStorage.setItem('bookingTimer', initialTime.toString());
+      sessionStorage.setItem('timerStartTime', Date.now().toString());
+    }
+  }, [navigate]);
+
+  // Update sessionStorage when timer changes
+  useEffect(() => {
+    if (timeLeft > 0) {
+      sessionStorage.setItem('bookingTimer', timeLeft.toString());
+      sessionStorage.setItem('timerStartTime', Date.now().toString());
+    }
+  }, [timeLeft]);
 
   // Helper function to get date ranges based on traveler type
   const getDateRangeForType = (type: 'adult' | 'child' | 'infant'): DateRange => {
@@ -164,14 +234,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         return false;
     }
   };
-
-  useEffect(() => {
-    if (timeLeft <= 0) return;
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft]);
 
   useEffect(() => {
     const flightSearchParams = sessionStorage.getItem('flightSearchParams');
@@ -515,6 +577,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   };
 
   const handleContinue = async () => {
+    // Check if timer has expired
+    if (timeLeft <= 0) {
+      navigate('/', { replace: true });
+      return;
+    }
+
     console.log("Clicked continue button!!!!!!!!!!!!!!!!");
 
     // ========== VALIDATION SECTION ==========
@@ -874,6 +942,10 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.setItem('currentContactDetails', JSON.stringify(travelerInfo.contactDetails));
       sessionStorage.setItem('travellerInfoValidated', 'true');
 
+      // Clear timer-related data on successful submission
+      sessionStorage.removeItem('bookingTimer');
+      sessionStorage.removeItem('timerStartTime');
+
       if (onContinue) {
         onContinue();
       }
@@ -914,13 +986,13 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold" style={{ color: '#4A5FC7' }}>
+            <div className="flex items-center gap-4 sm:gap-8">
+              <h1 className="text-xl sm:text-2xl font-bold" style={{ color: '#4A5FC7' }}>
                 Klar
               </h1>
-              <nav className="flex gap-2">
+              <nav className="hidden sm:flex gap-2">
                 {[
                   { id: 'flights', icon: Plane, label: 'Flights' },
                   { id: 'hotels', icon: Hotel, label: 'Hotels' },
@@ -936,27 +1008,27 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       }`}
                   >
                     <item.icon className="w-4 h-4" />
-                    {item.label}
+                    <span className="hidden lg:inline">{item.label}</span>
                   </button>
                 ))}
               </nav>
             </div>
-            <button className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
-              <User className="w-5 h-5 text-white" />
+            <button className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-700 flex items-center justify-center">
+              <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Progress Steps */}
-      <div className="bg-white border-b border-gray-100 py-6">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex items-center">
+      <div className="bg-white border-b border-gray-100 py-4 sm:py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between sm:justify-start overflow-x-auto pb-2 sm:pb-0">
             {steps.map((step, index) => (
               <React.Fragment key={step.id}>
-                <div className="flex flex-col items-center">
+                <div className="flex flex-col items-center min-w-[60px] sm:min-w-0">
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${step.id < currentStep
+                    className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-semibold ${step.id < currentStep
                       ? 'bg-orange-500 text-white'
                       : step.id === currentStep
                         ? 'bg-orange-500 text-white'
@@ -966,7 +1038,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center max-w-[100px] ${step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
+                    className={`text-[10px] sm:text-xs mt-1 sm:mt-2 text-center max-w-[80px] sm:max-w-[100px] ${step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
                       }`}
                   >
                     {step.name}
@@ -974,7 +1046,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-0.5 mx-4 mb-5 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                    className={`flex-1 h-0.5 mx-1 sm:mx-4 mb-3 sm:mb-5 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
                       }`}
                   />
                 )}
@@ -986,11 +1058,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
       {/* Timer Banner */}
       <div className="bg-orange-50 border-b border-orange-100">
-        <div className="max-w-7xl mx-auto px-6 py-2">
-          <div className="flex items-center justify-end gap-2 text-sm">
-            <Clock className="w-4 h-4 text-orange-600" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2">
+          <div className="flex items-center justify-center sm:justify-end gap-2 text-xs sm:text-sm">
+            <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-orange-600" />
             <span className="text-orange-600 font-medium">Complete your booking in</span>
-            <span className="bg-orange-600 text-white px-2 py-0.5 rounded-md font-mono">
+            <span className="bg-orange-600 text-white px-2 py-0.5 rounded-md font-mono text-xs sm:text-sm">
               {formatTime(timeLeft)}
             </span>
           </div>
@@ -998,75 +1070,77 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       </div>
 
       {/* Main Content */}
-      <div className="flex justify-center max-w-7xl mx-auto px-6 py-8">
-        <div className="flex gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
+        <div className="flex flex-col lg:flex-row gap-6">
           {/* Left Side - Forms */}
-          <div className="flex-1 max-w-3xl">
-            <h2 className="text-xl font-bold text-gray-900 mb-6">Confirm your Booking</h2>
+          <div className="flex-1 max-w-3xl ml-44">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Confirm your Booking</h2>
 
             {/* Flight Card - Compact */}
-            <div className="bg-white rounded-lg border border-gray-200 p-5 mb-6">
-              <div className="flex items-center gap-6">
+            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
                 {/* Airline Logo and Info */}
-                <div className="text-center min-w-[100px]">
-                  <div className="w-12 h-12 bg-red-500 hover:bg-red-600 rounded-lg flex items-center justify-center mb-2 mx-auto">
-                    <span className="text-white font-bold text-lg">
+                <div className="flex sm:block items-center gap-3 w-full sm:w-auto">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-500 hover:bg-red-600 rounded-lg flex items-center justify-center">
+                    <span className="text-white font-bold text-sm sm:text-lg">
                       {flightDetails.airline.substring(0, 2).toUpperCase()}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-gray-900 truncate max-w-[100px]">
-                    {flightDetails.airline}
+                  <div className="sm:text-center sm:mt-2">
+                    <div className="text-xs sm:text-sm font-semibold text-gray-900 truncate max-w-[120px] sm:max-w-[100px]">
+                      {flightDetails.airline}
+                    </div>
+                    <div className="text-xs text-gray-500">{flightDetails.flightNumber}</div>
+                    <div className="text-xs text-gray-500 hidden sm:block">Economy</div>
                   </div>
-                  <div className="text-xs text-gray-500">{flightDetails.flightNumber}</div>
-                  <div className="text-xs text-gray-500">Economy</div>
                 </div>
 
                 {/* Flight Route Details */}
-                <div className="flex-1">
+                <div className="flex-1 w-full">
                   {/* Departure and Arrival Times */}
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between">
                     <div className="text-center">
-                      <div className="text-lg font-bold text-gray-900">{flightDetails.departureTime}</div>
+                      <div className="text-base sm:text-lg font-bold text-gray-900">{flightDetails.departureTime}</div>
                       <div className="text-xs text-gray-600">{flightDetails.from}</div>
-                      <div className="text-xs text-gray-500">{flightDetails.departureDate}</div>
+                      <div className="text-[10px] sm:text-xs text-gray-500">{flightDetails.departureDate}</div>
                     </div>
 
                     {/* Flight Path with Duration and Stops */}
-                    <div className="flex-1 mx-4">
+                    <div className="flex-1 mx-2 sm:mx-4">
                       {/* Duration above the line */}
-                      <div className="text-center text-xs text-gray-500 mb-1">
+                      <div className="text-center text-[10px] sm:text-xs text-gray-500 mb-1">
                         {flightDetails.duration}
                       </div>
                       {/* The line */}
                       <div className="w-full h-0.5 bg-gray-200 relative">
                         <div className="absolute top-1/2 left-0 right-0 -translate-y-1/2 flex justify-between">
-                          <div className="w-2 h-2 rounded-full bg-gray-400"></div>
-                          <div className="w-2 h-2 rounded-full bg-gray-400"></div>
+                          <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-gray-400"></div>
+                          <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-gray-400"></div>
                         </div>
                       </div>
                       {/* Stops below the line */}
-                      <div className="text-center text-xs text-gray-500 mt-1">
+                      <div className="text-center text-[10px] sm:text-xs text-gray-500 mt-1">
                         {flightDetails.stops}
                       </div>
                     </div>
 
                     <div className="text-center">
-                      <div className="text-lg font-bold text-gray-900">{flightDetails.arrivalTime}</div>
+                      <div className="text-base sm:text-lg font-bold text-gray-900">{flightDetails.arrivalTime}</div>
                       <div className="text-xs text-gray-600">{flightDetails.to}</div>
-                      <div className="text-xs text-gray-500">{flightDetails.arrivalDate}</div>
+                      <div className="text-[10px] sm:text-xs text-gray-500">{flightDetails.arrivalDate}</div>
                     </div>
                   </div>
 
                   {/* Baggage Information */}
                   {flightDetails.baggage && (
-                    <div className="flex items-center justify-end gap-4 mt-2 pt-2 border-t border-gray-100">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-end gap-2 sm:gap-4 mt-2 pt-2 border-t border-gray-100">
                       <div className="flex items-center gap-1">
-                        <span className="text-xs text-gray-500">Cabin:</span>
-                        <span className="text-xs font-medium text-gray-700">{flightDetails.baggage.cabin}</span>
+                        <span className="text-[10px] sm:text-xs text-gray-500">Cabin:</span>
+                        <span className="text-[10px] sm:text-xs font-medium text-gray-700">{flightDetails.baggage.cabin}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <span className="text-xs text-gray-500">Check-in:</span>
-                        <span className="text-xs font-medium text-gray-700">{flightDetails.baggage.checkin}</span>
+                        <span className="text-[10px] sm:text-xs text-gray-500">Check-in:</span>
+                        <span className="text-[10px] sm:text-xs font-medium text-gray-700">{flightDetails.baggage.checkin}</span>
                       </div>
                     </div>
                   )}
@@ -1075,30 +1149,30 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             </div>
 
             {/* Traveller Forms */}
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {travelers.map((traveler, index) => {
                 const dateRange = getDateRangeForType(traveler.type);
 
                 return (
                   <div key={index} className="bg-white rounded-lg border border-gray-200">
-                    <div className="bg-red-500 text-white px-6 py-3 font-medium text-sm">
+                    <div className="bg-red-500 text-white px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
                       {getTravelerTypeLabel(
                         traveler.type,
                         travelers.slice(0, index).filter(t => t.type === traveler.type).length
                       )}
                     </div>
 
-                    <div className="p-6 space-y-4">
+                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                       {/* Row 1: Title, First Name, Last Name */}
-                      <div className="grid grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
                             Title
                           </label>
                           <select
                             value={traveler.title}
                             onChange={(e) => updateTraveler(index, "title", e.target.value)}
-                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                            className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
                           >
                             {titleOptions[
                               traveler.type as keyof typeof titleOptions
@@ -1109,7 +1183,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                         </div>
 
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
                             First & Middle Name <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1146,7 +1220,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                                 });
                               }
                             }}
-                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
                               }`}
                             placeholder="Enter first & middle name"
                             maxLength={50}
@@ -1157,7 +1231,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                         </div>
 
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
                             Last Name <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1199,7 +1273,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                                 });
                               }
                             }}
-                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
                               }`}
                             placeholder="Enter last name"
                             maxLength={30}
@@ -1212,7 +1286,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
                       {/* Date of Birth with dynamic min/max based on traveler type */}
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
                           Date of Birth <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
@@ -1268,15 +1342,15 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                                 });
                               }
                             }}
-                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
                               }`}
                           />
-                          <CalendarIcon className="absolute right-3 top-2.5 text-gray-400 w-4 h-4 pointer-events-none" />
+                          <CalendarIcon className="absolute right-2 sm:right-3 top-1.5 sm:top-2.5 text-gray-400 w-3 h-3 sm:w-4 sm:h-4 pointer-events-none" />
                         </div>
                         {nameErrors[`dob_${index}`] && (
                           <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${index}`]}</p>
                         )}
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
                           {traveler.type === 'adult' && 'Must be 12 years or older'}
                           {traveler.type === 'child' && 'Must be between 2-11 years old'}
                           {traveler.type === 'infant' && 'Must be under 2 years old'}
@@ -1284,10 +1358,10 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       </div>
 
                       {/* Row 2: Gender, Aadhar, Passport */}
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                         {/* Gender */}
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
                             Gender <span className="text-red-500">*</span>
                           </label>
                           <select
@@ -1316,7 +1390,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                                 });
                               }
                             }}
-                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`gender_${index}`] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`gender_${index}`] ? 'border-red-500' : 'border-gray-300'
                               }`}
                           >
                             <option value="">Select Gender</option>
@@ -1332,7 +1406,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
                         {/* Aadhar */}
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
                             Aadhar Number <span className="text-gray-400">(optional)</span>
                           </label>
                           <input
@@ -1365,7 +1439,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                                 });
                               }
                             }}
-                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`aadhar_${index}`] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`aadhar_${index}`] ? 'border-red-500' : 'border-gray-300'
                               }`}
                             placeholder="Enter 12-digit Aadhar number"
                             maxLength={12}
@@ -1379,7 +1453,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
                         {/* Passport */}
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
                             Passport Number <span className="text-gray-400">(optional)</span>
                           </label>
                           <input
@@ -1434,9 +1508,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                                 });
                               }
                             }}
-                            className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
                               }`}
-                            placeholder="Enter passport number (e.g., A1234567)"
+                            placeholder="Enter passport number"
                             maxLength={9}
                             inputMode="text"
                           />
@@ -1452,13 +1526,13 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
               {/* Contact Details Form - Common for all travelers */}
               <div className="bg-white rounded-lg border border-gray-200">
-                <div className="bg-gray-100 text-gray-700 px-6 py-3 font-medium text-sm">
+                <div className="bg-gray-100 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
                   Contact Details
                 </div>
-                <div className="p-6 space-y-4">
+                <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                   {/* Email */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">E-mail</label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">E-mail</label>
                     <input
                       type="email"
                       value={email}
@@ -1491,7 +1565,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                           });
                         }
                       }}
-                      className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['email'] ? 'border-red-500' : 'border-gray-300'
+                      className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['email'] ? 'border-red-500' : 'border-gray-300'
                         }`}
                       placeholder="Enter email address"
                     />
@@ -1501,9 +1575,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                   </div>
 
                   {/* Country Code & Mobile */}
-                  <div className="grid grid-cols-4 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="sm:col-span-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Country Code
                       </label>
                       <input
@@ -1533,15 +1607,15 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                             });
                           }
                         }}
-                        className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['countryCode'] ? 'border-red-500' : 'border-gray-300'
+                        className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['countryCode'] ? 'border-red-500' : 'border-gray-300'
                           }`}
                       />
                       {nameErrors['countryCode'] && (
                         <p className="text-xs text-red-500 mt-1">{nameErrors['countryCode']}</p>
                       )}
                     </div>
-                    <div className="col-span-3">
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    <div className="sm:col-span-3">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Mobile Number
                       </label>
                       <input
@@ -1576,7 +1650,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                             });
                           }
                         }}
-                        className={`w-full px-3 py-2 text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-gray-300'
+                        className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-gray-300'
                           }`}
                         placeholder="Enter mobile number"
                         maxLength={10}
@@ -1591,18 +1665,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
               {/* Insurance Section */}
               <div className="bg-white rounded-lg border border-gray-200">
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                   {/* Action Buttons */}
-                  <div className="flex justify-end gap-3">
+                  <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3">
                     <button
                       onClick={() => window.location.href = '/'}
-                      className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                      className="w-full sm:w-auto px-4 sm:px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors text-sm sm:text-base"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={handleContinue}
-                      className="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors"
+                      className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
                     >
                       Continue
                     </button>
