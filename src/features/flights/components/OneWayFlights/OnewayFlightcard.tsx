@@ -72,7 +72,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       setIsLoading(true);
 
       const segmentId = flight.segmentId?.split(',')[0] ?? '';
-      console.log("!*!*!*!*!!*!*!",segmentId);
+      console.log("!*!*!*!*!!*!*!", segmentId);
       if (!segmentId) {
         console.error("Segment ID not found");
         return;
@@ -91,10 +91,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
     }
   };
 
-  /**
- * Handle select button click
- */
-  /**
+  /*
   * Handle select button click
   */
   const handleSelectFare = async () => {
@@ -103,7 +100,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       console.log('Fetching details for selected fare, Segment ID:', flight.segmentId);
 
       const segmentId = flight.segmentId?.split(',')[0] ?? '';
-      console.log("!*!*!*!*!!*!*!",segmentId);
+      console.log("!*!*!*!*!!*!*!", segmentId);
       if (!segmentId) {
         console.error("Segment ID not found");
         return;
@@ -136,12 +133,12 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
     <>
       <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300">
         {/* Main Flight Info */}
-        <div className="p-6">
+        <div className="p-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-            {/* Airline Info */}
-            <div className="flex items-center gap-4 mb-4 lg:mb-0 lg:w-1/5">
+            {/* Airline logo */}
+            <div className="flex items-center gap-2 mb-4 lg:mb-0 lg:w-1/5">
               <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                <span className="text-xl font-bold text-blue-600">{flight.airline?.code}</span>
+                <span className="text-xl font-bold text-primary">{flight.airline?.code}</span>
               </div>
               <div>
                 <p className="font-semibold">{flight.airline?.name}</p>
@@ -196,17 +193,17 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
             {/* Price and CTA */}
             <div className="lg:w-1/5 text-right mt-4 lg:mt-0">
               <div className="mb-2">
-                <p className="text-2xl font-bold text-blue-600">
+                <p className="text-2xl font-bold text-black">
                   ₹{cheapestFare.totalFare.toFixed(2)}
                 </p>
-                <p className="text-xs text-gray-500">per adult</p>
+                <p className="text-xs text-gray-700">per adult</p>
               </div>
               <div className="flex flex-col gap-2">
                 {/* Select Button */}
                 <button
                   onClick={() => handleSelectFare()}
                   disabled={isLoading}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-primary text-white px-4 py-2 rounded-sm hover:brightness-95 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? 'Processing...' : 'Select'}
                 </button>
@@ -215,7 +212,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
                 <button
                   onClick={handleViewDetails}
                   disabled={isLoading}
-                  className={`text-blue-600 border border-blue-600 px-6 py-2 rounded-lg hover:bg-blue-50 transition-colors text-sm flex items-center justify-center gap-1 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                  className={`text-black border border-primary px-4 py-2 rounded-sm hover:bg-gray-50 transition-all text-sm flex items-center justify-center gap-1 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                 >
                   {/* {isLoading ? 'Loading...' : (isExpanded ? 'Hide Details' : 'View Details')} */}
@@ -250,7 +247,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
           </div>
         </div>
 
-      
+
       </div>
 
       {/* Fare Details Card - Shows when select button is clicked */}

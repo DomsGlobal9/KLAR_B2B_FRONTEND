@@ -31,14 +31,14 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
 
   const navItems = [
     { id: 'flights', name: 'Flights', path: '/dashboard', icon: Plane },
-    { id: 'hotels', name: 'Hotels', path: '/hotels/search', icon: Hotel },
-    { id: 'visa', name: 'Visa', path: '/visa', icon: FileText },
-    { id: 'insurance', name: 'Insurance', path: '/insurance', icon: Shield },
-    { id: 'holiday', name: 'Holiday', path: '/holiday', icon: Calendar },
+    { id: 'hotels', name: 'Hotels', path: '/dashboard', icon: Hotel },
+    { id: 'visa', name: 'Visa', path: '/dashboard', icon: FileText },
+    { id: 'insurance', name: 'Insurance', path: '/dashboard', icon: Shield },
+    { id: 'holiday', name: 'Holiday', path: '/dashboard', icon: Calendar },
   ];
 
   return (
-    <nav
+    <nav 
       className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300 `}
     >
       <div

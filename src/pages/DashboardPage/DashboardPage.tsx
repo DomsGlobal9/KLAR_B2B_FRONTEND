@@ -6,6 +6,7 @@ import DashboardSearchCard from '../../components/DashboardComponents/DashboardS
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User } from 'lucide-react';
 import ProfileDropdown2 from '../../components/ProfileComponents/profiledropdown2';
+import { useNavigate } from 'react-router-dom';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -29,6 +30,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userIconRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (user) {
@@ -83,12 +85,12 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-20">
                   <div className="flex items-center gap-12">
-                    <button className="text-white hover:text-gray-200 transition-colors font-medium">
+                    {/* <button className="text-white hover:text-gray-200 transition-colors font-medium">
                       Destinations
                     </button>
                     <button className="text-white hover:text-gray-200 transition-colors font-medium">
                       Experiences
-                    </button>
+                    </button> */}
                   </div>
 
                   <div className="absolute left-1/2 transform -translate-x-1/2">
@@ -96,7 +98,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   </div>
 
                   <div className="flex items-center gap-8">
-                    <button className="text-white hover:text-gray-200 transition-colors font-medium">
+                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                    onClick={()=>navigate('/contact-us')}
+                    >
                       Contact Us
                     </button>
                     <button className="text-white hover:text-gray-200 transition-colors font-medium">
