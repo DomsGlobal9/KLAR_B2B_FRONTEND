@@ -2778,7 +2778,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 // Calculate seat total
                 const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
 
-                // Calculate meal total
+                // Calculate meal total with quantities
                 const mealTotal = Object.entries(selectedMeals).reduce((total, [mealId, quantity]) => {
                   const meal = mealOptions.find((m) => m.id === mealId);
                   if (meal) {
@@ -2793,7 +2793,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                   return total;
                 }, 0);
 
-                // Calculate baggage total
+                // Calculate total meal items count
+                const totalMealItems = Object.values(selectedMeals).reduce((sum, quantity) => sum + quantity, 0);
+
                 // Calculate baggage total
                 const baggageTotal = Object.entries(selectedBaggage).reduce((total, [bagId, quantity]) => {
                   const bag = baggageOptions.find((b) => b.id === bagId);
@@ -2808,6 +2810,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                   }
                   return total;
                 }, 0);
+
+                // Calculate total baggage items count
+                const totalBaggageItems = Object.values(selectedBaggage).reduce((sum, quantity) => sum + quantity, 0);
 
                 const addonsTotal = seatTotal + mealTotal + baggageTotal;
 
@@ -2833,8 +2838,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         </span>
                       </div>
 
-                      {/* Optional: Show breakdown of seat, meal, and baggage separately */}
-                      {(selectedSeats.length > 0 || selectedMeals.length > 0 || selectedBaggage.length > 0) && (
+                      {/* Show breakdown of seat, meal, and baggage separately with correct quantities */}
+                      {(selectedSeats.length > 0 || totalMealItems > 0 || totalBaggageItems > 0) && (
                         <div className="pl-4 space-y-1 text-xs text-gray-500">
                           {selectedSeats.length > 0 && (
                             <div className="flex justify-between">
@@ -2842,15 +2847,15 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                               <span>{pricing.currency || 'INR'} {seatTotal.toFixed(2)}</span>
                             </div>
                           )}
-                          {Object.keys(selectedMeals).length > 0 && (
+                          {totalMealItems > 0 && (
                             <div className="flex justify-between">
-                              <span>Meals ({selectedMeals.length})</span>
+                              <span>Meals ({totalMealItems})</span>
                               <span>{pricing.currency || 'INR'} {mealTotal.toFixed(2)}</span>
                             </div>
                           )}
-                          {Object.keys(selectedBaggage).length > 0 && (
+                          {totalBaggageItems > 0 && (
                             <div className="flex justify-between">
-                              <span>Baggage ({Object.keys(selectedBaggage).length})</span>
+                              <span>Baggage ({totalBaggageItems})</span>
                               <span>{pricing.currency || 'INR'} {baggageTotal.toFixed(2)}</span>
                             </div>
                           )}
