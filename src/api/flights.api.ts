@@ -166,25 +166,25 @@ export const getBookingDetails = async (bookingData: {
     contacts: string[];
     ecn?: string;
   };
-}, token?: string ) => {
+}, token?: string) => {
   try {
     // Get the authentication token from localStorage or your auth service
     const headers: any = {
       'Content-Type': 'application/json',
     };
-    
+
     // Add authorization header if token exists
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    
-    
+
+
     const response = await flightsAPI.post('/api/flights/booking-details', bookingData, {
       headers: {
         headers: headers,
       },
     });
-    
+
     console.log("booking details response we got", response);
     return response.data;
   } catch (error: any) {
@@ -263,7 +263,7 @@ export const createInstantBooking = async (bookingData: {
       const trimmedEmail = email?.trim() || '';
       // Simple email validation regex
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      
+
       if (emailRegex.test(trimmedEmail)) {
         return trimmedEmail;
       }
@@ -289,7 +289,7 @@ export const createInstantBooking = async (bookingData: {
     };
 
     console.log("Cleaned booking payload:", JSON.stringify(enrichedBookingData, null, 2));
-    
+
     const response = await flightsAPI.post('/api/flights/booking/instant', enrichedBookingData);
     console.log("instant booking response we got", response);
     return response.data;
@@ -304,7 +304,7 @@ export const createInstantBooking = async (bookingData: {
  * @param token - Authentication token (optional if using withCredentials)
  * @returns List of user's flight bookings
  */
-export const getMyFlightBookings = async (token?: string, id?: string ) => {
+export const getMyFlightBookings = async (token?: string, id?: string) => {
   try {
     // Prepare headers
     const headers: any = {};
@@ -321,6 +321,22 @@ export const getMyFlightBookings = async (token?: string, id?: string ) => {
     return response.data;
   } catch (error: any) {
     console.warn('Failed to fetch flight bookings:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get booking details by booking ID
+ * @param bookingId - The TripJack booking ID
+ * @returns Booking details response
+ */
+export const getTripJackBooking = async (bookingId: string) => {
+  try {
+    const response = await flightsAPI.get(`/api/flights/my-booking/tripjack/${bookingId}`);
+    console.log("TripJack booking response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch TripJack booking:', error);
     throw error;
   }
 };

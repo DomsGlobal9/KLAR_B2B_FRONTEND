@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getMyFlightBookings } from '../../api/flights.api'; // Adjust the import path as needed
+import { getMyFlightBookings, getTripJackBooking } from '../../api/flights.api'; // Adjust the import path as needed
 
 // Helper function to get status color
-const getStatusColor = (status) => {
+const getStatusColor = (status: string) => {
   const colors = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     completed: 'bg-blue-100 text-blue-800',
-    cancelled: 'bg-red-100 text-red-800'
+    cancelled: 'bg-red-100 text-red-800',
+    success: 'bg-green-100 text-green-800'
   };
   return colors[status?.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };
@@ -20,7 +21,7 @@ const getTypeIcon = () => {
 };
 
 // Helper function to format date
-const formatDate = (dateString) => {
+const formatDate = (dateString: string | number | Date) => {
   if (!dateString) return 'N/A';
   return new Date(dateString).toLocaleDateString('en-US', { 
     month: 'long', 
@@ -29,30 +30,68 @@ const formatDate = (dateString) => {
   });
 };
 
+// Helper function to format date and time
+const formatDateTime = (dateTimeString: string) => {
+  if (!dateTimeString) return 'N/A';
+  return new Date(dateTimeString).toLocaleString('en-US', { 
+    month: 'long', 
+    day: 'numeric', 
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
 // Helper function to get passenger names
-const getPassengerNames = (travellerInfo) => {
+const getPassengerNames = (travellerInfo: any[]) => {
   if (!travellerInfo || travellerInfo.length === 0) return 'N/A';
-  return travellerInfo.map(t => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
+  return travellerInfo.map((t: any) => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
 };
 
 // Helper function to get contact info
-const getContactInfo = (contactInfo) => {
-  if (!contactInfo) return { email: 'N/A', phone: 'N/A' };
+const getContactInfo = (deliveryInfo: any) => {
+  if (!deliveryInfo) return { email: 'N/A', phone: 'N/A' };
   return {
-    email: contactInfo.emails?.[0] || 'N/A',
-    phone: contactInfo.contacts?.[0] || 'N/A'
+    email: deliveryInfo.emails?.[0] || 'N/A',
+    phone: deliveryInfo.contacts?.[0] || 'N/A'
   };
+};
+
+// Format duration in minutes to hours and minutes
+const formatDuration = (minutes: number) => {
+  if (!minutes) return 'N/A';
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return `${hours}h ${mins}m`;
 };
 
 // Booking Details Modal Component
 const BookingDetailsModal = ({ booking, onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [bookingDetails, setBookingDetails] = useState(booking);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   
   if (!booking) return null;
 
-  const contactInfo = getContactInfo(booking.contactInfo);
-  const passengerNames = getPassengerNames(booking.travellerInfo);
-  const totalAmount = booking.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
+  // Extract data from the network response structure
+  const order = booking?.order || booking;
+  const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+  const tripInfos = itemInfos?.tripInfos || [];
+  const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+  const totalPriceInfo = itemInfos?.totalPriceInfo || booking?.totalPriceInfo;
+  
+  const contactInfo = getContactInfo(order?.deliveryInfo || booking?.contactInfo);
+  const passengerNames = getPassengerNames(travellerInfos);
+  
+  // Calculate total amount
+  let totalAmount = 0;
+  if (order?.amount) {
+    totalAmount = order.amount;
+  } else if (totalPriceInfo?.totalFareDetail?.fC?.TF) {
+    totalAmount = totalPriceInfo.totalFareDetail.fC.TF;
+  } else {
+    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any; }) => sum + (p.amount || 0), 0) || 0;
+  }
 
   const handleCancelBooking = async () => {
     setIsLoading(true);
@@ -65,10 +104,10 @@ const BookingDetailsModal = ({ booking, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         {/* Modal Header */}
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900">Booking Details</h2>
+          <h2 className="text-xl font-bold text-gray-900">Flight Booking Details</h2>
           <button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700"
@@ -81,103 +120,199 @@ const BookingDetailsModal = ({ booking, onClose }) => {
 
         {/* Modal Content */}
         <div className="p-6">
-          {/* Image */}
-          <div className="relative h-64 rounded-lg overflow-hidden mb-6">
-            <img
-              src={'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
-              alt="Flight"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-sm font-semibold shadow-md flex items-center gap-1">
-              <span>{getTypeIcon()}</span>
-              <span className="text-gray-800">Flight</span>
+          {loadingDetails ? (
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
+              <p className="text-gray-600">Loading booking details...</p>
             </div>
-            <div className="absolute top-3 right-3">
-              <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(booking.status)}`}>
-                {booking.status?.charAt(0).toUpperCase() + booking.status?.slice(1) || 'Unknown'}
-              </span>
-            </div>
-          </div>
+          ) : (
+            <>
+              {/* Image */}
+              <div className="relative h-64 rounded-lg overflow-hidden mb-6">
+                <img
+                  src={'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
+                  alt="Flight"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-sm font-semibold shadow-md flex items-center gap-1">
+                  <span>{getTypeIcon()}</span>
+                  <span className="text-gray-800">Flight</span>
+                </div>
+                <div className="absolute top-3 right-3">
+                  <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(order?.status || booking?.status)}`}>
+                    {order?.status || booking?.status || 'Unknown'}
+                  </span>
+                </div>
+              </div>
 
-          {/* Basic Info */}
-          <div className="mb-6">
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">Flight Booking</h3>
-            <p className="text-gray-600 mb-1">Passenger: {passengerNames}</p>
-            <p className="text-sm text-gray-500">Booking ID: {booking.bookingId}</p>
-            <p className="text-sm text-gray-500">Booked on: {formatDate(booking.bookingDate)}</p>
-          </div>
+              {/* Basic Info */}
+              <div className="mb-6">
+                <h3 className="text-2xl font-bold text-gray-900 mb-2">Flight Booking</h3>
+                <p className="text-gray-600 mb-1">Passenger: {passengerNames}</p>
+                <p className="text-sm text-gray-500">Booking ID: {order?.bookingId || booking?.bookingId}</p>
+                <p className="text-sm text-gray-500">Booked on: {formatDateTime(order?.createdOn || booking?.bookingDate)}</p>
+              </div>
 
-          {/* Details Grid */}
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Booking ID</p>
-              <p className="font-semibold">{booking.bookingId}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Status</p>
-              <p className={`font-semibold capitalize ${getStatusColor(booking.status)}`}>{booking.status}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Number of Passengers</p>
-              <p className="font-semibold">{booking.travellerInfo?.length || 0} Passenger(s)</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Contact Email</p>
-              <p className="font-semibold truncate">{contactInfo.email}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-xs text-gray-500">Contact Phone</p>
-              <p className="font-semibold">{contactInfo.phone}</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-lg col-span-2">
-              <p className="text-xs text-gray-500">Total Price</p>
-              <p className="font-semibold text-lg text-green-600">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            </div>
-          </div>
+              {/* Flight Details */}
+              {tripInfos.length > 0 && tripInfos.map((trip: any, tripIndex: number) => (
+                <div key={tripIndex} className="mb-6">
+                  <h4 className="font-semibold text-gray-900 mb-3">Flight {tripIndex + 1}</h4>
+                  {trip.sI && trip.sI.map((segment: any, segIndex: number) => (
+                    <div key={segIndex} className="bg-blue-50 p-4 rounded-lg mb-3">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-lg">{segment.fD?.aI?.code} {segment.fD?.fN}</span>
+                          <span className="text-sm text-gray-600">({segment.fD?.aI?.name})</span>
+                        </div>
+                        <span className="text-sm bg-white px-2 py-1 rounded">
+                          Aircraft: {segment.fD?.eT}
+                        </span>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <p className="text-xs text-gray-500">Departure</p>
+                          <p className="font-semibold">{formatDateTime(segment.dt)}</p>
+                          <p className="text-sm">{segment.da?.city} ({segment.da?.code})</p>
+                          <p className="text-xs text-gray-600">Terminal: {segment.da?.terminal || 'N/A'}</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-xs text-gray-500">Duration</p>
+                          <p className="font-semibold text-blue-600">{formatDuration(segment.duration)}</p>
+                          <p className="text-xs text-gray-500">Stops: {segment.stops}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Arrival</p>
+                          <p className="font-semibold">{formatDateTime(segment.at)}</p>
+                          <p className="text-sm">{segment.aa?.city} ({segment.aa?.code})</p>
+                          <p className="text-xs text-gray-600">Terminal: {segment.aa?.terminal || 'N/A'}</p>
+                        </div>
+                      </div>
+                      
+                      {/* PNR Details */}
+                      {travellerInfos.map((traveller: any, tIndex: number) => (
+                        traveller.pnrDetails && Object.entries(traveller.pnrDetails).map(([route, pnr]) => (
+                          route.includes(segment.da?.code) && route.includes(segment.aa?.code) && (
+                            <div key={tIndex} className="mt-2 pt-2 border-t border-blue-200">
+                              <p className="text-xs">
+                                <span className="font-semibold">PNR:</span> {pnr as string}
+                              </p>
+                            </div>
+                          )
+                        ))
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))}
 
-          {/* Passenger Details */}
-          {booking.travellerInfo && booking.travellerInfo.length > 0 && (
-            <div className="mb-6">
-              <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
-              <div className="space-y-3">
-                {booking.travellerInfo.map((passenger, index) => (
-                  <div key={index} className="bg-gray-50 p-3 rounded-lg">
-                    <p className="font-semibold">{passenger.ti} {passenger.fN} {passenger.lN}</p>
-                    <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                      <p className="text-gray-600">Type: <span className="text-gray-900">{passenger.pt}</span></p>
-                      <p className="text-gray-600">DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span></p>
-                      <p className="text-gray-600">Nationality: <span className="text-gray-900">{passenger.pNat}</span></p>
-                      <p className="text-gray-600">Document: <span className="text-gray-900">{passenger.di}</span></p>
+              {/* Details Grid */}
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-500">Booking ID</p>
+                  <p className="font-semibold">{order?.bookingId || booking?.bookingId}</p>
+                </div>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-500">Status</p>
+                  <p className={`font-semibold capitalize ${getStatusColor(order?.status || booking?.status)}`}>
+                    {order?.status || booking?.status || 'Unknown'}
+                  </p>
+                </div>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-500">Number of Passengers</p>
+                  <p className="font-semibold">{travellerInfos?.length || 0} Passenger(s)</p>
+                </div>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-500">Contact Email</p>
+                  <p className="font-semibold truncate">{contactInfo.email}</p>
+                </div>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-500">Contact Phone</p>
+                  <p className="font-semibold">{contactInfo.phone}</p>
+                </div>
+                <div className="bg-gray-50 p-3 rounded-lg col-span-2">
+                  <p className="text-xs text-gray-500">Total Price</p>
+                  <p className="font-semibold text-lg text-green-600">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                </div>
+              </div>
+
+              {/* Fare Breakdown */}
+              {totalPriceInfo?.totalFareDetail?.fC && (
+                <div className="mb-6">
+                  <h4 className="font-semibold text-gray-900 mb-3">Fare Breakdown</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-2 gap-3">
+                      {Object.entries(totalPriceInfo.totalFareDetail.fC).map(([key, value]) => (
+                        <div key={key} className="flex justify-between">
+                          <span className="text-sm text-gray-600">{key}:</span>
+                          <span className="text-sm font-semibold">₹ {Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                </div>
+              )}
 
-          {/* Action Buttons */}
-          <div className="flex gap-3 border-t border-gray-200 pt-6">
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-            >
-              Close
-            </button>
-            {booking.status?.toLowerCase() === 'confirmed' && (
-              <button className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium">
-                Modify
-              </button>
-            )}
-            {(booking.status?.toLowerCase() === 'confirmed' || booking.status?.toLowerCase() === 'pending') && (
-              <button 
-                onClick={handleCancelBooking}
-                disabled={isLoading}
-                className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? 'Cancelling...' : 'Cancel'}
-              </button>
-            )}
-          </div>
+              {/* Passenger Details */}
+              {travellerInfos && travellerInfos.length > 0 && (
+                <div className="mb-6">
+                  <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
+                  <div className="space-y-3">
+                    {travellerInfos.map((passenger: any, index: React.Key | null | undefined) => (
+                      <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                        <p className="font-semibold">{passenger.ti} {passenger.fN} {passenger.lN}</p>
+                        <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                          <p className="text-gray-600">Type: <span className="text-gray-900">{passenger.pt}</span></p>
+                          <p className="text-gray-600">DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span></p>
+                          {passenger.id && (
+                            <p className="text-gray-600">ID: <span className="text-gray-900">{passenger.id}</span></p>
+                          )}
+                          {/* PNR Details */}
+                          {passenger.pnrDetails && (
+                            <p className="text-gray-600 col-span-2">
+                              PNR: <span className="text-gray-900">{Object.values(passenger.pnrDetails).join(', ')}</span>
+                            </p>
+                          )}
+                          {/* Fare Class */}
+                          {passenger.fd?.cc && (
+                            <p className="text-gray-600">Class: <span className="text-gray-900">{passenger.fd.cc}</span></p>
+                          )}
+                          {/* Cabin Baggage */}
+                          {passenger.fd?.bI?.cB && (
+                            <p className="text-gray-600">Cabin Baggage: <span className="text-gray-900">{passenger.fd.bI.cB}</span></p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 border-t border-gray-200 pt-6">
+                <button
+                  onClick={onClose}
+                  className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                >
+                  Close
+                </button>
+                {/* {(order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed') && (
+                  <button className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium">
+                    Modify
+                  </button>
+                )} */}
+                {(order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed' || booking?.status?.toLowerCase() === 'pending') && (
+                  <button 
+                    onClick={handleCancelBooking}
+                    disabled={isLoading}
+                    className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isLoading ? 'Cancelling...' : 'Cancel'}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -186,8 +321,18 @@ const BookingDetailsModal = ({ booking, onClose }) => {
 
 // Booking Card Component
 const BookingCard = ({ booking, onViewDetails }) => {
-  const passengerNames = getPassengerNames(booking.travellerInfo);
-  const totalAmount = booking.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
+  const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
+  const passengerNames = getPassengerNames(travellerInfos);
+  
+  // Calculate total amount
+  let totalAmount = 0;
+  if (booking?.order?.amount) {
+    totalAmount = booking.order.amount;
+  } else if (booking?.itemInfos?.AIR?.totalPriceInfo?.totalFareDetail?.fC?.TF) {
+    totalAmount = booking.itemInfos.AIR.totalPriceInfo.totalFareDetail.fC.TF;
+  } else {
+    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any; }) => sum + (p.amount || 0), 0) || 0;
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
@@ -203,8 +348,8 @@ const BookingCard = ({ booking, onViewDetails }) => {
           <span className="text-gray-800">Flight</span>
         </div>
         <div className="absolute top-3 right-3">
-          <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(booking.status)}`}>
-            {booking.status}
+          <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(booking?.order?.status || booking?.status)}`}>
+            {booking?.order?.status || booking?.status || 'Unknown'}
           </span>
         </div>
       </div>
@@ -214,8 +359,8 @@ const BookingCard = ({ booking, onViewDetails }) => {
         <div className="mb-4">
           <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">Flight Booking</h3>
           <p className="text-sm text-gray-600 mb-2 line-clamp-1">Passenger: {passengerNames}</p>
-          <p className="text-xs text-gray-500">Booking ID: {booking.bookingId}</p>
-          <p className="text-xs text-gray-500 mt-1">Passengers: {booking.travellerInfo?.length || 0}</p>
+          <p className="text-xs text-gray-500">Booking ID: {booking?.order?.bookingId || booking?.bookingId}</p>
+          <p className="text-xs text-gray-500 mt-1">Passengers: {travellerInfos?.length || 0}</p>
           <p className="text-xs font-semibold text-green-600 mt-1">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
 
@@ -227,12 +372,12 @@ const BookingCard = ({ booking, onViewDetails }) => {
           >
             View Details
           </button>
-          {booking.status?.toLowerCase() === 'confirmed' && (
+          {(booking?.order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed') && (
             <button className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs font-medium">
               Modify
             </button>
           )}
-          {(booking.status?.toLowerCase() === 'confirmed' || booking.status?.toLowerCase() === 'pending') && (
+          {(booking?.order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed' || booking?.status?.toLowerCase() === 'pending') && (
             <button className="flex-1 px-3 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-xs font-medium">
               Cancel
             </button>
@@ -341,16 +486,20 @@ const MyBookingsPage = () => {
       case 'all':
         return bookings;
       case 'upcoming':
-        return bookings.filter(b => 
-          b.status?.toLowerCase() !== 'cancelled' && 
-          b.status?.toLowerCase() !== 'completed'
-        );
+        return bookings.filter(b => {
+          const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
+          return status !== 'cancelled' && status !== 'completed' && status !== 'success';
+        });
       case 'past':
-        return bookings.filter(b => 
-          b.status?.toLowerCase() === 'completed'
-        );
+        return bookings.filter(b => {
+          const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
+          return status === 'completed';
+        });
       case 'cancelled':
-        return bookings.filter(b => b.status?.toLowerCase() === 'cancelled');
+        return bookings.filter(b => {
+          const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
+          return status === 'cancelled';
+        });
       default:
         return bookings;
     }
@@ -371,23 +520,44 @@ const MyBookingsPage = () => {
 
     return {
       all: bookings.length,
-      upcoming: bookings.filter(b => 
-        b.status?.toLowerCase() !== 'cancelled' && 
-        b.status?.toLowerCase() !== 'completed'
-      ).length,
-      past: bookings.filter(b => 
-        b.status?.toLowerCase() === 'completed'
-      ).length,
-      cancelled: bookings.filter(b => b.status?.toLowerCase() === 'cancelled').length
+      upcoming: bookings.filter(b => {
+        const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
+        return status !== 'cancelled' && status !== 'completed' && status !== 'success';
+      }).length,
+      past: bookings.filter(b => {
+        const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
+        return status === 'completed';
+      }).length,
+      cancelled: bookings.filter(b => {
+        const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
+        return status === 'cancelled';
+      }).length
     };
   };
 
   const counts = getCounts();
 
-  // Handle view details
-  const handleViewDetails = (booking) => {
+  // Handle view details with API call
+  const handleViewDetails = async (booking: React.SetStateAction<null>) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
+    
+    // Fetch detailed booking information
+    try {
+      const token = localStorage.getItem('authToken');
+      const bookingId = booking?.order?.bookingId || booking?.bookingId;
+      const detailedBooking = await getTripJackBooking(bookingId);
+      console.log("Detailed booking data:", detailedBooking);
+      
+      // Update the selected booking with detailed data
+      setSelectedBooking(prevBooking => ({
+        ...prevBooking,
+        ...detailedBooking.data // Adjust this based on your API response structure
+      }));
+    } catch (error) {
+      console.error('Error fetching booking details:', error);
+      // Optionally show an error toast here
+    }
   };
 
   const handleCloseModal = () => {
@@ -608,7 +778,14 @@ const MyBookingsPage = () => {
                 <p className="text-sm text-gray-600">Total Spent</p>
                 <p className="text-2xl font-bold text-green-600">
                   ₹ {filteredBookings.reduce((sum, booking) => {
-                    const amount = booking.paymentInfos?.reduce((s, p) => s + (p.amount || 0), 0) || 0;
+                    let amount = 0;
+                    if (booking?.order?.amount) {
+                      amount = booking.order.amount;
+                    } else if (booking?.itemInfos?.AIR?.totalPriceInfo?.totalFareDetail?.fC?.TF) {
+                      amount = booking.itemInfos.AIR.totalPriceInfo.totalFareDetail.fC.TF;
+                    } else {
+                      amount = booking?.paymentInfos?.reduce((s: any, p: { amount: any; }) => s + (p.amount || 0), 0) || 0;
+                    }
                     return sum + amount;
                   }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
@@ -616,7 +793,10 @@ const MyBookingsPage = () => {
               <div>
                 <p className="text-sm text-gray-600">Total Passengers</p>
                 <p className="text-2xl font-bold text-purple-600">
-                  {filteredBookings.reduce((sum, booking) => sum + (booking.travellerInfo?.length || 0), 0)}
+                  {filteredBookings.reduce((sum, booking) => {
+                    const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
+                    return sum + (travellerInfos?.length || 0);
+                  }, 0)}
                 </p>
               </div>
             </div>
