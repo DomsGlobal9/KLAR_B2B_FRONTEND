@@ -341,6 +341,21 @@ export const getTripJackBooking = async (bookingId: string) => {
   }
 };
 
+/**
+ * Get cancellation charges for a booking
+ * @param bookingId - The booking ID to get cancellation charges for
+ * @returns Cancellation charges details
+ */
+export const getCancellationCharges = async (bookingId: string) => {
+  try {
+    const response = await flightsAPI.get(`/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`);
+    console.log("Cancellation charges response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch cancellation charges:', error);
+    throw error;
+  }
+};
 
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
