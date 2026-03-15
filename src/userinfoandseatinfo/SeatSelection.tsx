@@ -128,6 +128,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<Array<{ [key: string]: number }>>([]);
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
+  const [makedPrice, setMakedPrice] = useState(0);
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -2826,13 +2827,33 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           {pricing.currency || 'INR'} {pricing.totalPrice?.breakdown?.otherTax?.toFixed(2) || '0.00'}
                         </span>
                       </div>
+
+                      {/* Markup Price Input Field - No increase/decrease buttons */}
+                      <div className="flex justify-between items-center text-sm pt-2">
+                        <span className="text-gray-600 font-medium">Markup Price</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          placeholder="0.00"
+                          value={makedPrice || ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Only allow numbers and decimal point
+                            if (value === '' || /^\d*\.?\d*$/.test(value)) {
+                              setMakedPrice(value === '' ? 0 : parseFloat(value));
+                            }
+                          }}
+                          className="w-32 px-3 py-1.5 text-right border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      </div>
                     </div>
 
                     <div className="border-t border-gray-200 pt-4">
                       <div className="flex justify-between items-center mb-6">
                         <span className="text-lg font-bold text-gray-900">Total Amount</span>
                         <span className="text-2xl font-bold text-blue-600">
-                          {pricing.currency || 'INR'} {(pricing.totalPrice?.totalFare + addonsTotal)?.toFixed(2) || addonsTotal.toFixed(2)}
+                          {pricing.currency || 'INR'} {(pricing.totalPrice?.totalFare + addonsTotal + makedPrice)?.toFixed(2) || (addonsTotal + makedPrice).toFixed(2)}
                         </span>
                       </div>
 
