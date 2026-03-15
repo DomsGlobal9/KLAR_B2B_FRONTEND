@@ -2009,6 +2009,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         : meal.firstClassPrice;
 
                     const isSelected = quantity > 0;
+                    const isFree = pricePerItem === 0;
 
                     const handleAddMeal = () => {
                       if (travelerCount > 1) {
@@ -2109,28 +2110,46 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <div
                         key={meal.id}
                         className={`group relative flex items-center justify-between p-5 border-2 rounded-xl transition-all duration-300 hover:shadow-lg ${isSelected
-                          ? 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
-                          : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
+                          ? isFree
+                            ? 'border-green-300 bg-gradient-to-r from-green-50 to-emerald-50 shadow-md'
+                            : 'border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md'
+                          : isFree
+                            ? 'border-gray-200 hover:border-green-200 hover:bg-green-50/30'
+                            : 'border-gray-200 hover:border-orange-200 hover:bg-orange-50/30'
                           }`}
                       >
                         {/* Decorative element */}
-                        <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl transition-all duration-300 ${isSelected ? 'bg-gradient-to-b from-orange-500 to-amber-500' : 'bg-transparent'
+                        <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl transition-all duration-300 ${isSelected
+                          ? isFree
+                            ? 'bg-gradient-to-b from-green-500 to-emerald-500'
+                            : 'bg-gradient-to-b from-orange-500 to-amber-500'
+                          : 'bg-transparent'
                           }`}></div>
 
                         <div className="flex items-center gap-4">
                           <div className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 ${isSelected
-                            ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
-                            : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
+                            ? isFree
+                              ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-md'
+                              : 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md'
+                            : isFree
+                              ? 'bg-green-100 text-green-600 group-hover:scale-110 group-hover:bg-green-200'
+                              : 'bg-orange-100 text-orange-600 group-hover:scale-110 group-hover:bg-orange-200'
                             }`}>
                             <Utensils className="w-7 h-7" />
                           </div>
                           <div>
                             <div className="font-bold text-gray-900 text-lg">{meal.name}</div>
                             <div className="text-sm text-gray-600 flex items-center gap-2">
-                              <span className="font-medium">INR {pricePerItem.toFixed(2)}</span>
-                              <span className="text-gray-400">•</span>
-                              <span className="text-gray-500">per item</span>
-                              {selectedClass !== 'economy' && pricePerItem === 0 && (
+                              <span className={`font-medium ${isFree ? 'text-green-600' : ''}`}>
+                                {isFree ? 'Free' : `INR ${pricePerItem.toFixed(2)}`}
+                              </span>
+                              {!isFree && (
+                                <>
+                                  <span className="text-gray-400">•</span>
+                                  <span className="text-gray-500">per item</span>
+                                </>
+                              )}
+                              {selectedClass !== 'economy' && isFree && (
                                 <span className="ml-2 px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-semibold">
                                   Included
                                 </span>
@@ -2139,41 +2158,39 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           </div>
                         </div>
 
-                        {pricePerItem > 0 ? (
-                          <div className="flex items-center gap-3">
-                            {isSelected && (
-                              <>
-                                <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full border border-gray-200">
-                                  <Utensils className="w-4 h-4 text-orange-500" />
-                                  <span className="text-sm font-bold text-gray-700 mx-1">{quantity}</span>
-                                  <span className="text-xs text-gray-500">selected</span>
-                                </div>
-                                <button
-                                  onClick={handleRemoveMeal}
-                                  className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
-                                  title="Remove"
-                                >
-                                  <span className="text-xl font-light">×</span>
-                                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75"></span>
-                                </button>
-                              </>
+                        <div className="flex items-center gap-3">
+                          {isSelected && (
+                            <>
+                              <div className={`flex items-center gap-1 bg-white px-3 py-1.5 rounded-full border ${isFree ? 'border-green-200' : 'border-gray-200'}`}>
+                                <Utensils className={`w-4 h-4 ${isFree ? 'text-green-500' : 'text-orange-500'}`} />
+                                <span className="text-sm font-bold text-gray-700 mx-1">{quantity}</span>
+                                <span className="text-xs text-gray-500">selected</span>
+                              </div>
+                              <button
+                                onClick={handleRemoveMeal}
+                                className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
+                                title="Remove"
+                              >
+                                <span className="text-xl font-light">×</span>
+                                <span className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75"></span>
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={handleAddMeal}
+                            className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
+                              ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600'
+                              : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600'
+                              }`}
+                            title="Add"
+                          >
+                            <span className="relative z-10">+</span>
+                            {!isSelected && (
+                              <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full animate-ping ${isFree ? 'bg-green-300' : 'bg-emerald-300'
+                                }`}></span>
                             )}
-                            <button
-                              onClick={handleAddMeal}
-                              className="relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl"
-                              title="Add"
-                            >
-                              <span className="relative z-10">+</span>
-                              {!isSelected && (
-                                <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-300 rounded-full animate-ping"></span>
-                              )}
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="px-4 py-2 bg-green-100 text-green-700 rounded-full text-sm font-semibold">
-                            ✓ Included
-                          </div>
-                        )}
+                          </button>
+                        </div>
                       </div>
                     );
                   })}

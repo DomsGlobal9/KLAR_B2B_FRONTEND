@@ -46,11 +46,22 @@ const getContactInfo = (contactInfo) => {
 
 // Booking Details Modal Component
 const BookingDetailsModal = ({ booking, onClose }) => {
+  const [isLoading, setIsLoading] = useState(false);
+  
   if (!booking) return null;
 
   const contactInfo = getContactInfo(booking.contactInfo);
   const passengerNames = getPassengerNames(booking.travellerInfo);
   const totalAmount = booking.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
+
+  const handleCancelBooking = async () => {
+    setIsLoading(true);
+    // Add your cancel booking logic here
+    setTimeout(() => {
+      setIsLoading(false);
+      onClose();
+    }, 2000);
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -59,33 +70,13 @@ const BookingDetailsModal = ({ booking, onClose }) => {
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-gray-900">Booking Details</h2>
           <button
-            onClick={onConfirm}
-            disabled={isLoading}
-            className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isLoading
-              ? 'bg-red-300 text-white cursor-not-allowed'
-              : 'bg-red-600 text-white hover:bg-red-700 active:scale-95'
-              }`}
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700"
           >
-            {isLoading ? (
-              <span className="flex items-center gap-2">
-                <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Cancelling...
-              </span>
-            ) : (
-              'Yes, Cancel Booking'
-            )}
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
-          {!isLoading && (
-            <button
-              onClick={onClose}
-              className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-semibold text-sm hover:bg-gray-50 transition-colors active:scale-95"
-            >
-              Keep Booking
-            </button>
-          )}
         </div>
 
         {/* Modal Content */}
@@ -178,8 +169,12 @@ const BookingDetailsModal = ({ booking, onClose }) => {
               </button>
             )}
             {(booking.status?.toLowerCase() === 'confirmed' || booking.status?.toLowerCase() === 'pending') && (
-              <button className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium">
-                Cancel
+              <button 
+                onClick={handleCancelBooking}
+                disabled={isLoading}
+                className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'Cancelling...' : 'Cancel'}
               </button>
             )}
           </div>
@@ -212,26 +207,7 @@ const BookingCard = ({ booking, onViewDetails }) => {
             {booking.status}
           </span>
         </div>
-
-        {/* Details grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-          <div>
-            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Check-in</p>
-            <p className="text-sm font-semibold text-gray-900">{formatDate(booking.checkIn)}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Check-out</p>
-            <p className="text-sm font-semibold text-gray-900">{formatDate(booking.checkOut)}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Duration</p>
-            <p className="text-sm font-semibold text-gray-900">{nights} Night{nights !== 1 ? 's' : ''}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Total</p>
-            <p className="text-sm font-bold text-blue-700">{booking.currencyCode} {booking.totalAmount?.toLocaleString()}</p>
-          </div>
-        </div>
+      </div>
 
       {/* Content Section */}
       <div className="p-4 flex-1 flex flex-col">
@@ -267,7 +243,7 @@ const BookingCard = ({ booking, onViewDetails }) => {
   );
 };
 
-// ─── Main Page ──────────────────────────────────────
+// Main Page Component
 const MyBookingsPage = () => {
   const [mainTab, setMainTab] = useState('flight'); // Set flight as default since this is flight bookings page
   const [subTab, setSubTab] = useState('all');
@@ -291,64 +267,64 @@ const MyBookingsPage = () => {
     { id: 'cancelled', label: 'Cancelled' }
   ];
 
-// Fetch flight bookings when component mounts or when mainTab changes to flight
-useEffect(() => {
-  const fetchFlightBookings = async () => {
-    if (mainTab !== 'flight') return;
-    
-    setLoading(true);
-    setError(null);
-    
-    try {
-      // Get token from localStorage
-      const token = localStorage.getItem('authToken');
+  // Fetch flight bookings when component mounts or when mainTab changes to flight
+  useEffect(() => {
+    const fetchFlightBookings = async () => {
+      if (mainTab !== 'flight') return;
       
-      // Get user ID from sessionStorage
-      const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
-      let userId = '';
+      setLoading(true);
+      setError(null);
       
-      if (bookingDetailsResponse) {
-        try {
-          const parsedData = JSON.parse(bookingDetailsResponse);
-          // Extract user ID - adjust the path based on your actual data structure
-          userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
-          console.log("User ID from session storage:", userId);
-        } catch (parseError) {
-          console.error('Error parsing bookingDetailsResponse:', parseError);
+      try {
+        // Get token from localStorage
+        const token = localStorage.getItem('authToken');
+        
+        // Get user ID from sessionStorage
+        const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
+        let userId = '';
+        
+        if (bookingDetailsResponse) {
+          try {
+            const parsedData = JSON.parse(bookingDetailsResponse);
+            // Extract user ID - adjust the path based on your actual data structure
+            userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
+            console.log("User ID from session storage:", userId);
+          } catch (parseError) {
+            console.error('Error parsing bookingDetailsResponse:', parseError);
+          }
         }
-      }
-      
-      // Make API call with userId if available
-      const response = await getMyFlightBookings(token, userId);
-      console.log("API Response:", response);
-      
-      // Check if response has the expected structure
-      if (response?.data?.bookings && Array.isArray(response.data.bookings)) {
-        setBookings(response.data.bookings);
-        setPagination(response.data.pagination || null);
-      } else if (response?.bookings && Array.isArray(response.bookings)) {
-        // Alternative structure
-        setBookings(response.bookings);
-        setPagination(response.pagination || null);
-      } else if (Array.isArray(response)) {
-        // If response is directly an array
-        setBookings(response);
-      } else {
-        console.error('Unexpected response structure:', response);
-        setError('Unexpected response format from server');
+        
+        // Make API call with userId if available
+        const response = await getMyFlightBookings(token, userId);
+        console.log("API Response:", response);
+        
+        // Check if response has the expected structure
+        if (response?.data?.bookings && Array.isArray(response.data.bookings)) {
+          setBookings(response.data.bookings);
+          setPagination(response.data.pagination || null);
+        } else if (response?.bookings && Array.isArray(response.bookings)) {
+          // Alternative structure
+          setBookings(response.bookings);
+          setPagination(response.pagination || null);
+        } else if (Array.isArray(response)) {
+          // If response is directly an array
+          setBookings(response);
+        } else {
+          console.error('Unexpected response structure:', response);
+          setError('Unexpected response format from server');
+          setBookings([]);
+        }
+      } catch (err) {
+        console.error('Error fetching flight bookings:', err);
+        setError('Failed to load flight bookings. Please try again later.');
         setBookings([]);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error('Error fetching flight bookings:', err);
-      setError('Failed to load flight bookings. Please try again later.');
-      setBookings([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  fetchFlightBookings();
-}, [mainTab]);
+    fetchFlightBookings();
+  }, [mainTab]);
 
   // This is placeholder for now
   const hotelBookings = [];
@@ -368,12 +344,10 @@ useEffect(() => {
         return bookings.filter(b => 
           b.status?.toLowerCase() !== 'cancelled' && 
           b.status?.toLowerCase() !== 'completed'
-          // Note: You might want to add date comparison if you have departure dates
         );
       case 'past':
         return bookings.filter(b => 
           b.status?.toLowerCase() === 'completed'
-          // Note: You might want to add date comparison if you have departure dates
         );
       case 'cancelled':
         return bookings.filter(b => b.status?.toLowerCase() === 'cancelled');
@@ -416,12 +390,10 @@ useEffect(() => {
     setIsModalOpen(true);
   };
 
-  // Tab buttons
-  const tabs: { key: TabFilter; label: string }[] = [
-    { key: 'ALL', label: 'All Bookings' },
-    { key: 'CONFIRMED', label: 'Confirmed' },
-    { key: 'CANCELLED', label: 'Cancelled' },
-  ];
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedBooking(null);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -431,12 +403,12 @@ useEffect(() => {
         {/* Page Title */}
         <div className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and track all your hotel bookings</p>
+          <p className="text-sm text-gray-500 mt-1">Manage and track all your flight bookings</p>
         </div>
 
         {/* Tabs */}
         <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
-          {tabs.map((t) => (
+          {mainTabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => {
@@ -558,34 +530,36 @@ useEffect(() => {
 
         {/* Bookings Grid */}
         {!loading && !error && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <>
             {filteredBookings.length > 0 ? (
-              filteredBookings.map((booking) => (
-                <BookingCard 
-                  key={booking._id || booking.bookingId} 
-                  booking={booking} 
-                  onViewDetails={handleViewDetails}
-                />
-              ))
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredBookings.map((booking) => (
+                  <BookingCard 
+                    key={booking._id || booking.bookingId} 
+                    booking={booking} 
+                    onViewDetails={handleViewDetails}
+                  />
+                ))}
+              </div>
             ) : (
-              <div className="col-span-1 sm:col-span-2 lg:col-span-3 xl:col-span-4 text-center py-12 bg-white rounded-lg">
+              <div className="text-center py-12 bg-white rounded-lg">
                 <div className="text-6xl mb-4">📅</div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
                 <p className="text-gray-600 mb-6">
                   {mainTab === 'hotel' 
                     ? "You don't have any hotel bookings yet."
-                    : subTab === 'all' && "You don't have any flight bookings yet. Start planning your next trip!"
+                    : subTab === 'all' ? "You don't have any flight bookings yet. Start planning your next trip!" :
+                      subTab === 'upcoming' ? "You don't have any upcoming flight bookings." :
+                      subTab === 'past' ? "You don't have any past flight bookings." :
+                      "You don't have any cancelled flight bookings."
                   }
-                  {mainTab === 'flight' && subTab === 'upcoming' && "You don't have any upcoming flight bookings."}
-                  {mainTab === 'flight' && subTab === 'past' && "You don't have any past flight bookings."}
-                  {mainTab === 'flight' && subTab === 'cancelled' && "You don't have any cancelled flight bookings."}
                 </p>
                 <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                   Browse {mainTab === 'hotel' ? 'Hotels' : 'Flights'}
                 </button>
               </div>
             )}
-          </div>
+          </>
         )}
 
         {/* Pagination */}
