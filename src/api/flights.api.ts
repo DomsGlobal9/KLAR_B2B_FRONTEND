@@ -119,6 +119,7 @@ export const getFareRule = async (fareRuleId: string) => {
  */
 export const getBookingDetails = async (bookingData: {
   bookingId: string;
+  status: "CONFIRMED",
   paymentInfos: Array<{
     amount: number;
   }>;
