@@ -91,7 +91,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.removeItem('currentTravelers');
       sessionStorage.removeItem('currentContactDetails');
       sessionStorage.removeItem('travellerInfoValidated');
-      
+
       // Redirect to main page
       navigate('/', { replace: true });
       return;
@@ -117,11 +117,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     // Check if there's a stored timer value
     const storedTimer = sessionStorage.getItem('bookingTimer');
     const timerStartTime = sessionStorage.getItem('timerStartTime');
-    
+
     if (storedTimer && timerStartTime) {
       const elapsedSeconds = Math.floor((Date.now() - parseInt(timerStartTime)) / 1000);
       const remainingTime = Math.max(0, parseInt(storedTimer) - elapsedSeconds);
-      
+
       if (remainingTime <= 0) {
         setTimeLeft(0);
         setHasTimerExpired(true);
@@ -562,6 +562,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   const updateTraveler = (index: number, field: keyof TravelerFormData, value: string) => {
     const updatedTravelers = [...travelers];
+
+    if (field === 'title') {
+      value = value.replace(/\./g, ''); 
+    }
+
     updatedTravelers[index] = { ...updatedTravelers[index], [field]: value };
     setTravelers(updatedTravelers);
   };
@@ -804,85 +809,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       };
 
       if (bookingId) {
-        console.log('Calling Booking Details API for Booking ID:', bookingId);
-
-        const bookingDetailsPayload = {
-          bookingId: bookingId,
-          // paymentInfos: [
-          //   {
-          //     amount: calculateTotal()
-          //   }
-          // ],
-          travellerInfo: travelers.map(traveler => {
-            let pt: 'ADULT' | 'CHILD' | 'INFANT' = 'ADULT';
-            if (traveler.type === 'child') pt = 'CHILD';
-            if (traveler.type === 'infant') pt = 'INFANT';
-
-            const ti = traveler.title.replace(/\./g, '');
-
-            return {
-              ti: ti,
-              fN: traveler.firstName.trim().replace(/\s+/g, ' '),
-              lN: traveler.lastName.trim(),
-              pt: pt,
-              dob: traveler.dateOfBirth,
-              pNat: 'IN',
-              pNum: traveler.passportNumber?.toUpperCase() || '',
-              eD: '',
-              pid: traveler.passportNumber ? '2020-01-01' : undefined,
-              di: traveler.aadharNumber?.replace(/\s/g, '') || undefined,
-              ssrBaggageInfos: [],
-              ssrMealInfos: [],
-              ssrSeatInfos: [],
-              ssrExtraServiceInfos: []
-            };
-          }),
-          deliveryInfo: {
-            emails: [email.trim().toLowerCase()],
-            contacts: [`${countryCode.trim()}${mobileNumber.replace(/\s/g, '')}`]
-          },
-          contactInfo: {
-            emails: [email.trim().toLowerCase()],
-            contacts: [`${countryCode.trim()}${mobileNumber.replace(/\s/g, '')}`],
-            ecn: ''
-          }
-        };
-
-        try {
-          console.log('Booking Details Payload:', JSON.stringify(bookingDetailsPayload, null, 2));
-
-          const token = Cookies.get("token");
-          console.log('Token present:', !!token);
-
-          if (!token) {
-            console.warn('No authentication token found in cookies');
-          }
-
-          const bookingDetailsResult = await getBookingDetails(bookingDetailsPayload);
-          console.log('Booking Details API Response:', bookingDetailsResult);
-
-          sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
-            data: bookingDetailsResult,
-            timestamp: new Date().toISOString(),
-            bookingId: bookingId
-          }));
-
-          console.log('Booking Details API called successfully');
-
-        } catch (bookingDetailsError) {
-          console.error('Booking Details API failed:', bookingDetailsError);
-
-          sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
-            error: true,
-            message: 'Failed to get booking details',
-            errorDetails: bookingDetailsError instanceof Error ? bookingDetailsError.message : String(bookingDetailsError),
-            timestamp: new Date().toISOString(),
-            bookingId: bookingId
-          }));
-
-          console.warn('Continuing with seat map despite booking details API failure');
-        }
-
         console.log('Fetching seat map for Booking ID:', bookingId);
 
         try {
@@ -912,12 +838,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }
       } else {
         console.warn('No booking ID found in sessionStorage');
-
-        sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
-          error: true,
-          message: 'No booking ID found for booking details',
-          timestamp: new Date().toISOString()
-        }));
 
         sessionStorage.setItem('seatMapResponse', JSON.stringify({
           error: true,
@@ -953,7 +873,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     } catch (error) {
       console.error('Error in handleContinue:', error);
 
-      sessionStorage.setItem('bookingDetailsResponse', JSON.stringify({
+      sessionStorage.setItem('seatMapResponse', JSON.stringify({
         error: true,
         message: 'An error occurred while processing your request',
         errorDetails: error instanceof Error ? error.message : String(error),
@@ -977,7 +897,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   };
 
   const titleOptions = {
-    adult: ['Mr.', 'Mrs.', 'Ms.'],
+    adult: ['Mr', 'Mrs', 'Ms'],
     child: ['Master', 'Miss'],
     infant: ['Master', 'Miss']
   };
