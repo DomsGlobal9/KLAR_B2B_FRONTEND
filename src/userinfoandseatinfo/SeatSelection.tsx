@@ -125,7 +125,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [selectedBaggagePerTraveler, setSelectedBaggagePerTraveler] = useState<Array<{ [key: string]: number }>>([]);
   const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<Array<{ [key: string]: number }>>([]);
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
-
+  const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -226,6 +226,20 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       setShowTimerExpiredModal(true);
     }
   }, [timeLeft]);
+
+  useEffect(() => {
+    // Check if there are any available seats
+    const hasAvailableSeats = seats.some(seat =>
+      seat.status === 'available' || seat.status === 'free'
+    );
+
+    // If no seats available and we have seats loaded, show disclaimer
+    if (seats.length > 0 && !hasAvailableSeats) {
+      setShowSeatDisclaimer(true);
+    } else {
+      setShowSeatDisclaimer(false);
+    }
+  }, [seats]);
 
   // Add this function to handle redirect after modal confirmation
   const handleTimerExpiredRedirect = () => {
@@ -2174,6 +2188,45 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <span className="font-semibold">{flightDetails.flightNumber}</span>
                     </div>
                   </div>
+
+                  {/* SEAT UNAVAILABLE DISCLAIMER - NEW */}
+                  {showSeatDisclaimer && (
+                    <div className="mb-6 p-5 bg-amber-50 border-2 border-amber-300 rounded-xl shadow-md animate-pulse">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0">
+                          <svg className="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="text-lg font-bold text-amber-800 mb-2">
+                            ⚡ Seats Not Available for Pre-selection
+                          </h4>
+                          <p className="text-amber-700 mb-3">
+                            Due to high demand or airline policy, seat pre-selection is currently unavailable for this flight.
+                            <span className="font-bold block mt-2 text-amber-800">
+                              You can choose your preferred seat during unboarding at the airport check-in counter.
+                            </span>
+                          </p>
+                          <div className="bg-white bg-opacity-50 p-3 rounded-lg border border-amber-200 mt-2">
+                            <p className="text-sm text-amber-800 flex items-center gap-2">
+                              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                              <span>Seats will be assigned by the airline at check-in (subject to availability)</span>
+                            </p>
+                            <p className="text-sm text-amber-800 flex items-center gap-2 mt-1">
+                              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                              <span>Arrive early at the airport for best seat selection options</span>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Warning message for exceeding seat limit */}
                   {showSeatLimitWarning && (
                     <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -2208,81 +2261,97 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                     </p>
                   </div>
 
+                  {/* Seat Map - Only show if there are available seats */}
+                  {!showSeatDisclaimer && (
+                    <div className="bg-blue-50 p-6 rounded-lg">
+                      <div className="space-y-2 max-w-md mx-auto">
+                        {Object.keys(seatsByRow).sort((a, b) => Number(a) - Number(b)).map(rowNum => (
+                          <div key={rowNum} className="flex items-center gap-2">
+                            <span className="w-6 text-xs font-semibold text-gray-500">{rowNum}</span>
+                            <div className="flex gap-1 flex-1 justify-center">
+                              {seatsByRow[Number(rowNum)]
+                                .sort((a, b) => a.column.localeCompare(b.column))
+                                .map((seat) => (
+                                  <button
+                                    key={seat.id}
+                                    onClick={() => handleSeatClick(seat)}
+                                    disabled={seat.status === 'booked' || seat.status === 'blocked'}
+                                    className={`
+                        w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
+                        transition-all relative group
+                        ${getSeatColor(seat.status)}
+                      `}
+                                    title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
+                                  >
+                                    {/* Seat Number - Centered */}
+                                    <span className={`text-[10px] font-bold ${seat.status === 'selected' ? 'text-white' : 'text-gray-700'}`}>
+                                      {seat.row}{seat.column}
+                                    </span>
 
-                  {/* Seat Map */}
-                  <div className="bg-blue-50 p-6 rounded-lg">
-                    <div className="space-y-2 max-w-md mx-auto">
-                      {Object.keys(seatsByRow).sort((a, b) => Number(a) - Number(b)).map(rowNum => (
-                        <div key={rowNum} className="flex items-center gap-2">
-                          <span className="w-6 text-xs font-semibold text-gray-500">{rowNum}</span>
-                          <div className="flex gap-1 flex-1 justify-center">
-                            {seatsByRow[Number(rowNum)]
-                              .sort((a, b) => a.column.localeCompare(b.column))
-                              .map((seat) => (
-                                <button
-                                  key={seat.id}
-                                  onClick={() => handleSeatClick(seat)}
-                                  disabled={seat.status === 'booked' || seat.status === 'blocked'}
-                                  className={`
-                      w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
-                      transition-all relative group
-                      ${getSeatColor(seat.status)}
-                    `}
-                                  title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
-                                >
-                                  {/* Seat Number - Centered */}
-                                  <span className={`text-[10px] font-bold ${seat.status === 'selected' ? 'text-white' : 'text-gray-700'}`}>
-                                    {seat.row}{seat.column}
-                                  </span>
-
-                                  {/* Feature Icons - All at Top Right */}
-                                  <div className="absolute -top-1 -right-1 flex flex-col gap-0.5">
-                                    {seat.isLegroom && (
-                                      <div className="w-3 h-3 bg-blue-800 rounded-full flex items-center justify-center" title="Extra Legroom">
-                                        <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                                        </svg>
-                                      </div>
-                                    )}
-                                    {seat.isWindow && (
-                                      <div className="w-3 h-3 text-green-800" title="Window Seat">
-                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h2l.5-1.5L7 12l2.5-2.5L11 12l2-3 3 3 2-1.5L20 12" />
-                                          <rect x="2" y="15" width="20" height="3" rx="1" stroke="currentColor" />
-                                        </svg>
-                                      </div>
-                                    )}
-                                    {seat.isAisle && (
-                                      <div className="w-3 h-3 text-yellow-800" title="Aisle Seat">
-                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8M4 8h16M4 16h16" />
-                                        </svg>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {/* Tooltip on hover */}
-                                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
-                                    <div className="font-semibold">{seat.row}{seat.column}</div>
-                                    {seat.price !== undefined && seat.price > 0 && (
-                                      <div>Price: ₹{seat.price}</div>
-                                    )}
-                                    {seat.price === 0 && (
-                                      <div>Free</div>
-                                    )}
-                                    <div className="flex flex-col gap-0.5 mt-1">
-                                      {seat.isLegroom && <div className="text-blue-300">• Extra Legroom</div>}
-                                      {seat.isWindow && <div className="text-green-300">• Window Seat</div>}
-                                      {seat.isAisle && <div className="text-yellow-300">• Aisle Seat</div>}
+                                    {/* Feature Icons - All at Top Right */}
+                                    <div className="absolute -top-1 -right-1 flex flex-col gap-0.5">
+                                      {seat.isLegroom && (
+                                        <div className="w-3 h-3 bg-blue-800 rounded-full flex items-center justify-center" title="Extra Legroom">
+                                          <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                                          </svg>
+                                        </div>
+                                      )}
+                                      {seat.isWindow && (
+                                        <div className="w-3 h-3 text-green-800" title="Window Seat">
+                                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h2l.5-1.5L7 12l2.5-2.5L11 12l2-3 3 3 2-1.5L20 12" />
+                                            <rect x="2" y="15" width="20" height="3" rx="1" stroke="currentColor" />
+                                          </svg>
+                                        </div>
+                                      )}
+                                      {seat.isAisle && (
+                                        <div className="w-3 h-3 text-yellow-800" title="Aisle Seat">
+                                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8M4 8h16M4 16h16" />
+                                          </svg>
+                                        </div>
+                                      )}
                                     </div>
-                                  </div>
-                                </button>
-                              ))}
+
+                                    {/* Tooltip on hover */}
+                                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
+                                      <div className="font-semibold">{seat.row}{seat.column}</div>
+                                      {seat.price !== undefined && seat.price > 0 && (
+                                        <div>Price: ₹{seat.price}</div>
+                                      )}
+                                      {seat.price === 0 && (
+                                        <div>Free</div>
+                                      )}
+                                      <div className="flex flex-col gap-0.5 mt-1">
+                                        {seat.isLegroom && <div className="text-blue-300">• Extra Legroom</div>}
+                                        {seat.isWindow && <div className="text-green-300">• Window Seat</div>}
+                                        {seat.isAisle && <div className="text-yellow-300">• Aisle Seat</div>}
+                                      </div>
+                                    </div>
+                                  </button>
+                                ))}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {/* Alternative message when seat map is hidden */}
+                  {showSeatDisclaimer && (
+                    <div className="bg-gray-50 p-8 rounded-lg text-center border-2 border-dashed border-gray-300">
+                      <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                      </svg>
+                      <p className="text-gray-600 mb-2">
+                        Seat map is not available for pre-selection on this flight.
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        You will be able to select your seats during check-in at the airport.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
