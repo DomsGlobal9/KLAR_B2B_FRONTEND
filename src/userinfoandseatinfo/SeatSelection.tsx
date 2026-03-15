@@ -192,7 +192,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       console.log('Using seat map data from props:', seatMapData);
       processSeatMapData(seatMapData);
     } else {
-      console.log('No seat map data in props, fetching from API...');
+      console.log('No seat map data in props, checking sessionStorage...');
       fetchSeatMap();
     }
   }, [seatMapData]);
@@ -351,405 +351,21 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   const fetchSeatMap = async () => {
     try {
-      // This is the network response you provided
-      const apiResponse: ApiResponse = {
-        success: true,
-        message: "Seat map fetched successfully",
-        data: {
-          bookingId: "TJS104101971608",
-          flights: [
-            {
-              segmentId: "144",
-              seatMap: {
-                rows: [
-                  {
-                    rowNumber: 1,
-                    seats: [
-                      {
-                        seatNo: "1A",
-                        row: 1,
-                        column: 1,
-                        isBooked: true,
-                        isAvailable: false,
-                        isLegroom: true,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 2000,
-                        currency: "INR",
-                        features: ["legroom", "window"]
-                      },
-                      {
-                        seatNo: "1B",
-                        row: 1,
-                        column: 2,
-                        isBooked: true,
-                        isAvailable: false,
-                        isLegroom: true,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 1500,
-                        currency: "INR",
-                        features: ["legroom"]
-                      },
-                      {
-                        seatNo: "1C",
-                        row: 1,
-                        column: 3,
-                        isBooked: true,
-                        isAvailable: false,
-                        isLegroom: true,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 2000,
-                        currency: "INR",
-                        features: ["legroom", "aisle"]
-                      },
-                      {
-                        seatNo: "1D",
-                        row: 1,
-                        column: 5,
-                        isBooked: true,
-                        isAvailable: false,
-                        isLegroom: true,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 1200,
-                        currency: "INR",
-                        features: ["legroom", "aisle"]
-                      },
-                      {
-                        seatNo: "1E",
-                        row: 1,
-                        column: 6,
-                        isBooked: true,
-                        isAvailable: false,
-                        isLegroom: true,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 1200,
-                        currency: "INR",
-                        features: ["legroom"]
-                      },
-                      {
-                        seatNo: "1F",
-                        row: 1,
-                        column: 7,
-                        isBooked: true,
-                        isAvailable: false,
-                        isLegroom: true,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 1200,
-                        currency: "INR",
-                        features: ["legroom", "window"]
-                      }
-                    ]
-                  },
-                  {
-                    rowNumber: 2,
-                    seats: [
-                      {
-                        seatNo: "2A",
-                        row: 2,
-                        column: 1,
-                        isBooked: true,
-                        isAvailable: false,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 280,
-                        currency: "INR",
-                        features: ["window"]
-                      },
-                      {
-                        seatNo: "2B",
-                        row: 2,
-                        column: 2,
-                        isBooked: true,
-                        isAvailable: false,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 280,
-                        currency: "INR",
-                        features: []
-                      },
-                      {
-                        seatNo: "2C",
-                        row: 2,
-                        column: 3,
-                        isBooked: true,
-                        isAvailable: false,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 280,
-                        currency: "INR",
-                        features: ["aisle"]
-                      },
-                      {
-                        seatNo: "2D",
-                        row: 2,
-                        column: 5,
-                        isBooked: true,
-                        isAvailable: false,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 245,
-                        currency: "INR",
-                        features: ["aisle"]
-                      },
-                      {
-                        seatNo: "2E",
-                        row: 2,
-                        column: 6,
-                        isBooked: true,
-                        isAvailable: false,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 245,
-                        currency: "INR",
-                        features: []
-                      },
-                      {
-                        seatNo: "2F",
-                        row: 2,
-                        column: 7,
-                        isBooked: true,
-                        isAvailable: false,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 245,
-                        currency: "INR",
-                        features: ["window"]
-                      }
-                    ]
-                  },
-                  {
-                    rowNumber: 3,
-                    seats: [
-                      {
-                        seatNo: "3A",
-                        row: 3,
-                        column: 1,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 735,
-                        currency: "INR",
-                        features: ["window"]
-                      },
-                      {
-                        seatNo: "3B",
-                        row: 3,
-                        column: 2,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: []
-                      },
-                      {
-                        seatNo: "3C",
-                        row: 3,
-                        column: 3,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: ["aisle"]
-                      },
-                      {
-                        seatNo: "3D",
-                        row: 3,
-                        column: 5,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: ["aisle"]
-                      },
-                      {
-                        seatNo: "3E",
-                        row: 3,
-                        column: 6,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: []
-                      },
-                      {
-                        seatNo: "3F",
-                        row: 3,
-                        column: 7,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 735,
-                        currency: "INR",
-                        features: ["window"]
-                      }
-                    ]
-                  },
-                  {
-                    rowNumber: 4,
-                    seats: [
-                      {
-                        seatNo: "4A",
-                        row: 4,
-                        column: 1,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 735,
-                        currency: "INR",
-                        features: ["window"]
-                      },
-                      {
-                        seatNo: "4B",
-                        row: 4,
-                        column: 2,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: []
-                      },
-                      {
-                        seatNo: "4C",
-                        row: 4,
-                        column: 3,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: ["aisle"]
-                      },
-                      {
-                        seatNo: "4D",
-                        row: 4,
-                        column: 5,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: true,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: ["aisle"]
-                      },
-                      {
-                        seatNo: "4E",
-                        row: 4,
-                        column: 6,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: false,
-                        price: 735,
-                        currency: "INR",
-                        features: []
-                      },
-                      {
-                        seatNo: "4F",
-                        row: 4,
-                        column: 7,
-                        isBooked: false,
-                        isAvailable: true,
-                        isAisle: false,
-                        isWindow: true,
-                        price: 735,
-                        currency: "INR",
-                        features: ["window"]
-                      }
-                    ]
-                  }
-                ],
-                summary: {
-                  totalSeats: 232,
-                  availableSeats: 209,
-                  bookedSeats: 23,
-                  blockedSeats: 0,
-                  legroomSeats: 24,
-                  aisleSeats: 78,
-                  windowSeats: 76,
-                  priceRange: {
-                    min: 245,
-                    max: 2000
-                  }
-                }
-              }
-            }
-          ],
-          status: {
-            success: true,
-            httpStatus: 200
-          }
+      // Check sessionStorage first
+      const storedSeatMap = sessionStorage.getItem('seatMapResponse');
+      if (storedSeatMap) {
+        const parsedData = JSON.parse(storedSeatMap);
+        if (parsedData?.data) {
+          console.log('Using seat map data from sessionStorage');
+          processSeatMapData(parsedData.data);
+          return;
         }
-      };
+      }
 
-      // Map the API response to seats
-      const mappedSeats: Seat[] = [];
+      // If no data in sessionStorage, you might want to fetch from API
+      // This is where you would make your actual API call
+      console.log('No seat map data found in sessionStorage');
 
-      // Column number to letter mapping
-      const columnMap: { [key: number]: string } = {
-        1: 'A',
-        2: 'B',
-        3: 'C',
-        5: 'D',
-        6: 'E',
-        7: 'F'
-      };
-
-      apiResponse.data.flights[0].seatMap.rows.forEach(row => {
-        row.seats.forEach(apiSeat => {
-          const columnLetter = columnMap[apiSeat.column];
-          let status: Seat['status'] = 'available';
-
-          if (apiSeat.isBooked) {
-            status = 'booked';
-          } else if (!apiSeat.isAvailable) {
-            status = 'blocked';
-          } else if (apiSeat.price === 0) {
-            status = 'free';
-          } else {
-            status = 'available';
-          }
-
-          mappedSeats.push({
-            id: `${apiSeat.row}${columnLetter}`,
-            row: apiSeat.row,
-            column: columnLetter,
-            status,
-            price: apiSeat.price,
-            currency: apiSeat.currency,
-            features: apiSeat.features,
-            isLegroom: apiSeat.isLegroom,
-            isAisle: apiSeat.isAisle,
-            isWindow: apiSeat.isWindow
-          });
-        });
-      });
-
-      // Sort seats by row and column
-      const sortedSeats = mappedSeats.sort((a, b) => {
-        if (a.row !== b.row) return a.row - b.row;
-        return a.column.localeCompare(b.column);
-      });
-
-      setSeats(sortedSeats);
     } catch (error) {
       console.error('Failed to load seat map:', error);
     }
@@ -767,19 +383,21 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
       const mappedSeats: Seat[] = [];
 
-      // Column number to letter mapping
+      // Column number to letter mapping (adjust based on your actual column mapping)
       const columnMap: { [key: number]: string } = {
         1: 'A',
         2: 'B',
         3: 'C',
-        5: 'D',
-        6: 'E',
-        7: 'F'
+        4: 'D',
+        5: 'E',
+        6: 'F'
       };
 
       apiResponse.data.flights[0].seatMap.rows.forEach((row: any) => {
         row.seats.forEach((apiSeat: any) => {
-          const columnLetter = columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column);
+          // Use the seat number directly if available, otherwise construct from row and column
+          const seatId = apiSeat.seatNo || `${apiSeat.row}${columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column)}`;
+
           let status: Seat['status'] = 'available';
 
           if (apiSeat.isBooked) {
@@ -793,9 +411,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
           }
 
           mappedSeats.push({
-            id: `${apiSeat.row}${columnLetter}`,
+            id: seatId,
             row: apiSeat.row,
-            column: columnLetter,
+            column: columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column),
             status,
             price: apiSeat.price,
             currency: apiSeat.currency || 'INR',
@@ -819,7 +437,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       console.error('Failed to process seat map data:', error);
     }
   };
-
 
 
   const currentStep = 3; // Seat & Meal step
@@ -2954,10 +2571,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   );
 }
 
-function processSeatMapData(seatMapData: any) {
-  throw new Error('Function not implemented.');
-}
-function fetchSeatMap() {
-  throw new Error('Function not implemented.');
-}
+// function processSeatMapData(seatMapData: any) {
+//   throw new Error('Function not implemented.');
+// }
+// function fetchSeatMap() {
+//   throw new Error('Function not implemented.');
+// }
 
