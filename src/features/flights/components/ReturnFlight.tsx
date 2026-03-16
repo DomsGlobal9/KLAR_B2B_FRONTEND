@@ -389,9 +389,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               onClick={onBack}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-6 h-6 text-blue-700" />
+              <ArrowLeft className="w-6 h-6 text-black" />
             </button>
-            <h1 className="text-2xl font-bold text-blue-700">Search Results</h1>
+            <h1 className="text-2xl font-bold text-black">Search Results</h1>
           </div>
           <CommonSearchBar
             onSearch={handleSearch}

@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { X, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react';
+import {
+  X,
+  CreditCard,
+  Briefcase,
+  Coffee,
+  Check,
+  Plane,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft
+} from 'lucide-react';
 import { checkPriceAvailability } from '@/api/flights.api';
 import { getFareRule } from '@/api/flights.api';
 import FareRuleCard from './returnFareRuleCardProp';
@@ -36,6 +49,9 @@ export default function ReturnFareDetailsCard({
     const [showFareRuleCard, setShowFareRuleCard] = useState(false);
     const [selectedFareRuleData, setSelectedFareRuleData] = useState<any>(null);
     const [selectedFareType, setSelectedFareType] = useState<string>('');
+    const [showFilters, setShowFilters] = useState(false);
+    const [errorBanner, setErrorBanner] = useState<string | null>(null);
+    const [isVerifyingPrice, setIsVerifyingPrice] = useState(false);
     const navigate = useNavigate();
 
     if (!isOpen) return null;
@@ -138,11 +154,14 @@ export default function ReturnFareDetailsCard({
 
     const handleConfirm = async () => {
         if (selectedDepartureFare && selectedReturnFare) {
+            setIsVerifyingPrice(true);
+            setErrorBanner(null);
             try {
                 const priceIds = [selectedDepartureFare, selectedReturnFare];
                 const priceAvailabilityResponse = await checkPriceAvailability(priceIds);
                 if (priceAvailabilityResponse?.data?.isPriceAvailable === false) {
-                    alert('Some fares are no longer available at the selected price. Please choose different fares.');
+                    setErrorBanner('Some fares are no longer available at the selected price. Please choose different fares.');
+                    setIsVerifyingPrice(false);
                     return;
                 }
                 sessionStorage.setItem('selectedDepartureFareId', selectedDepartureFare);
@@ -169,8 +188,10 @@ export default function ReturnFareDetailsCard({
                     state: { departureFareId: selectedDepartureFare, returnFareId: selectedReturnFare, priceAvailability: priceAvailabilityResponse?.data }
                 });
             } catch (error: any) {
-                console.error('Failed to check price availability:', error);
-                alert(error.response?.data?.message || error.message || 'Failed to check fare availability. Please try again.');
+                console.error('Error verifying price:', error);
+                setErrorBanner(error.response?.data?.message || error.message || 'Failed to check fare availability. Please try again.');
+            } finally {
+                setIsVerifyingPrice(false);
             }
         }
     };

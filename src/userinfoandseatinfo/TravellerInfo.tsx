@@ -9,9 +9,10 @@ import {
   Calendar as CalendarIcon,
   Clock,
   ChevronRight,
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { getSeatMap } from '../api/flights.api';
-import { useLocation } from 'react-router-dom';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -53,14 +54,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [activeTab, setActiveTab] = useState('flights');
   const [currentStep] = useState(2);
   const [travelerCounts, setTravelerCounts] = useState({ adults: 1, children: 0, infants: 0 });
-  const [flightDetailsRouting, setFlightDetails] = useState(null);
-  const [fareRuleData, setFareRuleData] = useState(null);
-  const location = useLocation();
-  const [departureFareId, setDepartureFareId] = useState<string | null>(null);
-  const [returnFareId, setReturnFareId] = useState<string | null>(null);
-
-
-  // Form state for multiple travelers
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
 
   // Common contact details
@@ -69,7 +63,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [mobileNumber, setMobileNumber] = useState('');
 
   const [withInsurance, setWithInsurance] = useState(true);
-  const [additionalMarkup, setAdditionalMarkup] = useState(0);
+  const [additionalMarkup] = useState(0);
   const [timeLeft, setTimeLeft] = useState(15 * 60);
 
 
@@ -90,21 +84,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (priceAvailabilityResponse) {
       try {
         const parsedPriceResponse = JSON.parse(priceAvailabilityResponse);
-        console.log('Price Availability Response from sessionStorage:', parsedPriceResponse);
 
-        // setPriceAvailabilityData(parsedPriceResponse);
         if (parsedPriceResponse.data) {
-          const { bookingId, flights, passengerSummary, totalPrice } = parsedPriceResponse.data;
-
-          console.log('Booking ID:', bookingId);
-          console.log('Flight Details:', flights);
-          console.log('Passenger Summary:', passengerSummary);
-          console.log('Total Price Breakdown:', totalPrice);
-
-          // setBookingId(bookingId);
-          // setFlightSegments(flights);
-          // setPassengerCounts(passengerSummary);
-          // setPriceBreakdown(totalPrice);
+          const { passengerSummary } = parsedPriceResponse.data;
 
           if (passengerSummary) {
             setTravelerCounts({
@@ -122,7 +104,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (flightSearchParams) {
       try {
         const parsedData = JSON.parse(flightSearchParams);
-        console.log('Flight Search Params from sessionStorage:', parsedData);
 
         // Set traveler counts from the data
         if (parsedData.travelerDetails) {
@@ -180,18 +161,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
           setTravelers(initialTravelers);
         }
-
-        console.log('Formatted view:', {
-          tripType: parsedData.tripType,
-          travelers: parsedData.travelers,
-          class: parsedData.class,
-          fareType: parsedData.fareType,
-          travelerDetails: parsedData.travelerDetails,
-          from: parsedData.from,
-          to: parsedData.to,
-          departureDate: parsedData.departureDate,
-          returnDate: parsedData.returnDate
-        });
       } catch (error) {
         console.error('Error parsing flight search params:', error);
       }
@@ -201,23 +170,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (fullFlightDetails) {
       try {
         const parsedFlightDetails = JSON.parse(fullFlightDetails);
-        console.log('Full Flight Details from sessionStorage:', parsedFlightDetails);
-
-        // Set flight details in state (assuming you have a setter for this)
-        if (setFlightDetails) {
-          setFlightDetails(parsedFlightDetails);
-        }
-
-        // You can also extract specific information from flight details
-        // For example, if you need to display flight segments or pricing
-        if (parsedFlightDetails.flightSegments) {
-          console.log('Flight Segments:', parsedFlightDetails.flightSegments);
-          // setFlightSegments(parsedFlightDetails.flightSegments);
-        }
-
-        if (parsedFlightDetails.price) {
-          console.log('Flight Price:', parsedFlightDetails.price);
-          // setFlightPrice(parsedFlightDetails.price);
+        if (parsedFlightDetails?.flightSegments) {
+          // Keep structure intact 
         }
       } catch (error) {
         console.error('Error parsing full flight details:', error);
@@ -228,77 +182,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (fareRuleData) {
       try {
         const parsedFareRule = JSON.parse(fareRuleData);
-        console.log('Fare Rule Data from sessionStorage:', parsedFareRule);
-
-        if (setFareRuleData) {
-          setFareRuleData(parsedFareRule);
-        }
-
-        if (parsedFareRule.fareRules) {
-          console.log('Fare Rules:', parsedFareRule.fareRules);
-          // setFareRules(parsedFareRule.fareRules);
-        }
-
-
-        if (parsedFareRule.cancellationPolicy) {
-          console.log('Cancellation Policy:', parsedFareRule.cancellationPolicy);
-          // setCancellationPolicy(parsedFareRule.cancellationPolicy);
-        }
-
-        if (parsedFareRule.baggageAllowance) {
-          console.log('Baggage Allowance:', parsedFareRule.baggageAllowance);
-          // setBaggageAllowance(parsedFareRule.baggageAllowance);
+        if (parsedFareRule?.fareRules) {
+          // Keep structure intact
         }
       } catch (error) {
         console.error('Error parsing fare rule data:', error);
       }
-    }
-
-    // === NEW CODE FOR ROUND TRIP FARE IDs (add this at the end) ===
-
-    // Retrieve round trip fare IDs from sessionStorage
-    const departureFareId = sessionStorage.getItem('selectedDepartureFareId');
-    const returnFareId = sessionStorage.getItem('selectedReturnFareId');
-    const roundTripData = sessionStorage.getItem('roundTripBookingData');
-
-    if (departureFareId && returnFareId) {
-      console.log('=== ROUND TRIP FARE IDs ===');
-      console.log('Departure Fare ID:', departureFareId);
-      console.log('Return Fare ID:', returnFareId);
-
-      // You can store these in state if needed
-      // You'll need to add these state variables at the top of your component:
-      // const [departureFareId, setDepartureFareId] = useState<string | null>(null);
-      // const [returnFareId, setReturnFareId] = useState<string | null>(null);
-
-      // setDepartureFareId(departureFareId);
-      // setReturnFareId(returnFareId);
-    }
-
-    if (roundTripData) {
-      try {
-        const parsedRoundTripData = JSON.parse(roundTripData);
-        console.log('Round Trip Booking Data:', parsedRoundTripData);
-
-        // You can use this data to populate flight details
-        // For example, if you need to show both flights in the summary
-      } catch (error) {
-        console.error('Error parsing round trip data:', error);
-      }
-    }
-
-    // Retrieve total fare
-    const totalFare = sessionStorage.getItem('totalRoundTripFare');
-    const currency = sessionStorage.getItem('currency');
-
-    if (totalFare && currency) {
-      console.log('Total Round Trip Fare:',
-        new Intl.NumberFormat('en-IN', {
-          style: 'currency',
-          currency: currency,
-          minimumFractionDigits: 0,
-        }).format(parseFloat(totalFare))
-      );
     }
 
   }, []);
@@ -460,7 +349,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
 
   const handleContinue = async () => {
-    console.log("Clicked continue button!!!!!!!!!!!!!!!!");
+    setErrorBanner(null);
     try {
       // Get price ID and booking ID from sessionStorage
       const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
@@ -487,12 +376,10 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const flightData = parsedData.data;
         const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
         priceId = selectedFare?.priceId || selectedFare?.id || '';
-        // bookingId = flightData.bookingId || parsedData.bookingId || '';
 
         // Store booking ID in sessionStorage
         if (bookingId) {
           sessionStorage.setItem('bookingId', bookingId);
-          console.log('Booking ID stored in sessionStorage:', bookingId);
         }
       }
 
@@ -568,11 +455,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
       // Call seat map API if bookingId exists
       if (bookingId) {
-        console.log('Fetching seat map for Booking ID:', bookingId);
-
         try {
           const seatMapResult = await getSeatMap(bookingId);
-          console.log('Seat Map API Response:', seatMapResult);
 
           // Store seat map response in sessionStorage
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
@@ -582,7 +466,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           }));
 
           // Add seat map data to bookingData
-          bookingData.seatMap = seatMapResult;
+          (bookingData as any).seatMap = seatMapResult;
 
         } catch (apiError) {
           console.error('Seat map API failed:', apiError);
@@ -595,12 +479,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             timestamp: new Date().toISOString(),
             bookingId: bookingId
           }));
-
-          console.warn('Continuing with booking despite seat map fetch failure');
         }
       } else {
-        console.warn('No booking ID found in sessionStorage');
-
         // Store warning in sessionStorage
         sessionStorage.setItem('seatMapResponse', JSON.stringify({
           error: true,
@@ -608,19 +488,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           timestamp: new Date().toISOString()
         }));
       }
-
-      // Log all user-filled data
-      console.log('=== BOOKING DATA ===');
-      console.log('Booking ID:', bookingData.bookingId);
-      console.log('Price ID:', bookingData.priceId);
-      console.log('Travelers:', bookingData.travelers);
-      console.log('Contact Details:', bookingData.contactDetails);
-      console.log('Price Details:', bookingData.priceDetails);
-      console.log('Complete Data:', bookingData);
-
-      // Log traveler info separately
-      console.log('=== TRAVELER INFO STORED ===');
-      console.log('Traveler Info:', travelerInfo);
 
       // Store everything under a single key in sessionStorage
       sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
@@ -650,7 +517,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         timestamp: new Date().toISOString()
       }));
 
-      alert('An error occurred while processing your request. Please try again.');
+      setErrorBanner('An error occurred while processing your request. Please check all required fields and try again.');
     }
   };
   const formatTime = (seconds: number) => {
@@ -763,6 +630,21 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         <div className="flex gap-6">
           {/* Left Side - Forms */}
           <div className="flex-1 max-w-3xl">
+            {errorBanner && (
+              <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-start gap-3 w-full animate-fadeIn">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                <div className="flex-grow text-sm font-medium">
+                  {errorBanner}
+                </div>
+                <button
+                  onClick={() => setErrorBanner(null)}
+                  className="p-1 hover:bg-red-100 rounded-full transition-colors flex-shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             <h2 className="text-xl font-bold text-gray-900 mb-6">Confirm your Booking</h2>
 
             {/* Flight Card - Compact */}

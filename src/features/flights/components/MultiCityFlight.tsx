@@ -442,7 +442,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     <div className="min-h-screen bg-gray-50 flex flex-col">
 
       {/* Header & Common Search Bar */}
-      <div className="bg-blue-600 pb-20 pt-35">
+      <div className="bg-white pb-20 pt-35">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 text-white mb-8">
             <button
@@ -451,7 +451,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
-            <h1 className="text-2xl font-bold">Search Results</h1>
+            <h1 className="text-2xl font-bold text-black">Search Results</h1>
           </div>
           <CommonSearchBar
             onSearch={handleSearch}
@@ -472,12 +472,23 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full">
 
         {/* Segment Tabs */}
-        <SegmentTabs
+        {/* <SegmentTabs
           segments={segments}
           currentSegment={currentSegment}
           setCurrentSegment={setCurrentSegment}
           selectedFlights={selectedFlights}
-        />
+        /> */}
+
+         {/* Sticky Bottom Summary Bar */}
+      <SelectedFlightsBottomBar
+        segments={segments}
+        selectedFlights={selectedFlights}
+        totalPrice={totalPrice}
+        onBookNow={handleBookNow}
+        getFlightPrice={getFlightPrice}
+        currentSegment={currentSegment}
+        onSegmentClick={handleSegmentClick}
+      />
 
         <DateSelector
           dates={getDatesWithPrices()}
@@ -502,16 +513,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         />
       </div>
 
-      {/* Sticky Bottom Summary Bar */}
-      <SelectedFlightsBottomBar
-        segments={segments}
-        selectedFlights={selectedFlights}
-        totalPrice={totalPrice}
-        onBookNow={handleBookNow}
-        getFlightPrice={getFlightPrice}
-        currentSegment={currentSegment}
-        onSegmentClick={handleSegmentClick}
-      />
+     
       {/* <FlightSummaryFooter
         selectedFlights={selectedFlights}
         totalPrice={totalPrice}

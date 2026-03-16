@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
+import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal';  
 
 export default function CommonSearchBarEnhanced({
   onSearch,
@@ -128,6 +129,76 @@ export default function CommonSearchBarEnhanced({
     onSearch(payload);
   };
 
+  const handleModalSearch = (values: ModifySearchValues) => {
+    setTripType(values.tripType);
+    setFrom(values.from);
+    setTo(values.to);
+    setDepartureDate(values.departureDate);
+    setReturnDate(values.returnDate);
+    setPaxInfo(values.paxInfo);
+    setCabinClass(values.cabinClass);
+    setSegments(values.segments);
+
+    const extractCode = (loc: string) => {
+      const match = loc.match(/\(([A-Z]{3})\)/);
+      return match ? match[1] : loc;
+    };
+
+    let routeInfos: any[] = [];
+
+    if (values.tripType === 'multicity') {
+      routeInfos = values.segments.map((seg) => ({
+        fromCityOrAirport: { code: extractCode(seg.from) },
+        toCityOrAirport: { code: extractCode(seg.to) },
+        travelDate: seg.date,
+      }));
+    } else {
+      routeInfos.push({
+        fromCityOrAirport: { code: extractCode(values.from) },
+        toCityOrAirport: { code: extractCode(values.to) },
+        travelDate: values.departureDate,
+      });
+
+      if (values.tripType === 'return' && values.returnDate) {
+        routeInfos.push({
+          fromCityOrAirport: { code: extractCode(values.to) },
+          toCityOrAirport: { code: extractCode(values.from) },
+          travelDate: values.returnDate,
+        });
+      }
+    }
+
+    const payload = {
+      searchQuery: {
+        cabinClass: values.cabinClass,
+        paxInfo: {
+          ADULT: values.paxInfo.ADULT,
+          CHILD: values.paxInfo.CHILD,
+          INFANT: values.paxInfo.INFANT,
+        },
+        routeInfos,
+        searchModifiers: {
+          isDirectFlight: false,
+          isConnectingFlight: true,
+        },
+      },
+    };
+
+    setShowEditModal(false);
+    onSearch(payload);
+  };
+
+  const currentSearchValues: ModifySearchValues = {
+    tripType,
+    from,
+    to,
+    departureDate,
+    returnDate,
+    paxInfo,
+    cabinClass,
+    segments,
+  };
+
   const totalTravelers = paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT;
   const travelersLabel = `${totalTravelers} Pax, ${cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ')}, ${fareType}`;
 
@@ -224,368 +295,28 @@ export default function CommonSearchBarEnhanced({
               <div className="text-sm font-medium">{travelersLabel}</div>
             </button>
 
-            <div className="h-12 w-px bg-gray-300"></div>
+            {/* <div className="h-12 w-px bg-gray-300"></div> */}
 
             {/* Search Button */}
-            <button
+            {/* <button
               onClick={handleSearch}
               disabled={isLoading}
               className="flex-shrink-0 bg-[#000000] hover:bg-gray-900 text-white px-12 py-3 rounded-lg font-medium transition-colors disabled:opacity-60"
             >
               {isLoading ? 'Searching...' : 'Search'}
-            </button>
+            </button> */}
           </div>
         </div>
       </div>
 
       {/* Edit Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-20 px-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[80vh] overflow-y-auto">
-            {/* Header */}
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Modify Search</h2>
-              <button
-                onClick={() => setShowEditModal(false)}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Trip Type Tabs */}
-            <div className="flex bg-gray-50/80 border-b border-gray-200">
-              {['oneway', 'return', 'multicity'].map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setTripType(type as any)}
-                  className={`flex-1 py-3.5 px-5 text-sm font-medium transition-all ${
-                    tripType === type
-                      ? 'bg-white text-blue-600 border-b-2 border-blue-600'
-                      : 'text-gray-600 hover:bg-gray-100/60'
-                  }`}
-                >
-                  {type === 'oneway' ? 'One Way' : type === 'return' ? 'Round Trip' : 'Multi City'}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-6">
-              {tripType === 'multicity' ? (
-                <div className="space-y-5">
-                  {segments.map((segment, index) => (
-                    <div
-                      key={index}
-                      className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-gray-50 p-5 rounded-xl relative"
-                    >
-                      <div className="md:col-span-5 space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          From
-                        </label>
-                        <LocationAutocomplete
-                          value={segment.from}
-                          onChange={(val) => updateSegment(index, 'from', val)}
-                          placeholder="Origin city or airport"
-                        />
-                      </div>
-
-                      <div className="md:col-span-1 flex justify-center items-end pb-3">
-                        <ArrowRightLeft className="w-5 h-5 text-gray-400" />
-                      </div>
-                      
-
-                      <div className="md:col-span-5 space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          To
-                        </label>
-                        <LocationAutocomplete
-                          value={segment.to}
-                          onChange={(val) => updateSegment(index, 'to', val)}
-                          placeholder="Destination city or airport"
-                        />
-                      </div>
-
-                      <div className="md:col-span-1 space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          Date
-                        </label>
-                        <input
-                          type="date"
-                          value={segment.date}
-                          min={today}
-                          onChange={(e) => updateSegment(index, 'date', e.target.value)}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                        />
-                      </div>
-
-                      {index > 1 && (
-                        <button
-                          onClick={() => handleRemoveSegment(index)}
-                          className="absolute -right-3 -top-3 bg-red-100 text-red-600 p-1.5 rounded-full shadow hover:bg-red-200 transition"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-
-                  <button
-                    onClick={handleAddSegment}
-                    disabled={segments.length >= 5}
-                    className="flex items-center gap-2 text-blue-600 font-medium text-sm hover:text-blue-700 disabled:opacity-50"
-                  >
-                    <Plus className="w-4 h-4" /> Add another city
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Locations Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4 items-end">
-                    <div className="lg:col-span-3 space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                        From
-                      </label>
-                      <LocationAutocomplete
-                        value={from}
-                        onChange={setFrom}
-                        placeholder="Mumbai (BOM)"
-                      />
-                    </div>
-
-                    <div className="flex justify-center items-end pb-3">
-                      <button
-                        onClick={handleSwapLocations}
-                        className="p-2.5 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
-                      >
-                        <ArrowRightLeft className="w-5 h-5 text-gray-600" />
-                      </button>
-                    </div>
-                    
-
-                    <div className="lg:col-span-3 space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                        To
-                      </label>
-                      <LocationAutocomplete
-                        value={to}
-                        onChange={setTo}
-                        placeholder="Chandigarh (IXC)"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Dates and Travelers Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                        Departure
-                      </label>
-                      <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-500 pointer-events-none" />
-                        <input
-                          type="date"
-                          value={departureDate}
-                          min={today}
-                          onChange={(e) => setDepartureDate(e.target.value)}
-                          className="w-full pl-10 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                        />
-                      </div>
-                    </div>
-
-                    {tripType === 'return' && (
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          Return
-                        </label>
-                        <div className="relative">
-                          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-500 pointer-events-none" />
-                          <input
-                            type="date"
-                            value={returnDate}
-                            min={departureDate || today}
-                            onChange={(e) => setReturnDate(e.target.value)}
-                            className="w-full pl-10 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="lg:col-span-2 space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                        Travelers & Class
-                      </label>
-                      <div className="relative" ref={travelerRef}>
-                        <button
-                          onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg flex items-center justify-between text-sm bg-white hover:border-gray-400 transition"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Users className="w-5 h-5 text-gray-500" />
-                            <span className="font-medium">{travelersLabel}</span>
-                          </div>
-                        </button>
-
-                        {showTravelerDropdown && (
-                          <div className="absolute z-50 mt-2 w-80 right-0 bg-white border border-gray-200 rounded-xl shadow-2xl p-6">
-                            {/* Adults */}
-                            <div className="flex items-center justify-between mb-5">
-                              <div>
-                                <div className="font-semibold">Adults</div>
-                                <div className="text-xs text-gray-500">12+ years</div>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <button
-                                  onClick={() =>
-                                    setPaxInfo({
-                                      ...paxInfo,
-                                      ADULT: Math.max(1, paxInfo.ADULT - 1),
-                                    })
-                                  }
-                                  className="w-9 h-9 rounded-full border hover:bg-gray-100"
-                                >
-                                  <Minus className="w-4 h-4 mx-auto" />
-                                </button>
-                                <span className="w-8 text-center font-semibold">
-                                  {paxInfo.ADULT}
-                                </span>
-                                <button
-                                  onClick={() =>
-                                    setPaxInfo({ ...paxInfo, ADULT: paxInfo.ADULT + 1 })
-                                  }
-                                  className="w-9 h-9 rounded-full border hover:bg-gray-100"
-                                >
-                                  <Plus className="w-4 h-4 mx-auto" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Children */}
-                            <div className="flex items-center justify-between mb-5">
-                              <div>
-                                <div className="font-semibold">Children</div>
-                                <div className="text-xs text-gray-500">2-11 years</div>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <button
-                                  onClick={() =>
-                                    setPaxInfo({
-                                      ...paxInfo,
-                                      CHILD: Math.max(0, paxInfo.CHILD - 1),
-                                    })
-                                  }
-                                  className="w-9 h-9 rounded-full border hover:bg-gray-100"
-                                >
-                                  <Minus className="w-4 h-4 mx-auto" />
-                                </button>
-                                <span className="w-8 text-center font-semibold">
-                                  {paxInfo.CHILD}
-                                </span>
-                                <button
-                                  onClick={() =>
-                                    setPaxInfo({ ...paxInfo, CHILD: paxInfo.CHILD + 1 })
-                                  }
-                                  className="w-9 h-9 rounded-full border hover:bg-gray-100"
-                                >
-                                  <Plus className="w-4 h-4 mx-auto" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Infants */}
-                            <div className="flex items-center justify-between mb-5">
-                              <div>
-                                <div className="font-semibold">Infants</div>
-                                <div className="text-xs text-gray-500">Under 2 years</div>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <button
-                                  onClick={() =>
-                                    setPaxInfo({
-                                      ...paxInfo,
-                                      INFANT: Math.max(0, paxInfo.INFANT - 1),
-                                    })
-                                  }
-                                  className="w-9 h-9 rounded-full border hover:bg-gray-100"
-                                >
-                                  <Minus className="w-4 h-4 mx-auto" />
-                                </button>
-                                <span className="w-8 text-center font-semibold">
-                                  {paxInfo.INFANT}
-                                </span>
-                                <button
-                                  onClick={() =>
-                                    setPaxInfo({ ...paxInfo, INFANT: paxInfo.INFANT + 1 })
-                                  }
-                                  className="w-9 h-9 rounded-full border hover:bg-gray-100"
-                                >
-                                  <Plus className="w-4 h-4 mx-auto" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Cabin Class */}
-                            <div className="pt-5 border-t">
-                              <div className="font-semibold mb-3 text-sm">Cabin Class</div>
-                              <div className="grid grid-cols-2 gap-2">
-                                {['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'].map((cls) => (
-                                  <button
-                                    key={cls}
-                                    onClick={() => setCabinClass(cls)}
-                                    className={`py-2 px-3 text-sm rounded-lg border-2 transition ${
-                                      cabinClass === cls
-                                        ? 'bg-blue-600 border-blue-600 text-white'
-                                        : 'border-gray-200 hover:border-gray-300'
-                                    }`}
-                                  >
-                                    {cls.replace('_', ' ')}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-
-                            <button
-                              onClick={() => setShowTravelerDropdown(false)}
-                              className="mt-6 w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700"
-                            >
-                              Done
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex gap-3 mt-8 pt-6 border-t">
-                <button
-                  onClick={() => setShowEditModal(false)}
-                  className="flex-1 px-6 py-3 border border-gray-300 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSearch}
-                  disabled={isLoading}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
-                >
-                  {isLoading ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Searching...
-                    </>
-                  ) : (
-                    <>
-                      Search Flights
-                      <Search className="w-5 h-5" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ModifySearchModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          initialValues={currentSearchValues}
+          onSearch={handleModalSearch}
+        />
       )}
     </>
   );
