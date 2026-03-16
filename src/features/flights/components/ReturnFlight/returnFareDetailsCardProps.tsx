@@ -1,10 +1,5 @@
 import React, { useState } from 'react';
-import {
-    X, Plane, Clock, MapPin, Luggage, Briefcase,
-    Users, CreditCard, Check, ChevronDown, ChevronUp,
-    Utensils, Wifi, ArrowRight, ArrowLeft, Coffee,
-    Info, AlertCircle
-} from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, AlertCircle, Check } from 'lucide-react';
 import { checkPriceAvailability } from '@/api/flights.api';
 import { getFareRule } from '@/api/flights.api';
 import FareRuleCard from './returnFareRuleCardProp';
@@ -54,9 +49,6 @@ export default function ReturnFareDetailsCard({
     const [departureFareRule, setDepartureFareRule] = useState<any>(null);
     const [returnFareRule, setReturnFareRule] = useState<any>(null);
 
-    /**
-     * Format duration from minutes to hours and minutes
-     */
     const formatDuration = (minutes: number) => {
         if (!minutes) return 'N/A';
         const hours = Math.floor(minutes / 60);
@@ -64,59 +56,29 @@ export default function ReturnFareDetailsCard({
         return `${hours}h ${mins}m`;
     };
 
-    /**
-     * Format time from various formats
-     */
     const formatTime = (timeString: string) => {
         if (!timeString) return 'N/A';
-
         if (timeString.includes('T')) {
             const date = new Date(timeString);
-            return date.toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
+            return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
         }
-
-        if (timeString.match(/\d{1,2}:\d{2}\s*(am|pm)/i)) {
-            return timeString;
-        }
-
         return timeString;
     };
 
-    /**
-     * Format date from various formats
-     */
     const formatDate = (dateString: string) => {
         if (!dateString) return 'N/A';
-
         if (dateString.includes('T')) {
             const date = new Date(dateString);
-            return date.toLocaleDateString('en-US', {
-                day: 'numeric',
-                month: 'short',
-                weekday: 'short'
-            });
+            return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', weekday: 'short' });
         }
-
         if (dateString.includes('/')) {
             const [day, month, year] = dateString.split('/');
             const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-            return date.toLocaleDateString('en-US', {
-                day: 'numeric',
-                month: 'short',
-                weekday: 'short'
-            });
+            return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', weekday: 'short' });
         }
-
         return dateString;
     };
 
-    /**
-     * Format currency
-     */
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('en-IN', {
             style: 'currency',
@@ -126,23 +88,8 @@ export default function ReturnFareDetailsCard({
         }).format(amount);
     };
 
-    /**
-     * Extract fare details from the complex fare structure
-     */
     const extractFareDetails = (fare: any) => {
-        if (!fare) return {
-            baseFare: 0,
-            taxesAndFees: 0,
-            totalFare: 0,
-            baggage: null,
-            cabinClass: 'ECONOMY',
-            fareBasis: 'N/A',
-            isRefundable: false,
-            bookingClass: 'N/A',
-            seatsRemaining: 0,
-            mealIncluded: false
-        };
-
+        if (!fare) return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A', seatsRemaining: 0, mealIncluded: false };
         if (fare.fd?.ADULT?.fC) {
             const fC = fare.fd.ADULT.fC;
             return {
@@ -158,350 +105,246 @@ export default function ReturnFareDetailsCard({
                 mealIncluded: fare.fd.ADULT.mI || false
             };
         }
-
-        return {
-            baseFare: 0,
-            taxesAndFees: 0,
-            totalFare: 0,
-            baggage: null,
-            cabinClass: 'ECONOMY',
-            fareBasis: 'N/A',
-            isRefundable: false,
-            bookingClass: 'N/A',
-            seatsRemaining: 0,
-            mealIncluded: false
-        };
+        return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A', seatsRemaining: 0, mealIncluded: false };
     };
 
-    /**
-     * Get fare badge color based on type
-     */
-    const getFareBadgeColor = (fareIdentifier: string) => {
-        switch (fareIdentifier) {
-            case 'UPFRONT': return 'bg-purple-100 text-purple-800 border-purple-200';
-            case 'PUBLISHED': return 'bg-blue-100 text-blue-800 border-blue-200';
-            case 'SME': return 'bg-green-100 text-green-800 border-green-200';
-            case 'FLEXI_PLUS': return 'bg-orange-100 text-orange-800 border-orange-200';
-            default: return 'bg-gray-100 text-gray-800 border-gray-200';
-        }
-    };
-
-    /**
-     * Handle fare selection
-     */
-    /**
- * Handle fare selection
- */
     const handleFareSelect = async (flightType: 'departure' | 'return', fareId: string) => {
-        // Console the fare ID when clicked
         console.log('Fare ID clicked:', fareId);
         console.log('Flight Type:', flightType);
-        console.log('Full fare object:', fareId);
-
         try {
             const fareRuleResponse = await getFareRule(fareId);
-
-            // Console the fare ID in the response
             console.log('Fare rule fetched for ID:', fareId);
             console.log('Fare rule response:', fareRuleResponse);
-
-            // Store the fareId along with the rule data
-            setSelectedFareRuleData({
-                ...fareRuleResponse,
-                fareId: fareId  // Explicitly add the fareId
-            });
-
+            setSelectedFareRuleData({ ...fareRuleResponse, fareId });
             setSelectedFareType(flightType === 'departure' ? 'Departure' : 'Return');
             setShowFareRuleCard(true);
-
-            if (flightType === 'departure') {
-                setDepartureFareRule(fareRuleResponse);
-            } else {
-                setReturnFareRule(fareRuleResponse);
-            }
-
+            if (flightType === 'departure') setDepartureFareRule(fareRuleResponse);
+            else setReturnFareRule(fareRuleResponse);
         } catch (error) {
             console.error(`Failed to fetch fare rule for ${flightType} with ID ${fareId}:`, error);
         }
     };
 
+    const calculateTotalSelectedFare = () => {
+        let total = 0;
+        if (selectedDepartureFare) {
+            const f = departureFareOptions.find((f: any) => f.id === selectedDepartureFare);
+            if (f) total += extractFareDetails(f).totalFare;
+        }
+        if (selectedReturnFare) {
+            const f = returnFareOptions.find((f: any) => f.id === selectedReturnFare);
+            if (f) total += extractFareDetails(f).totalFare;
+        }
+        return total;
+    };
 
-    /**
-   * Handle confirm selection and call price availability API
-   */
     const handleConfirm = async () => {
         if (selectedDepartureFare && selectedReturnFare) {
             try {
-                // Log selected fare IDs
-                console.log('=== Selected Fare IDs ===');
-                console.log('Departure Fare ID:', selectedDepartureFare);
-                console.log('Return Fare ID:', selectedReturnFare);
-                console.log('Total Selected Fare:', formatCurrency(calculateTotalSelectedFare()));
-                console.log('=========================');
-
-                // Prepare priceIds array for the API call
                 const priceIds = [selectedDepartureFare, selectedReturnFare];
-
-                console.log('Checking price availability for priceIds:', priceIds);
-
-                // Call the price availability API
                 const priceAvailabilityResponse = await checkPriceAvailability(priceIds);
-
-                console.log('Price availability response:', priceAvailabilityResponse);
-
-                // Check if the response indicates prices are still available
                 if (priceAvailabilityResponse?.data?.isPriceAvailable === false) {
                     alert('Some fares are no longer available at the selected price. Please choose different fares.');
                     return;
                 }
-
-                // Store selected fare IDs in sessionStorage for the next page
                 sessionStorage.setItem('selectedDepartureFareId', selectedDepartureFare);
                 sessionStorage.setItem('selectedReturnFareId', selectedReturnFare);
-
-                // Store the complete flight data for both departure and return
                 sessionStorage.setItem('departureFlightData', JSON.stringify(departureFlight));
                 sessionStorage.setItem('returnFlightData', JSON.stringify(returnFlight));
-
-                // Store the selected fare indices if needed
                 const departureFareIndex = departureFareOptions.findIndex((f: any) => f.id === selectedDepartureFare);
                 const returnFareIndex = returnFareOptions.findIndex((f: any) => f.id === selectedReturnFare);
-
                 sessionStorage.setItem('selectedDepartureFareIndex', departureFareIndex.toString());
                 sessionStorage.setItem('selectedReturnFareIndex', returnFareIndex.toString());
-
-                // Store total fare information
                 sessionStorage.setItem('totalRoundTripFare', calculateTotalSelectedFare().toString());
                 sessionStorage.setItem('currency', currency);
-
-                // Store the price availability response if needed
                 sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(priceAvailabilityResponse));
-
-                // Store a combined object with all booking data
                 const bookingData = {
-                    departureFareId: selectedDepartureFare,
-                    returnFareId: selectedReturnFare,
-                    departureFlight: departureFlight,
-                    returnFlight: returnFlight,
-                    totalFare: calculateTotalSelectedFare(),
-                    currency: currency,
-                    fromLocation: fromLocation,
-                    toLocation: toLocation,
-                    travelDates: travelDates,
+                    departureFareId: selectedDepartureFare, returnFareId: selectedReturnFare,
+                    departureFlight, returnFlight, totalFare: calculateTotalSelectedFare(),
+                    currency, fromLocation, toLocation, travelDates,
                     priceAvailability: priceAvailabilityResponse?.data,
                     timestamp: new Date().toISOString()
                 };
-
                 sessionStorage.setItem('roundTripBookingData', JSON.stringify(bookingData));
-
-                // Close the modal first
                 onClose();
-
-                // Navigate to traveller info page
                 navigate('/booking/traveller-info', {
-                    state: {
-                        departureFareId: selectedDepartureFare,
-                        returnFareId: selectedReturnFare,
-                        priceAvailability: priceAvailabilityResponse?.data
-                    }
+                    state: { departureFareId: selectedDepartureFare, returnFareId: selectedReturnFare, priceAvailability: priceAvailabilityResponse?.data }
                 });
-
             } catch (error: any) {
                 console.error('Failed to check price availability:', error);
-
-                // Show appropriate error message to user
-                if (error.response?.data?.message) {
-                    alert(`Price check failed: ${error.response.data.message}`);
-                } else if (error.message) {
-                    alert(`Failed to check fare availability: ${error.message}`);
-                } else {
-                    alert('Failed to check fare availability. Please try again.');
-                }
+                alert(error.response?.data?.message || error.message || 'Failed to check fare availability. Please try again.');
             }
         }
     };
 
-    /**
-     * Calculate total selected fare
-     */
-    const calculateTotalSelectedFare = () => {
-        let total = 0;
-
-        if (selectedDepartureFare) {
-            const selectedDepFare = departureFareOptions.find((f: any) => f.id === selectedDepartureFare);
-            if (selectedDepFare) {
-                const details = extractFareDetails(selectedDepFare);
-                total += details.totalFare;
-            }
+    // ─── Badge config per fareIdentifier ───────────────────────────────
+    const getBadgeStyle = (fareIdentifier: string) => {
+        switch (fareIdentifier) {
+            case 'ECO VALUE':      return { bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' };
+            case 'ECO CLASSIC':    return { bg: '#f0fdf4', border: '#86efac', color: '#15803d' };
+            case 'PUBLISHED':      return { bg: '#faf5ff', border: '#d8b4fe', color: '#7e22ce' };
+            case 'SPECIAL_RETURN': return { bg: '#fff7ed', border: '#fdba74', color: '#c2410c' };
+            case 'UPFRONT':        return { bg: '#fdf4ff', border: '#e879f9', color: '#86198f' };
+            case 'SME':            return { bg: '#f0fdf4', border: '#4ade80', color: '#166534' };
+            case 'FLEXI_PLUS':     return { bg: '#fff7ed', border: '#fb923c', color: '#9a3412' };
+            default:               return { bg: '#f3f4f6', border: '#d1d5db', color: '#374151' };
         }
-
-        if (selectedReturnFare) {
-            const selectedRetFare = returnFareOptions.find(f => f.id === selectedReturnFare);
-            if (selectedRetFare) {
-                const details = extractFareDetails(selectedRetFare);
-                total += details.totalFare;
-            }
-        }
-
-        return total;
     };
 
-    // Render flight summary header (compact version)
-    const renderFlightSummaryHeader = (flightData: any, type: 'departure' | 'return') => {
-        const { departure, arrival, airlines, totalDuration, totalStops } = flightData;
+    // ─── Inline SVG icons (no extra deps) ──────────────────────────────
+    const GreenCheck = () => (
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0, marginTop: 1 }}>
+            <circle cx="8" cy="8" r="8" fill="#22c55e" opacity="0.15" />
+            <path d="M4.5 8l2.5 2.5 4.5-4.5" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+    const RedCross = () => (
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0, marginTop: 1 }}>
+            <circle cx="8" cy="8" r="8" fill="#ef4444" opacity="0.12" />
+            <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+    );
+    const FeatureRow = ({ ok, label }: { ok: boolean; label: string }) => (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, marginBottom: 6, fontSize: 12.5, color: '#374151', lineHeight: 1.4 }}>
+            {ok ? <GreenCheck /> : <RedCross />}
+            <span>{label}</span>
+        </div>
+    );
+    const SectionLabel = ({ label }: { label: string }) => (
+        <div style={{ fontSize: 11, fontWeight: 700, color: '#111827', margin: '11px 0 5px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            {label}
+        </div>
+    );
+
+    // ─── Single fare card ───────────────────────────────────────────────
+    const FareCard = ({ fareOption, flightType }: { fareOption: any; flightType: 'departure' | 'return' }) => {
+        const selectedFare = flightType === 'departure' ? selectedDepartureFare : selectedReturnFare;
+        const isSelected = selectedFare === fareOption.id;
+        const details = extractFareDetails(fareOption);
+        const badge = getBadgeStyle(fareOption.fareIdentifier);
+        const lowSeat = details.seatsRemaining <= 4;
 
         return (
-            <div className="bg-gradient-to-r from-gray-50 to-white p-3 rounded-lg border border-gray-100 mb-4">
-                <div className="flex items-center gap-2 mb-2">
-                    {type === 'departure' ? (
-                        <ArrowRight className="w-3 h-3 text-blue-600" />
-                    ) : (
-                        <ArrowLeft className="w-3 h-3 text-green-600" />
-                    )}
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                        {type === 'departure' ? 'DEPARTURE' : 'RETURN'}
-                    </span>
-                    {type === 'departure' && travelDates?.departure && (
-                        <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">
-                            {formatDate(travelDates.departure)}
-                        </span>
-                    )}
-                    {type === 'return' && travelDates?.return && (
-                        <span className="text-xs bg-green-50 text-green-600 px-2 py-0.5 rounded-full">
-                            {formatDate(travelDates.return)}
-                        </span>
-                    )}
-                </div>
+            <div
+                onClick={() => handleFareSelect(flightType, fareOption.id)}
+                style={{
+                    flex: '0 0 260px', minWidth: 260,
+                    border: isSelected ? '2px solid #3b82f6' : '1.5px solid #e5e7eb',
+                    borderRadius: 14,
+                    background: isSelected ? '#f0f7ff' : '#fff',
+                    cursor: 'pointer',
+                    boxShadow: isSelected ? '0 6px 24px rgba(59,130,246,0.14)' : '0 1px 4px rgba(0,0,0,0.05)',
+                    transform: isSelected ? 'translateY(-3px)' : 'none',
+                    transition: 'all 0.17s ease',
+                    overflow: 'hidden',
+                }}
+            >
+                {isSelected && <div style={{ height: 4, background: 'linear-gradient(90deg,#3b82f6,#60a5fa)' }} />}
+                <div style={{ padding: '16px 16px 12px' }}>
 
-                <div className="flex items-center justify-between text-xs">
-                    <div className="text-center">
-                        <p className="font-bold text-gray-900">{formatTime(departure?.time)}</p>
-                        <p className="font-medium text-gray-700">{departure?.airportCode}</p>
-                    </div>
-
-                    <div className="flex-1 px-2">
-                        <div className="relative">
-                            <div className="border-t border-gray-300 border-dashed"></div>
-                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-1 rounded text-[10px] text-gray-500 whitespace-nowrap">
-                                {formatDuration(totalDuration)} • {totalStops === 0 ? 'Non-stop' : `${totalStops} stop`}
+                    {/* Price row */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 5 }}>
+                        <div>
+                            <div style={{ fontSize: 23, fontWeight: 800, color: '#111827', letterSpacing: '-0.5px', lineHeight: 1 }}>
+                                {formatCurrency(details.totalFare)}
+                            </div>
+                            <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2 }}>
+                                per adult · Base {formatCurrency(details.baseFare)} + Tax {formatCurrency(details.taxesAndFees)}
                             </div>
                         </div>
+                        {isSelected && (
+                            <div style={{ width: 20, height: 20, borderRadius: '50%', background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                            </div>
+                        )}
                     </div>
 
-                    <div className="text-center">
-                        <p className="font-bold text-gray-900">{formatTime(arrival?.time)}</p>
-                        <p className="font-medium text-gray-700">{arrival?.airportCode}</p>
+                    {/* Fare badge + seats */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                        <span style={{ fontSize: 10.5, fontWeight: 700, background: badge.bg, border: `1px solid ${badge.border}`, color: badge.color, borderRadius: 20, padding: '2px 9px', letterSpacing: 0.3 }}>
+                            {fareOption.fareIdentifier || 'STANDARD'}
+                        </span>
+                        <span style={{ fontSize: 10.5, fontWeight: 600, color: lowSeat ? '#dc2626' : '#15803d', background: lowSeat ? '#fef2f2' : '#f0fdf4', border: `1px solid ${lowSeat ? '#fca5a5' : '#86efac'}`, borderRadius: 20, padding: '2px 8px' }}>
+                            {details.seatsRemaining} seats left
+                        </span>
+                    </div>
+
+                    {/* Baggage — fd.ADULT.bI */}
+                    <SectionLabel label="Baggage" />
+                    <FeatureRow ok label={`${details.baggage?.cB || 'N/A'} Cabin Baggage`} />
+                    <FeatureRow ok label={`${details.baggage?.iB || 'N/A'} Check-in Baggage`} />
+
+                    {/* Flexibility — fd.ADULT.rT */}
+                    <SectionLabel label="Flexibility" />
+                    <FeatureRow ok={details.isRefundable} label={details.isRefundable ? 'Refundable' : 'Non-Refundable'} />
+                    {fareOption.fareIdentifier === 'SPECIAL_RETURN' && (
+                        <FeatureRow ok={!!fareOption.icca} label={`Co-traveller change: ${fareOption.icca ? 'Allowed' : 'Not allowed'}`} />
+                    )}
+
+                    {/* Seats, Meals & More — fd.ADULT.mI */}
+                    <SectionLabel label="Seats, Meals & More" />
+                    <FeatureRow ok label={`${details.cabinClass} · Class ${details.bookingClass}`} />
+                    <FeatureRow ok={details.mealIncluded} label={details.mealIncluded ? 'Meal Included' : 'Meal Not Included'} />
+
+                    {/* Special return pairing — msri */}
+                    {fareOption.fareIdentifier === 'SPECIAL_RETURN' && fareOption.msri?.length > 0 && (
+                        <>
+                            <SectionLabel label="Return Pairing" />
+                            <FeatureRow ok label={`Paired with: ${fareOption.msri.join(', ')}`} />
+                        </>
+                    )}
+
+                    {/* Footer */}
+                    <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#9ca3af' }}>
+                        <span>Fare Basis: {details.fareBasis}</span>
                     </div>
                 </div>
-
-                {airlines && airlines.length > 0 && (
-                    <p className="text-[10px] text-gray-400 mt-2">
-                        {airlines[0].name} • Flight: {flightData.flightNumbers?.join(', ')}
-                    </p>
-                )}
             </div>
         );
     };
 
-    // Render fare options in 2-card grid
-    const renderFareOptions = (fareOptions: any[], flightType: 'departure' | 'return') => {
-        const selectedFare = flightType === 'departure' ? selectedDepartureFare : selectedReturnFare;
+    // ─── Flight summary strip ───────────────────────────────────────────
+    const FlightStrip = ({ flightData, type }: { flightData: any; type: 'departure' | 'return' }) => {
+        const seg0 = flightData.segments?.[0];
+        const segLast = flightData.segments?.[flightData.segments.length - 1];
+        const accentColor = type === 'departure' ? '#3b82f6' : '#16a34a';
+        const date = type === 'departure' ? travelDates?.departure : travelDates?.return;
 
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {fareOptions.map((fareOption, index) => {
-                    const fareDetails = extractFareDetails(fareOption);
-                    const badgeColor = getFareBadgeColor(fareOption.fareIdentifier);
-                    const isSelected = selectedFare === fareOption.id;
-
-                    return (
-                        <div
-                            key={fareOption.id || index}
-                            onClick={() => handleFareSelect(flightType, fareOption.id)}
-                            className={`
-                                border-2 rounded-lg overflow-hidden cursor-pointer transition-all
-                                ${isSelected
-                                    ? 'border-blue-500 bg-blue-50 shadow-md transform scale-[1.02]'
-                                    : 'border-gray-200 hover:border-blue-300 hover:shadow-md'
-                                }
-                            `}
-                        >
-                            <div className="p-4">
-                                {/* Header with Badge and Selection Indicator */}
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className={`px-2 py-1 rounded-full text-xs font-medium border ${badgeColor}`}>
-                                            {fareOption.fareIdentifier || 'STANDARD'}
-                                        </span>
-                                        {fareDetails.isRefundable && (
-                                            <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full flex items-center gap-1">
-                                                <Check className="w-3 h-3" /> Refundable
-                                            </span>
-                                        )}
-                                    </div>
-                                    {isSelected && (
-                                        <span className="bg-blue-600 text-white p-1 rounded-full">
-                                            <Check className="w-3 h-3" />
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Price */}
-                                <div className="text-center mb-3">
-                                    <p className="text-xs text-gray-500">Total Fare</p>
-                                    <p className="text-2xl font-bold text-blue-600">
-                                        {formatCurrency(fareDetails.totalFare)}
-                                    </p>
-                                    <p className="text-[10px] text-gray-500">
-                                        Base: {formatCurrency(fareDetails.baseFare)} + Taxes: {formatCurrency(fareDetails.taxesAndFees)}
-                                    </p>
-                                </div>
-
-                                {/* Key Features */}
-                                <div className="space-y-2 mb-3">
-                                    {/* Baggage */}
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-gray-500 flex items-center gap-1">
-                                            <Luggage className="w-3 h-3" /> Check-in
-                                        </span>
-                                        <span className="font-medium">{fareDetails.baggage?.iB || 'Not included'}</span>
-                                    </div>
-
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-gray-500 flex items-center gap-1">
-                                            <Briefcase className="w-3 h-3" /> Cabin
-                                        </span>
-                                        <span className="font-medium">{fareDetails.baggage?.cB || 'Not included'}</span>
-                                    </div>
-
-                                    {/* Meal */}
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-gray-500 flex items-center gap-1">
-                                            <Utensils className="w-3 h-3" /> Meal
-                                        </span>
-                                        <span className="font-medium">{fareDetails.mealIncluded ? 'Included' : 'Not included'}</span>
-                                    </div>
-
-                                    {/* Seats */}
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-gray-500 flex items-center gap-1">
-                                            <Users className="w-3 h-3" /> Seats left
-                                        </span>
-                                        <span className="font-medium">{fareDetails.seatsRemaining}</span>
-                                    </div>
-                                </div>
-
-                                {/* Additional Info */}
-                                <div className="mt-3 pt-2 border-t border-gray-100">
-                                    <div className="flex justify-between text-[10px] text-gray-500">
-                                        <span>Class: {fareDetails.bookingClass}</span>
-                                        <span>Fare Basis: {fareDetails.fareBasis}</span>
-                                    </div>
-                                </div>
-                            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', background: '#f9fafb', border: '1.5px solid #e5e7eb', borderRadius: 12, padding: '12px 18px', marginBottom: 20 }}>
+                <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>{flightData.airlines?.[0]?.name}</div>
+                    <div style={{ fontSize: 11, color: '#6b7280' }}>{flightData.flightNumbers?.join(' · ')}</div>
+                </div>
+                <div style={{ width: 1, height: 34, background: '#e5e7eb' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: 18, fontWeight: 800, color: '#111827' }}>{flightData.departure?.airportCode}</div>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: '#374151' }}>{formatTime(seg0?.dt)}</div>
+                        <div style={{ fontSize: 10, color: '#9ca3af' }}>{flightData.departure?.city}</div>
+                    </div>
+                    <div style={{ textAlign: 'center', minWidth: 80 }}>
+                        <div style={{ fontSize: 10, color: '#9ca3af', marginBottom: 4 }}>{formatDuration(flightData.totalDuration)}</div>
+                        <div style={{ height: 2, background: '#e5e7eb', position: 'relative' }}>
+                            {flightData.totalStops > 0 && (
+                                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 7, height: 7, borderRadius: '50%', background: '#f59e0b', border: '2px solid #fff', boxShadow: '0 0 0 1.5px #f59e0b' }} />
+                            )}
                         </div>
-                    );
-                })}
+                        <div style={{ fontSize: 10, color: flightData.totalStops > 0 ? '#f59e0b' : '#22c55e', marginTop: 4 }}>
+                            {flightData.totalStops === 0 ? 'Non-stop' : `${flightData.totalStops} stop`}
+                        </div>
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: 18, fontWeight: 800, color: '#111827' }}>{flightData.arrival?.airportCode}</div>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: '#374151' }}>{formatTime(segLast?.at)}</div>
+                        <div style={{ fontSize: 10, color: '#9ca3af' }}>{flightData.arrival?.city}</div>
+                    </div>
+                </div>
+                {date && (
+                    <span style={{ fontSize: 11, fontWeight: 600, background: `${accentColor}12`, color: accentColor, border: `1px solid ${accentColor}30`, borderRadius: 20, padding: '3px 10px' }}>
+                        {formatDate(date)}
+                    </span>
+                )}
             </div>
         );
     };
@@ -509,169 +352,126 @@ export default function ReturnFareDetailsCard({
     const totalSelectedFare = calculateTotalSelectedFare();
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden">
-                {/* Header */}
-                <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4">
-                    <div className="flex items-center justify-between">
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
+            <div style={{ background: '#fff', borderRadius: 18, boxShadow: '0 24px 64px rgba(0,0,0,0.18)', maxWidth: 980, width: '100%', maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily: "'DM Sans', sans-serif" }}>
+                <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');`}</style>
+
+                {/* ── Header ───────────────────────────────────────────────── */}
+                <div style={{ padding: '20px 24px 0', borderBottom: '1.5px solid #f3f4f6' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
                         <div>
-                            <h2 className="text-2xl font-bold text-gray-900">Select Return Fare Options</h2>
-                            <p className="text-sm text-gray-500 mt-1">
-                                Choose fare for both departure and return flights
-                            </p>
+                            <h2 style={{ fontSize: 19, fontWeight: 800, color: '#111827', margin: 0 }}>Select Fare Options</h2>
+                            <p style={{ fontSize: 12.5, color: '#6b7280', margin: '3px 0 0' }}>Choose fare for both departure and return flights</p>
                         </div>
-                        <button
-                            onClick={onClose}
-                            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-                        >
-                            <X className="w-5 h-5" />
+                        <button onClick={onClose} style={{ border: 'none', background: '#f3f4f6', borderRadius: '50%', width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+                            <X size={16} color="#374151" />
                         </button>
                     </div>
 
-                    {/* Route Summary */}
+                    {/* Route strip */}
                     {fromLocation && toLocation && (
-                        <div className="mt-3 flex items-center gap-4 text-sm bg-gray-50 p-3 rounded-lg">
-                            <div className="flex items-center gap-2">
-                                <span className="font-semibold">{fromLocation.city}</span>
-                                <span className="text-gray-400">({fromLocation.code})</span>
-                                <ArrowRight className="w-3 h-3 text-gray-400" />
-                                <span className="font-semibold">{toLocation.city}</span>
-                                <span className="text-gray-400">({toLocation.code})</span>
-                                <span className="ml-2 text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">
-                                    {travelDates?.departure ? formatDate(travelDates.departure) : ''}
-                                </span>
-                            </div>
-                            <div className="w-px h-4 bg-gray-300"></div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-semibold">{toLocation.city}</span>
-                                <span className="text-gray-400">({toLocation.code})</span>
-                                <ArrowRight className="w-3 h-3 text-gray-400" />
-                                <span className="font-semibold">{fromLocation.city}</span>
-                                <span className="text-gray-400">({fromLocation.code})</span>
-                                <span className="ml-2 text-xs bg-green-50 text-green-600 px-2 py-0.5 rounded-full">
-                                    {travelDates?.return ? formatDate(travelDates.return) : ''}
-                                </span>
-                            </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: 12.5 }}>
+                            <span style={{ fontWeight: 700, color: '#111827' }}>{fromLocation.city}</span>
+                            <span style={{ color: '#9ca3af' }}>({fromLocation.code})</span>
+                            <ArrowRight size={13} color="#9ca3af" />
+                            <span style={{ fontWeight: 700, color: '#111827' }}>{toLocation.city}</span>
+                            <span style={{ color: '#9ca3af' }}>({toLocation.code})</span>
+                            {travelDates?.departure && <span style={{ fontSize: 11, background: '#eff6ff', color: '#3b82f6', border: '1px solid #bfdbfe', borderRadius: 20, padding: '2px 9px' }}>{formatDate(travelDates.departure)}</span>}
+                            <span style={{ color: '#d1d5db', margin: '0 4px' }}>|</span>
+                            <span style={{ fontWeight: 700, color: '#111827' }}>{toLocation.city}</span>
+                            <span style={{ color: '#9ca3af' }}>({toLocation.code})</span>
+                            <ArrowRight size={13} color="#9ca3af" />
+                            <span style={{ fontWeight: 700, color: '#111827' }}>{fromLocation.city}</span>
+                            <span style={{ color: '#9ca3af' }}>({fromLocation.code})</span>
+                            {travelDates?.return && <span style={{ fontSize: 11, background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: 20, padding: '2px 9px' }}>{formatDate(travelDates.return)}</span>}
                         </div>
                     )}
+
+                    {/* Tabs */}
+                    <div style={{ display: 'flex', gap: 0 }}>
+                        {(['departure', 'return'] as const).map(tab => {
+                            const isActive = activeFlightTab === tab;
+                            const isDep = tab === 'departure';
+                            const hasSelection = isDep ? !!selectedDepartureFare : !!selectedReturnFare;
+                            const activeColor = isDep ? '#3b82f6' : '#16a34a';
+                            return (
+                                <button key={tab} onClick={() => setActiveFlightTab(tab)} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 20px', fontSize: 13, fontWeight: 600, border: 'none', background: 'transparent', cursor: 'pointer', color: isActive ? activeColor : '#6b7280', borderBottom: `2.5px solid ${isActive ? activeColor : 'transparent'}`, transition: 'all 0.15s' }}>
+                                    {isDep ? <ArrowRight size={14} /> : <ArrowLeft size={14} />}
+                                    {isDep ? 'Departure Flight' : 'Return Flight'}
+                                    {hasSelection && <span style={{ fontSize: 10, background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: 20, padding: '1px 7px' }}>Selected</span>}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
 
-                {/* Flight Tabs */}
-                <div className="flex border-b border-gray-200 px-6">
-                    <button
-                        onClick={() => setActiveFlightTab('departure')}
-                        className={`
-                            flex items-center gap-2 px-6 py-3 text-sm font-medium border-b-2 transition-colors
-                            ${activeFlightTab === 'departure'
-                                ? 'border-blue-600 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }
-                        `}
-                    >
-                        <ArrowRight className="w-4 h-4" />
-                        Departure Flight
-                        {selectedDepartureFare && (
-                            <span className="ml-2 bg-green-100 text-green-600 px-2 py-0.5 rounded-full text-xs">
-                                Selected
-                            </span>
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setActiveFlightTab('return')}
-                        className={`
-                            flex items-center gap-2 px-6 py-3 text-sm font-medium border-b-2 transition-colors
-                            ${activeFlightTab === 'return'
-                                ? 'border-green-600 text-green-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }
-                        `}
-                    >
-                        <ArrowLeft className="w-4 h-4" />
-                        Return Flight
-                        {selectedReturnFare && (
-                            <span className="ml-2 bg-green-100 text-green-600 px-2 py-0.5 rounded-full text-xs">
-                                Selected
-                            </span>
-                        )}
-                    </button>
-                </div>
+                {/* ── Scrollable content ────────────────────────────────────── */}
+                <div style={{ overflowY: 'auto', padding: '20px 24px', flex: 1 }}>
 
-                {/* Content */}
-                <div className="overflow-y-auto p-6" style={{ maxHeight: 'calc(90vh - 280px)' }}>
-                    {/* Departure Tab Content */}
                     {activeFlightTab === 'departure' && (
-                        <div className="space-y-6">
-                            {/* Departure Flight Summary */}
-                            {renderFlightSummaryHeader(departureData, 'departure')}
-
-                            {/* Departure Fare Options - 2 cards per row */}
-                            <div>
-                                <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                    <CreditCard className="w-5 h-5 text-blue-600" />
-                                    Select Departure Fare ({departureFareOptions.length} options)
-                                </h3>
-                                {renderFareOptions(departureFareOptions, 'departure')}
+                        <>
+                            <FlightStrip flightData={departureData} type="departure" />
+                            <div style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 14 }}>
+                                Select Departure Fare ({departureFareOptions.length} options)
                             </div>
-                        </div>
+                            <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'thin' }}>
+                                {departureFareOptions.map((fare: any) => (
+                                    <FareCard key={fare.id} fareOption={fare} flightType="departure" />
+                                ))}
+                            </div>
+                        </>
                     )}
 
-                    {/* Return Tab Content */}
                     {activeFlightTab === 'return' && (
-                        <div className="space-y-6">
-                            {/* Return Flight Summary */}
-                            {renderFlightSummaryHeader(returnData, 'return')}
-
-                            {/* Return Fare Options - 2 cards per row */}
-                            <div>
-                                <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                    <CreditCard className="w-5 h-5 text-green-600" />
-                                    Select Return Fare ({returnFareOptions.length} options)
-                                </h3>
-                                {renderFareOptions(returnFareOptions, 'return')}
+                        <>
+                            <FlightStrip flightData={returnData} type="return" />
+                            <div style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 14 }}>
+                                Select Return Fare ({returnFareOptions.length} options)
                             </div>
-                        </div>
+                            <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'thin' }}>
+                                {returnFareOptions.map((fare: any) => (
+                                    <FareCard key={fare.id} fareOption={fare} flightType="return" />
+                                ))}
+                            </div>
+                        </>
                     )}
                 </div>
 
-                {/* Footer with Total and Actions */}
-                <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-2">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-gray-500 mb-1">Total for round trip</p>
-                            <div className="flex items-baseline gap-3">
-                                <span className="text-3xl font-bold text-gray-900">
-                                    {formatCurrency(totalSelectedFare || totalFare || 0)}
-                                </span>
-                                <span className="text-sm text-gray-500">(for 1 adult)</span>
+                {/* ── Footer ───────────────────────────────────────────────── */}
+                <div style={{ borderTop: '1.5px solid #f3f4f6', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                        <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Total for round trip</div>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                            <span style={{ fontSize: 28, fontWeight: 800, color: '#111827', letterSpacing: '-0.5px' }}>
+                                {formatCurrency(totalSelectedFare || totalFare || 0)}
+                            </span>
+                            <span style={{ fontSize: 12, color: '#9ca3af' }}>for 1 adult</span>
+                        </div>
+                        {(!selectedDepartureFare || !selectedReturnFare) && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4, fontSize: 11.5, color: '#d97706' }}>
+                                <AlertCircle size={12} />
+                                Please select both departure and return fares to continue
                             </div>
-                            {(!selectedDepartureFare || !selectedReturnFare) && (
-                                <div className="flex items-center gap-1 mt-2 text-xs text-amber-600">
-                                    <AlertCircle className="w-3 h-3" />
-                                    <span>Please select both departure and return fares to continue</span>
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <button
-                                onClick={onClose}
-                                className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleConfirm}
-                                disabled={!selectedDepartureFare || !selectedReturnFare}
-                                className={`
-                                    px-8 py-2.5 rounded-lg font-semibold transition-all
-                                    ${selectedDepartureFare && selectedReturnFare
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md hover:shadow-lg'
-                                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                    }
-                                `}
-                            >
-                                Continue to Book
-                            </button>
-                        </div>
+                        )}
+                    </div>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                        <button onClick={onClose} style={{ padding: '10px 22px', border: '1.5px solid #e5e7eb', background: '#fff', color: '#374151', borderRadius: 10, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+                            Cancel
+                        </button>
+                        <button
+                            onClick={handleConfirm}
+                            disabled={!selectedDepartureFare || !selectedReturnFare}
+                            style={{
+                                padding: '10px 28px', border: 'none', borderRadius: 10,
+                                fontSize: 13.5, fontWeight: 700, cursor: selectedDepartureFare && selectedReturnFare ? 'pointer' : 'not-allowed',
+                                background: selectedDepartureFare && selectedReturnFare ? 'linear-gradient(135deg,#3b82f6,#1d4ed8)' : '#e5e7eb',
+                                color: selectedDepartureFare && selectedReturnFare ? '#fff' : '#9ca3af',
+                                boxShadow: selectedDepartureFare && selectedReturnFare ? '0 4px 14px rgba(59,130,246,0.28)' : 'none',
+                                transition: 'all 0.15s'
+                            }}
+                        >
+                            Continue to Book
+                        </button>
                     </div>
                 </div>
             </div>
@@ -679,69 +479,33 @@ export default function ReturnFareDetailsCard({
             {showFareRuleCard && selectedFareRuleData && (
                 <FareRuleCard
                     isOpen={showFareRuleCard}
-                    onClose={() => {
-                        console.log('Fare rule card closed without selection');
-                        setShowFareRuleCard(false);
-                    }}
+                    onClose={() => { console.log('Fare rule card closed without selection'); setShowFareRuleCard(false); }}
                     fareRuleData={selectedFareRuleData}
                     onSelect={() => {
-                        // Handle select - this will keep the fare selected
                         console.log('Fare selected and confirmed');
-
-                        // Get the fare ID
                         const fareId = selectedFareRuleData.fareId || selectedFareRuleData.id;
                         console.log('Selected Fare ID:', fareId);
-                        console.log('Fare Type:', selectedFareType); // This will show 'Departure' or 'Return'
+                        console.log('Fare Type:', selectedFareType);
                         console.log('Active Flight Tab:', activeFlightTab);
-
-                        // Store the fare ID when user confirms
                         if (selectedFareType === 'Departure' || activeFlightTab === 'departure') {
-                            if (fareId) {
-                                console.log('Setting departure fare ID:', fareId);
-                                setSelectedDepartureFare(fareId);
-                            }
+                            if (fareId) { console.log('Setting departure fare ID:', fareId); setSelectedDepartureFare(fareId); }
                         }
-
                         if (selectedFareType === 'Return' || activeFlightTab === 'return') {
-                            if (fareId) {
-                                console.log('Setting return fare ID:', fareId);
-                                setSelectedReturnFare(fareId);
-                            }
+                            if (fareId) { console.log('Setting return fare ID:', fareId); setSelectedReturnFare(fareId); }
                         }
-
-                        // Log current state of both selections after update
-                        // setTimeout(() => {
-                        //     console.log('Current Departure Fare ID:', selectedDepartureFare);
-                        //     console.log('Current Return Fare ID:', selectedReturnFare);
-                        // }, 100);
-
                         setShowFareRuleCard(false);
                     }}
                     onCancel={() => {
-                        // Handle cancel - this will NOT select any fare
                         console.log('Fare selection cancelled');
-                        console.log('Fare Type:', selectedFareType);
-                        console.log('Active Flight Tab:', activeFlightTab);
-
-                        // Clear only the rule data, not the selected fare
-                        if (selectedFareType === 'Departure' || activeFlightTab === 'departure') {
-                            console.log('Clearing departure fare rule data');
-                            setDepartureFareRule(null);
-                        }
-
-                        if (selectedFareType === 'Return' || activeFlightTab === 'return') {
-                            console.log('Clearing return fare rule data');
-                            setReturnFareRule(null);
-                        }
-
+                        if (selectedFareType === 'Departure' || activeFlightTab === 'departure') { console.log('Clearing departure fare rule data'); setDepartureFareRule(null); }
+                        if (selectedFareType === 'Return' || activeFlightTab === 'return') { console.log('Clearing return fare rule data'); setReturnFareRule(null); }
                         setShowFareRuleCard(false);
                     }}
                     fareType={selectedFareType}
                     currency={currency}
+                    setActiveFlightTab={setActiveFlightTab}
                 />
             )}
-
-
         </div>
     );
 }
