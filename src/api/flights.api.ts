@@ -345,15 +345,70 @@ export const getTripJackBooking = async (bookingId: string) => {
 /**
  * Get cancellation charges for a booking
  * @param bookingId - The booking ID to get cancellation charges for
+ * @param cancellationData - Cancellation details including remarks and trip/traveller information
  * @returns Cancellation charges details
  */
-export const getCancellationCharges = async (bookingId: string) => {
+export const getCancellationCharges = async (bookingId: string, cancellationData: {
+  bookingId: string;
+  remarks?: string;
+  trips?: Array<{
+    src: string;
+    dest: string;
+    departureDate: string;
+    travellers: Array<{
+      fn: string;
+      ln: string;
+    }>;
+  }>;
+}) => {
   try {
-    const response = await flightsAPI.get(`/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`);
+    const response = await flightsAPI.get(
+      `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
+      {
+        data: cancellationData // Axios supports data in GET requests
+      }
+    );
     console.log("Cancellation charges response:", response);
     return response.data;
   } catch (error: any) {
     console.warn('Failed to fetch cancellation charges:', error);
+    throw error;
+  }
+};
+
+/**
+ * Submit cancellation for a booking
+ * @param bookingId - The booking ID to cancel
+ * @param cancellationData - Cancellation details including remarks and trip/traveller information
+ * @returns Cancellation confirmation response
+ */
+export const submitCancellation = async (bookingId: string, cancellationData: {
+  bookingId: string;
+  remarks?: string;
+  trips?: Array<{
+    src: string;
+    dest: string;
+    departureDate: string;
+    travellers: Array<{
+      fn: string;
+      ln: string;
+    }>;
+  }>;
+}) => {
+  try {
+    const response = await flightsAPI.post(
+      `/api/flights/my-booking/tripjack/${bookingId}/cancellation`,
+      {
+        params: cancellationData,
+        paramsSerializer: {
+          indexes: null // This helps with array serialization
+        }
+      }
+    );
+    console.log("Cancellation submission response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to submit cancellation:', error);
     throw error;
   }
 };
