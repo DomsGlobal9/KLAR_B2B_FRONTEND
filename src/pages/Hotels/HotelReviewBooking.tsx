@@ -17,6 +17,7 @@ import {
 } from '@/features/hotels/services/hotelBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
 import { Country, State, City } from 'country-state-city';
+import { formatRateComments } from '@/utils/hotelUtils';
 
 const loadRazorpay = () => {
   return new Promise((resolve) => {
@@ -854,11 +855,17 @@ const HotelReviewBooking = () => {
                 {instructionOpen && (
                   <div className="px-5 pb-5 text-xs text-gray-600">
                     {dynamicRateComments ? (
-                      <div className="whitespace-pre-line bg-blue-50/50 p-4 rounded-xl border border-blue-200 text-blue-900 shadow-sm">
+                      <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-200 text-blue-900 shadow-sm">
                         <div className="flex items-center gap-2 mb-2 text-blue-800 font-bold uppercase text-[10px] tracking-wider">
                           <FaInfoCircle size={12} /> Rate Details & Policies
                         </div>
-                        {dynamicRateComments}
+                        <ul className="space-y-1 ml-4 list-disc">
+                          {formatRateComments(dynamicRateComments).map((comment: string, i: number) => (
+                            <li key={i} className="leading-relaxed">
+                              {comment}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     ) : (
                       <p className="text-gray-500 italic">No specific tariff notes provided by the property.</p>
