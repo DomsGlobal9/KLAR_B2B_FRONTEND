@@ -10,6 +10,7 @@ import {
   FaInfoCircle,
 } from 'react-icons/fa';
 import Header from '../../components/Header';
+import { formatRateComments } from '@/utils/hotelUtils';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
 import { VoucherTemplate, InvoiceTemplate } from './HotelPdfTemplates';
@@ -479,15 +480,19 @@ const HotelBookingConfirmed = () => {
                           {isMultiRoom && (
                             <p className="text-[9px] font-bold text-amber-800 uppercase mb-1">Room {idx + 1}</p>
                           )}
-                          <p className="text-xs text-amber-900 whitespace-pre-line leading-relaxed">
-                            {room.rateComments}
-                          </p>
+                          <ul className="space-y-1 ml-4 list-disc text-xs text-amber-900 leading-relaxed">
+                            {formatRateComments(room.rateComments).map((comment: string, i: number) => (
+                              <li key={i}>{comment}</li>
+                            ))}
+                          </ul>
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-amber-900 whitespace-pre-line leading-relaxed">
-                        {effectiveRateComments}
-                      </p>
+                      <ul className="space-y-1 ml-4 list-disc text-xs text-amber-900 leading-relaxed">
+                        {formatRateComments(effectiveRateComments).map((comment: string, i: number) => (
+                          <li key={i}>{comment}</li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 </div>

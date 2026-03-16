@@ -1,5 +1,6 @@
 import React from 'react';
 import { FaMapMarkerAlt, FaHotel } from 'react-icons/fa';
+import { formatRateComments } from '@/utils/hotelUtils';
 
 interface TemplateProps {
     hotel: any;
@@ -209,7 +210,11 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                             {room?.rateComments && (
                                 <div className="mt-3 bg-yellow-50 p-3 rounded-lg border border-yellow-100">
                                     <p className="text-[10px] uppercase font-bold text-yellow-800 mb-1 tracking-tight">Tariff Notes</p>
-                                    <p className="text-[11px] text-gray-700 leading-relaxed italic">{room.rateComments}</p>
+                                    <ul className="space-y-1 ml-4 list-disc text-[11px] text-gray-700 leading-relaxed italic">
+                                        {formatRateComments(room.rateComments).map((comment: string, i: number) => (
+                                            <li key={i}>{comment}</li>
+                                        ))}
+                                    </ul>
                                 </div>
                             )}
                         </div>

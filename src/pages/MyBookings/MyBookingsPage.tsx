@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaHotel, FaUser, FaInfoCircle, FaMapMarkerAlt, FaTimesCircle } from 'react-icons/fa';
+import { formatRateComments } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getBookings, cancelBooking } from '../../features/hotels/services/hotelBookingService';
 
@@ -541,7 +542,11 @@ const MyBookingsPage = () => {
                         {selectedBooking.rooms.length > 1 && (
                           <p className="text-[9px] font-bold text-amber-800 uppercase mb-1">Room {idx + 1}: {room.roomType}</p>
                         )}
-                        {room.rateComments}
+                        <ul className="space-y-1 ml-4 list-disc">
+                          {formatRateComments(room.rateComments).map((comment: string, i: number) => (
+                            <li key={i}>{comment}</li>
+                          ))}
+                        </ul>
                       </div>
                     ))}
                   </div>
