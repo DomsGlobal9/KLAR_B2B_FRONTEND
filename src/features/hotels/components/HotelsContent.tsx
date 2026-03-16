@@ -34,7 +34,7 @@ export default function HotelsContent() {
       try {
         setIsDestinationsLoading(true);
         const allDestinations = await searchDestinations();
-        
+
         // Specific codes from user's list
         const featuredCodes = ['IXT', 'BLR', 'DXB', 'CUN', 'DEL'];
         const featured = allDestinations
@@ -169,7 +169,7 @@ export default function HotelsContent() {
             <div className="flex items-center justify-between mb-8">
               <h2 className="text-3xl font-bold text-gray-900">Recent searches</h2>
               <div className="flex items-center gap-3">
-                <button 
+                <button
                   onClick={handleClearAll}
                   className="text-blue-600 hover:text-blue-700 font-medium"
                 >
@@ -199,15 +199,8 @@ export default function HotelsContent() {
                   <div className="p-4">
                     <h3 className="font-semibold text-gray-900 mb-1 truncate">{hotel.name}</h3>
                     <p className="text-sm text-gray-600 mb-2 truncate">{hotel.location}</p>
-                    <p className="text-xs text-gray-500 mb-3">Published: India</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="bg-blue-600 text-white text-sm font-semibold px-2 py-0.5 rounded">
-                          {hotel.rating}
-                        </span>
-                        <span className="text-sm text-gray-600">{hotel.reviews} Reviews</span>
-                      </div>
-                    </div>
+
+
                     <div className="mt-3 pt-3 border-t border-gray-200">
                       <div className="flex items-baseline justify-between">
                         <div>
@@ -223,7 +216,7 @@ export default function HotelsContent() {
             </div>
           </section>
         ) : null}
-
+        {/* 
         <section className="mb-16">
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Popular Destinations</h2>
           {isDestinationsLoading ? (
@@ -259,7 +252,7 @@ export default function HotelsContent() {
               ))}
             </div>
           )}
-        </section>
+        </section> */}
 
         <section className="mb-16">
           <div className="relative rounded-3xl overflow-hidden h-80">
@@ -345,11 +338,10 @@ export default function HotelsContent() {
             {['Beach', 'Culture', 'Family', 'Wellness', 'Adventure'].map((style, index) => (
               <button
                 key={index}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${
-                  index === 0
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`px-6 py-2 rounded-full font-medium transition-colors ${index === 0
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 {style}
               </button>
