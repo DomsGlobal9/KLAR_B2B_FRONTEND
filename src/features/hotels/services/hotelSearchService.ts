@@ -59,11 +59,19 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
   try {
     const searchPayload = {
       ...params,
-      Currency: 'INR',
+      Currency: params.Currency || 'INR',
+      Rooms: params.Rooms.map((room) => ({
+        NumberOfRoom: room.numberOfRoom || 1,
+        adults: room.Adults,
+        children: room.Children,
+        paxes: room.Children > 0 
+          ? (room.childrenAges || []).map(age => ({ type: 'Child', age }))
+          : []
+      }))
     };
     console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(searchPayload, null, 2));
     const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload);
-    console.log('Raw API Response from Service:', response.data);
+    console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
 
     // API returns hotels array in response.data.body
     const hotelsData = response.data.body || [];
@@ -274,11 +282,21 @@ export const getHotelProducts = async (
       children: number;
       childrenAges?: number[];
     }>;
+    destinationCode?: string;
   },
 ): Promise<HotelProductResponse> => {
   const payload = {
-    propertyID: propertyId,
+    PropertyId: propertyId,
+    destinationCode: params.destinationCode,
     ...params,
+    Rooms: params.Rooms.map((room) => ({
+      NumberOfRoom: room.numberOfRoom || 1,
+      adults: room.adults,
+      children: room.children,
+      paxes: room.children > 0 
+        ? (room.childrenAges || []).map(age => ({ type: 'Child', age }))
+        : []
+    })),
     Currency: 'INR',
   };
   console.log('Sending RateGain Products Payload:', JSON.stringify(payload, null, 2));
@@ -287,7 +305,7 @@ export const getHotelProducts = async (
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const response = await api.post(HOTEL_API_ENDPOINTS.PRODUCTS(propertyId), payload);
-      console.log('Raw API Response from Service:', response.data);
+      console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
       return response.data;
     } catch (error: any) {
       const status = error.response?.status;

@@ -40,16 +40,41 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
   React.useEffect(() => { setImgSrc(image); }, [id, image]);
 
+  const saveToRecent = (hotelData: any, searchParams: any) => {
+    try {
+      const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+      const newEntry = {
+        id: hotelData.id,
+        name: hotelData.name,
+        location: hotelData.city || hotelData.address || hotelData.location || 'Unknown',
+        rating: hotelData.rating || hotelData.starRating || 0,
+        reviews: hotelData.reviewCount || hotelData.reviews || 0,
+        price: hotelData.minPrice || hotelData.price || 0,
+        image: (hotelData.images && hotelData.images[0]) || hotelData.image || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg',
+        searchParams: searchParams,
+        hotel: hotelData
+      };
+      const filtered = recentHotels.filter((h: any) => h.id !== hotelData.id);
+      const updated = [newEntry, ...filtered].slice(0, 10);
+      localStorage.setItem('recentHotels', JSON.stringify(updated));
+    } catch (e) {
+      console.error('Error in saveToRecent:', e);
+    }
+  };
+
   const handleClick = () => {
-    const searchParams = sessionStorage.getItem('hotelSearchParams');
+    const searchParamsStr = sessionStorage.getItem('hotelSearchParams');
+    const params = searchParamsStr ? JSON.parse(searchParamsStr) : null;
+    const hotel = {
+      id, name, location, city, address, rating, images, amenities,
+      propertyCode, brandCode, price, reviewScore, reviewLabel, reviews,
+      allotment, cancellationPolicy, description, checkInTime, checkOutTime, rateComments,
+    };
+    saveToRecent(hotel, params);
     navigate(`/hotels/${id}`, {
       state: {
-        hotel: {
-          id, name, location, city, address, rating, images, amenities,
-          propertyCode, brandCode, price, reviewScore, reviewLabel, reviews,
-          allotment, cancellationPolicy, description, checkInTime, checkOutTime, rateComments,
-        },
-        searchParams: searchParams ? JSON.parse(searchParams) : null,
+        hotel,
+        searchParams: params,
       },
     });
   };
@@ -228,7 +253,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
               </span>
             </div>
 
-            <span className="text-gray-400 text-[11px] font-medium">per night · incl. taxes</span>
+            <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
+              per night · taxes & fees may apply
+              <br />
+              <span className="text-[9px] italic">*collected on website if not included</span>
+            </span>
 
             {/* Book CTA */}
             <button

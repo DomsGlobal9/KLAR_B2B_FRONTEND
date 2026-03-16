@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHotel, FaCalendarAlt, FaUser, FaCheckCircle, FaTimesCircle, FaClock, FaSignOutAlt, FaInfoCircle, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaHotel, FaUser, FaInfoCircle, FaMapMarkerAlt, FaTimesCircle } from 'react-icons/fa';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getBookings, cancelBooking } from '../../features/hotels/services/hotelBookingService';
 
 // ─── Types ──────────────────────────────────────────
@@ -188,9 +187,9 @@ const BookingCard = ({
             <h3 className="text-lg font-bold text-gray-900 truncate">{hotelName}</h3>
             <p className="text-xs text-gray-400 mt-0.5 font-mono">Conf# {booking.confirmationNumber}</p>
           </div>
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${s.bg} ${s.text}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-            {s.label}
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${s?.bg || 'bg-gray-50'} ${s?.text || 'text-gray-600'}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${s?.dot || 'bg-gray-400'}`} />
+            {s?.label || 'Unknown'}
           </span>
         </div>
 
@@ -495,9 +494,28 @@ const MyBookingsPage = () => {
                     <span className="text-gray-400">Room Total</span>
                     <span>{selectedBooking.currencyCode} {selectedBooking.totalAmount?.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between items-start text-sm">
                     <span className="text-gray-400">Taxes & Fees</span>
-                    <span className="text-green-400 uppercase text-[10px] font-bold">Included</span>
+                    <div className="text-right flex flex-col items-end">
+                      {(() => {
+                        const taxes = selectedBooking.rateGainResponse?.body?.taxesInfo?.taxes || [];
+                        const excludedTaxes = taxes.filter((t: any) => t.included === false || t.included === 'false' || t.included === 0);
+                        
+                        if (excludedTaxes.length > 0) {
+                          return (
+                            <>
+                              <span className="text-green-400 uppercase text-[10px] font-bold">Paid on Website</span>
+                              {excludedTaxes.map((t: any, idx: number) => (
+                                <p key={idx} className="text-[9px] text-gray-500">
+                                  {t.description || 'Tax'}: {selectedBooking.currencyCode} {t.amount?.toLocaleString()}
+                                </p>
+                              ))}
+                            </>
+                          );
+                        }
+                        return <span className="text-green-400 uppercase text-[10px] font-bold">Included</span>;
+                      })()}
+                    </div>
                   </div>
                 </div>
                 <div className="flex justify-between items-center pt-4">
@@ -506,6 +524,34 @@ const MyBookingsPage = () => {
                     {selectedBooking.currencyCode} {selectedBooking.totalAmount?.toLocaleString()}
                   </span>
                 </div>
+              </div>
+
+              {/* Standard Procedures & Policies */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-bold text-gray-900 border-l-4 border-[#2c3e91] pl-3 uppercase tracking-wider">Standard Procedures</h4>
+                
+                {/* Rate Details & Policies from API */}
+                {selectedBooking.rooms?.some((r: any) => r.rateComments) && (
+                  <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl text-[13px] text-amber-900 whitespace-pre-line leading-relaxed shadow-sm">
+                    <p className="text-[10px] font-black text-amber-800 uppercase mb-2 tracking-widest flex items-center gap-1.5">
+                      <FaInfoCircle size={10} className="text-amber-600" /> Important Rate Policies & Taxes
+                    </p>
+                    {selectedBooking.rooms.map((room: any, idx: number) => room.rateComments && (
+                      <div key={idx} className={selectedBooking.rooms.length > 1 ? "mb-4 last:mb-0 pb-4 last:pb-0 border-b last:border-0 border-amber-200" : ""}>
+                        {selectedBooking.rooms.length > 1 && (
+                          <p className="text-[9px] font-bold text-amber-800 uppercase mb-1">Room {idx + 1}: {room.roomType}</p>
+                        )}
+                        {room.rateComments}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <ul className="space-y-2 text-xs text-gray-600 pl-4 list-disc">
+                  <li>Carry a valid government-issued ID for check-in.</li>
+                  <li>Incidental charges must be settled directly with the hotel.</li>
+                  <li>Check-in: {selectedBooking.checkIn} | Check-out: {selectedBooking.checkOut}</li>
+                </ul>
               </div>
 
               {/* RateGain Meta */}

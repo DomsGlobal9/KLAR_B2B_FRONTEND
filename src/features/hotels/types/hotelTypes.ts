@@ -1,8 +1,14 @@
+export interface Pax {
+  type: 'Child' | 'Adult';
+  age: number;
+}
+
 export interface RoomOccupancy {
+  numberOfRoom?: number;
   Adults: number;
   Children: number;
   childrenAges?: number[];
-  paxes?: any[];
+  paxes?: Pax[];
 }
 
 export interface CancellationPolicy {
@@ -19,6 +25,9 @@ export interface HotelSearchParams {
   checkin: string; // Format: YYYY-MM-DD
   checkout: string; // Format: YYYY-MM-DD
   Rooms: RoomOccupancy[];
+  PropertyId?: string | undefined;
+  echotoken?: string | undefined;
+  Currency?: string | undefined;
   pageNo?: number;
 }
 

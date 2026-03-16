@@ -7,6 +7,7 @@ import {
   FaMapMarkerAlt,
   FaWifi,
   FaCheckCircle,
+  FaInfoCircle,
 } from 'react-icons/fa';
 
 import {
@@ -80,13 +81,32 @@ const HotelReviewBooking = () => {
     return roomsToBook.reduce((sum, room) => {
       if (room?.taxesAmountInINR !== undefined) return sum + room.taxesAmountInINR;
       if (room?.taxesInfo?.taxes) {
-        let roomTaxes = 0;
+        let excludedTaxes = 0;
         room.taxesInfo.taxes.forEach((t: any) => {
-          roomTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
+          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
+          if (!isIncluded) {
+            excludedTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
+          }
         });
-        return sum + roomTaxes;
+        return sum + excludedTaxes;
       }
       return sum + (room?.taxes || 0);
+    }, 0);
+  });
+
+  const [includedTaxes] = useState(() => {
+    return roomsToBook.reduce((sum, room) => {
+      if (room?.taxesInfo?.taxes) {
+        let included = 0;
+        room.taxesInfo.taxes.forEach((t: any) => {
+          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
+          if (isIncluded) {
+            included += convertToINR(Number(t.amount), t.currency || 'INR');
+          }
+        });
+        return sum + included;
+      }
+      return 0;
     }, 0);
   });
 
@@ -113,9 +133,16 @@ const HotelReviewBooking = () => {
 
   const [selectedPayment, setSelectedPayment] = useState('razorpay');
   const [dynamicRateComments, setDynamicRateComments] = useState<string>(() => {
+    // Check single room first
     const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
+    // Then check rooms array 
+    const fromRooms = selectedRoomsState?.find((r: any) => r?.rateComments || r?.RateComments);
+    const fromRoomsComments = fromRooms?.rateComments || fromRooms?.RateComments;
+    // Then check hotel-level
     const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
-    return fromRoom || fromHotel || '';
+    const result = fromRoom || fromRoomsComments || fromHotel || '';
+    console.log('[DEBUG] Initial rateComments:', { fromRoom, fromRoomsComments, fromHotel, result });
+    return result;
   });
 
   useEffect(() => {
@@ -291,7 +318,7 @@ const HotelReviewBooking = () => {
       }
 
       const precheckResponse = await precheckBooking(bookingPayload);
-      console.log('Phase 1: Precheck Response:', precheckResponse);
+      console.log('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));
 
       if (
         precheckResponse.status === 'success' ||
@@ -366,7 +393,14 @@ const HotelReviewBooking = () => {
         // Extract fresh data from Precheck response (v1.5.3 structure)
         const preCheckData = precheckResponse.body?.preCheckResponse || precheckResponse.body;
         const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate;
-        const freshComments = preCheckData?.rateComments || preCheckData?.RoomSelection?.[0]?.Comment || preCheckData?.RoomSelection?.[0]?.RateComments;
+        
+        // Comprehensive rateComments extraction
+        const freshComments = 
+          preCheckData?.rateComments || 
+          preCheckData?.RateComments || 
+          preCheckData?.RoomSelection?.[0]?.Comment || 
+          preCheckData?.RoomSelection?.[0]?.RateComments ||
+          preCheckData?.rooms?.[0]?.rates?.[0]?.rateComments;
         
         if (freshComments) {
           console.log('Capture fresh Tariff Notes from Precheck:', freshComments);
@@ -407,7 +441,12 @@ const HotelReviewBooking = () => {
 
           const commitData = commitResponse.body;
           // Capture fresh rate comments from the final reservation commit
-          const commitComments = commitData?.rateComments || commitData?.RoomSelection?.[0]?.Comment || commitData?.RoomSelection?.[0]?.RateComments;
+          const commitComments = 
+            commitData?.rateComments || 
+            commitData?.RateComments || 
+            commitData?.RoomSelection?.[0]?.Comment || 
+            commitData?.RoomSelection?.[0]?.RateComments ||
+            commitData?.booking?.rateComments;
           
           if (commitComments) {
             console.log('Capture fresh Tariff Notes from Commit:', commitComments);
@@ -421,14 +460,21 @@ const HotelReviewBooking = () => {
             );
           }
 
+          // Determine final comments to pass forward - use room-level comments as last fallback too
+          const roomLevelComments = roomsToBook.find((r: any) => r?.rateComments || r?.RateComments);
+          const finalComments = commitComments || freshComments || dynamicRateComments ||
+            roomLevelComments?.rateComments || roomLevelComments?.RateComments || '';
+          console.log('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
+
           navigate('/hotels/booking-confirmed', {
             state: {
               ...hotelData,
+              rateComments: finalComments, // top-level explicit field as extra fallback
               selectedRoom: {
                 ...selectedRoom,
-                rateComments: dynamicRateComments,
+                rateComments: finalComments,
               },
-              selectedRooms: roomsToBook.map(r => ({ ...r, rateComments: dynamicRateComments })),
+              selectedRooms: roomsToBook.map(r => ({ ...r, rateComments: finalComments })),
               searchParams,
               bookingDetails: commitResponse.body || commitPayload,
               traveler: { 
@@ -763,20 +809,23 @@ const HotelReviewBooking = () => {
                   onClick={() => setInstructionOpen(!instructionOpen)}
                   className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50"
                 >
-                  <h3 className="font-semibold text-gray-900 text-sm">Tariff Notes</h3>
+                  <h3 className="font-semibold text-gray-900 text-sm">Standard Procedures & Tariff Notes</h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-blue-600 text-[11px] font-semibold">View more</span>
+                    <span className="text-blue-600 text-[11px] font-semibold">View details</span>
                     {instructionOpen ? <FaChevronUp size={10} className="text-gray-400" /> : <FaChevronDown size={10} className="text-gray-400" />}
                   </div>
                 </button>
                 {instructionOpen && (
                   <div className="px-5 pb-5 text-xs text-gray-600">
                     {dynamicRateComments ? (
-                      <div className="whitespace-pre-line bg-blue-50/50 p-4 rounded-xl border border-blue-100/50 text-blue-900">
+                      <div className="whitespace-pre-line bg-blue-50/50 p-4 rounded-xl border border-blue-200 text-blue-900 shadow-sm">
+                        <div className="flex items-center gap-2 mb-2 text-blue-800 font-bold uppercase text-[10px] tracking-wider">
+                          <FaInfoCircle size={12} /> Rate Details & Policies
+                        </div>
                         {dynamicRateComments}
                       </div>
                     ) : (
-                      <p className="text-gray-500">Tariff notes and hotel policies will be displayed here.</p>
+                      <p className="text-gray-500 italic">No specific tariff notes provided by the property.</p>
                     )}
                   </div>
                 )}
@@ -1127,9 +1176,23 @@ const HotelReviewBooking = () => {
 
                   {/* Taxes & Fees Section */}
                   <div className="pt-4 border-t border-gray-50 space-y-3">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Taxes & Fees</span>
-                      <span className="font-bold text-gray-900 tracking-tight">INR {taxesFees.toLocaleString()}</span>
+                    <div className="flex justify-between items-start text-sm">
+                      <div className="flex flex-col">
+                        <span className="text-gray-500 font-medium">Taxes & Fees</span>
+                        {taxesFees > 0 && (
+                          <span className="text-[10px] text-green-600 font-bold uppercase tracking-tighter">
+                            Paid on Website
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <span className="font-bold text-gray-900 tracking-tight">INR {taxesFees.toLocaleString()}</span>
+                        {includedTaxes > 0 && (
+                          <p className="text-[9px] text-green-600 font-bold leading-none mt-1">
+                            (Incl. INR {includedTaxes.toLocaleString()} in Fare)
+                          </p>
+                        )}
+                      </div>
                     </div>
                     
                     <div className="flex justify-between items-center text-sm">
@@ -1159,9 +1222,16 @@ const HotelReviewBooking = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
-                    <p className="text-[10px] text-blue-800 font-medium leading-relaxed">
-                      Rates itemized above are finalized for booking.
-                    </p>
+                    <div className="flex flex-col gap-1">
+                      <p className="text-[10px] text-blue-800 font-medium leading-relaxed">
+                        Rates itemized above are finalized for booking.
+                      </p>
+                      {taxesFees > 0 && (
+                        <p className="text-[10px] text-orange-600 font-bold leading-relaxed italic">
+                          * Taxes &amp; fees of INR {taxesFees.toLocaleString()} are not included in the displayed room rate. They will be collected securely on this website during checkout — nothing is payable at the hotel.
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {/* Total Payable */}
@@ -1172,7 +1242,9 @@ const HotelReviewBooking = () => {
                         <div className="text-white text-2xl font-black tracking-tight leading-none mb-1">
                           INR {Math.round(totalAmount).toLocaleString()}
                         </div>
-                        <div className="text-blue-200 text-[10px] font-bold">Inclusive of all taxes</div>
+                        <div className="text-blue-200 text-[10px] font-bold">
+                          {taxesFees > 0 ? 'Taxes & fees paid on website' : 'Inclusive of all taxes'}
+                        </div>
                       </div>
                     </div>
                   </div>

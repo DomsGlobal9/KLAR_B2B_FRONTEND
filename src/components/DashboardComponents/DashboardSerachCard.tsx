@@ -989,19 +989,6 @@ export default function DashboardSearchCard({
             </>
           ) : activeTab === 'hotels' ? (
             <>
-              <div className="flex items-center gap-4 mb-4">
-                <input
-                  type="checkbox"
-                  id="bookForGroup"
-                  checked={bookForGroup}
-                  onChange={(e) => setBookForGroup(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                />
-                <label htmlFor="bookForGroup" className="text-sm font-medium text-gray-700">
-                  Book for Group
-                </label>
-              </div>
-
               <div className="grid grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>

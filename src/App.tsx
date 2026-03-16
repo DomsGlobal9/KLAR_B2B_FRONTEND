@@ -50,7 +50,7 @@ const App = () => {
           <Routes>
             {/* Public Root */}
             <Route path="/" element={<HomePage />} />
-            
+
 
             {/* Public Routes - Auth Container handles both login and signup */}
             <Route element={<PublicRoute />}>
@@ -61,7 +61,7 @@ const App = () => {
             {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
-              
+
               {/* Hotel Routes - Now Protected */}
               <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
               <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />

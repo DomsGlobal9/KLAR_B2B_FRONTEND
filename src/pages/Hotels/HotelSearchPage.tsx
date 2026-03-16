@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import HotelFilters from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
@@ -15,13 +16,16 @@ const HotelSearchPage = () => {
     checkOut: string;
     rooms: RoomOccupancy[];
     bookForGroup: boolean;
+    PropertyId?: string;
+    echotoken?: string;
+    Currency?: string;
   } | null>(null);
 
   // allHotels = full unfiltered API result
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalHotels, setTotalHotels] = useState(0);
+  const [, setTotalHotels] = useState(0);
 
   // Active filter state
   const [activeFilters, setActiveFilters] = useState<FilterState>({
@@ -33,16 +37,18 @@ const HotelSearchPage = () => {
     searchText: '',
   });
 
-  const ITEMS_per_PAGE = 10;
+
+  const location = useLocation();
 
   useEffect(() => {
     const storedParams = sessionStorage.getItem('hotelSearchParams');
     const storedResults = sessionStorage.getItem('hotelSearchResults');
 
+    let currentParams = null;
     if (storedParams) {
       try {
-        const params = JSON.parse(storedParams);
-        setSearchParams(params);
+        currentParams = JSON.parse(storedParams);
+        setSearchParams(currentParams);
       } catch (error) {
         console.error('Error parsing search params:', error);
       }
@@ -57,7 +63,50 @@ const HotelSearchPage = () => {
         console.error('Error parsing search results:', error);
       }
     }
-  }, []);
+
+    // Trigger search if we have params but no results, OR if state.triggerSearch is true
+    if (storedParams && (!storedResults || location.state?.triggerSearch)) {
+      // Small timeout to ensure state is settled or use the currentParams directly
+      const paramsToSearch = currentParams || (storedParams ? JSON.parse(storedParams) : null);
+      if (paramsToSearch) {
+        // We can't easily call handleSearch here if it's defined below and uses state.
+        // Let's call a simplified version or just trigger it.
+        handleInitialSearch(paramsToSearch);
+      }
+    }
+  }, [location.state]);
+
+  const handleInitialSearch = async (params: any) => {
+    setIsLoading(true);
+    setCurrentPage(1);
+    try {
+      const apiParams = {
+        destinationCode: params.destinationCode || 'PAR',
+        checkin: params.checkIn,
+        checkout: params.checkOut,
+        Rooms: params.rooms.map((room: any) => ({
+          numberOfRoom: room.numberOfRoom || 1,
+          Adults: room.Adults,
+          Children: room.Children,
+          childrenAges: room.childrenAges || [],
+          paxes: room.paxes || [],
+        })),
+        PropertyId: params.PropertyId,
+        echotoken: params.echotoken,
+        Currency: params.Currency,
+        pageNo: 1,
+      };
+
+      const response = await searchHotels(apiParams);
+      setAllHotels(response.hotels);
+      setTotalHotels(response.total || response.hotels.length);
+      sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
+    } catch (error) {
+      console.error('Initial search failed', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSearch = async (page = 1) => {
     if (!searchParams) return;
@@ -72,11 +121,15 @@ const HotelSearchPage = () => {
         checkin: searchParams.checkIn,
         checkout: searchParams.checkOut,
         Rooms: searchParams.rooms.map((room) => ({
+          numberOfRoom: room.numberOfRoom || 1,
           Adults: room.Adults,
           Children: room.Children,
           childrenAges: room.childrenAges || [],
           paxes: room.paxes || [],
         })),
+        PropertyId: searchParams.PropertyId,
+        echotoken: searchParams.echotoken,
+        Currency: searchParams.Currency,
         pageNo: page,
       };
 
@@ -269,7 +322,7 @@ const HotelSearchPage = () => {
                   </svg>
                 </div>
                 <p className="text-[11px] text-blue-900 font-semibold leading-relaxed">
-                  Important: The rates displayed are exclusive of taxes and service fees. 
+                  Important: The rates displayed are exclusive of taxes and service fees.
                   The final inclusive price will be calculated and shown on the Booking Review page.
                 </p>
               </div>

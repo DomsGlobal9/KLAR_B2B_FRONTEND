@@ -7,11 +7,31 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaCalendarAlt,
+  FaInfoCircle,
 } from 'react-icons/fa';
 import Header from '../../components/Header';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
 import { VoucherTemplate, InvoiceTemplate } from './HotelPdfTemplates';
+
+const convertToINR = (amount: number, fromCurrency: string = 'INR'): number => {
+  if (fromCurrency === 'INR') return amount;
+  // Fallback conversion (ideally should use a real-time rate)
+  const rates: { [key: string]: number } = {
+    'USD': 83.5,
+    'EUR': 90.2,
+    'GBP': 105.5,
+    'AED': 22.7,
+    'THB': 2.3,
+    'SGD': 61.5,
+    'QAR': 22.9,
+    'OMR': 216.8,
+    'SAR': 22.3,
+    'KWD': 272.5,
+    'BHD': 221.4,
+  };
+  return amount * (rates[fromCurrency] || 1);
+};
 
 const HotelBookingConfirmed = () => {
   const location = useLocation();
@@ -33,6 +53,7 @@ const HotelBookingConfirmed = () => {
     selectedRequests = [],
     specialRequests = [],
     customRemark = '',
+    rateComments: stateRateComments = '',
   } = location.state || {};
 
   const voucherRef = useRef<HTMLDivElement>(null);
@@ -43,6 +64,15 @@ const HotelBookingConfirmed = () => {
     ? selectedRooms
     : (selectedRoom ? [selectedRoom] : []);
   const isMultiRoom = roomsToBook.length > 1;
+
+  // Determine best available rateComments: from rooms, from single room, from hotel-level state
+  const effectiveRateComments = 
+    roomsToBook.find((r: any) => r?.rateComments)?.rateComments ||
+    selectedRoom?.rateComments ||
+    stateRateComments ||
+    '';
+
+  console.log('[DEBUG] Confirmation rateComments:', { roomLevel: roomsToBook.map((r: any) => r?.rateComments), singleRoom: selectedRoom?.rateComments, stateLevel: stateRateComments, effective: effectiveRateComments });
 
   const [timeLeft, setTimeLeft] = useState(120); // 2 minutes
 
@@ -112,8 +142,25 @@ const HotelBookingConfirmed = () => {
 
   // Derived prices
   const baseFare = selectedRoom?.price || 0;
-  const taxesFees = selectedRoom?.taxes || 0;
-  const totalPaid = totalAmount || baseFare + taxesFees;
+  const taxesDetails = useMemo(() => {
+    let included = 0;
+    let excluded = 0;
+    if (selectedRoom?.taxesInfo?.taxes) {
+      selectedRoom.taxesInfo.taxes.forEach((t: any) => {
+        const amt = convertToINR(Number(t.amount), t.currency || 'INR');
+        const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
+        if (isIncluded) included += amt;
+        else excluded += amt;
+      });
+    } else {
+      excluded = selectedRoom?.taxes || 0;
+    }
+    return { included, excluded };
+  }, [selectedRoom]);
+
+  const taxesFees = taxesDetails.excluded;
+  const includedTaxes = taxesDetails.included;
+  const totalPaid = totalAmount || baseFare + includedTaxes; // Total collected by us
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
@@ -358,11 +405,18 @@ const HotelBookingConfirmed = () => {
                   </div>
                 )}
               </div>
-              <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
-                <span className="font-bold text-lg text-gray-800">Total Amount Paid</span>
-                <span className="font-black text-2xl text-blue-700 font-mono">
-                  INR {Math.round(totalAmount || totalPaid).toLocaleString()}
-                </span>
+              <div className="border-t border-gray-200 pt-3 flex flex-col gap-2">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-lg text-gray-800">Total Amount Paid</span>
+                  <span className="font-black text-2xl text-blue-700 font-mono">
+                    INR {Math.round(totalAmount || totalPaid).toLocaleString()}
+                  </span>
+                </div>
+                {taxesFees > 0 && (
+                  <p className="text-[10px] text-orange-600 font-bold text-right italic leading-none">
+                    * Taxes &amp; fees of INR {taxesFees.toLocaleString()} were collected on our website — nothing is payable at the hotel.
+                  </p>
+                )}
               </div>
               <div className="mt-4 flex items-center gap-2 text-[10px] text-gray-400 uppercase font-bold tracking-widest bg-gray-50 p-2 rounded justify-center border border-dashed border-gray-200">
                 <span>Paid via Razorpay / Wallet</span>
@@ -406,11 +460,39 @@ const HotelBookingConfirmed = () => {
               </div>
             )}
 
-            {/* Important Notes */}
+            {/* Standard Procedures & Important Notes */}
             <div className="bg-blue-50/50 rounded-lg p-5 border border-blue-100/50 shadow-inner">
               <h2 className="font-bold text-[#1e1e6e] mb-3 text-sm uppercase tracking-wide">
                 Standard Procedures
               </h2>
+
+              {/* Rate Details & Policies (Taxes) from API */}
+              {(roomsToBook.some((r: any) => r.rateComments) || effectiveRateComments) && (
+                <div className="mb-4 bg-amber-50 border border-amber-200 rounded-lg p-4 shadow-sm">
+                  <p className="text-[10px] font-black text-amber-800 uppercase mb-2 tracking-widest flex items-center gap-2">
+                    <FaInfoCircle size={12} className="text-amber-600" /> Critical Rate Policies & Taxes
+                  </p>
+                  <div className="space-y-3">
+                    {roomsToBook.some((r: any) => r.rateComments) ? (
+                      roomsToBook.map((room: any, idx: number) => room.rateComments && (
+                        <div key={idx} className={isMultiRoom ? "p-2 bg-white/40 rounded border border-amber-100" : ""}>
+                          {isMultiRoom && (
+                            <p className="text-[9px] font-bold text-amber-800 uppercase mb-1">Room {idx + 1}</p>
+                          )}
+                          <p className="text-xs text-amber-900 whitespace-pre-line leading-relaxed">
+                            {room.rateComments}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-amber-900 whitespace-pre-line leading-relaxed">
+                        {effectiveRateComments}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <ul className="space-y-3 text-[13px] text-gray-600">
                 <li className="flex gap-3">
                   <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 shrink-0"></span>
