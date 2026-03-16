@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getMyFlightBookings, getTripJackBooking, getCancellationCharges } from '../../api/flights.api'; // Adjust the import path as needed
+import { getMyFlightBookings, getTripJackBooking } from '../../api/flights.api'; // Removed getCancellationCharges
 
 // Helper function to get status color
 const getStatusColor = (status: string) => {
@@ -70,7 +70,6 @@ const BookingDetailsModal = ({ booking, onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [bookingDetails, setBookingDetails] = useState(booking);
   const [loadingDetails, setLoadingDetails] = useState(false);
-  const [cancellationCharges, setCancellationCharges] = useState(null);
   const [showCancellationModal, setShowCancellationModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationError, setCancellationError] = useState(null);
@@ -98,22 +97,11 @@ const BookingDetailsModal = ({ booking, onClose }) => {
     totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any; }) => sum + (p.amount || 0), 0) || 0;
   }
 
-  // Fetch cancellation charges
-  const fetchCancellationCharges = async () => {
-    setIsLoading(true);
+  // Handle show cancellation modal
+  const handleShowCancellation = () => {
+    setShowCancellationModal(true);
     setCancellationError(null);
     setCancellationConfirmed(false);
-    try {
-      const bookingId = order?.bookingId || booking?.bookingId;
-      const response = await getCancellationCharges(bookingId);
-      setCancellationCharges(response);
-      setShowCancellationModal(true);
-    } catch (error) {
-      console.error('Error fetching cancellation charges:', error);
-      setCancellationError('Failed to fetch cancellation charges. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   // Handle cancel booking
@@ -122,16 +110,14 @@ const BookingDetailsModal = ({ booking, onClose }) => {
     
     setIsCancelling(true);
     setCancellationError(null);
-    try {
+    
+    // Simulate cancellation API call with a timeout
+    setTimeout(() => {
       console.log('Booking cancelled successfully');
       setShowCancellationModal(false);
-      onClose(); 
-    } catch (error) {
-      console.error('Error cancelling booking:', error);
-      setCancellationError('Failed to cancel booking. Please try again.');
-    } finally {
+      onClose();
       setIsCancelling(false);
-    }
+    }, 1500);
   };
 
   return (
@@ -330,11 +316,11 @@ const BookingDetailsModal = ({ booking, onClose }) => {
                 </button>
                 {(order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed' || booking?.status?.toLowerCase() === 'pending') && (
                   <button 
-                    onClick={fetchCancellationCharges}
+                    onClick={handleShowCancellation}
                     disabled={isLoading}
                     className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isLoading ? 'Fetching charges...' : 'Cancel'}
+                    {isLoading ? 'Processing...' : 'Cancel'}
                   </button>
                 )}
               </div>
@@ -343,7 +329,7 @@ const BookingDetailsModal = ({ booking, onClose }) => {
         </div>
       </div>
 
-      {/* Cancellation Charges Modal */}
+      {/* Cancellation Modal */}
       {showCancellationModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
           <div className="bg-white rounded-xl max-w-md w-full">
@@ -356,29 +342,15 @@ const BookingDetailsModal = ({ booking, onClose }) => {
                 </div>
               ) : (
                 <>
-                  {/* Cancellation Charges Details */}
-                  {cancellationCharges && (
-                    <div className="mb-6">
-                      <p className="text-gray-600 mb-3">Please review the cancellation charges:</p>
-                      <div className="bg-gray-50 p-4 rounded-lg space-y-2">
-                        {cancellationCharges.charges && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Cancellation Charges:</span>
-                            <span className="font-semibold text-red-600">₹ {cancellationCharges.charges.toLocaleString('en-IN')}</span>
-                          </div>
-                        )}
-                        {cancellationCharges.refundAmount && (
-                          <div className="flex justify-between pt-2 border-t border-gray-200">
-                            <span className="text-gray-600">Refund Amount:</span>
-                            <span className="font-semibold text-green-600">₹ {cancellationCharges.refundAmount.toLocaleString('en-IN')}</span>
-                          </div>
-                        )}
-                        {cancellationCharges.message && (
-                          <p className="text-sm text-gray-500 mt-2">{cancellationCharges.message}</p>
-                        )}
-                      </div>
+                  {/* Cancellation Message */}
+                  <div className="mb-6">
+                    <p className="text-gray-600 mb-3">Are you sure you want to cancel this booking?</p>
+                    <div className="bg-yellow-50 p-4 rounded-lg">
+                      <p className="text-sm text-yellow-800">
+                        ⚠️ Please note: Cancellation charges may apply. This action cannot be undone.
+                      </p>
                     </div>
-                  )}
+                  </div>
                   
                   {/* Confirmation Checkbox */}
                   <label className="flex items-start gap-2 mb-6">
@@ -389,7 +361,7 @@ const BookingDetailsModal = ({ booking, onClose }) => {
                       onChange={(e) => setCancellationConfirmed(e.target.checked)}
                     />
                     <span className="text-sm text-gray-600">
-                      I understand that cancelling this booking will incur charges as mentioned above and may not be reversible.
+                      I understand that cancelling this booking will incur charges as per the cancellation policy and may not be reversible.
                     </span>
                   </label>
                 </>
