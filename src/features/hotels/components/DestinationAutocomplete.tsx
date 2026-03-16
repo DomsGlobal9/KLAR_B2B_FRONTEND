@@ -25,19 +25,25 @@ export default function DestinationAutocomplete({
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let isMounted = true;
     const fetchDestinations = async () => {
       try {
         setIsLoading(true);
         const data = await searchDestinations();
-        setDestinations(data);
+        if (isMounted) {
+          setDestinations(data);
+        }
       } catch (error) {
         console.error('Failed to fetch destinations:', error);
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
 
     fetchDestinations();
+    return () => { isMounted = false; };
   }, []);
 
   useEffect(() => {

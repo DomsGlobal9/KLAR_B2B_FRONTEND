@@ -16,6 +16,7 @@ import {
   commitBooking,
 } from '@/features/hotels/services/hotelBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
+import { Country, State, City } from 'country-state-city';
 
 const loadRazorpay = () => {
   return new Promise((resolve) => {
@@ -55,7 +56,7 @@ const HotelReviewBooking = () => {
   const [instructionOpen, setInstructionOpen] = useState(true); // Open by default for visibility
   const [bookingPolicyOpen, setBookingPolicyOpen] = useState(false);
   const [specialRequestsOpen, setSpecialRequestsOpen] = useState(true);
-  const [showTravelerForm, setShowTravelerForm] = useState(false);
+  const [showTravelerForm, setShowTravelerForm] = useState(true);
   const [showGSTForm, setShowGSTForm] = useState(false);
 
   const [specialRequests, setSpecialRequests] = useState<any[]>([]);
@@ -123,13 +124,19 @@ const HotelReviewBooking = () => {
   const [lastName, setLastName] = useState('');
   const [nationality, setNationality] = useState('');
   const [email, setEmail] = useState('');
-  const [countryCode] = useState('+91');
   const [mobile, setMobile] = useState('');
   const [addressLine1, setAddressLine1] = useState('');
   const [city, setCity] = useState('');
   const [stateCode, setStateCode] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
+
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
+  const [gstDetails, setGstDetails] = useState({
+    gstNumber: '',
+    companyName: '',
+    companyAddress: '',
+  });
 
   const [selectedPayment, setSelectedPayment] = useState('razorpay');
   const [dynamicRateComments, setDynamicRateComments] = useState<string>(() => {
@@ -176,6 +183,35 @@ const HotelReviewBooking = () => {
     );
   };
 
+  const validateForm = () => {
+    const newErrors: {[key: string]: string} = {};
+    if (!firstName.trim()) newErrors.firstName = "First name is required";
+    if (!lastName.trim()) newErrors.lastName = "Last name is required";
+    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) newErrors.email = "Valid email is required";
+    if (!mobile.trim() || !/^\d{10,}$/.test(mobile)) newErrors.mobile = "Valid mobile number is required";
+    if (!addressLine1.trim()) newErrors.addressLine1 = "Address is required";
+    if (!profileCountryCode) newErrors.profileCountryCode = "Country is required";
+    if (!stateCode) newErrors.stateCode = "State is required";
+    if (!city) newErrors.city = "City is required";
+    if (!postalCode.trim()) newErrors.postalCode = "Postal code is required";
+
+    if (showGSTForm) {
+      if (!gstDetails.gstNumber.trim() || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstDetails.gstNumber.toUpperCase())) {
+        newErrors.gstNumber = "Valid GST Number required";
+      }
+      if (!gstDetails.companyName.trim()) newErrors.companyName = "Company Name required";
+      if (!gstDetails.companyAddress.trim()) newErrors.companyAddress = "Company Address required";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSaveDetails = () => {
+    if (validateForm()) {
+      setShowTravelerForm(false);
+    }
+  };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
@@ -207,9 +243,9 @@ const HotelReviewBooking = () => {
 
   const handleContinueBooking = async () => {
     // Validation
-    if (!firstName || !email || !mobile) {
+    if (!validateForm()) {
       setShowTravelerForm(true);
-      setBookingError('Please fill in traveler details');
+      setBookingError('Please complete traveler details correctly');
       return;
     }
 
@@ -480,7 +516,7 @@ const HotelReviewBooking = () => {
               traveler: { 
                 title, firstName, lastName, email, mobile, 
                 addressLine1, city, stateCode, postalCode, profileCountryCode,
-                nationality 
+                nationality, gstDetails: showGSTForm ? gstDetails : null
               },
               pricingBreakdown: {
                 baseFare,
@@ -908,15 +944,17 @@ const HotelReviewBooking = () => {
               <div className="bg-white rounded-lg shadow-sm border border-gray-200">
                 <div className="px-5 py-3 flex justify-between items-center border-b border-gray-200">
                   <h3 className="font-semibold text-gray-900 text-sm">Traveller Details</h3>
-                  <button
-                    onClick={() => setShowTravelerForm(!showTravelerForm)}
-                    className="text-blue-600 text-xs font-semibold hover:underline"
-                  >
-                    {showTravelerForm ? 'Cancel' : 'Modify'}
-                  </button>
+                  {!showTravelerForm && (
+                    <button
+                      onClick={() => setShowTravelerForm(true)}
+                      className="text-blue-600 text-xs font-semibold hover:underline"
+                    >
+                      Modify
+                    </button>
+                  )}
                 </div>
                 <div className="p-5">
-                  {!showTravelerForm && firstName ? (
+                  {!showTravelerForm ? (
                     <div>
                       <div className="flex items-center gap-2 mb-2">
                         <input type="checkbox" checked readOnly className="w-4 h-4" />
@@ -942,7 +980,7 @@ const HotelReviewBooking = () => {
                           <select
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none bg-white"
                           >
                             <option>Mr.</option>
                             <option>Mrs.</option>
@@ -958,8 +996,9 @@ const HotelReviewBooking = () => {
                             value={firstName}
                             onChange={(e) => setFirstName(e.target.value)}
                             placeholder="As per passport"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.firstName ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
+                          {errors.firstName && <p className="text-red-400 text-[10px] mt-1">{errors.firstName}</p>}
                         </div>
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -970,8 +1009,9 @@ const HotelReviewBooking = () => {
                             value={lastName}
                             onChange={(e) => setLastName(e.target.value)}
                             placeholder="Required"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.lastName ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
+                          {errors.lastName && <p className="text-red-400 text-[10px] mt-1">{errors.lastName}</p>}
                         </div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
@@ -979,25 +1019,37 @@ const HotelReviewBooking = () => {
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
                             Nationality
                           </label>
-                          <input
-                            type="text"
+                          <select
                             value={nationality}
                             onChange={(e) => setNationality(e.target.value)}
-                            placeholder="e.g. Indian"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                          />
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.nationality ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          >
+                            <option value="">Select Nationality</option>
+                            {Country.getAllCountries().map((c) => (
+                              <option key={c.isoCode} value={c.isoCode}>{c.name}</option>
+                            ))}
+                          </select>
                         </div>
                         <div className="md:col-span-2 grid grid-cols-3 gap-2">
                           <div className="col-span-1">
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
-                              Code
+                              Country Code
                             </label>
-                            <input
-                              type="text"
-                              value={countryCode}
-                              readOnly
-                              className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 bg-gray-100"
-                            />
+                              <select
+                                value={profileCountryCode}
+                                onChange={(e) => {
+                                  setProfileCountryCode(e.target.value);
+                                  setStateCode('');
+                                  setCity('');
+                                }}
+                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.profileCountryCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                              >
+                                <option value="">Select</option>
+                                {Country.getAllCountries().map((c) => (
+                                  <option key={c.isoCode} value={c.isoCode}>{c.isoCode} (+{c.phonecode})</option>
+                                ))}
+                              </select>
+                              {errors.profileCountryCode && <p className="text-red-400 text-[10px] mt-1">{errors.profileCountryCode}</p>}
                           </div>
                           <div className="col-span-2">
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1008,8 +1060,9 @@ const HotelReviewBooking = () => {
                               value={mobile}
                               onChange={(e) => setMobile(e.target.value)}
                               placeholder="Number"
-                              className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                              className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.mobile ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                             />
+                             {errors.mobile && <p className="text-red-400 text-[10px] mt-1">{errors.mobile}</p>}
                           </div>
                         </div>
                       </div>
@@ -1022,8 +1075,9 @@ const HotelReviewBooking = () => {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="Confirmation will be sent here"
-                          className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                          className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.email ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                         />
+                         {errors.email && <p className="text-red-400 text-[10px] mt-1">{errors.email}</p>}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                         <div>
@@ -1035,34 +1089,48 @@ const HotelReviewBooking = () => {
                             value={addressLine1}
                             onChange={(e) => setAddressLine1(e.target.value)}
                             placeholder="Street address"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.addressLine1 ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
+                           {errors.addressLine1 && <p className="text-red-400 text-[10px] mt-1">{errors.addressLine1}</p>}
                         </div>
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                            State
+                          </label>
+                          <select
+                            value={stateCode}
+                            onChange={(e) => {
+                              setStateCode(e.target.value);
+                              setCity('');
+                            }}
+                            disabled={!profileCountryCode}
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.stateCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'} disabled:bg-gray-200 disabled:cursor-not-allowed`}
+                          >
+                            <option value="">Select State</option>
+                            {profileCountryCode && State.getStatesOfCountry(profileCountryCode).map((s) => (
+                              <option key={s.isoCode} value={s.isoCode}>{s.name}</option>
+                            ))}
+                          </select>
+                           {errors.stateCode && <p className="text-red-400 text-[10px] mt-1">{errors.stateCode}</p>}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
                             City
                           </label>
-                          <input
-                            type="text"
+                          <select
                             value={city}
                             onChange={(e) => setCity(e.target.value)}
-                            placeholder="City name"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                          />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                        <div>
-                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
-                            State Code
-                          </label>
-                          <input
-                            type="text"
-                            value={stateCode}
-                            onChange={(e) => setStateCode(e.target.value)}
-                            placeholder="e.g. MH"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                          />
+                            disabled={!stateCode}
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.city ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'} disabled:bg-gray-200 disabled:cursor-not-allowed`}
+                          >
+                            <option value="">Select City</option>
+                            {profileCountryCode && stateCode && City.getCitiesOfState(profileCountryCode, stateCode).map((c) => (
+                              <option key={c.name} value={c.name}>{c.name}</option>
+                            ))}
+                          </select>
+                           {errors.city && <p className="text-red-400 text-[10px] mt-1">{errors.city}</p>}
                         </div>
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1073,37 +1141,81 @@ const HotelReviewBooking = () => {
                             value={postalCode}
                             onChange={(e) => setPostalCode(e.target.value)}
                             placeholder="Zip code"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.postalCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
-                        </div>
-                        <div>
-                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
-                            Country Code
-                          </label>
-                          <input
-                            type="text"
-                            value={profileCountryCode}
-                            onChange={(e) => setProfileCountryCode(e.target.value)}
-                            placeholder="e.g. IN"
-                            className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
-                          />
+                           {errors.postalCode && <p className="text-red-400 text-[10px] mt-1">{errors.postalCode}</p>}
                         </div>
                       </div>
-                      <div className="mt-4 flex flex-col gap-2">
-                        <label className="flex items-center gap-2 text-xs cursor-pointer group">
+                      
+                      {/* GST Fields Toggle */}
+                      <div className="mt-6 pt-4 border-t border-blue-400/30">
+                        <label className="flex items-center gap-2 text-sm cursor-pointer group font-semibold">
                           <input
                             type="checkbox"
                             checked={showGSTForm}
-                            onChange={(e) => setShowGSTForm(e.target.checked)}
-                            className="rounded"
+                            onChange={(e) => {
+                              setShowGSTForm(e.target.checked);
+                              if (!e.target.checked) {
+                                setGstDetails({ gstNumber: '', companyName: '', companyAddress: '' });
+                              }
+                            }}
+                            className="w-4 h-4 rounded text-blue-500 focus:ring-blue-400 bg-white border-gray-300"
                           />
-                          <span className="group-hover:text-blue-200 transition-colors">
-                            Enter GST Details ( Optional )
+                          <span className="text-white group-hover:text-blue-200 transition-colors">
+                            Enter GST Details (Optional)
                           </span>
                         </label>
+                      </div>
+                      
+                      {/* GST Inputs Condition */}
+                      {showGSTForm && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 bg-white/10 p-4 rounded border border-white/20">
+                           <div className="col-span-1">
+                            <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                              GST Number
+                            </label>
+                            <input
+                              type="text"
+                              value={gstDetails.gstNumber}
+                              onChange={(e) => setGstDetails({...gstDetails, gstNumber: e.target.value.toUpperCase()})}
+                              placeholder="e.g. 22AAAAA0000A1Z5"
+                              className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.gstNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                            />
+                             {errors.gstNumber && <p className="text-red-400 text-[10px] mt-1">{errors.gstNumber}</p>}
+                          </div>
+                          <div className="col-span-2">
+                            <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                              Company Name
+                            </label>
+                            <input
+                              type="text"
+                              value={gstDetails.companyName}
+                              onChange={(e) => setGstDetails({...gstDetails, companyName: e.target.value})}
+                              placeholder="Required"
+                              className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.companyName ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                            />
+                             {errors.companyName && <p className="text-red-400 text-[10px] mt-1">{errors.companyName}</p>}
+                          </div>
+                          <div className="col-span-3">
+                            <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
+                              Company Address
+                            </label>
+                            <input
+                              type="text"
+                              value={gstDetails.companyAddress}
+                              onChange={(e) => setGstDetails({...gstDetails, companyAddress: e.target.value})}
+                              placeholder="Registered Address"
+                              className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.companyAddress ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                            />
+                             {errors.companyAddress && <p className="text-red-400 text-[10px] mt-1">{errors.companyAddress}</p>}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="mt-6 flex flex-col gap-2">
                         <button
-                          onClick={() => setShowTravelerForm(false)}
-                          className="mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded transition-colors text-xs"
+                          onClick={handleSaveDetails}
+                          className="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg transition-colors text-sm shadow-md hover:shadow-lg self-start"
                         >
                           Save Details
                         </button>

@@ -1,24 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Star, ArrowRight, Heart, Loader2 } from 'lucide-react';
+import { Star, ArrowRight, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { searchDestinations, searchHotels } from '../services/hotelSearchService';
 
 export default function HotelsContent() {
   const navigate = useNavigate();
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
-  const [popularDestinations, setPopularDestinations] = useState<any[]>([]);
-  const [isDestinationsLoading, setIsDestinationsLoading] = useState(true);
-
-  // Premium image mapping for popular cities
-  const DESTINATION_IMAGES: Record<string, string> = {
-    'Ixtapa - Zihuatanejo Mexico': 'https://images.pexels.com/photos/1450360/pexels-photo-1450360.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'BANGALORE India': 'https://images.pexels.com/photos/3576214/pexels-photo-3576214.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'Dubai United Arab Emirates': 'https://images.pexels.com/photos/3767673/pexels-photo-3767673.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'Cancun (and vicinity) Mexico': 'https://images.pexels.com/photos/457881/pexels-photo-457881.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'NEW DELHI India': 'https://images.pexels.com/photos/1547637/pexels-photo-1547637.jpeg?auto=compress&cs=tinysrgb&w=800',
-  };
-
-  const DEFAULT_IMAGE = 'https://images.pexels.com/photos/2166559/pexels-photo-2166559.jpeg?auto=compress&cs=tinysrgb&w=400';
 
   useEffect(() => {
     const stored = localStorage.getItem('recentHotels');
@@ -29,64 +15,6 @@ export default function HotelsContent() {
         console.error('Failed to parse recent hotels', e);
       }
     }
-
-    const fetchPopularDestinations = async () => {
-      try {
-        setIsDestinationsLoading(true);
-        const allDestinations = await searchDestinations();
-
-        // Specific codes from user's list
-        const featuredCodes = ['IXT', 'BLR', 'DXB', 'CUN', 'DEL'];
-        const featured = allDestinations
-          .filter(d => featuredCodes.includes(d.code))
-          .sort((a, b) => featuredCodes.indexOf(a.code) - featuredCodes.indexOf(b.code))
-          .slice(0, 5);
-
-        // If we don't find enough from our list, add others
-        if (featured.length < 5) {
-          const others = allDestinations
-            .filter(d => !featured.some(f => f.code === d.code))
-            .slice(0, 5 - featured.length);
-          featured.push(...others);
-        }
-
-        // Fetch property counts for each (cached or default search)
-        const checkIn = new Date();
-        checkIn.setDate(checkIn.getDate() + 7);
-        const checkOut = new Date(checkIn);
-        checkOut.setDate(checkOut.getDate() + 3);
-
-        const withPropertyCounts = await Promise.all(featured.map(async (dest) => {
-          try {
-            const results = await searchHotels({
-              destinationCode: dest.code || '',
-              checkin: checkIn.toISOString().split('T')[0] || '',
-              checkout: checkOut.toISOString().split('T')[0] || '',
-              Rooms: [{ Adults: 2, Children: 0 }]
-            });
-            return {
-              ...dest,
-              properties: results.total || 0,
-              image: (dest.name && DESTINATION_IMAGES[dest.name]) || DEFAULT_IMAGE
-            };
-          } catch (err) {
-            return {
-              ...dest,
-              properties: 'Unknown',
-              image: (dest.name && DESTINATION_IMAGES[dest.name]) || DEFAULT_IMAGE
-            };
-          }
-        }));
-
-        setPopularDestinations(withPropertyCounts);
-      } catch (error) {
-        console.error('Error fetching dynamic destinations:', error);
-      } finally {
-        setIsDestinationsLoading(false);
-      }
-    };
-
-    fetchPopularDestinations();
   }, []);
 
   const handleClearAll = () => {

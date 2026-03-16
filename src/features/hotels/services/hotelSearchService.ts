@@ -29,27 +29,39 @@ api.interceptors.request.use(
 
 console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
 
+// Basic in-memory cache for destinations to prevent redundant API calls
+let destinationsPromise: Promise<Destination[]> | null = null;
+
 /**
  * Search for available destinations
  */
 export const searchDestinations = async (): Promise<Destination[]> => {
-  try {
-    const response = await api.get(HOTEL_API_ENDPOINTS.DESTINATIONS);
-
-    // API returns data in response.data.body array
-    const destinations = response.data.body || [];
-
-    // Map API fields to our Destination interface
-    return destinations.map((dest: any) => ({
-      code: dest.destCode || '',
-      name: dest.destName || '',
-      city: dest.destName?.split(' ')[0] || '', // Extract first word as city
-      country: dest.countryName || '',
-    }));
-  } catch (error) {
-    console.error('Error fetching destinations:', error);
-    throw error;
+  if (destinationsPromise) {
+    return destinationsPromise;
   }
+
+  destinationsPromise = (async () => {
+    try {
+      const response = await api.get(HOTEL_API_ENDPOINTS.DESTINATIONS);
+
+      // API returns data in response.data.body array
+      const destinations = response.data.body || [];
+
+      // Map API fields to our Destination interface
+      return destinations.map((dest: any) => ({
+        code: dest.destCode || '',
+        name: dest.destName || '',
+        city: dest.destName?.split(' ')[0] || '', // Extract first word as city
+        country: dest.countryName || '',
+      }));
+    } catch (error) {
+      console.error('Error fetching destinations:', error);
+      destinationsPromise = null; // Clear cache on error so next call retries
+      throw error;
+    }
+  })();
+
+  return destinationsPromise;
 };
 
 /**
