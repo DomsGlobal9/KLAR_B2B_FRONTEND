@@ -7,6 +7,7 @@ import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User } from 'lucide-react';
 import ProfileDropdown2 from '../../components/ProfileComponents/profiledropdown2';
 import { useNavigate } from 'react-router-dom';
+import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -107,8 +108,18 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       About Us
                     </button>
                     {user ? (
-                      <div ref={userIconRef}>
-                        {/* User Icon - Always stays clear */}
+                      <div className="relative" ref={dropdownRef}>
+                        <div
+                          className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
+                          onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                        >
+                          <User className="w-5 h-5 text-white" />
+                        </div>
+                        {showProfileDropdown && (
+                          <div className="absolute right-0 top-full mt-4 w-64 animate-in fade-in slide-in-from-top-2 duration-300 z-50">
+                            <ProfileDropdown onLogout={onLogout} />
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <button
@@ -149,7 +160,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       </div>
 
       {/* User Icon and Dropdown - Positioned above the blur */}
-      {user && (
+      {/* {user && (
         <div
           ref={dropdownRef}
           className="fixed top-[72px] right-8 z-50"
@@ -171,7 +182,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
             </div>
           )}
         </div>
-      )}
+      )} */}
     </div>
   );
 }
