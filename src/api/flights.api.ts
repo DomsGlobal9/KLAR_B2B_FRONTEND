@@ -4,6 +4,7 @@ import axios from 'axios';
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
   timeout: 20000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     apikey: '312879d86166f2-27d9-4b96-ae2b-292a8d0108f8',
@@ -111,6 +112,88 @@ export const getFareRule = async (fareRuleId: string) => {
   }
 };
 
+/**
+ * Get booking details and store user form data
+ * @param bookingData - The booking details including payment, traveller, GST, delivery and contact information
+ * @returns Booking details response
+ */
+export const getBookingDetails = async (bookingData: {
+  bookingId: string;
+  status: "CONFIRMED",
+  paymentInfos: Array<{
+    amount: number;
+  }>;
+  travellerInfo: Array<{
+    ti: string;
+    fN: string;
+    lN: string;
+    pt: 'ADULT' | 'CHILD' | 'INFANT';
+    dob: string;
+    pNat: string;
+    pNum: string;
+    eD: string;
+    pid?: string;
+    di?: string;
+    ssrBaggageInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+    ssrMealInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+    ssrSeatInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+    ssrExtraServiceInfos?: Array<{
+      key: string;
+      code: string;
+    }>;
+  }>;
+  gstInfo?: {
+    gstNumber: string;
+    registeredName: string;
+    email: string;
+    mobile: string;
+    address: string;
+  };
+  deliveryInfo: {
+    emails: string[];
+    contacts: string[];
+  };
+  contactInfo: {
+    emails: string[];
+    contacts: string[];
+    ecn?: string;
+  };
+}, token?: string) => {
+  try {
+    // Get the authentication token from localStorage or your auth service
+    const headers: any = {
+      'Content-Type': 'application/json',
+    };
+
+    // Add authorization header if token exists
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+
+    const response = await flightsAPI.post('/api/flights/booking-details', bookingData, {
+      headers: {
+        headers: headers,
+      },
+    });
+
+    console.log("booking details response we got", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to get booking details:', error);
+    throw error;
+  }
+};
+
 
 
 /**
@@ -181,7 +264,7 @@ export const createInstantBooking = async (bookingData: {
       const trimmedEmail = email?.trim() || '';
       // Simple email validation regex
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      
+
       if (emailRegex.test(trimmedEmail)) {
         return trimmedEmail;
       }
@@ -207,7 +290,7 @@ export const createInstantBooking = async (bookingData: {
     };
 
     console.log("Cleaned booking payload:", JSON.stringify(enrichedBookingData, null, 2));
-    
+
     const response = await flightsAPI.post('/api/flights/booking/instant', enrichedBookingData);
     console.log("instant booking response we got", response);
     return response.data;
@@ -217,6 +300,118 @@ export const createInstantBooking = async (bookingData: {
   }
 };
 
+/**
+ * Get user's flight bookings
+ * @param token - Authentication token (optional if using withCredentials)
+ * @returns List of user's flight bookings
+ */
+export const getMyFlightBookings = async (token?: string, id?: string) => {
+  try {
+    // Prepare headers
+    const headers: any = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    // Make the GET request
+    const response = await flightsAPI.get(`/api/flights/my-booking/${id}`, {
+      headers: Object.keys(headers).length ? headers : undefined,
+    });
+
+    console.log("My flight bookings response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch flight bookings:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get booking details by booking ID
+ * @param bookingId - The TripJack booking ID
+ * @returns Booking details response
+ */
+export const getTripJackBooking = async (bookingId: string) => {
+  try {
+    const response = await flightsAPI.get(`/api/flights/my-booking/tripjack/${bookingId}`);
+    console.log("TripJack booking response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch TripJack booking:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get cancellation charges for a booking
+ * @param bookingId - The booking ID to get cancellation charges for
+ * @param cancellationData - Cancellation details including remarks and trip/traveller information
+ * @returns Cancellation charges details
+ */
+export const getCancellationCharges = async (bookingId: string, cancellationData: {
+  bookingId: string;
+  remarks?: string;
+  trips?: Array<{
+    src: string;
+    dest: string;
+    departureDate: string;
+    travellers: Array<{
+      fn: string;
+      ln: string;
+    }>;
+  }>;
+}) => {
+  try {
+    const response = await flightsAPI.get(
+      `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
+      {
+        data: cancellationData // Axios supports data in GET requests
+      }
+    );
+    console.log("Cancellation charges response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to fetch cancellation charges:', error);
+    throw error;
+  }
+};
+
+/**
+ * Submit cancellation for a booking
+ * @param bookingId - The booking ID to cancel
+ * @param cancellationData - Cancellation details including remarks and trip/traveller information
+ * @returns Cancellation confirmation response
+ */
+export const submitCancellation = async (bookingId: string, cancellationData: {
+  bookingId: string;
+  remarks?: string;
+  trips?: Array<{
+    src: string;
+    dest: string;
+    departureDate: string;
+    travellers: Array<{
+      fn: string;
+      ln: string;
+    }>;
+  }>;
+}) => {
+  try {
+    const response = await flightsAPI.post(
+      `/api/flights/my-booking/tripjack/${bookingId}/cancellation`,
+      {
+        params: cancellationData,
+        paramsSerializer: {
+          indexes: null // This helps with array serialization
+        }
+      }
+    );
+    console.log("Cancellation submission response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to submit cancellation:', error);
+    throw error;
+  }
+};
 
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {

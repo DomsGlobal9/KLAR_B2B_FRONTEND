@@ -1,5 +1,6 @@
 import React from 'react';
 import { useState, useEffect } from 'react';
+import Cookies from "js-cookie";
 import {
   Plane,
   Hotel,
@@ -12,7 +13,8 @@ import {
   AlertCircle,
   X
 } from 'lucide-react';
-import { getSeatMap } from '../api/flights.api';
+import { getSeatMap, getBookingDetails } from '../api/flights.api';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -50,11 +52,24 @@ interface TravelerFormData {
   passportNumber?: string;
 }
 
+interface DateRange {
+  min: string;
+  max: string;
+}
+
 export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('flights');
   const [currentStep] = useState(2);
   const [travelerCounts, setTravelerCounts] = useState({ adults: 1, children: 0, infants: 0 });
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [flightDetailsRouting, setFlightDetails] = useState(null);
+  const [fareRuleData, setFareRuleData] = useState(null);
+  const location = useLocation();
+  const [departureFareId, setDepartureFareId] = useState<string | null>(null);
+  const [returnFareId, setReturnFareId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Form state for multiple travelers
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
 
   // Common contact details
@@ -63,17 +78,175 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [mobileNumber, setMobileNumber] = useState('');
 
   const [withInsurance, setWithInsurance] = useState(true);
-  const [additionalMarkup] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(15 * 60);
+  const [additionalMarkup, setAdditionalMarkup] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 minutes in seconds
+  const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
+  const [hasTimerExpired, setHasTimerExpired] = useState(false);
 
-
+  // Timer redirect effect
   useEffect(() => {
-    if (timeLeft <= 0) return;
+    // Check if timer has expired
+    if (timeLeft <= 0) {
+      setHasTimerExpired(true);
+      // Clear any session storage related to the current booking
+      sessionStorage.removeItem('travelerInfo');
+      sessionStorage.removeItem('currentBooking');
+      sessionStorage.removeItem('currentTravelers');
+      sessionStorage.removeItem('currentContactDetails');
+      sessionStorage.removeItem('travellerInfoValidated');
+
+      // Redirect to main page
+      navigate('/', { replace: true });
+      return;
+    }
+
+    // Set up timer interval
     const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
+
+    // Cleanup interval on component unmount
     return () => clearInterval(timer);
+  }, [timeLeft, navigate]);
+
+  // Store timer in sessionStorage to persist across refreshes
+  useEffect(() => {
+    // Check if there's a stored timer value
+    const storedTimer = sessionStorage.getItem('bookingTimer');
+    const timerStartTime = sessionStorage.getItem('timerStartTime');
+
+    if (storedTimer && timerStartTime) {
+      const elapsedSeconds = Math.floor((Date.now() - parseInt(timerStartTime)) / 1000);
+      const remainingTime = Math.max(0, parseInt(storedTimer) - elapsedSeconds);
+
+      if (remainingTime <= 0) {
+        setTimeLeft(0);
+        setHasTimerExpired(true);
+        sessionStorage.removeItem('bookingTimer');
+        sessionStorage.removeItem('timerStartTime');
+        navigate('/', { replace: true });
+      } else {
+        setTimeLeft(remainingTime);
+      }
+    } else {
+      // Initialize timer
+      const initialTime = 15 * 60; // 15 minutes
+      setTimeLeft(initialTime);
+      sessionStorage.setItem('bookingTimer', initialTime.toString());
+      sessionStorage.setItem('timerStartTime', Date.now().toString());
+    }
+  }, [navigate]);
+
+  // Update sessionStorage when timer changes
+  useEffect(() => {
+    if (timeLeft > 0) {
+      sessionStorage.setItem('bookingTimer', timeLeft.toString());
+      sessionStorage.setItem('timerStartTime', Date.now().toString());
+    }
   }, [timeLeft]);
+
+  const Loader = () => (
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="bg-white rounded-lg p-6 flex flex-col items-center">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mb-4"></div>
+      <p className="text-gray-700 font-medium">Processing your booking...</p>
+      <p className="text-sm text-gray-500 mt-1">Please wait while we secure your seats</p>
+    </div>
+  </div>
+);
+
+  // Helper function to get date ranges based on traveler type
+  const getDateRangeForType = (type: 'adult' | 'child' | 'infant'): DateRange => {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+
+    // Format date as YYYY-MM-DD for input max/min attributes
+    const formatDate = (date: Date): string => {
+      return date.toISOString().split('T')[0];
+    };
+
+    switch (type) {
+      case 'adult': {
+        // Adults: Must be 12 years or older
+        const maxDate = new Date(today);
+        maxDate.setFullYear(today.getFullYear() - 12);
+        return {
+          max: formatDate(maxDate),
+          min: '1900-01-01' // Far past date
+        };
+      }
+
+      case 'child': {
+        // Children: Between 2 and 12 years old (2-11 years)
+        const maxDate = new Date(today);
+        maxDate.setFullYear(today.getFullYear() - 2);
+        maxDate.setDate(maxDate.getDate() + 1); // Add one day to include today's date 2 years ago
+
+        const minDate = new Date(today);
+        minDate.setFullYear(today.getFullYear() - 12);
+        return {
+          max: formatDate(maxDate),
+          min: formatDate(minDate)
+        };
+      }
+
+      case 'infant': {
+        // Infants: Under 2 years old (0-23 months)
+        const maxDate = new Date(today);
+        const minDate = new Date(today);
+        minDate.setFullYear(today.getFullYear() - 2);
+        return {
+          max: formatDate(today),
+          min: formatDate(minDate)
+        };
+      }
+
+      default:
+        return {
+          max: todayStr,
+          min: '1900-01-01'
+        };
+    }
+  };
+
+  // Validate if a date is within acceptable range for the traveler type
+  const isDateValidForType = (dateStr: string, type: 'adult' | 'child' | 'infant'): boolean => {
+    if (!dateStr) return false;
+
+    const date = new Date(dateStr);
+    const today = new Date();
+
+    // Reset time part for accurate age calculation
+    date.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+
+    // Calculate age
+    let age = today.getFullYear() - date.getFullYear();
+    const monthDiff = today.getMonth() - date.getMonth();
+    const dayDiff = today.getDate() - date.getDate();
+
+    // Adjust age if birthday hasn't occurred this year
+    if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
+      age--;
+    }
+
+    switch (type) {
+      case 'adult':
+        return age >= 12;
+      case 'child':
+        return age >= 2 && age < 12;
+      case 'infant':
+        return age >= 0 && age < 2;
+      default:
+        return false;
+    }
+  };
 
   useEffect(() => {
     const flightSearchParams = sessionStorage.getItem('flightSearchParams');
@@ -86,7 +259,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const parsedPriceResponse = JSON.parse(priceAvailabilityResponse);
 
         if (parsedPriceResponse.data) {
-          const { passengerSummary } = parsedPriceResponse.data;
+          const { bookingId, flights, passengerSummary, totalPrice } = parsedPriceResponse.data;
+
+          console.log('Booking ID:', bookingId);
+          console.log('Flight Details:', flights);
+          console.log('Passenger Summary:', passengerSummary);
+          console.log('Total Price Breakdown:', totalPrice);
 
           if (passengerSummary) {
             setTravelerCounts({
@@ -105,7 +283,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       try {
         const parsedData = JSON.parse(flightSearchParams);
 
-        // Set traveler counts from the data
         if (parsedData.travelerDetails) {
           const counts = {
             adults: parsedData.travelerDetails.adults || 1,
@@ -114,10 +291,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           };
           setTravelerCounts(counts);
 
-          // Initialize travelers array
           const initialTravelers: TravelerFormData[] = [];
 
-          // Add adults
           for (let i = 0; i < counts.adults; i++) {
             initialTravelers.push({
               type: 'adult',
@@ -131,7 +306,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             });
           }
 
-          // Add children
           for (let i = 0; i < counts.children; i++) {
             initialTravelers.push({
               type: 'child',
@@ -145,7 +319,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             });
           }
 
-          // Add infants
           for (let i = 0; i < counts.infants; i++) {
             initialTravelers.push({
               type: 'infant',
@@ -166,36 +339,86 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // Handle Full Flight Details
     if (fullFlightDetails) {
       try {
         const parsedFlightDetails = JSON.parse(fullFlightDetails);
-        if (parsedFlightDetails?.flightSegments) {
-          // Keep structure intact 
+        console.log('Full Flight Details from sessionStorage:', parsedFlightDetails);
+
+        if (setFlightDetails) {
+          setFlightDetails(parsedFlightDetails);
+        }
+
+        if (parsedFlightDetails.flightSegments) {
+          console.log('Flight Segments:', parsedFlightDetails.flightSegments);
+        }
+
+        if (parsedFlightDetails.price) {
+          console.log('Flight Price:', parsedFlightDetails.price);
         }
       } catch (error) {
         console.error('Error parsing full flight details:', error);
       }
     }
 
-    // Handle Fare Rule Data
     if (fareRuleData) {
       try {
         const parsedFareRule = JSON.parse(fareRuleData);
-        if (parsedFareRule?.fareRules) {
-          // Keep structure intact
+        console.log('Fare Rule Data from sessionStorage:', parsedFareRule);
+
+        if (setFareRuleData) {
+          setFareRuleData(parsedFareRule);
+        }
+
+        if (parsedFareRule.fareRules) {
+          console.log('Fare Rules:', parsedFareRule.fareRules);
+        }
+
+        if (parsedFareRule.cancellationPolicy) {
+          console.log('Cancellation Policy:', parsedFareRule.cancellationPolicy);
+        }
+
+        if (parsedFareRule.baggageAllowance) {
+          console.log('Baggage Allowance:', parsedFareRule.baggageAllowance);
         }
       } catch (error) {
         console.error('Error parsing fare rule data:', error);
       }
     }
 
+    const departureFareId = sessionStorage.getItem('selectedDepartureFareId');
+    const returnFareId = sessionStorage.getItem('selectedReturnFareId');
+    const roundTripData = sessionStorage.getItem('roundTripBookingData');
+
+    if (departureFareId && returnFareId) {
+      console.log('=== ROUND TRIP FARE IDs ===');
+      console.log('Departure Fare ID:', departureFareId);
+      console.log('Return Fare ID:', returnFareId);
+    }
+
+    if (roundTripData) {
+      try {
+        const parsedRoundTripData = JSON.parse(roundTripData);
+        console.log('Round Trip Booking Data:', parsedRoundTripData);
+      } catch (error) {
+        console.error('Error parsing round trip data:', error);
+      }
+    }
+
+    const totalFare = sessionStorage.getItem('totalRoundTripFare');
+    const currency = sessionStorage.getItem('currency');
+
+    if (totalFare && currency) {
+      console.log('Total Round Trip Fare:',
+        new Intl.NumberFormat('en-IN', {
+          style: 'currency',
+          currency: currency,
+          minimumFractionDigits: 0,
+        }).format(parseFloat(totalFare))
+      );
+    }
   }, []);
 
-
-
   const getFlightDetails = (): FlightDetails => {
-    // Get flight search params for route information
     const flightSearchParams = sessionStorage.getItem('flightSearchParams');
     const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
     const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
@@ -204,7 +427,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     let to = 'DEL';
     let departureDate = '2025-05-12';
 
-    // Parse flight search params first for route information
     if (flightSearchParams) {
       try {
         const searchParams = JSON.parse(flightSearchParams);
@@ -222,21 +444,17 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // Get flight-specific details from fullFlightDetails
     if (fullFlightDetails) {
       try {
         const parsedData = JSON.parse(fullFlightDetails);
         const flightData = parsedData.data;
         const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
 
-        // Get baggage information
         const baggageInfo = selectedFare?.bI || { cB: '7 Kg', iB: '15 kg' };
 
-        // Get first and last segment for departure and arrival
         const firstSegment = flightData.tripInfo?.sI?.[0];
         const lastSegment = flightData.tripInfo?.sI?.[flightData.tripInfo.sI.length - 1];
 
-        // Format dates
         const formatDate = (dateTimeStr: string) => {
           if (!dateTimeStr) return departureDate;
           const date = new Date(dateTimeStr);
@@ -257,28 +475,20 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           });
         };
 
-        // Calculate total duration
         const totalDuration = flightData.totalDuration || 290;
         const hours = Math.floor(totalDuration / 60);
         const minutes = totalDuration % 60;
         const formattedDuration = `${hours}h ${minutes}m`;
 
-        // Get stop information
         const totalStops = flightData.totalStops || 0;
         const stopText = totalStops === 0 ? 'Non-stop' :
           totalStops === 1 ? '1 Stop' :
             `${totalStops} Stops`;
 
-        // Get airline name
         const airlineName = flightData.airlines?.[0]?.name || 'Air India';
-
-        // Get flight numbers
         const flightNumbers = flightData.flightNumbers?.join(', ') || 'AI-640';
-
-        // Get fare details
         const baseFare = selectedFare?.fC?.BF || 16186;
         const taxes = selectedFare?.fC?.TAF || 2041.5;
-        const totalFare = selectedFare?.fC?.TF || 18227.5;
 
         return {
           airline: airlineName,
@@ -304,7 +514,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // Fallback to default values if nothing is found
     return {
       airline: 'Air India',
       flightNumber: 'AI-640',
@@ -326,6 +535,16 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     };
   };
 
+  const validateNameInput = (value: string, field: string): string => {
+    let cleaned = value.replace(/[^a-zA-Z.\s]/g, '');
+    cleaned = cleaned.replace(/\s+/g, ' ');
+    cleaned = cleaned.trim();
+    if (field === 'lastName') {
+      cleaned = cleaned.replace(/\s/g, '');
+    }
+    return cleaned;
+  };
+
   const flightDetails = getFlightDetails();
 
   const calculateTotal = () => {
@@ -342,16 +561,168 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   const updateTraveler = (index: number, field: keyof TravelerFormData, value: string) => {
     const updatedTravelers = [...travelers];
+
+    if (field === 'title') {
+      value = value.replace(/\./g, ''); 
+    }
+
     updatedTravelers[index] = { ...updatedTravelers[index], [field]: value };
     setTravelers(updatedTravelers);
   };
 
-
+  const getTokenFromCookies = (): string | null => {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+      const [name, value] = cookie.trim().split('=');
+      if (name === 'token')
+        return value;
+    }
+    return null;
+  };
 
   const handleContinue = async () => {
-    setErrorBanner(null);
+    // Check if timer has expired
+    if (timeLeft <= 0) {
+      navigate('/', { replace: true });
+      return;
+    }
+
+    console.log("Clicked continue button!!!!!!!!!!!!!!!!");
+
+    // ========== VALIDATION SECTION ==========
+    let hasErrors = false;
+    const newErrors: { [key: string]: string } = {};
+
+    travelers.forEach((traveler, index) => {
+      // First Name validation
+      if (!traveler.firstName.trim()) {
+        newErrors[`firstName_${index}`] = 'First name is required';
+        hasErrors = true;
+      } else if (traveler.firstName.length < 2) {
+        newErrors[`firstName_${index}`] = 'First name must be at least 2 characters';
+        hasErrors = true;
+      } else if (!/^[a-zA-Z.]+(\s[a-zA-Z.]+)*$/.test(traveler.firstName)) {
+        newErrors[`firstName_${index}`] = 'First name can only contain letters, dots, and single spaces';
+        hasErrors = true;
+      }
+
+      // Last Name validation
+      if (!traveler.lastName.trim()) {
+        newErrors[`lastName_${index}`] = 'Last name is required';
+        hasErrors = true;
+      } else if (traveler.lastName.length < 2) {
+        newErrors[`lastName_${index}`] = 'Last name must be at least 2 characters';
+        hasErrors = true;
+      } else if (!/^[a-zA-Z.]+$/.test(traveler.lastName)) {
+        newErrors[`lastName_${index}`] = 'Last name can only contain letters and dots (no spaces)';
+        hasErrors = true;
+      }
+
+      // Gender validation
+      if (!traveler.gender) {
+        newErrors[`gender_${index}`] = 'Please select a gender';
+        hasErrors = true;
+      }
+
+      // Date of Birth validation with age requirements
+      if (!traveler.dateOfBirth) {
+        newErrors[`dob_${index}`] = 'Date of birth is required';
+        hasErrors = true;
+      } else if (!isDateValidForType(traveler.dateOfBirth, traveler.type)) {
+        const range = getDateRangeForType(traveler.type);
+        const today = new Date();
+        const minDate = new Date(range.min);
+        const maxDate = new Date(range.max);
+
+        if (traveler.type === 'adult') {
+          newErrors[`dob_${index}`] = `Adult must be at least 12 years old (born on or before ${maxDate.toLocaleDateString()})`;
+        } else if (traveler.type === 'child') {
+          newErrors[`dob_${index}`] = `Child must be between 2-11 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`;
+        } else if (traveler.type === 'infant') {
+          newErrors[`dob_${index}`] = `Infant must be under 2 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`;
+        }
+        hasErrors = true;
+      }
+
+      // Title validation
+      if (!traveler.title) {
+        newErrors[`title_${index}`] = 'Please select a title';
+        hasErrors = true;
+      }
+
+      if (traveler.aadharNumber && traveler.aadharNumber.length !== 12) {
+        newErrors[`aadhar_${index}`] = 'Aadhar number must be exactly 12 digits';
+        hasErrors = true;
+      } else if (traveler.aadharNumber && !/^\d{12}$/.test(traveler.aadharNumber)) {
+        newErrors[`aadhar_${index}`] = 'Aadhar number must contain only numbers';
+        hasErrors = true;
+      }
+
+      if (traveler.passportNumber) {
+        const passportValue = traveler.passportNumber;
+
+        if (passportValue.length < 6 || passportValue.length > 9) {
+          newErrors[`passport_${index}`] = 'Passport number must be between 6-9 characters';
+          hasErrors = true;
+        } else if (!/^[A-Z][A-Z0-9]{5,8}$/.test(passportValue)) {
+          newErrors[`passport_${index}`] = 'Passport number must start with a letter and contain only letters and numbers';
+          hasErrors = true;
+        } else if (!/[0-9]/.test(passportValue)) {
+          newErrors[`passport_${index}`] = 'Passport number must contain at least one number';
+          hasErrors = true;
+        }
+      }
+
+      // Optional field validation
+      if (traveler.aadharNumber && !/^\d{12}$/.test(traveler.aadharNumber.replace(/\s/g, ''))) {
+        newErrors[`aadhar_${index}`] = 'Aadhar number must be 12 digits';
+        hasErrors = true;
+      }
+
+      if (traveler.passportNumber && !/^[A-Z0-9]{6,9}$/.test(traveler.passportNumber)) {
+        newErrors[`passport_${index}`] = 'Please enter a valid passport number';
+        hasErrors = true;
+      }
+    });
+
+    // Validate contact details
+    if (!email) {
+      newErrors['email'] = 'Email is required';
+      hasErrors = true;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      newErrors['email'] = 'Please enter a valid email address';
+      hasErrors = true;
+    }
+
+    if (!countryCode) {
+      newErrors['countryCode'] = 'Country code is required';
+      hasErrors = true;
+    }
+
+    if (!mobileNumber) {
+      newErrors['mobileNumber'] = 'Mobile number is required';
+      hasErrors = true;
+    } else if (!/^\d{10}$/.test(mobileNumber.replace(/\s/g, ''))) {
+      newErrors['mobileNumber'] = 'Please enter a valid 10-digit mobile number';
+      hasErrors = true;
+    }
+
+    if (hasErrors) {
+      setNameErrors(newErrors);
+
+      const firstErrorField = Object.keys(newErrors)[0];
+      const errorElement = document.querySelector(`[name="${firstErrorField}"]`);
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      // alert('Please fix the errors in the form before continuing.');
+      return;
+    }
+
+     setIsLoading(true);
+
     try {
-      // Get price ID and booking ID from sessionStorage
       const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
       const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
       const priceAvailabilityResponse = sessionStorage.getItem('priceAvailabilityResponse');
@@ -362,70 +733,55 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       if (priceAvailabilityResponse) {
         try {
           const parsedData = JSON.parse(priceAvailabilityResponse);
-          bookingId = parsedData.data.bookingId;
-          // If priceId comes from somewhere else, set it here too
+          bookingId = parsedData.data?.bookingId || '';
         } catch (error) {
           console.error('Failed to parse priceAvailabilityResponse', error);
         }
       }
 
-
-
       if (fullFlightDetails) {
-        const parsedData = JSON.parse(fullFlightDetails);
-        const flightData = parsedData.data;
-        const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
-        priceId = selectedFare?.priceId || selectedFare?.id || '';
+        try {
+          const parsedData = JSON.parse(fullFlightDetails);
+          const flightData = parsedData.data;
+          const selectedFare = flightData?.fareOptions?.[parseInt(selectedFareIndex)];
+          priceId = selectedFare?.priceId || selectedFare?.id || '';
 
-        // Store booking ID in sessionStorage
-        if (bookingId) {
-          sessionStorage.setItem('bookingId', bookingId);
+          if (bookingId) {
+            sessionStorage.setItem('bookingId', bookingId);
+            console.log('Booking ID stored in sessionStorage:', bookingId);
+          }
+        } catch (error) {
+          console.error('Failed to parse fullFlightDetails', error);
         }
       }
 
-      // Prepare traveler information object
       const travelerInfo = {
         travelers: travelers.map(traveler => ({
           type: traveler.type,
           title: traveler.title,
-          firstName: traveler.firstName,
-          lastName: traveler.lastName,
+          firstName: traveler.firstName.trim().replace(/\s+/g, ' '),
+          lastName: traveler.lastName.trim(),
           gender: traveler.gender,
           dateOfBirth: traveler.dateOfBirth,
-          aadharNumber: traveler.aadharNumber || null,
-          passportNumber: traveler.passportNumber || null
+          aadharNumber: traveler.aadharNumber?.replace(/\s/g, '') || null,
+          passportNumber: traveler.passportNumber?.toUpperCase() || null
         })),
         contactDetails: {
-          email,
-          countryCode,
-          mobileNumber
+          email: email.trim().toLowerCase(),
+          countryCode: countryCode.trim(),
+          mobileNumber: mobileNumber.replace(/\s/g, '')
         },
         withInsurance,
         timestamp: new Date().toISOString()
       };
 
-      // Store traveler information in sessionStorage
       sessionStorage.setItem('travelerInfo', JSON.stringify(travelerInfo));
 
-      // Prepare complete booking data object
       const bookingData = {
         bookingId: bookingId,
         priceId: priceId,
-        travelers: travelers.map(traveler => ({
-          type: traveler.type,
-          title: traveler.title,
-          firstName: traveler.firstName,
-          lastName: traveler.lastName,
-          gender: traveler.gender,
-          dateOfBirth: traveler.dateOfBirth,
-          aadharNumber: traveler.aadharNumber || null,
-          passportNumber: traveler.passportNumber || null
-        })),
-        contactDetails: {
-          email,
-          countryCode,
-          mobileNumber
-        },
+        travelers: travelerInfo.travelers,
+        contactDetails: travelerInfo.contactDetails,
         withInsurance,
         flightDetails: {
           airline: flightDetails.airline,
@@ -453,25 +809,21 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         timestamp: new Date().toISOString()
       };
 
-      // Call seat map API if bookingId exists
       if (bookingId) {
         try {
           const seatMapResult = await getSeatMap(bookingId);
 
-          // Store seat map response in sessionStorage
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             data: seatMapResult,
             timestamp: new Date().toISOString(),
             bookingId: bookingId
           }));
 
-          // Add seat map data to bookingData
-          (bookingData as any).seatMap = seatMapResult;
+          bookingData.seatMap = seatMapResult;
 
         } catch (apiError) {
           console.error('Seat map API failed:', apiError);
 
-          // Store error response in sessionStorage but continue with booking
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             error: true,
             message: 'Failed to fetch seat map',
@@ -481,7 +833,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           }));
         }
       } else {
-        // Store warning in sessionStorage
+        console.warn('No booking ID found in sessionStorage');
+
         sessionStorage.setItem('seatMapResponse', JSON.stringify({
           error: true,
           message: 'No booking ID found for seat map',
@@ -489,19 +842,29 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }));
       }
 
-      // Store everything under a single key in sessionStorage
-      sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
+      console.log('=== BOOKING DATA ===');
+      console.log('Booking ID:', bookingData.bookingId);
+      console.log('Price ID:', bookingData.priceId);
+      console.log('Travelers:', bookingData.travelers);
+      console.log('Contact Details:', bookingData.contactDetails);
+      console.log('Price Details:', bookingData.priceDetails);
+      console.log('Complete Data:', bookingData);
 
-      // Optionally store travelers separately for easy access
-      sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
-      sessionStorage.setItem('currentTravelers', JSON.stringify(travelers));
-      sessionStorage.setItem('currentContactDetails', JSON.stringify({
-        email,
-        countryCode,
-        mobileNumber
-      }));
+      console.log('=== TRAVELER INFO STORED ===');
+      console.log('Traveler Info:', travelerInfo);
 
-      // Call onContinue callback
+      sessionStorage.setItem('currentBooking', JSON.stringify(bookingData));
+      sessionStorage.setItem('currentTravelers', JSON.stringify(travelerInfo.travelers));
+      sessionStorage.setItem('currentContactDetails', JSON.stringify(travelerInfo.contactDetails));
+      sessionStorage.setItem('travellerInfoValidated', 'true');
+
+      // Clear timer-related data on successful submission
+      sessionStorage.removeItem('bookingTimer');
+      sessionStorage.removeItem('timerStartTime');
+
+       // Small delay to ensure all data is stored before navigation
+    await new Promise(resolve => setTimeout(resolve, 500));
+
       if (onContinue) {
         onContinue();
       }
@@ -509,7 +872,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     } catch (error) {
       console.error('Error in handleContinue:', error);
 
-      // Store error in sessionStorage
       sessionStorage.setItem('seatMapResponse', JSON.stringify({
         error: true,
         message: 'An error occurred while processing your request',
@@ -520,6 +882,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       setErrorBanner('An error occurred while processing your request. Please check all required fields and try again.');
     }
   };
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -533,22 +896,24 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   };
 
   const titleOptions = {
-    adult: ['Mr.', 'Mrs.', 'Ms.'],
+    adult: ['Mr', 'Mrs', 'Ms'],
     child: ['Master', 'Miss'],
     infant: ['Master', 'Miss']
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
+        {/* Loader */}
+    {isLoading && <Loader />}
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold" style={{ color: '#4A5FC7' }}>
+            <div className="flex items-center gap-4 sm:gap-8">
+              <h1 className="text-xl sm:text-2xl font-bold" style={{ color: '#4A5FC7' }}>
                 Klar
               </h1>
-              <nav className="flex gap-2">
+              <nav className="hidden sm:flex gap-2">
                 {[
                   { id: 'flights', icon: Plane, label: 'Flights' },
                   { id: 'hotels', icon: Hotel, label: 'Hotels' },
@@ -564,27 +929,27 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                       }`}
                   >
                     <item.icon className="w-4 h-4" />
-                    {item.label}
+                    <span className="hidden lg:inline">{item.label}</span>
                   </button>
                 ))}
               </nav>
             </div>
-            <button className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
-              <User className="w-5 h-5 text-white" />
+            <button className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-700 flex items-center justify-center">
+              <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Progress Steps */}
-      <div className="bg-white border-b border-gray-100 py-6">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex items-center">
+      <div className="bg-white border-b border-gray-100 py-4 sm:py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between sm:justify-start overflow-x-auto pb-2 sm:pb-0">
             {steps.map((step, index) => (
               <React.Fragment key={step.id}>
-                <div className="flex flex-col items-center">
+                <div className="flex flex-col items-center min-w-[60px] sm:min-w-0">
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${step.id < currentStep
+                    className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-semibold ${step.id < currentStep
                       ? 'bg-orange-500 text-white'
                       : step.id === currentStep
                         ? 'bg-orange-500 text-white'
@@ -594,7 +959,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center max-w-[100px] ${step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
+                    className={`text-[10px] sm:text-xs mt-1 sm:mt-2 text-center max-w-[80px] sm:max-w-[100px] ${step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
                       }`}
                   >
                     {step.name}
@@ -602,7 +967,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-0.5 mx-4 mb-5 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                    className={`flex-1 h-0.5 mx-1 sm:mx-4 mb-3 sm:mb-5 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
                       }`}
                   />
                 )}
@@ -614,11 +979,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
       {/* Timer Banner */}
       <div className="bg-orange-50 border-b border-orange-100">
-        <div className="max-w-7xl mx-auto px-6 py-2">
-          <div className="flex items-center justify-end gap-2 text-sm">
-            <Clock className="w-4 h-4 text-orange-600" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2">
+          <div className="flex items-center justify-center sm:justify-end gap-2 text-xs sm:text-sm">
+            <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-orange-600" />
             <span className="text-orange-600 font-medium">Complete your booking in</span>
-            <span className="bg-orange-600 text-white px-2 py-0.5 rounded-md font-mono">
+            <span className="bg-orange-600 text-white px-2 py-0.5 rounded-md font-mono text-xs sm:text-sm">
               {formatTime(timeLeft)}
             </span>
           </div>
@@ -626,90 +991,77 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       </div>
 
       {/* Main Content */}
-      <div className="flex justify-center max-w-7xl mx-auto px-6 py-8">
-        <div className="flex gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
+        <div className="flex flex-col lg:flex-row gap-6">
           {/* Left Side - Forms */}
-          <div className="flex-1 max-w-3xl">
-            {errorBanner && (
-              <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-start gap-3 w-full animate-fadeIn">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <div className="flex-grow text-sm font-medium">
-                  {errorBanner}
-                </div>
-                <button
-                  onClick={() => setErrorBanner(null)}
-                  className="p-1 hover:bg-red-100 rounded-full transition-colors flex-shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            <h2 className="text-xl font-bold text-gray-900 mb-6">Confirm your Booking</h2>
+          <div className="flex-1 max-w-3xl ml-44">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Confirm your Booking</h2>
 
             {/* Flight Card - Compact */}
-            <div className="bg-white rounded-lg border border-gray-200 p-5 mb-6">
-              <div className="flex items-center gap-6">
+            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 mb-4 sm:mb-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
                 {/* Airline Logo and Info */}
-                <div className="text-center min-w-[100px]">
-                  <div className="w-12 h-12 bg-red-500 hover:bg-red-600 rounded-lg flex items-center justify-center mb-2 mx-auto">
-                    <span className="text-white font-bold text-lg">
+                <div className="flex sm:block items-center gap-3 w-full sm:w-auto">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-500 hover:bg-red-600 rounded-lg flex items-center justify-center">
+                    <span className="text-white font-bold text-sm sm:text-lg">
                       {flightDetails.airline.substring(0, 2).toUpperCase()}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-gray-900 truncate max-w-[100px]">
-                    {flightDetails.airline}
+                  <div className="sm:text-center sm:mt-2">
+                    <div className="text-xs sm:text-sm font-semibold text-gray-900 truncate max-w-[120px] sm:max-w-[100px]">
+                      {flightDetails.airline}
+                    </div>
+                    <div className="text-xs text-gray-500">{flightDetails.flightNumber}</div>
+                    <div className="text-xs text-gray-500 hidden sm:block">Economy</div>
                   </div>
-                  <div className="text-xs text-gray-500">{flightDetails.flightNumber}</div>
-                  <div className="text-xs text-gray-500">Economy</div>
                 </div>
 
                 {/* Flight Route Details */}
-                <div className="flex-1">
+                <div className="flex-1 w-full">
                   {/* Departure and Arrival Times */}
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between">
                     <div className="text-center">
-                      <div className="text-lg font-bold text-gray-900">{flightDetails.departureTime}</div>
+                      <div className="text-base sm:text-lg font-bold text-gray-900">{flightDetails.departureTime}</div>
                       <div className="text-xs text-gray-600">{flightDetails.from}</div>
-                      <div className="text-xs text-gray-500">{flightDetails.departureDate}</div>
+                      <div className="text-[10px] sm:text-xs text-gray-500">{flightDetails.departureDate}</div>
                     </div>
 
                     {/* Flight Path with Duration and Stops */}
-                    <div className="flex-1 mx-4">
+                    <div className="flex-1 mx-2 sm:mx-4">
                       {/* Duration above the line */}
-                      <div className="text-center text-xs text-gray-500 mb-1">
+                      <div className="text-center text-[10px] sm:text-xs text-gray-500 mb-1">
                         {flightDetails.duration}
                       </div>
                       {/* The line */}
                       <div className="w-full h-0.5 bg-gray-200 relative">
                         <div className="absolute top-1/2 left-0 right-0 -translate-y-1/2 flex justify-between">
-                          <div className="w-2 h-2 rounded-full bg-gray-400"></div>
-                          <div className="w-2 h-2 rounded-full bg-gray-400"></div>
+                          <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-gray-400"></div>
+                          <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-gray-400"></div>
                         </div>
                       </div>
                       {/* Stops below the line */}
-                      <div className="text-center text-xs text-gray-500 mt-1">
+                      <div className="text-center text-[10px] sm:text-xs text-gray-500 mt-1">
                         {flightDetails.stops}
                       </div>
                     </div>
 
                     <div className="text-center">
-                      <div className="text-lg font-bold text-gray-900">{flightDetails.arrivalTime}</div>
+                      <div className="text-base sm:text-lg font-bold text-gray-900">{flightDetails.arrivalTime}</div>
                       <div className="text-xs text-gray-600">{flightDetails.to}</div>
-                      <div className="text-xs text-gray-500">{flightDetails.arrivalDate}</div>
+                      <div className="text-[10px] sm:text-xs text-gray-500">{flightDetails.arrivalDate}</div>
                     </div>
                   </div>
 
                   {/* Baggage Information */}
                   {flightDetails.baggage && (
-                    <div className="flex items-center justify-end gap-4 mt-2 pt-2 border-t border-gray-100">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-end gap-2 sm:gap-4 mt-2 pt-2 border-t border-gray-100">
                       <div className="flex items-center gap-1">
-                        <span className="text-xs text-gray-500">Cabin:</span>
-                        <span className="text-xs font-medium text-gray-700">{flightDetails.baggage.cabin}</span>
+                        <span className="text-[10px] sm:text-xs text-gray-500">Cabin:</span>
+                        <span className="text-[10px] sm:text-xs font-medium text-gray-700">{flightDetails.baggage.cabin}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <span className="text-xs text-gray-500">Check-in:</span>
-                        <span className="text-xs font-medium text-gray-700">{flightDetails.baggage.checkin}</span>
+                        <span className="text-[10px] sm:text-xs text-gray-500">Check-in:</span>
+                        <span className="text-[10px] sm:text-xs font-medium text-gray-700">{flightDetails.baggage.checkin}</span>
                       </div>
                     </div>
                   )}
@@ -718,187 +1070,515 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             </div>
 
             {/* Traveller Forms */}
-            <div className="space-y-4">
-              {travelers.map((traveler, index) => (
-                <div key={index} className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-red-500 text-white px-6 py-3 font-medium text-sm">
-                    {getTravelerTypeLabel(
-                      traveler.type,
-                      travelers.slice(0, index).filter(t => t.type === traveler.type).length
-                    )}
+            <div className="space-y-3 sm:space-y-4">
+              {travelers.map((traveler, index) => {
+                const dateRange = getDateRangeForType(traveler.type);
+
+                return (
+                  <div key={index} className="bg-white rounded-lg border border-gray-200">
+                    <div className="bg-red-500 text-white px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
+                      {getTravelerTypeLabel(
+                        traveler.type,
+                        travelers.slice(0, index).filter(t => t.type === traveler.type).length
+                      )}
+                    </div>
+
+                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
+                      {/* Row 1: Title, First Name, Last Name */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Title
+                          </label>
+                          <select
+                            value={traveler.title}
+                            onChange={(e) => updateTraveler(index, "title", e.target.value)}
+                            className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                          >
+                            {titleOptions[
+                              traveler.type as keyof typeof titleOptions
+                            ].map((option) => (
+                              <option key={option}>{option}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            First & Middle Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.firstName}
+                            onChange={(e) => {
+                              const cleaned = validateNameInput(e.target.value, 'firstName');
+                              updateTraveler(index, "firstName", cleaned);
+
+                              if (cleaned.length > 0 && nameErrors[`firstName_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`firstName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value.trim()) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`firstName_${index}`]: 'First name is required'
+                                }));
+                              } else if (e.target.value.length < 2) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`firstName_${index}`]: 'Name must be at least 2 characters'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`firstName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter first & middle name"
+                            maxLength={50}
+                          />
+                          {nameErrors[`firstName_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`firstName_${index}`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Last Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.lastName}
+                            onChange={(e) => {
+                              const cleaned = validateNameInput(e.target.value, 'lastName');
+                              updateTraveler(index, "lastName", cleaned);
+
+                              if (cleaned.length > 0 && nameErrors[`lastName_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`lastName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value.trim()) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`lastName_${index}`]: 'Last name is required'
+                                }));
+                              } else if (e.target.value.length < 2) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`lastName_${index}`]: 'Name must be at least 2 characters'
+                                }));
+                              } else if (/\s/.test(e.target.value)) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`lastName_${index}`]: 'Last name cannot contain spaces'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`lastName_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter last name"
+                            maxLength={30}
+                          />
+                          {nameErrors[`lastName_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`lastName_${index}`]}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Date of Birth with dynamic min/max based on traveler type */}
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Date of Birth <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="date"
+                            value={traveler.dateOfBirth}
+                            min={dateRange.min}
+                            max={dateRange.max}
+                            onChange={(e) => {
+                              updateTraveler(index, "dateOfBirth", e.target.value);
+                              // Clear DOB error when user selects a new date
+                              if (nameErrors[`dob_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`dob_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`dob_${index}`]: 'Date of birth is required'
+                                }));
+                              } else if (!isDateValidForType(e.target.value, traveler.type)) {
+                                const range = getDateRangeForType(traveler.type);
+                                const maxDate = new Date(range.max);
+
+                                if (traveler.type === 'adult') {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`dob_${index}`]: `Adult must be at least 12 years old (born on or before ${maxDate.toLocaleDateString()})`
+                                  }));
+                                } else if (traveler.type === 'child') {
+                                  const minDate = new Date(range.min);
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`dob_${index}`]: `Child must be between 2-11 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`
+                                  }));
+                                } else if (traveler.type === 'infant') {
+                                  const minDate = new Date(range.min);
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`dob_${index}`]: `Infant must be under 2 years old (born between ${minDate.toLocaleDateString()} and ${maxDate.toLocaleDateString()})`
+                                  }));
+                                }
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`dob_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                          />
+                          <CalendarIcon className="absolute right-2 sm:right-3 top-1.5 sm:top-2.5 text-gray-400 w-3 h-3 sm:w-4 sm:h-4 pointer-events-none" />
+                        </div>
+                        {nameErrors[`dob_${index}`] && (
+                          <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${index}`]}</p>
+                        )}
+                        <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
+                          {traveler.type === 'adult' && 'Must be 12 years or older'}
+                          {traveler.type === 'child' && 'Must be between 2-11 years old'}
+                          {traveler.type === 'infant' && 'Must be under 2 years old'}
+                        </p>
+                      </div>
+
+                      {/* Row 2: Gender, Aadhar, Passport */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                        {/* Gender */}
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Gender <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            value={traveler.gender || ""}
+                            onChange={(e) => {
+                              updateTraveler(index, "gender", e.target.value);
+                              if (nameErrors[`gender_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`gender_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              if (!e.target.value) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`gender_${index}`]: 'Please select a gender'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`gender_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`gender_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                          >
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                            <option value="prefer-not-to-say">Prefer not to say</option>
+                          </select>
+                          {nameErrors[`gender_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`gender_${index}`]}</p>
+                          )}
+                        </div>
+
+                        {/* Aadhar */}
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Aadhar Number <span className="text-gray-400">(optional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.aadharNumber || ""}
+                            onChange={(e) => {
+                              // Allow only numbers and limit to 12 digits
+                              const value = e.target.value.replace(/\D/g, '').slice(0, 12);
+                              updateTraveler(index, "aadharNumber", value);
+                              if (nameErrors[`aadhar_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`aadhar_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const value = e.target.value;
+                              if (value && value.length !== 12) {
+                                setNameErrors(prev => ({
+                                  ...prev,
+                                  [`aadhar_${index}`]: 'Aadhar number must be exactly 12 digits'
+                                }));
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`aadhar_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`aadhar_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter 12-digit Aadhar number"
+                            maxLength={12}
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                          />
+                          {nameErrors[`aadhar_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`aadhar_${index}`]}</p>
+                          )}
+                        </div>
+
+                        {/* Passport */}
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Passport Number <span className="text-gray-400">(optional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={traveler.passportNumber || ""}
+                            onChange={(e) => {
+                              // Convert to uppercase and allow only alphanumeric characters
+                              const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
+                              updateTraveler(index, "passportNumber", value);
+                              if (nameErrors[`passport_${index}`]) {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`passport_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const value = e.target.value;
+                              if (value) {
+                                // Passport number validation rules:
+                                // - 6-9 alphanumeric characters
+                                // - First character must be a letter
+                                // - Should contain at least one number
+                                if (value.length < 6 || value.length > 9) {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`passport_${index}`]: 'Passport number must be between 6-9 characters'
+                                  }));
+                                } else if (!/^[A-Z][A-Z0-9]{5,8}$/.test(value)) {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`passport_${index}`]: 'Passport number must start with a letter and contain only letters and numbers'
+                                  }));
+                                } else if (!/[0-9]/.test(value)) {
+                                  setNameErrors(prev => ({
+                                    ...prev,
+                                    [`passport_${index}`]: 'Passport number must contain at least one number'
+                                  }));
+                                } else {
+                                  setNameErrors(prev => {
+                                    const newErrors = { ...prev };
+                                    delete newErrors[`passport_${index}`];
+                                    return newErrors;
+                                  });
+                                }
+                              } else {
+                                setNameErrors(prev => {
+                                  const newErrors = { ...prev };
+                                  delete newErrors[`passport_${index}`];
+                                  return newErrors;
+                                });
+                              }
+                            }}
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                            placeholder="Enter passport number"
+                            maxLength={9}
+                            inputMode="text"
+                          />
+                          {nameErrors[`passport_${index}`] && (
+                            <p className="text-xs text-red-500 mt-1">{nameErrors[`passport_${index}`]}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-
-                  <div className="p-6 space-y-4">
-                    {/* Row 1: Title, First Name, Last Name */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Title
-                        </label>
-                        <select
-                          value={traveler.title}
-                          onChange={(e) => updateTraveler(index, "title", e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                        >
-                          {titleOptions[
-                            traveler.type as keyof typeof titleOptions
-                          ].map((option) => (
-                            <option key={option}>{option}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          First & Middle Name
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.firstName}
-                          onChange={(e) =>
-                            updateTraveler(index, "firstName", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter first & middle name"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Last Name
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.lastName}
-                          onChange={(e) =>
-                            updateTraveler(index, "lastName", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter last name"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Date of Birth */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                        Date of Birth
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="date"
-                          value={traveler.dateOfBirth}
-                          onChange={(e) =>
-                            updateTraveler(index, "dateOfBirth", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                        />
-                        <CalendarIcon className="absolute right-3 top-2.5 text-gray-400 w-4 h-4 pointer-events-none" />
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1">DD/MM/YY</p>
-                    </div>
-
-                    {/* Row 2: Gender, Aadhar, Passport */}
-                    <div className="grid grid-cols-2 gap-4">
-                      {/* Gender */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Gender <span className="text-red-500">*</span>
-                        </label>
-                        <select
-                          value={traveler.gender || ""}
-                          onChange={(e) =>
-                            updateTraveler(index, "gender", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          required
-                        >
-                          <option value="">Select Gender</option>
-                          <option value="male">Male</option>
-                          <option value="female">Female</option>
-                          <option value="other">Other</option>
-                          <option value="prefer-not-to-say">Prefer not to say</option>
-                        </select>
-                      </div>
-
-                      {/* Aadhar */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Aadhar Number <span className="text-gray-400">(optional)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.aadharNumber || ""}
-                          onChange={(e) =>
-                            updateTraveler(index, "aadharNumber", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter Aadhar number"
-                        />
-                      </div>
-
-                      {/* Passport */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Passport Number <span className="text-gray-400">(optional)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={traveler.passportNumber || ""}
-                          onChange={(e) =>
-                            updateTraveler(index, "passportNumber", e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="Enter passport number"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
 
               {/* Contact Details Form - Common for all travelers */}
               <div className="bg-white rounded-lg border border-gray-200">
-                <div className="bg-gray-100 text-gray-700 px-6 py-3 font-medium text-sm">
+                <div className="bg-gray-100 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
                   Contact Details
                 </div>
-                <div className="p-6 space-y-4">
+                <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                   {/* Email */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">E-mail</label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">E-mail</label>
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (nameErrors['email']) {
+                          setNameErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors['email'];
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      onBlur={(e) => {
+                        if (!e.target.value) {
+                          setNameErrors(prev => ({
+                            ...prev,
+                            email: 'Email is required'
+                          }));
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value)) {
+                          setNameErrors(prev => ({
+                            ...prev,
+                            email: 'Please enter a valid email address'
+                          }));
+                        } else {
+                          setNameErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors['email'];
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['email'] ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       placeholder="Enter email address"
                     />
+                    {nameErrors['email'] && (
+                      <p className="text-xs text-red-500 mt-1">{nameErrors['email']}</p>
+                    )}
                   </div>
 
                   {/* Country Code & Mobile */}
-                  <div className="grid grid-cols-4 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="sm:col-span-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Country Code
                       </label>
                       <input
                         type="text"
                         value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                        onChange={(e) => {
+                          setCountryCode(e.target.value);
+                          if (nameErrors['countryCode']) {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['countryCode'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (!e.target.value) {
+                            setNameErrors(prev => ({
+                              ...prev,
+                              countryCode: 'Country code is required'
+                            }));
+                          } else {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['countryCode'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['countryCode'] ? 'border-red-500' : 'border-gray-300'
+                          }`}
                       />
+                      {nameErrors['countryCode'] && (
+                        <p className="text-xs text-red-500 mt-1">{nameErrors['countryCode']}</p>
+                      )}
                     </div>
-                    <div className="col-span-3">
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    <div className="sm:col-span-3">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Mobile Number
                       </label>
                       <input
                         type="tel"
                         value={mobileNumber}
-                        onChange={(e) => setMobileNumber(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                        onChange={(e) => {
+                          setMobileNumber(e.target.value);
+                          if (nameErrors['mobileNumber']) {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['mobileNumber'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (!e.target.value) {
+                            setNameErrors(prev => ({
+                              ...prev,
+                              mobileNumber: 'Mobile number is required'
+                            }));
+                          } else if (!/^\d{10}$/.test(e.target.value.replace(/\s/g, ''))) {
+                            setNameErrors(prev => ({
+                              ...prev,
+                              mobileNumber: 'Please enter a valid 10-digit mobile number'
+                            }));
+                          } else {
+                            setNameErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['mobileNumber'];
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-gray-300'
+                          }`}
                         placeholder="Enter mobile number"
+                        maxLength={10}
                       />
+                      {nameErrors['mobileNumber'] && (
+                        <p className="text-xs text-red-500 mt-1">{nameErrors['mobileNumber']}</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -906,91 +1586,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
               {/* Insurance Section */}
               <div className="bg-white rounded-lg border border-gray-200">
-                <div className="p-6">
-                  <div className="grid grid-cols-3 gap-3 mb-4">
-                    <div className="border border-gray-200 rounded-lg p-3">
-                      <div className="flex items-start gap-2">
-                        <div className="w-8 h-8 bg-red-50 rounded flex-shrink-0 flex items-center justify-center">
-                          <span className="text-lg">🏥</span>
-                        </div>
-                        <div>
-                          <div className="text-xs font-medium text-gray-900 leading-tight">
-                            Emergency Medical Expenses / OPD
-                          </div>
-                          <div className="text-xs text-green-600 mt-1">Up to INR 10,000</div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="border border-gray-200 rounded-lg p-3">
-                      <div className="flex items-start gap-2">
-                        <div className="w-8 h-8 bg-green-50 rounded flex-shrink-0 flex items-center justify-center">
-                          <span className="text-lg">✈️</span>
-                        </div>
-                        <div>
-                          <div className="text-xs font-medium text-gray-900 leading-tight">
-                            Missed Airline Connection
-                          </div>
-                          <div className="text-xs text-green-600 mt-1">Up to INR 750,000</div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="border border-gray-200 rounded-lg p-3">
-                      <div className="flex items-start gap-2">
-                        <div className="w-8 h-8 bg-red-100 text-red-500 rounded flex-shrink-0 flex items-center justify-center">
-                          <span className="text-lg">🎒</span>
-                        </div>
-                        <div>
-                          <div className="text-xs font-medium text-gray-900 leading-tight">
-                            Trip Cancellation / Interruption
-                          </div>
-                          <div className="text-xs text-green-600 mt-1">Up to INR 25,000</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button className="text-xs text-blue-600 hover:text-blue-700 font-medium mb-4">
-                    View more Benefits
-                  </button>
-
-                  <div className="space-y-2.5 mb-6">
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="insurance"
-                        checked={withInsurance}
-                        onChange={() => setWithInsurance(true)}
-                        className="mt-0.5 w-4 h-4 text-blue-600"
-                      />
-                      <span className="text-sm text-gray-700">
-                        Yes, secure my trip with insurance.
-                      </span>
-                    </label>
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="insurance"
-                        checked={!withInsurance}
-                        onChange={() => setWithInsurance(false)}
-                        className="mt-0.5 w-4 h-4 text-blue-600"
-                      />
-                      <span className="text-sm text-gray-700">
-                        No, I will book without insurance.
-                      </span>
-                    </label>
-                  </div>
-
+                <div className="p-4 sm:p-6">
                   {/* Action Buttons */}
-                  <div className="flex justify-end gap-3">
+                  <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3">
                     <button
                       onClick={() => window.location.href = '/'}
-                      className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                      className="w-full sm:w-auto px-4 sm:px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors text-sm sm:text-base"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={handleContinue}
-                      className="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors"
+                      className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
                     >
                       Continue
                     </button>
