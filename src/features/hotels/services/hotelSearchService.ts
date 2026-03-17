@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
-import { tokenStore } from '@/utils/tokenStore';
+// import { tokenStore } from '@/utils/tokenStore';
 import type {
   HotelSearchParams,
   HotelSearchResponse,
@@ -15,7 +15,8 @@ const api = axios.create({
   },
 });
 
-// Attach auth token to every request via tokenStore (set by AuthContext on login/rehydration)
+// Auth removed for search as requested
+/*
 api.interceptors.request.use(
   (config) => {
     const token = tokenStore.getToken();
@@ -26,6 +27,7 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+*/
 
 console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
 
