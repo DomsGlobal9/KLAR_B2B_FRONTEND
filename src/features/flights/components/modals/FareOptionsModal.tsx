@@ -270,11 +270,10 @@ export default function FareOptionsModal({
                 <button
                   key={fareClass}
                   onClick={() => setSelectedFareClass(fareClass)}
-                  className={`flex-1 px-6 py-4 text-left transition-colors ${
-                    selectedFareClass === fareClass
+                  className={`flex-1 px-6 py-4 text-left transition-colors ${selectedFareClass === fareClass
                       ? 'border-b-4 border-blue-600 bg-blue-50'
                       : 'border-b-4 border-transparent hover:bg-gray-50'
-                  }`}
+                    }`}
                 >
                   <div className="font-semibold text-gray-900 capitalize">{fareClass}</div>
                   <div className="text-sm text-gray-600">

@@ -18,6 +18,7 @@ import {
   type BaggagePricing,
 } from '../services/addonsPricing';
 
+
 import { createInstantBooking, getBookingDetails } from '../api/flights.api';;
 import { useNavigate } from 'react-router-dom';
 
@@ -129,6 +130,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
   const [makedPrice, setMakedPrice] = useState(0);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);

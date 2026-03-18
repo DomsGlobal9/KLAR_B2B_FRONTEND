@@ -153,8 +153,8 @@ export default function MultiFareDetailsCard({
         new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
 
     const extractFareDetails = (fare: any) => {
+        // console.log("fare", fare);
         const empty = { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A', seatsRemaining: 0, mealIncluded: false };
-        if (!fare) return empty;
         if (fare.fd?.ADULT?.fC) {
             const fC = fare.fd.ADULT.fC;
             return { baseFare: fC.BF || 0, taxesAndFees: fC.TAF || 0, totalFare: fC.TF || (fC.BF + fC.TAF) || 0, baggage: fare.fd.ADULT.bI || null, cabinClass: fare.fd.ADULT.cc || 'ECONOMY', fareBasis: fare.fd.ADULT.fB || 'N/A', isRefundable: fare.fd.ADULT.rT === 1, bookingClass: fare.fd.ADULT.cB || 'N/A', seatsRemaining: fare.fd.ADULT.sR || 0, mealIncluded: fare.fd.ADULT.mI || false };
@@ -189,6 +189,7 @@ export default function MultiFareDetailsCard({
 
     // ── Fare card component ───────────────────────────────────────────────────
     const FareCard = ({ fareOption, index }: { fareOption: any; index: number }) => {
+        // console.log("fareOption", fareOption);
         const details = extractFareDetails(fareOption);
         const isSelected = selectedFareId === fareOption.id;
         const isLoading = isLoadingFareRule && isSelected;
@@ -257,10 +258,10 @@ export default function MultiFareDetailsCard({
 
     return (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[99vh] overflow-hidden flex flex-col">
 
                 {/* ── Header ───────────────────────────────────────────── */}
-                <div className="px-6 pt-5 pb-0 border-b border-gray-100">
+                <div className="px-6 py-2">
                     <div className="flex items-start justify-between mb-4">
                         <div>
                             <h2 className="text-xl font-bold text-gray-900">Select Fare Option</h2>
@@ -275,7 +276,7 @@ export default function MultiFareDetailsCard({
                     </div>
 
                     {/* Route strip */}
-                    {fromLocation && toLocation && (
+                    {/* {fromLocation && toLocation && (
                         <div className="flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 mb-4 text-xs">
                             <span className="font-bold text-gray-900">{fromLocation.city}</span>
                             <span className="text-gray-400">({fromLocation.code})</span>
@@ -288,11 +289,11 @@ export default function MultiFareDetailsCard({
                                 </span>
                             )}
                         </div>
-                    )}
+                    )} */}
                 </div>
 
                 {/* ── Flight summary strip ──────────────────────────────── */}
-                <div className="mx-6 mt-4 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 flex items-center gap-4 flex-wrap">
+                <div className="mx-6 bg-gray-50 border border-gray-200 rounded-xl px-4 py-1 flex items-center gap-4 flex-wrap">
                     <div>
                         <p className="text-sm font-bold text-gray-900">{flightData.airlines?.[0]?.name}</p>
                         <p className="text-xs text-gray-400">{flightData.flightNumbers?.join(' · ')}</p>
@@ -362,7 +363,7 @@ export default function MultiFareDetailsCard({
                     onCancel={() => { setShowFareRuleCard(false); setFareRuleData(null); }}
                     selectedFareId={selectedFareId}
                     {...(fromLocation ? { fromLocation } : {})}
-                    {...(toLocation   ? { toLocation }   : {})}
+                    {...(toLocation ? { toLocation } : {})}
                 />
             )}
         </div>

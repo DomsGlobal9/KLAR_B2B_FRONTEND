@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
     X, Clock,
-    AlertCircle, Check, Info, Shield, 
+    AlertCircle, Check, Info, Shield,
     Ban, ArrowRight, Armchair,
     CalendarX, Clock4, RefreshCw, XCircle
 } from 'lucide-react';
@@ -48,9 +48,9 @@ export default function MultiFareRuleCard({
     if (!isOpen) return null;
     if (!fareRuleData?.data) return null;
 
-    const ruleData  = fareRuleData.data;
+    const ruleData = fareRuleData.data;
     const fareRules = ruleData.fareRules?.[0]?.structuredRules;
-    const summary   = ruleData.summary?.summaries?.[0];
+    const summary = ruleData.summary?.summaries?.[0];
 
     const formatCurrency = (amount: number) =>
         new Intl.NumberFormat('en-IN', {
@@ -62,11 +62,11 @@ export default function MultiFareRuleCard({
 
     const formatTimeWindow = (st: string, et: string) => {
         const start = parseInt(st);
-        const end   = parseInt(et);
-        if (start === 0  && end === 5)    return 'Within 5 hours of departure';
-        if (start === 5  && end === 74)   return '5 to 74 hours before departure';
+        const end = parseInt(et);
+        if (start === 0 && end === 5) return 'Within 5 hours of departure';
+        if (start === 5 && end === 74) return '5 to 74 hours before departure';
         if (start === 74 && end === 8760) return 'More than 74 hours before departure';
-        if (start === 0  && end === 8760) return 'Anytime';
+        if (start === 0 && end === 8760) return 'Anytime';
         return `${start}–${end} hours before departure`;
     };
 
@@ -212,10 +212,10 @@ export default function MultiFareRuleCard({
     };
 
     const tabs = [
-        { key: 'cancellation', label: 'Cancellation', icon: <Ban className="w-3 h-3" />,         active: 'bg-red-100 text-red-700'    },
-        { key: 'dateChange',   label: 'Date Change',  icon: <CalendarX className="w-3 h-3" />,    active: 'bg-blue-100 text-blue-700'  },
-        { key: 'noShow',       label: 'No Show',      icon: <AlertCircle className="w-3 h-3" />,  active: 'bg-orange-100 text-orange-700' },
-        { key: 'seat',         label: 'Seat',         icon: <Armchair className="w-3 h-3" />,     active: 'bg-purple-100 text-purple-700' },
+        { key: 'cancellation', label: 'Cancellation', icon: <Ban className="w-3 h-3" />, active: 'bg-red-100 text-red-700' },
+        { key: 'dateChange', label: 'Date Change', icon: <CalendarX className="w-3 h-3" />, active: 'bg-blue-100 text-blue-700' },
+        { key: 'noShow', label: 'No Show', icon: <AlertCircle className="w-3 h-3" />, active: 'bg-orange-100 text-orange-700' },
+        { key: 'seat', label: 'Seat', icon: <Armchair className="w-3 h-3" />, active: 'bg-purple-100 text-purple-700' },
     ] as const;
 
     return (
@@ -262,11 +262,10 @@ export default function MultiFareRuleCard({
                             <button
                                 key={key}
                                 onClick={() => setActiveTab(key)}
-                                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                                    activeTab === key
+                                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key
                                         ? active
                                         : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                                }`}
+                                    }`}
                             >
                                 {icon}
                                 {label}
@@ -279,11 +278,10 @@ export default function MultiFareRuleCard({
                 <div className="flex-1 overflow-y-auto px-6 py-5">
                     {/* Refundable status */}
                     {summary && (
-                        <div className={`mb-4 p-3 rounded-xl border flex items-center gap-2 ${
-                            summary.isRefundable
+                        <div className={`mb-4 p-3 rounded-xl border flex items-center gap-2 ${summary.isRefundable
                                 ? 'bg-green-50 border-green-200'
                                 : 'bg-red-50 border-red-200'
-                        }`}>
+                            }`}>
                             {summary.isRefundable ? (
                                 <>
                                     <Check className="w-4 h-4 text-green-600" />
@@ -299,9 +297,9 @@ export default function MultiFareRuleCard({
                     )}
 
                     {activeTab === 'cancellation' && renderCancellationRules()}
-                    {activeTab === 'dateChange'   && renderDateChangeRules()}
-                    {activeTab === 'noShow'       && renderNoShowRules()}
-                    {activeTab === 'seat'         && renderSeatCharges()}
+                    {activeTab === 'dateChange' && renderDateChangeRules()}
+                    {activeTab === 'noShow' && renderNoShowRules()}
+                    {activeTab === 'seat' && renderSeatCharges()}
                 </div>
 
                 {/* ── Total fare strip ──────────────────────────────────── */}
@@ -332,7 +330,14 @@ export default function MultiFareRuleCard({
                             };
 
                             const raw = sessionStorage.getItem('selectedMultiCityFares');
-                            const selections: any[] = raw ? JSON.parse(raw) : [];
+                            let selections: any[] = raw ? JSON.parse(raw) : [];
+
+                            if (fromLocation && toLocation) {
+                                selections = selections.filter((s: any) =>
+                                    !(s.fromLocation?.code === fromLocation.code && s.toLocation?.code === toLocation.code)
+                                );
+                            }
+
                             selections.push(newSelection);
                             sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
                             window.dispatchEvent(new Event('selectedFaresUpdated'));
@@ -372,8 +377,8 @@ function SummaryBanner({
     children: React.ReactNode;
 }) {
     const palette: Record<string, string> = {
-        red:    'bg-red-50 border-red-100',
-        blue:   'bg-blue-50 border-blue-100',
+        red: 'bg-red-50 border-red-100',
+        blue: 'bg-blue-50 border-blue-100',
         orange: 'bg-orange-50 border-orange-100',
     };
     const titleColor: Record<string, string> = {

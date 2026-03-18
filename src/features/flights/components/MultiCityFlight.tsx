@@ -4,7 +4,7 @@ import { searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
-import SegmentTabs from './MultiCity/SegmentTabs';
+// import SegmentTabs from './MultiCity/SegmentTabs';
 import FlightList from './MultiCity/FlightList';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
@@ -30,7 +30,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   // Modal State
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
-  const [activeModalTab, setActiveModalTab] = useState('flight-details');
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
   const [selectedFareClass, setSelectedFareClass] = useState('economy');
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
@@ -78,10 +77,15 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setSelectedDate(dateStr);
 
     // Update the specific segment date
+    const currentSeg = segments[currentSegment];
+    if (!currentSeg) return;
+
     const updatedSegments = [...segments];
     updatedSegments[currentSegment] = {
-      ...updatedSegments[currentSegment],
-      date: dateStr
+      ...currentSeg,
+      date: dateStr,
+      from: currentSeg.from || '',
+      to: currentSeg.to || ''
     };
     setSegments(updatedSegments);
 
@@ -111,52 +115,59 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
 
   const extractCodeFromLocation = (locationString: string): string => {
+    if (!locationString) return '';
     const match = locationString.match(/\(([^)]+)\)/);
-    return match ? match[1] : locationString;
+    return match && match[1] ? match[1] : locationString;
   };
 
-  useEffect(() => {
-    // Load stored selections from sessionStorage when legFlights are populated
+  const loadStoredFares = useCallback(() => {
     const storedFares = sessionStorage.getItem('selectedMultiCityFares');
     if (storedFares && legFlights.size > 0) {
       try {
         const parsedFares = JSON.parse(storedFares);
         console.log("Loading stored fares into selected flights:", parsedFares);
 
-        // Create a new Map for selected flights
         const newSelectedFlights = new Map<number, FlightOption>();
 
-        // For each stored fare, find matching flight in legFlights
         parsedFares.forEach((storedFare: any) => {
-          // Find which segment this belongs to by matching from/to codes
           const segmentIndex = segments.findIndex(seg => {
-            const fromCode = extractCodeFromLocation(seg.from);
-            const toCode = extractCodeFromLocation(seg.to);
+            const fromCode = extractCodeFromLocation(seg.from || '');
+            const toCode = extractCodeFromLocation(seg.to || '');
             return fromCode === storedFare.fromLocation?.code &&
               toCode === storedFare.toLocation?.code;
           });
 
           if (segmentIndex !== -1) {
-            // Find the flight in legFlights that matches this fare ID
-            const segmentFlights = legFlights.get(segmentIndex) || [];
-            const matchingFlight = segmentFlights.find(
-              flight => flight.id === storedFare.selectedFareId
-            );
+            // Use stored flight object if available, even if legFlights for this segment aren't loaded
+            if (storedFare.flight) {
+              newSelectedFlights.set(segmentIndex, storedFare.flight);
+            } else {
+              const segmentFlights = legFlights.get(segmentIndex) || [];
+              const matchingFlight = segmentFlights.find(
+                flight => flight.id === storedFare.selectedFareId
+              );
 
-            if (matchingFlight) {
-              newSelectedFlights.set(segmentIndex, matchingFlight);
+              if (matchingFlight) {
+                newSelectedFlights.set(segmentIndex, matchingFlight);
+              }
             }
           }
         });
 
-        if (newSelectedFlights.size > 0) {
-          setSelectedFlights(newSelectedFlights);
-        }
+        setSelectedFlights(newSelectedFlights);
       } catch (error) {
         console.error('Error loading stored fares:', error);
       }
     }
   }, [legFlights, segments]);
+
+  useEffect(() => {
+    loadStoredFares();
+    window.addEventListener('selectedFaresUpdated', loadStoredFares);
+    return () => {
+      window.removeEventListener('selectedFaresUpdated', loadStoredFares);
+    };
+  }, [loadStoredFares]);
 
   const loadFlights = useCallback(async (payload: any) => {
 
@@ -311,7 +322,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const newSelected = new Map(selectedFlights);
     newSelected.set(currentSegment, updatedFlight);
     setSelectedFlights(newSelected);
-
     // Also update sessionStorage when a fare is selected through modal
     const segment = segments[currentSegment];
     if (segment) {
@@ -324,7 +334,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         selectedFareId: updatedFlight.id,
         fareType: updatedFlight.fareOptions?.[0]?.fareIdentifier || 'STANDARD',
         totalFare: getFlightPrice(updatedFlight),
-        currency: 'INR'
+        currency: 'INR',
+        flight: updatedFlight // Store the full flight object
       };
 
       // Get existing selections
@@ -352,9 +363,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   };
 
   const handleViewDetails = async (flight: FlightOption) => {
-    setShowFlightDetailsModal(true);
     setModalFlight(flight);
-    setActiveModalTab('flight-details');
+    setShowFlightDetailsModal(true);
 
     if (flight.searchId && searchPayload) {
       try {
@@ -380,9 +390,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
   };
 
-  const getFlightPrice = (flight: FlightOption) => {
+  const getFlightPrice = (flight: FlightOption): number => {
     if (flight.fareOptions && flight.fareOptions.length > 0) {
-      return flight.fareOptions[0]?.totalFare;
+      return flight.fareOptions[0]?.totalFare || 0;
     }
     return 0;
   };
@@ -393,8 +403,13 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   );
 
   const handleBookNow = () => {
+    if (selectedFlights.size !== segments.length) {
+      alert('Please select a flight for all segments before booking.');
+      return;
+    }
+
     const firstSegment = segments[0];
-    const lastSegment = segments[segments.length - 1];
+    const lastSegment = segments[segments.length - 1] || segments[0];
 
     const firstFlight = Array.from(selectedFlights.values())[0];
     const lastFlight = Array.from(selectedFlights.values())[selectedFlights.size - 1];
@@ -483,7 +498,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       <SelectedFlightsBottomBar
         segments={segments}
         selectedFlights={selectedFlights}
-        totalPrice={totalPrice}
         onBookNow={handleBookNow}
         getFlightPrice={getFlightPrice}
         currentSegment={currentSegment}
@@ -501,7 +515,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           currentSegment={currentSegment}
           flights={currentFlights}
           isLoading={isLoading}
-          selectedFlightId={selectedFlights.get(currentSegment)?.flightId}
+          selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
           onSelectFlight={handleSelectFlight}
           onViewDetails={handleViewDetails}
           getFlightPrice={getFlightPrice}
@@ -544,33 +558,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       {showFlightDetailsModal && modalFlight && (
         <React.Suspense fallback={null}>
           <FlightDetailsModal
-            modalFlight={modalFlight}
-            activeModalTab={activeModalTab}
-            setActiveModalTab={setActiveModalTab}
-            setShowFlightDetailsModal={async (show: boolean, flight?: any) => {
-              setShowFlightDetailsModal(show);
-              if (show && flight) {
-                setModalFlight(flight);
-                setActiveModalTab('flight-details');
-                if (flight.searchId && searchPayload) {
-                  // Logic duplicated in handleViewDetails, kept here for modal inner actions if any
-                  try {
-                    const { getFlightSegmentDetails } = await import('../../../api/flights.api');
-                    const { mapSegmentResponseToFlight } = await import('../utils/flightMapper');
-                    const detailedData = await getFlightSegmentDetails(
-                      flight.searchId,
-                      searchPayload,
-                    );
-                    if (detailedData) {
-                      const detailedFlight = mapSegmentResponseToFlight(detailedData);
-                      setModalFlight(detailedFlight);
-                    }
-                  } catch (err) {
-                    console.error('Failed to fetch flight details:', err);
-                  }
-                }
-              }
-            }}
+            isOpen={showFlightDetailsModal}
+            onClose={() => setShowFlightDetailsModal(false)}
+            flightDetails={modalFlight}
+            flightType={currentSegment === 0 ? 'departure' : 'return'}
           />
         </React.Suspense>
       )}

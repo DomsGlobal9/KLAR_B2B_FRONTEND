@@ -195,11 +195,8 @@ export default function MultiFlightDetailsModal({
     return `${hours}h ${mins}m`;
   };
 
-
-
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="sticky top-0 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10 rounded-t-xl">
@@ -236,7 +233,7 @@ export default function MultiFlightDetailsModal({
                     <p className="text-xs opacity-90">{formatDate(departure.date)}</p>
                   </div>
                   {departure.terminal && (
-                    <p className="text-xs bg-white bg-opacity-20 inline-block px-2 py-1 rounded-full mt-2">
+                    <p className="text-xs bg-white/20 inline-block px-2 py-1 rounded-full mt-2">
                       Terminal {departure.terminal}
                     </p>
                   )}
@@ -245,8 +242,8 @@ export default function MultiFlightDetailsModal({
                 {/* Flight Path */}
                 <div className="flex-1 px-6">
                   <div className="relative">
-                    <div className="w-full h-0.5 bg-white bg-opacity-30"></div>
-                    <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-white bg-opacity-20 rounded-full px-3 py-1 flex items-center gap-2">
+                    <div className="w-full h-0.5 bg-white/30"></div>
+                    <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-white/20 rounded-full px-3 py-1 flex items-center gap-2">
                       <Clock className="w-4 h-4" />
                       <span className="text-sm font-medium">{formatDuration(totalDuration)}</span>
                     </div>
@@ -274,7 +271,7 @@ export default function MultiFlightDetailsModal({
                     <p className="text-xs opacity-90">{formatDate(arrival.date)}</p>
                   </div>
                   {arrival.terminal && (
-                    <p className="text-xs bg-white bg-opacity-20 inline-block px-2 py-1 rounded-full mt-2">
+                    <p className="text-xs bg-white/20 inline-block px-2 py-1 rounded-full mt-2">
                       Terminal {arrival.terminal}
                     </p>
                   )}

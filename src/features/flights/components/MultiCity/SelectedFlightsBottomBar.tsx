@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Plane, ChevronRight, CheckCircle, X, AlertCircle } from 'lucide-react';
+import { Plane, CheckCircle } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
 import { checkPriceAvailability } from '../../../../api/flights.api';
 
 interface SelectedFlightsBottomBarProps {
     segments: FlightSegment[];
     selectedFlights: Map<number, FlightOption>;
-    totalPrice: number;
     onBookNow: () => void;
     getFlightPrice: (flight: FlightOption) => number;
+    currentSegment: number;
+    onSegmentClick: (index: number) => void;
 }
 
 interface StoredFareData {
@@ -18,12 +19,12 @@ interface StoredFareData {
     fareType: string;
     totalFare: number;
     currency: string;
+    flight?: FlightOption; // Store full flight object for persistence
 }
 
 export default function SelectedFlightsBottomBar({
     segments,
     selectedFlights,
-    totalPrice,
     onBookNow,
     getFlightPrice,
     currentSegment,
@@ -92,32 +93,18 @@ export default function SelectedFlightsBottomBar({
         }).format(amount);
     };
 
-    const formatTime = (timeString: string) => {
-        if (!timeString) return '';
-        if (timeString.includes('T')) {
-            return new Date(timeString).toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
-        }
-        return timeString;
-    };
-
-    /**
-     * Extract airport code from location string (e.g., "Delhi (DEL), India" -> "DEL")
-     */
     const extractCodeFromLocation = (locationString: string): string => {
+        if (!locationString) return '';
         const match = locationString.match(/\(([^)]+)\)/);
-        return match ? match[1] : locationString;
+        return match && match[1] ? match[1] : locationString;
     };
 
     /**
      * Check if a segment has matching stored fare data
      */
-    const hasStoredSelection = (segment: FlightSegment, index: number): boolean => {
-        const fromCode = extractCodeFromLocation(segment.from);
-        const toCode = extractCodeFromLocation(segment.to);
+    const hasStoredSelection = (segment: FlightSegment, _index: number): boolean => {
+        const fromCode = extractCodeFromLocation(segment.from || '');
+        const toCode = extractCodeFromLocation(segment.to || '');
 
         return storedSelections.some(selection =>
             selection.fromLocation?.code === fromCode &&
@@ -132,8 +119,8 @@ export default function SelectedFlightsBottomBar({
         const flight = selectedFlights.get(index);
         if (!flight) return false;
 
-        const fromCode = extractCodeFromLocation(segment.from);
-        const toCode = extractCodeFromLocation(segment.to);
+        const fromCode = extractCodeFromLocation(segment.from || '');
+        const toCode = extractCodeFromLocation(segment.to || '');
 
         return storedSelections.some(selection =>
             selection.fromLocation?.code === fromCode &&
@@ -146,8 +133,8 @@ export default function SelectedFlightsBottomBar({
      * Get stored fare data for a specific segment
      */
     const getStoredFareForSegment = (segment: FlightSegment): StoredFareData | undefined => {
-        const fromCode = extractCodeFromLocation(segment.from);
-        const toCode = extractCodeFromLocation(segment.to);
+        const fromCode = extractCodeFromLocation(segment.from || '');
+        const toCode = extractCodeFromLocation(segment.to || '');
 
         return storedSelections.find(selection =>
             selection.fromLocation?.code === fromCode &&
@@ -169,7 +156,7 @@ export default function SelectedFlightsBottomBar({
     };
 
     // Calculate selected count based on both selectedFlights AND storedSelections
-    const selectedCount = segments.reduce((count, segment, index) => {
+    const selectedCount = segments.reduce((count, _segment, index) => {
         return count + (isSegmentSelected(index) ? 1 : 0);
     }, 0);
 
@@ -257,6 +244,18 @@ export default function SelectedFlightsBottomBar({
         <div className=" bg-white  z-40">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                 {/* Selected Flights Summary */}
+                {/* Error Banner */}
+                {errorBanner && (
+                    <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span>{errorBanner}</span>
+                        </div>
+                        <button onClick={() => setErrorBanner(null)} className="text-red-400 hover:text-red-600">
+                            <Plane className="w-4 h-4 rotate-90" /> {/* Using Plane as a temporary close icon to avoid extra imports if not needed, or just X if it was there */}
+                        </button>
+                    </div>
+                )}
+
                 <div className="flex items-center justify-between mb-3">
                     <div
                         onClick={() => setIsExpanded(!isExpanded)}
@@ -274,11 +273,10 @@ export default function SelectedFlightsBottomBar({
                     <button
                         onClick={handleBookNow}
                         disabled={!allSelected || isBooking}
-                        className={`px-8 py-3 rounded-lg font-bold transition-all flex items-center gap-2 ${
-                            allSelected && !isBooking
+                        className={`px-8 py-3 rounded-lg font-bold transition-all flex items-center gap-2 ${allSelected && !isBooking
                                 ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
                                 : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                        }`}
+                            }`}
                     >
                         {isBooking ? (
                             <>
