@@ -1300,7 +1300,7 @@ const HotelReviewBooking = () => {
                         <span className="text-gray-500 font-medium">Taxes & Fees</span>
                         {taxesFees > 0 && (
                           <span className="text-[10px] text-green-600 font-bold uppercase tracking-tighter">
-                            Paid on Website
+
                           </span>
                         )}
                       </div>
