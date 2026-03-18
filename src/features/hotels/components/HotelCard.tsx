@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle } from 'lucide-react';
-
+import { formatHotelImageUrl } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
   name: string;
@@ -36,9 +36,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
   checkInTime, checkOutTime, rateComments,
 }) => {
   const navigate = useNavigate();
-  const [imgSrc, setImgSrc] = React.useState<string | null>(image);
+  const [imgSrc, setImgSrc] = React.useState<string | null>(formatHotelImageUrl(image));
 
-  React.useEffect(() => { setImgSrc(image); }, [id, image]);
+  React.useEffect(() => { setImgSrc(formatHotelImageUrl(image)); }, [id, image]);
 
   const saveToRecent = (hotelData: any, searchParams: any) => {
     try {

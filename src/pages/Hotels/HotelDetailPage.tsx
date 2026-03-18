@@ -10,7 +10,7 @@ import {
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures, formatCancellationDateShort } from '../../features/hotels/services/hotelSearchService';
-
+import { formatHotelImageUrl } from '../../utils/hotelUtils';
 interface RoomCardProps {
   title: string;
   price: string | number;
@@ -168,30 +168,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
             ))}
           </div> */}
 
-          {cancellationPolicies && cancellationPolicies.length > 0 ? (
-            <div className="mb-6 p-3 bg-red-50/50 rounded-lg border border-red-100/50">
-              <span className={`text-sm font-bold block mb-1 ${isNonRefundable ? 'text-red-600' : 'text-green-600'}`}>
-                {isNonRefundable ? 'Cancellation Charges Apply' : 'Free Cancellation Available'}
-              </span>
-              <div className="space-y-1">
-                {cancellationPolicies.slice(0, 1).map((p: any, i: number) => (
-                  <p key={i} className="text-[11px] text-gray-600 font-medium">
-                    Penalty of {p.amount}{!p.amount.toString().includes('%') ? ' ' + (p.currency || 'INR') : ''} from {formatCancellationDateShort(p.from)}
-                  </p>
-                ))}
-                <p className="text-[10px] text-gray-500 italic border-t border-red-100/30 pt-1 mt-1">
-                  * Modification penalty follows cancellation rules. No-show incurs 100% penalty.
-                </p>
-              </div>
-            </div>
-          ) : isNonRefundable ? (
-            <div className="mb-6">
-              <span className="text-red-500 text-sm font-medium block">X Non Refundable</span>
-              <p className="text-[10px] text-gray-400 italic mt-1">
-                * Modification & No-show are non-refundable.
-              </p>
-            </div>
-          ) : null}
+
 
           <div className="mt-auto">
             <p className="text-[11px] text-gray-400 mb-1">Per Room / Night :</p>
@@ -202,10 +179,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
               {taxesAmountInINR > 0 ? (
                 <div className="flex flex-col">
                   <span className="text-xs text-blue-600 font-bold">
-                    + INR {Math.round(taxesAmountInINR).toLocaleString()} Taxes & Fees (Paid on Website)
+                    + INR {Math.round(taxesAmountInINR).toLocaleString()} Taxes & Fees
                   </span>
                   <p className="text-[10px] text-gray-400 italic mt-1 leading-tight">
-                    * Taxes/fees are securely collected on this website.
+                    * Taxes/fees are securely collected.
                   </p>
                 </div>
               ) : (
@@ -329,9 +306,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <span className="block text-[10px] text-blue-600 font-black text-right">
                     + INR {Math.round(taxesAmountInINR).toLocaleString()} TAXES
                   </span>
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter text-right">
-                    Paid on Website
-                  </span>
+
                 </div>
               ) : (
                 <span className="block text-[9px] text-green-600 font-bold uppercase tracking-tighter mt-1 text-right">
@@ -1084,7 +1059,7 @@ const HotelDetailPage = () => {
     );
   }
 
-  const displayImages = hotelData.images && hotelData.images.length > 0 ? hotelData.images : [];
+  const displayImages = (hotelData.images && hotelData.images.length > 0 ? hotelData.images : []).map(formatHotelImageUrl);
 
 
 
@@ -1293,7 +1268,7 @@ const HotelDetailPage = () => {
                   title={(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].roomTypeName || 'Twin Room'}
                   price={(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].totalPriceInclusive || (selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].price || 0}
                   netPrice={(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].price || 0}
-                  image={(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].images?.[0] || displayImages[0]}
+                  image={formatHotelImageUrl((selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].images?.[0]) || displayImages[0]}
                   features={extractFeatures({
                     hotelBoard: (selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].boardName,
                     cancellationPolicies: (selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType))[0].cancellationPolicies,
@@ -1598,7 +1573,7 @@ const HotelDetailPage = () => {
                         title={room.roomTypeName || 'Room'}
                         price={room.totalPriceInclusive || room.price || 0}
                         netPrice={room.price || 0}
-                        image={room.images?.[0] || room.image || displayImages[0]}
+                        image={formatHotelImageUrl(room.images?.[0] || room.image) || displayImages[0]}
                         features={extractFeatures({
                           hotelBoard: room.boardName,
                           cancellationPolicies: room.cancellationPolicies,
@@ -1645,7 +1620,7 @@ const HotelDetailPage = () => {
       <GalleryModal
         isOpen={isGalleryOpen}
         onClose={() => setIsGalleryOpen(false)}
-        images={hotelData.images || []}
+        images={displayImages}
         hotelName={hotelData.name}
       />
 

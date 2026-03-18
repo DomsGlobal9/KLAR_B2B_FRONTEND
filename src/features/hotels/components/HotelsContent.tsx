@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Star, ArrowRight, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-
+import { formatHotelImageUrl } from '@/utils/hotelUtils';
 export default function HotelsContent() {
   const navigate = useNavigate();
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
@@ -119,7 +119,7 @@ export default function HotelsContent() {
                   className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow cursor-pointer group"
                 >
                   <div className="relative">
-                    <img src={hotel.image} alt={hotel.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <img src={formatHotelImageUrl(hotel.image)} alt={hotel.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500" />
                     <button className="absolute top-3 right-3 w-8 h-8 bg-white rounded-full flex items-center justify-center hover:bg-gray-100" onClick={(e) => e.stopPropagation()}>
                       <Heart className="w-4 h-4 text-gray-600" />
                     </button>

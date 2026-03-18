@@ -10,7 +10,7 @@ import {
   FaInfoCircle,
 } from 'react-icons/fa';
 import Header from '../../components/Header';
-import { formatRateComments } from '@/utils/hotelUtils';
+import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
 import { VoucherTemplate, InvoiceTemplate } from './HotelPdfTemplates';
@@ -284,7 +284,7 @@ const HotelBookingConfirmed = () => {
               <div className="flex gap-4 mb-4">
                 <img
                   src={
-                    images?.[0]
+                    formatHotelImageUrl(images?.[0])
                   }
                   alt={name}
                   className="w-24 h-24 rounded object-cover"

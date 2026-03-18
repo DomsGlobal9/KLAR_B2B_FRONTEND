@@ -132,7 +132,7 @@ const HotelReviewBooking = () => {
   const [postalCode, setPostalCode] = useState('');
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
 
-  const [errors, setErrors] = useState<{[key: string]: string}>({});
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [gstDetails, setGstDetails] = useState({
     gstNumber: '',
     companyName: '',
@@ -185,7 +185,7 @@ const HotelReviewBooking = () => {
   };
 
   const validateForm = () => {
-    const newErrors: {[key: string]: string} = {};
+    const newErrors: { [key: string]: string } = {};
     if (!firstName.trim()) newErrors.firstName = "First name is required";
     if (!lastName.trim()) newErrors.lastName = "Last name is required";
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) newErrors.email = "Valid email is required";
@@ -364,64 +364,64 @@ const HotelReviewBooking = () => {
       ) {
         // --- PAYMENT INTERCEPTION ---
         if (selectedPayment === 'razorpay') {
-            setBookingStatus('Awaiting Payment: Please complete the Razorpay checkout...');
-            console.log('Phase 1.5: Processing Payment');
-            await new Promise(async (resolve, reject) => {
-                try {
-                    const loaded = await loadRazorpay();
-                    if (!loaded) throw new Error('Razorpay SDK failed to load. Are you online?');
-                    
-                    const paymentServiceUrl = import.meta.env.VITE_PAYMENT_SERVICE_URL || 'http://localhost:5004';
-                    const orderRes = await fetch(`${paymentServiceUrl}/api/payment/create-order`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ amount: totalAmount, currency: 'INR', receipt: demandBookingId })
-                    });
-                    const orderData = await orderRes.json();
-                    if (!orderRes.ok || !orderData.success) throw new Error(orderData?.error || 'Failed to create payment order');
-                    
-                    const options = {
-                        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                        amount: orderData.order.amount,
-                        currency: orderData.order.currency,
-                        name: "Klar Travels",
-                        description: `Booking for ${hotelData.name}`,
-                        order_id: orderData.order.id,
-                        handler: async function (response: any) {
-                             const verifyRes = await fetch(`${paymentServiceUrl}/api/payment/verify`, {
-                                 method: 'POST',
-                                 headers: { 'Content-Type': 'application/json' },
-                                 body: JSON.stringify({
-                                     razorpay_order_id: response.razorpay_order_id,
-                                     razorpay_payment_id: response.razorpay_payment_id,
-                                     razorpay_signature: response.razorpay_signature
-                                 })
-                             });
-                             const verifyData = await verifyRes.json();
-                             if (verifyRes.ok && verifyData.success) {
-                                 resolve(true);
-                             } else {
-                                 reject(new Error("Payment Verification Failed by server."));
-                             }
-                        },
-                        prefill: {
-                            name: `${firstName} ${lastName}`,
-                            email: email,
-                            contact: mobile
-                        },
-                        theme: {
-                            color: "#E81919"
-                        }
-                    };
-                    const rzp = new (window as any).Razorpay(options);
-                    rzp.on('payment.failed', function (response: any) {
-                          reject(new Error(response.error.description || "Payment failed"));
-                    });
-                    rzp.open();
-                } catch (err) {
-                    reject(err);
+          setBookingStatus('Awaiting Payment: Please complete the Razorpay checkout...');
+          console.log('Phase 1.5: Processing Payment');
+          await new Promise(async (resolve, reject) => {
+            try {
+              const loaded = await loadRazorpay();
+              if (!loaded) throw new Error('Razorpay SDK failed to load. Are you online?');
+
+              const paymentServiceUrl = import.meta.env.VITE_PAYMENT_SERVICE_URL || 'http://localhost:5004';
+              const orderRes = await fetch(`${paymentServiceUrl}/api/payment/create-order`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: totalAmount, currency: 'INR', receipt: demandBookingId })
+              });
+              const orderData = await orderRes.json();
+              if (!orderRes.ok || !orderData.success) throw new Error(orderData?.error || 'Failed to create payment order');
+
+              const options = {
+                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+                amount: orderData.order.amount,
+                currency: orderData.order.currency,
+                name: "Klar Travels",
+                description: `Booking for ${hotelData.name}`,
+                order_id: orderData.order.id,
+                handler: async function (response: any) {
+                  const verifyRes = await fetch(`${paymentServiceUrl}/api/payment/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      razorpay_order_id: response.razorpay_order_id,
+                      razorpay_payment_id: response.razorpay_payment_id,
+                      razorpay_signature: response.razorpay_signature
+                    })
+                  });
+                  const verifyData = await verifyRes.json();
+                  if (verifyRes.ok && verifyData.success) {
+                    resolve(true);
+                  } else {
+                    reject(new Error("Payment Verification Failed by server."));
+                  }
+                },
+                prefill: {
+                  name: `${firstName} ${lastName}`,
+                  email: email,
+                  contact: mobile
+                },
+                theme: {
+                  color: "#E81919"
                 }
-            });
+              };
+              const rzp = new (window as any).Razorpay(options);
+              rzp.on('payment.failed', function (response: any) {
+                reject(new Error(response.error.description || "Payment failed"));
+              });
+              rzp.open();
+            } catch (err) {
+              reject(err);
+            }
+          });
         }
 
         setBookingStatus('Step 2/2: Committing Reservation to RateGain...');
@@ -430,15 +430,15 @@ const HotelReviewBooking = () => {
         // Extract fresh data from Precheck response (v1.5.3 structure)
         const preCheckData = precheckResponse.body?.preCheckResponse || precheckResponse.body;
         const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate;
-        
+
         // Comprehensive rateComments extraction
-        const freshComments = 
-          preCheckData?.rateComments || 
-          preCheckData?.RateComments || 
-          preCheckData?.RoomSelection?.[0]?.Comment || 
+        const freshComments =
+          preCheckData?.rateComments ||
+          preCheckData?.RateComments ||
+          preCheckData?.RoomSelection?.[0]?.Comment ||
           preCheckData?.RoomSelection?.[0]?.RateComments ||
           preCheckData?.rooms?.[0]?.rates?.[0]?.rateComments;
-        
+
         if (freshComments) {
           console.log('Capture fresh Tariff Notes from Precheck:', freshComments);
           setDynamicRateComments(freshComments);
@@ -478,13 +478,13 @@ const HotelReviewBooking = () => {
 
           const commitData = commitResponse.body;
           // Capture fresh rate comments from the final reservation commit
-          const commitComments = 
-            commitData?.rateComments || 
-            commitData?.RateComments || 
-            commitData?.RoomSelection?.[0]?.Comment || 
+          const commitComments =
+            commitData?.rateComments ||
+            commitData?.RateComments ||
+            commitData?.RoomSelection?.[0]?.Comment ||
             commitData?.RoomSelection?.[0]?.RateComments ||
             commitData?.booking?.rateComments;
-          
+
           if (commitComments) {
             console.log('Capture fresh Tariff Notes from Commit:', commitComments);
             setDynamicRateComments(commitComments);
@@ -514,8 +514,8 @@ const HotelReviewBooking = () => {
               selectedRooms: roomsToBook.map(r => ({ ...r, rateComments: finalComments })),
               searchParams,
               bookingDetails: commitResponse.body || commitPayload,
-              traveler: { 
-                title, firstName, lastName, email, mobile, 
+              traveler: {
+                title, firstName, lastName, email, mobile,
                 addressLine1, city, stateCode, postalCode, profileCountryCode,
                 nationality, gstDetails: showGSTForm ? gstDetails : null
               },
@@ -1042,21 +1042,21 @@ const HotelReviewBooking = () => {
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
                               Country Code
                             </label>
-                              <select
-                                value={profileCountryCode}
-                                onChange={(e) => {
-                                  setProfileCountryCode(e.target.value);
-                                  setStateCode('');
-                                  setCity('');
-                                }}
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.profileCountryCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                              >
-                                <option value="">Select</option>
-                                {Country.getAllCountries().map((c) => (
-                                  <option key={c.isoCode} value={c.isoCode}>{c.isoCode} (+{c.phonecode})</option>
-                                ))}
-                              </select>
-                              {errors.profileCountryCode && <p className="text-red-400 text-[10px] mt-1">{errors.profileCountryCode}</p>}
+                            <select
+                              value={profileCountryCode}
+                              onChange={(e) => {
+                                setProfileCountryCode(e.target.value);
+                                setStateCode('');
+                                setCity('');
+                              }}
+                              className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.profileCountryCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                            >
+                              <option value="">Select</option>
+                              {Country.getAllCountries().map((c) => (
+                                <option key={c.isoCode} value={c.isoCode}>{c.isoCode} (+{c.phonecode})</option>
+                              ))}
+                            </select>
+                            {errors.profileCountryCode && <p className="text-red-400 text-[10px] mt-1">{errors.profileCountryCode}</p>}
                           </div>
                           <div className="col-span-2">
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1069,7 +1069,7 @@ const HotelReviewBooking = () => {
                               placeholder="Number"
                               className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.mobile ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                             />
-                             {errors.mobile && <p className="text-red-400 text-[10px] mt-1">{errors.mobile}</p>}
+                            {errors.mobile && <p className="text-red-400 text-[10px] mt-1">{errors.mobile}</p>}
                           </div>
                         </div>
                       </div>
@@ -1084,7 +1084,7 @@ const HotelReviewBooking = () => {
                           placeholder="Confirmation will be sent here"
                           className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.email ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                         />
-                         {errors.email && <p className="text-red-400 text-[10px] mt-1">{errors.email}</p>}
+                        {errors.email && <p className="text-red-400 text-[10px] mt-1">{errors.email}</p>}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                         <div>
@@ -1098,7 +1098,7 @@ const HotelReviewBooking = () => {
                             placeholder="Street address"
                             className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.addressLine1 ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
-                           {errors.addressLine1 && <p className="text-red-400 text-[10px] mt-1">{errors.addressLine1}</p>}
+                          {errors.addressLine1 && <p className="text-red-400 text-[10px] mt-1">{errors.addressLine1}</p>}
                         </div>
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1118,7 +1118,7 @@ const HotelReviewBooking = () => {
                               <option key={s.isoCode} value={s.isoCode}>{s.name}</option>
                             ))}
                           </select>
-                           {errors.stateCode && <p className="text-red-400 text-[10px] mt-1">{errors.stateCode}</p>}
+                          {errors.stateCode && <p className="text-red-400 text-[10px] mt-1">{errors.stateCode}</p>}
                         </div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
@@ -1137,7 +1137,7 @@ const HotelReviewBooking = () => {
                               <option key={c.name} value={c.name}>{c.name}</option>
                             ))}
                           </select>
-                           {errors.city && <p className="text-red-400 text-[10px] mt-1">{errors.city}</p>}
+                          {errors.city && <p className="text-red-400 text-[10px] mt-1">{errors.city}</p>}
                         </div>
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1150,10 +1150,10 @@ const HotelReviewBooking = () => {
                             placeholder="Zip code"
                             className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.postalCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
-                           {errors.postalCode && <p className="text-red-400 text-[10px] mt-1">{errors.postalCode}</p>}
+                          {errors.postalCode && <p className="text-red-400 text-[10px] mt-1">{errors.postalCode}</p>}
                         </div>
                       </div>
-                      
+
                       {/* GST Fields Toggle */}
                       <div className="mt-6 pt-4 border-t border-blue-400/30">
                         <label className="flex items-center gap-2 text-sm cursor-pointer group font-semibold">
@@ -1173,22 +1173,22 @@ const HotelReviewBooking = () => {
                           </span>
                         </label>
                       </div>
-                      
+
                       {/* GST Inputs Condition */}
                       {showGSTForm && (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 bg-white/10 p-4 rounded border border-white/20">
-                           <div className="col-span-1">
+                          <div className="col-span-1">
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
                               GST Number
                             </label>
                             <input
                               type="text"
                               value={gstDetails.gstNumber}
-                              onChange={(e) => setGstDetails({...gstDetails, gstNumber: e.target.value.toUpperCase()})}
+                              onChange={(e) => setGstDetails({ ...gstDetails, gstNumber: e.target.value.toUpperCase() })}
                               placeholder="e.g. 22AAAAA0000A1Z5"
                               className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.gstNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                             />
-                             {errors.gstNumber && <p className="text-red-400 text-[10px] mt-1">{errors.gstNumber}</p>}
+                            {errors.gstNumber && <p className="text-red-400 text-[10px] mt-1">{errors.gstNumber}</p>}
                           </div>
                           <div className="col-span-2">
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1197,11 +1197,11 @@ const HotelReviewBooking = () => {
                             <input
                               type="text"
                               value={gstDetails.companyName}
-                              onChange={(e) => setGstDetails({...gstDetails, companyName: e.target.value})}
+                              onChange={(e) => setGstDetails({ ...gstDetails, companyName: e.target.value })}
                               placeholder="Required"
                               className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.companyName ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                             />
-                             {errors.companyName && <p className="text-red-400 text-[10px] mt-1">{errors.companyName}</p>}
+                            {errors.companyName && <p className="text-red-400 text-[10px] mt-1">{errors.companyName}</p>}
                           </div>
                           <div className="col-span-3">
                             <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">
@@ -1210,11 +1210,11 @@ const HotelReviewBooking = () => {
                             <input
                               type="text"
                               value={gstDetails.companyAddress}
-                              onChange={(e) => setGstDetails({...gstDetails, companyAddress: e.target.value})}
+                              onChange={(e) => setGstDetails({ ...gstDetails, companyAddress: e.target.value })}
                               placeholder="Registered Address"
                               className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.companyAddress ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                             />
-                             {errors.companyAddress && <p className="text-red-400 text-[10px] mt-1">{errors.companyAddress}</p>}
+                            {errors.companyAddress && <p className="text-red-400 text-[10px] mt-1">{errors.companyAddress}</p>}
                           </div>
                         </div>
                       )}
@@ -1313,7 +1313,7 @@ const HotelReviewBooking = () => {
                         )}
                       </div>
                     </div>
-                    
+
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Admin Markup</span>
                       <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString()}</span>
@@ -1347,7 +1347,7 @@ const HotelReviewBooking = () => {
                       </p>
                       {taxesFees > 0 && (
                         <p className="text-[10px] text-orange-600 font-bold leading-relaxed italic">
-                          * Taxes &amp; fees of INR {taxesFees.toLocaleString()} are not included in the displayed room rate. They will be collected securely on this website during checkout — nothing is payable at the hotel.
+                          * Taxes &amp; fees of INR {taxesFees.toLocaleString()} are not included in the displayed room rate. They will be collected securely on the HOTEL.
                         </p>
                       )}
                     </div>
@@ -1400,39 +1400,39 @@ const HotelReviewBooking = () => {
                   </div>
                 </div>
 
-                  {/* Payment Options */}
-                  <div className="mb-6">
-                    <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">
-                      Payment Method
-                    </h4>
-                    <div className="space-y-2 text-[11px]">
-                      {[
-                        { id: 'razorpay', label: 'Razorpay', desc: 'Pay securely via Cards, UPI, NetBanking' },
-                        { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
-                      ].map((option) => (
-                        <label
-                          key={option.id}
-                          className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
-                            ? 'bg-blue-50 border-blue-400 shadow-sm'
-                            : 'border-gray-100 hover:bg-gray-50'
-                            }`}
-                        >
-                          <input
-                            type="radio"
-                            name="payment"
-                            value={option.id}
-                            checked={selectedPayment === option.id}
-                            onChange={() => setSelectedPayment(option.id)}
-                            className="mt-0.5"
-                          />
-                          <div>
-                            <p className="font-bold text-gray-800">{option.label}</p>
-                            <p className="text-gray-500 leading-tight">{option.desc}</p>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
+                {/* Payment Options */}
+                <div className="mb-6">
+                  <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                    Payment Method
+                  </h4>
+                  <div className="space-y-2 text-[11px]">
+                    {[
+                      { id: 'razorpay', label: 'Razorpay', desc: 'Pay securely via Cards, UPI, NetBanking' },
+                      { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
+                    ].map((option) => (
+                      <label
+                        key={option.id}
+                        className={`flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${selectedPayment === option.id
+                          ? 'bg-blue-50 border-blue-400 shadow-sm'
+                          : 'border-gray-100 hover:bg-gray-50'
+                          }`}
+                      >
+                        <input
+                          type="radio"
+                          name="payment"
+                          value={option.id}
+                          checked={selectedPayment === option.id}
+                          onChange={() => setSelectedPayment(option.id)}
+                          className="mt-0.5"
+                        />
+                        <div>
+                          <p className="font-bold text-gray-800">{option.label}</p>
+                          <p className="text-gray-500 leading-tight">{option.desc}</p>
+                        </div>
+                      </label>
+                    ))}
                   </div>
+                </div>
                 <button
                   onClick={handleContinueBooking}
                   disabled={isBooking}
