@@ -20,9 +20,10 @@ const getEnvConfig = (): EnvConfig => {
 
   return {
     // In local dev: leave empty → Vite proxy routes to correct port
-    // In production (Vercel): set VITE_SEARCH_API_URL & VITE_BOOKING_API_URL to live backend URLs
-    searchApiUrl: env.VITE_SEARCH_API_URL || (env.MODE === 'development' ? '' : undefined) || '',
-    bookingApiUrl: env.VITE_BOOKING_API_URL || (env.MODE === 'development' ? '' : undefined) || '',
+    // In production (Vercel/AWS): set VITE_SEARCH_API_URL to live backend domain (e.g. https://klartravels.com)
+    // We safely strip any trailing /api/search or /api/booking so it doesn't get duplicated by api.config.ts
+    searchApiUrl: (env.VITE_SEARCH_API_URL || (env.MODE === 'development' ? '' : undefined) || '').replace(/\/api\/search\/?$/, ''),
+    bookingApiUrl: (env.VITE_BOOKING_API_URL || (env.MODE === 'development' ? '' : undefined) || '').replace(/\/api\/booking\/?$/, ''),
     apiTimeout: Number(env.VITE_API_TIMEOUT) || 30000,
     environment: (env.VITE_ENVIRONMENT as EnvConfig['environment']) || 'development',
     enableLogging: env.VITE_ENABLE_LOGGING === 'true' || env.MODE === 'development',

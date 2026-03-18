@@ -67,7 +67,7 @@ const HotelBookingConfirmed = () => {
   const isMultiRoom = roomsToBook.length > 1;
 
   // Determine best available rateComments: from rooms, from single room, from hotel-level state
-  const effectiveRateComments = 
+  const effectiveRateComments =
     roomsToBook.find((r: any) => r?.rateComments)?.rateComments ||
     selectedRoom?.rateComments ||
     stateRateComments ||
@@ -84,7 +84,7 @@ const HotelBookingConfirmed = () => {
     };
 
     window.addEventListener('popstate', handlePopState);
-    
+
     // Add an entry to the history stack so the first back button click triggers popstate
     window.history.pushState(null, '', window.location.href);
 
@@ -415,7 +415,7 @@ const HotelBookingConfirmed = () => {
                 </div>
                 {taxesFees > 0 && (
                   <p className="text-[10px] text-orange-600 font-bold text-right italic leading-none">
-                    * Taxes &amp; fees of INR {taxesFees.toLocaleString()} were collected on our website — nothing is payable at the hotel.
+                    * Taxes &amp; fees of INR {taxesFees.toLocaleString()}
                   </p>
                 )}
               </div>
@@ -550,33 +550,33 @@ const HotelBookingConfirmed = () => {
                   </p>
                 </div>
                 <div>
-                    <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
-                        Contact Details
-                    </p>
-                    <p className="text-gray-900 mb-1">📧 {traveler?.email}</p>
-                    <p className="text-gray-900">📞 {traveler?.mobile}</p>
+                  <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
+                    Contact Details
+                  </p>
+                  <p className="text-gray-900 mb-1">📧 {traveler?.email}</p>
+                  <p className="text-gray-900">📞 {traveler?.mobile}</p>
                 </div>
                 {traveler?.nationality && (
-                    <div>
-                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
-                            Nationality
-                        </p>
-                        <p className="text-gray-900">{traveler?.nationality}</p>
-                    </div>
+                  <div>
+                    <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
+                      Nationality
+                    </p>
+                    <p className="text-gray-900">{traveler?.nationality}</p>
+                  </div>
                 )}
                 {traveler?.addressLine1 && (
-                    <div>
-                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
-                            Address
-                        </p>
-                        <p className="text-gray-900 leading-relaxed">
-                            {traveler.addressLine1}
-                            {traveler.city && `, ${traveler.city}`}
-                            {traveler.stateCode && `, ${traveler.stateCode}`}
-                            {traveler.postalCode && ` - ${traveler.postalCode}`}
-                        </p>
-                        <p className="text-gray-900 mt-0.5">{traveler.profileCountryCode}</p>
-                    </div>
+                  <div>
+                    <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">
+                      Address
+                    </p>
+                    <p className="text-gray-900 leading-relaxed">
+                      {traveler.addressLine1}
+                      {traveler.city && `, ${traveler.city}`}
+                      {traveler.stateCode && `, ${traveler.stateCode}`}
+                      {traveler.postalCode && ` - ${traveler.postalCode}`}
+                    </p>
+                    <p className="text-gray-900 mt-0.5">{traveler.profileCountryCode}</p>
+                  </div>
                 )}
               </div>
             </div>

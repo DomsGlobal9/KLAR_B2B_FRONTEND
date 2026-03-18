@@ -449,24 +449,41 @@ const HotelReviewBooking = () => {
           ...bookingPayload,
           // Mandatory: BookingRate must exactly match the totalNet from precheck for Commit
           ...(freshTotalNet && { BookingRate: Number(Number(freshTotalNet).toFixed(2)) }),
+          hotelName: hotelData.name,
+          hotelImage: hotelData.images?.[0] || '',
+          roomName: roomsToBook[0]?.title || 'Standard Room'
         };
 
-        const newRateKey =
-          preCheckData?.rooms?.[0]?.rates?.[0]?.rateKey ||
-          preCheckData?.RoomSelection?.[0]?.RoomSelectionKey;
+        commitPayload.RoomSelection = commitPayload.RoomSelection.map((roomParams: any, idx: number) => {
+          const preCheckRoom = preCheckData?.rooms?.[idx] || preCheckData?.RoomSelection?.[idx];
+          
+          const newRateKey =
+            preCheckRoom?.rates?.[0]?.rateKey ||
+            preCheckRoom?.RoomSelectionKey ||
+            preCheckData?.rooms?.[0]?.rates?.[0]?.rateKey ||
+            preCheckData?.RoomSelection?.[0]?.RoomSelectionKey;
 
-        const allocationDetails =
-          preCheckData?.rooms?.[0]?.rates?.[0]?.allocationDetails ||
-          preCheckData?.RoomSelection?.[0]?.allocationDetails;
+          const allocationDetails =
+            preCheckRoom?.rates?.[0]?.allocationDetails ||
+            preCheckRoom?.allocationDetails ||
+            preCheckData?.rooms?.[0]?.rates?.[0]?.allocationDetails ||
+            preCheckData?.RoomSelection?.[0]?.allocationDetails;
 
-        if (newRateKey || allocationDetails) {
-          commitPayload.RoomSelection[0] = {
-            ...commitPayload.RoomSelection[0],
+          const precheckRoomRate =
+            preCheckRoom?.rates?.[0]?.net ||
+            preCheckRoom?.RoomRate;
+
+          return {
+            ...roomParams,
             ...(newRateKey && { RoomSelectionKey: newRateKey }),
             ...(allocationDetails && { allocationDetails }),
-            // Sync RoomRate with confirmed TotalNet if single room
-            ...(freshTotalNet && { RoomRate: Number(Number(freshTotalNet).toFixed(2)) }),
+            ...(precheckRoomRate && { RoomRate: Number(Number(precheckRoomRate).toFixed(2)) }),
           };
+        });
+
+        // Sync RoomRate with confirmed TotalNet if single room
+        if (commitPayload.RoomSelection.length === 1 && freshTotalNet) {
+          commitPayload.RoomSelection[0].RoomRate = Number(Number(freshTotalNet).toFixed(2));
         }
 
         console.log('Final Commit Payload:', JSON.stringify(commitPayload, null, 2));
