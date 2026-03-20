@@ -62,9 +62,9 @@ export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
       </div> */}
 
       {/* Flight Cards */}
-      {flights.map((flight) => (
+      {flights.map((flight, index) => (
         <OneWayFlightCard
-          key={flight.flightId}
+          key={flight.flightId ?? index}
           flight={flight}
           isExpanded={expandedFlightId === flight.flightId}
           onToggleExpand={toggleExpand}

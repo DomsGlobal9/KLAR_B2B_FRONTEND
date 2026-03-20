@@ -1,4 +1,4 @@
-import { Clock, BaggageClaim, Briefcase, ChevronDown, ChevronUp } from 'lucide-react';
+import { Clock, BaggageClaim, Briefcase, ChevronDown } from 'lucide-react';
 import { FlightData } from '../../types/types.oneWayFlight';
 import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
@@ -11,7 +11,7 @@ interface OneWayFlightCardProps {
   onToggleExpand: (flightId: string) => void;
 }
 
-export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }: OneWayFlightCardProps) {
+export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onToggleExpand: _onToggleExpand }: OneWayFlightCardProps) {
 
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [flightDetails, setFlightDetails] = useState<any>(null);
@@ -79,7 +79,7 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
       }
       const details = await getFlightDetailsBySegmentId(segmentId);
 
-
+console.log("details",details)
       setFlightDetails(details);
       setShowDetailsModal(true);
       // onToggleExpand(flight.flightId);
@@ -123,11 +123,11 @@ export default function OneWayFlightCard({ flight, isExpanded, onToggleExpand }:
   };
 
 
-  const cheapestFare = flight.fareOptions!.reduce(
+  if (!flight.fareOptions || flight.fareOptions.length === 0) return null;
+
+  const cheapestFare = flight.fareOptions.reduce(
     (min, fare) => (fare.totalFare < min.totalFare ? fare : min),
   );
-
-  if (!cheapestFare) return null;
 
   return (
     <>
