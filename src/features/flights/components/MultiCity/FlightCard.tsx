@@ -1,4 +1,4 @@
-import { Plane, ChevronDown } from 'lucide-react';
+import { Plane, ChevronDown, Loader2 } from 'lucide-react';
 import { FlightOption } from '../../types/types.multiCityFlight';
 import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
@@ -27,6 +27,8 @@ export default function FlightCard({
   const [showFareDetailsModal, setShowFareDetailsModal] = useState(false);
   const [selectedFareDetails, setSelectedFareDetails] = useState<any>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string>('');
+  const [isSelecting, setIsSelecting] = useState(false);
+  const [isViewingDetails, setIsViewingDetails] = useState(false);
 
   const handleViewDetails = (fareRuleData: any) => {
     console.log('Flight details data:', fareRuleData);
@@ -118,6 +120,7 @@ export default function FlightCard({
             <div className="text-xs text-gray-500">per adult</div>
           </div>
           <button
+            disabled={isSelecting}
             onClick={async () => {
               const segmentId = flight.segmentId;
               if (!segmentId) {
@@ -126,8 +129,9 @@ export default function FlightCard({
               }
 
               try {
+                setIsSelecting(true);
                 setSelectedSegmentId(segmentId);
-                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';                
+                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
 
                 if (!filterSegmentId) {
                   console.error("Segment ID not found");
@@ -139,12 +143,19 @@ export default function FlightCard({
                 setShowFareDetailsModal(true);
               } catch (error) {
                 console.error('Failed to fetch flight details:', error);
+              } finally {
+                setIsSelecting(false);
               }
             }}
-            className={`px-8 py-2.5 rounded-md font-semibold text-sm transition-all ${isSelected ? 'bg-gray-800 text-white' : 'bg-red-500 hover:bg-red-600 text-white'
-              }`}
+            className={`px-8 py-2.5 rounded-md font-semibold text-sm transition-all flex items-center justify-center gap-2 ${isSelected ? 'bg-gray-800 text-white' : 'bg-red-500 hover:bg-red-600 text-white'
+              } disabled:opacity-75 disabled:cursor-not-allowed`}
           >
-            {isSelected ? 'Selected' : 'Select'}
+            {isSelecting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {isSelected ? 'Selecting...' : 'Loading...'}
+              </>
+            ) : isSelected ? 'Selected' : 'Select'}
           </button>
         </div>
       </div>
@@ -186,6 +197,7 @@ export default function FlightCard({
           </div>
         </div>
         <button
+          disabled={isViewingDetails}
           onClick={async (e) => {
             e.stopPropagation();
 
@@ -197,6 +209,7 @@ export default function FlightCard({
             }
 
             try {
+              setIsViewingDetails(true);
               const filteredSegmentId = flight.segmentId?.split(',')[0] ?? '';
 
 
@@ -210,12 +223,23 @@ export default function FlightCard({
               handleViewDetails(specificFlightData);
             } catch (error) {
               console.error('Failed to fetch fare rules:', error);
+            } finally {
+              setIsViewingDetails(false);
             }
           }}
-          className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+          className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
         >
-          Flight Details
-          <ChevronDown className="w-3.5 h-3.5" />
+          {isViewingDetails ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              Loading...
+            </>
+          ) : (
+            <>
+              Flight Details
+              <ChevronDown className="w-3.5 h-3.5" />
+            </>
+          )}
         </button>
       </div>
       {showFlightDetailsModal && selectedFlightDetails && (

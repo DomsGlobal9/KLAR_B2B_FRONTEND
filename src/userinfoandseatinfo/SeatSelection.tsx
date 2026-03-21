@@ -18,6 +18,7 @@ import {
   type BaggagePricing,
 } from '../services/addonsPricing';
 
+
 import { createInstantBooking, getBookingDetails } from '../api/flights.api';;
 import { useNavigate } from 'react-router-dom';
 
@@ -96,7 +97,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [activeMainTab, setActiveMainTab] = useState('flights');
   const [activeSubTab, setActiveSubTab] = useState<'seat' | 'baggage' | 'meal'>('seat');
   const [selectedClass, setSelectedClass] = useState<'economy' | 'business' | 'first'>('economy');
-  const [selectedSeat, setSelectedSeat] = useState<string>('');
+  const [selectedSeat, setSelectedSeat] = useState<any>(null);
   const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: number }>({});
   const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: number }>({});
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
@@ -129,6 +130,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
   const [makedPrice, setMakedPrice] = useState(0);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -168,7 +170,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         setTravelerInfo(parsedInfo);
 
         let totalTravelers = 0;
-        if (parsedInfo.travelers) {
+        if (parsedInfo.travelers && Array.isArray(parsedInfo.travelers)) {
+          totalTravelers = parsedInfo.travelers.length;
+        } else if (parsedInfo.travelers && typeof parsedInfo.travelers === 'object' && 'adults' in parsedInfo.travelers) {
           const adults = parseInt(parsedInfo.travelers.adults) || 0;
           const children = parseInt(parsedInfo.travelers.children) || 0;
           totalTravelers = adults + children;
@@ -193,25 +197,17 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
           }
         }
 
-        // Default to 1 if we can't determine
         if (totalTravelers === 0) {
           totalTravelers = 1;
-          console.warn('Could not determine traveler count, defaulting to 1');
         }
 
         setTravelerCount(totalTravelers);
         setMaxSelections(totalTravelers);
-
-        console.log('Retrieved traveler info:', parsedInfo);
-        console.log(`Total travelers needing seats: ${totalTravelers}`);
       } catch (error) {
-        console.error('Error parsing traveler info:', error);
-        // Default to 1 on error
         setTravelerCount(1);
         setMaxSelections(1);
       }
     } else {
-      console.log('No traveler info found, defaulting to 1');
       setTravelerCount(1);
       setMaxSelections(1);
     }
@@ -219,7 +215,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   useEffect(() => {
     if (seatMapData) {
-      console.log('Using seat map data from props:', seatMapData);
       processSeatMapData(seatMapData);
     } else {
       console.log('No seat map data in props, checking sessionStorage...');
@@ -333,25 +328,20 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
     loadPricing();
     // Clear selections when class changes
-    setSelectedMeals([]);
-    setSelectedBaggage([]);
+    setSelectedMeals({});
+    setSelectedBaggage({});
   }, [selectedClass]);
 
   useEffect(() => {
     if (seatMapData) {
-      console.log('Using seat map data from props:', seatMapData);
       processSeatMapData(seatMapData);
     } else {
-      console.log('No seat map data in props, checking sessionStorage...');
       const storedSeatMap = sessionStorage.getItem('seatMapResponse');
       if (storedSeatMap) {
         try {
           const parsedData = JSON.parse(storedSeatMap);
           if (parsedData.data && !parsedData.error) {
-            console.log('Using seat map data from sessionStorage');
             processSeatMapData(parsedData.data);
-          } else {
-            console.log('No valid seat map data found');
           }
         } catch (error) {
           console.error('Error parsing stored seat map:', error);
@@ -389,30 +379,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
 
   useEffect(() => {
-
-    const priceAvailabilityData = sessionStorage.getItem('priceAvailabilityResponse');
-
-    if (priceAvailabilityData) {
-      try {
-        const parsedData = JSON.parse(priceAvailabilityData);
-        console.log('Price Availability Response from sessionStorage:', parsedData);
-
-        console.log('Price Availability - Success:', parsedData?.success);
-        console.log('Price Availability - Message:', parsedData?.message);
-        console.log('Price Availability - Data:', parsedData?.data);
-
-
-        if (parsedData?.data) {
-          console.log('Total Price:', parsedData.data.totalPrice);
-          console.log('Currency:', parsedData.data.currency);
-          console.log('Availability Status:', parsedData.data.availabilityStatus);
-        }
-      } catch (error) {
-        console.error('Error parsing priceAvailabilityResponse:', error);
-      }
-    } else {
-      console.log('No priceAvailabilityResponse found in sessionStorage');
-    }
+    // Session state retrieval handled silently
   }, []);
 
 
@@ -441,11 +408,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   const processSeatMapData = (apiResponse: any) => {
     try {
-      console.log('Processing seat map data:', apiResponse);
-
       // Check if the response has the expected structure
       if (!apiResponse?.data?.flights?.[0]?.seatMap?.rows) {
-        console.error('Invalid seat map data structure:', apiResponse);
+        console.error('Invalid seat map data structure');
         return;
       }
 
@@ -738,15 +703,13 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   };
 
   const toggleMeal = (mealId: string) => {
-    setSelectedMeals((prev) =>
-      prev.includes(mealId) ? prev.filter((id) => id !== mealId) : [...prev, mealId]
-    );
+    // Remove selection logic is no longer used here but kept structure
+    return;
   };
 
   const toggleBaggage = (baggageId: string) => {
-    setSelectedBaggage((prev) =>
-      prev.includes(baggageId) ? prev.filter((id) => id !== baggageId) : [...prev, baggageId]
-    );
+    // Remove selection logic is no longer used here but kept structure
+    return;
   };
 
 
@@ -1372,10 +1335,30 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       )} */}
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      <div className="flex justify-center max-w-7xl mx-auto px-6 py-8">
         <div className="flex gap-6">
-          {/* Left Side - Selection Area */}
-          <div className="flex-1">
+          {/* Left Side */}
+          <div className="flex-1 max-w-4xl space-y-6">
+            {errorBanner && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-start gap-3 w-full animate-fadeIn">
+                <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div className="flex-grow text-sm font-medium">
+                  {errorBanner}
+                </div>
+                <button
+                  onClick={() => setErrorBanner(null)}
+                  className="p-1 hover:bg-red-100 rounded-full transition-colors flex-shrink-0"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            )}
+
+            {/* Warning Message if seat limit reached */}
             {/* Back Button */}
             {onBack && (
               <button
