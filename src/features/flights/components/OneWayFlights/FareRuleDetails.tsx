@@ -163,7 +163,7 @@ export default function FareRuleDetails({
 
     return (
         <div className="fixed inset-0 bg-black/10 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col">
                 
                 {/* Header */}
                 <div className="sticky top-0 bg-white px-6 py-5 z-10">

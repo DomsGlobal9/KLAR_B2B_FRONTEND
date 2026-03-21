@@ -206,8 +206,8 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
     };
 
     return (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 ">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col">
 
                 {/* ── Header ───────────────────────────────────────────── */}
                 <div className="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start justify-between">
