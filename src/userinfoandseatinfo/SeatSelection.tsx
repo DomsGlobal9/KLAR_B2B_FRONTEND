@@ -2645,10 +2645,4 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   );
 }
 
-// function processSeatMapData(seatMapData: any) {
-//   throw new Error('Function not implemented.');
-// }
-// function fetchSeatMap() {
-//   throw new Error('Function not implemented.');
-// }
 
