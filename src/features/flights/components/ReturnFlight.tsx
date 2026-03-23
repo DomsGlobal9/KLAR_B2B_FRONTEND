@@ -671,7 +671,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               departure: activeSearchParams.departure,
               return: activeSearchParams.returnDate
             }}
-            departureFareId={returnFareModalData.pairData.departure.fareId || returnFareModalData.pairData.departure.id}
+            departureFareId={returnFareModalData.pairData.departure.searchId?.toString().split(',')[0] || returnFareModalData.pairData.departure.fareId || returnFareModalData.pairData.departure.id}
             returnFareId={returnFareModalData.pairData.return.fareId || returnFareModalData.pairData.return.id}
           />
         )}

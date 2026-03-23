@@ -11,7 +11,8 @@ import {
   ChevronUp,
   AlertCircle,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from 'lucide-react';
 import { checkPriceAvailability } from '@/api/flights.api';
 import { getFareRule } from '@/api/flights.api';
@@ -29,6 +30,8 @@ interface ReturnFareDetailsCardProps {
     fromLocation?: { code: string; city: string };
     toLocation?: { code: string; city: string };
     travelDates?: { departure: string; return: string };
+    departureFareId?: string;
+    returnFareId?: string;
 }
 
 export default function ReturnFareDetailsCard({
@@ -41,7 +44,9 @@ export default function ReturnFareDetailsCard({
     onConfirm,
     fromLocation,
     toLocation,
-    travelDates
+    travelDates,
+    departureFareId,
+    returnFareId
 }: ReturnFareDetailsCardProps) {
     const [selectedDepartureFare, setSelectedDepartureFare] = useState<string | null>(null);
     const [selectedReturnFare, setSelectedReturnFare] = useState<string | null>(null);
@@ -158,7 +163,11 @@ export default function ReturnFareDetailsCard({
             setErrorBanner(null);
             try {
                 const priceIds = [selectedDepartureFare, selectedReturnFare];
-                const priceAvailabilityResponse = await checkPriceAvailability(priceIds);
+                // Extract searchId from flight data (segment ID needed by TripJack review API)
+                const searchId = departureFlight?.data?.searchId ||
+                    departureFlight?.data?.segmentId ||
+                    departureFareId || undefined;
+                const priceAvailabilityResponse = await checkPriceAvailability(priceIds, searchId);
                 if (priceAvailabilityResponse?.data?.isPriceAvailable === false) {
                     setErrorBanner('Some fares are no longer available at the selected price. Please choose different fares.');
                     setIsVerifyingPrice(false);
@@ -526,14 +535,21 @@ export default function ReturnFareDetailsCard({
                         </button>
                         <button
                             onClick={handleConfirm}
-                            disabled={!bothSelected}
-                            className={`px-7 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                                bothSelected
+                            disabled={!bothSelected || isVerifyingPrice}
+                            className={`px-7 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                                bothSelected && !isVerifyingPrice
                                     ? 'bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md shadow-blue-200 hover:from-blue-600 hover:to-blue-800'
                                     : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                             }`}
                         >
-                            Continue to Book
+                            {isVerifyingPrice ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Verifying fare...
+                                </>
+                            ) : (
+                                'Continue to Book'
+                            )}
                         </button>
                     </div>
                 </div>
