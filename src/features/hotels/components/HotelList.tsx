@@ -1,3 +1,4 @@
+import { useRef, useCallback } from 'react';
 import HotelCard from './HotelCard';
 import type { Hotel } from '../types/hotelTypes';
 
@@ -36,8 +37,46 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     checkInTime: hotel.checkInTime ?? null,
     checkOutTime: hotel.checkOutTime ?? null,
     rateComments: hotel.rateComments ?? null,
+    hotelBoards: hotel.hotelBoards || [],
+    hotelSegments: hotel.hotelSegments || [],
   };
 };
+
+const SkeletonHotelCard = () => (
+  <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 animate-pulse flex flex-col md:flex-row w-full mb-4 md:h-[220px]">
+    {/* Image Skeleton */}
+    <div className="md:w-[280px] w-full h-[200px] md:h-[188px] bg-gray-200 rounded-lg flex-shrink-0" />
+    
+    {/* Content Skeleton */}
+    <div className="md:pl-5 py-4 md:py-0 flex-1 flex flex-col justify-between">
+      <div>
+        <div className="flex justify-between items-start mb-2">
+          <div className="h-5 bg-gray-200 rounded w-2/3"></div>
+          <div className="h-8 bg-gray-200 rounded w-10"></div>
+        </div>
+        <div className="h-3 bg-gray-200 rounded w-1/3 mb-4"></div>
+        <div className="flex space-x-1 mb-6 mt-1">
+          <div className="h-3 bg-gray-200 rounded w-4"></div>
+          <div className="h-3 bg-gray-200 rounded w-4"></div>
+          <div className="h-3 bg-gray-200 rounded w-4"></div>
+        </div>
+        <div className="space-y-2">
+          <div className="h-2 bg-gray-200 rounded w-4/5"></div>
+          <div className="h-2 bg-gray-200 rounded w-3/4"></div>
+        </div>
+      </div>
+      
+      {/* Bottom Row Skeleton */}
+      <div className="flex justify-between items-end mt-4">
+        <div className="h-3 bg-gray-200 rounded w-24"></div>
+        <div className="flex flex-col items-end gap-2">
+          <div className="h-4 bg-gray-200 rounded w-16"></div>
+          <div className="h-9 bg-gray-200 rounded w-24"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
 
 const HotelList = ({
   hotels,
@@ -46,16 +85,33 @@ const HotelList = ({
   totalRecords = 0,
   onPageChange,
 }: HotelListProps) => {
-  const ITEMS_PER_PAGE = 10;
-  const totalPages = Math.ceil(totalRecords / ITEMS_PER_PAGE);
+  const observer = useRef<IntersectionObserver | null>(null);
 
-  if (isLoading) {
+  const lastHotelElementRef = useCallback(
+    (node: HTMLDivElement) => {
+      if (isLoading) return;
+      if (observer.current) observer.current.disconnect();
+
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0]!.isIntersecting && hotels && hotels.length < totalRecords) {
+          onPageChange?.(currentPage + 1);
+        }
+      });
+
+      if (node) observer.current.observe(node);
+    },
+    [isLoading, hotels, totalRecords, currentPage, onPageChange]
+  );
+
+  if (isLoading && currentPage === 1) {
     return (
-      <div className="w-full flex items-center justify-center py-20">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading hotels...</p>
+      <div className="w-full">
+        <div className="mb-4">
+          <div className="h-4 bg-gray-200 rounded w-48 animate-pulse mb-6 hidden md:block" />
         </div>
+        {[...Array(5)].map((_, i) => (
+          <SkeletonHotelCard key={i} />
+        ))}
       </div>
     );
   }
@@ -72,39 +128,13 @@ const HotelList = ({
   return (
     <div className="w-full">
       {hotels.map((hotel, index) => (
-        <HotelCard key={hotel.id || index} {...mapHotelToCardProps(hotel, index)} />
+        <HotelCard key={`${hotel.id}-${index}`} {...mapHotelToCardProps(hotel, index)} />
       ))}
 
-      {/* Pagination Controls */}
-      {totalRecords > 0 && (
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-wrap justify-between items-center gap-4 text-sm text-gray-500 mt-4">
-          <button
-            onClick={() => onPageChange?.(1)}
-            disabled={currentPage === 1}
-            className={`flex items-center gap-2 font-medium ${currentPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:text-blue-600'}`}
-          >
-            &lt;&lt; Page 1
-          </button>
-
-          <button
-            onClick={() => onPageChange?.(currentPage - 1)}
-            disabled={currentPage === 1}
-            className={`flex items-center gap-2 px-4 py-2 border rounded-md font-medium transition-colors ${currentPage === 1 ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:border-blue-200'}`}
-          >
-            &lt; Previous
-          </button>
-
-          <span className="font-medium text-gray-600">
-            Page {currentPage} of {totalPages}
-          </span>
-
-          <button
-            onClick={() => onPageChange?.(currentPage + 1)}
-            disabled={currentPage >= totalPages}
-            className={`flex items-center gap-2 px-4 py-2 border rounded-md font-medium transition-colors ${currentPage >= totalPages ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-blue-600 hover:border-blue-200'}`}
-          >
-            Next &gt;
-          </button>
+      {/* Intersection Observer Target */}
+      {hotels.length < totalRecords && (
+        <div ref={lastHotelElementRef} className="flex justify-center mt-8 mb-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
         </div>
       )}
     </div>

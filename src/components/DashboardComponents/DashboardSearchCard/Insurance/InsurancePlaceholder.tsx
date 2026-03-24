@@ -15,7 +15,7 @@ interface InsurancePlan {
 export default function InsurancePlaceholder() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  
+
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [tripStartDate, setTripStartDate] = useState('');
   const [tripEndDate, setTripEndDate] = useState('');
@@ -66,7 +66,7 @@ export default function InsurancePlaceholder() {
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
-    
+
     if (!destination) {
       newErrors.destination = 'Please enter your destination';
     }
@@ -84,7 +84,7 @@ export default function InsurancePlaceholder() {
     if (!selectedPlan) {
       newErrors.plan = 'Please select an insurance plan';
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -135,7 +135,7 @@ export default function InsurancePlaceholder() {
           Travel Insurance
         </h3>
         <p className="text-gray-600 max-w-2xl mx-auto">
-          Protect your journey with comprehensive travel insurance coverage. 
+          Protect your journey with comprehensive travel insurance coverage.
           Get peace of mind for your adventures.
         </p>
       </div>
@@ -156,9 +156,8 @@ export default function InsurancePlaceholder() {
               }
             }}
             placeholder="Where are you traveling to?"
-            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${
-              errors.destination ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${errors.destination ? 'border-red-500' : 'border-gray-300'
+              }`}
           />
           {errors.destination && (
             <p className="mt-1 text-sm text-red-600">{errors.destination}</p>
@@ -203,7 +202,7 @@ export default function InsurancePlaceholder() {
             <Users className="text-gray-400 w-5 h-5" />
             <span>{travelers} Traveler{travelers > 1 ? 's' : ''}</span>
           </button>
-          
+
           {showTravelerDropdown && (
             <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
               <div className="p-4">
@@ -262,11 +261,10 @@ export default function InsurancePlaceholder() {
                   setErrors(prev => ({ ...prev, plan: '' }));
                 }
               }}
-              className={`relative p-6 rounded-xl border-2 text-left transition-all ${
-                selectedPlan === plan.id
+              className={`relative p-6 rounded-xl border-2 text-left transition-all ${selectedPlan === plan.id
                   ? 'border-blue-600 bg-blue-50'
                   : 'border-gray-200 hover:border-gray-300'
-              }`}
+                }`}
             >
               {plan.popular && (
                 <span className="absolute -top-3 right-4 px-2 py-0.5 bg-green-500 text-white text-xs rounded-full">

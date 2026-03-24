@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { FaSearch } from 'react-icons/fa';
+import { useMemo, useState } from 'react';
+import { FaSearch, FaMapMarkerAlt, FaStar } from 'react-icons/fa';
 import type { Hotel } from '@/features/hotels/types/hotelTypes';
+import HotelMapModal from './HotelMapModal';
 
 export interface FilterState {
   starRatings: number[];
@@ -13,24 +14,9 @@ export interface FilterState {
 
 interface HotelFiltersProps {
   hotels: Hotel[];
+  filteredHotels?: Hotel[];
   onFilterChange?: (filters: FilterState) => void;
 }
-
-// Known meal/board type keywords to scan from amenities / hotelSegment
-const MEAL_TYPE_KEYWORDS: Record<string, string> = {
-  'room only': 'Room Only',
-  'ro': 'Room Only',
-  'bed and breakfast': 'Bed and Breakfast',
-  'bb': 'Bed and Breakfast',
-  'b&b': 'Bed and Breakfast',
-  'half board': 'Half Board',
-  'hb': 'Half Board',
-  'full board': 'Full Board',
-  'fb': 'Full Board',
-  'all inclusive': 'All Inclusive',
-  'ai': 'All Inclusive',
-  'all-inclusive': 'All Inclusive',
-};
 
 // Known property type keywords
 const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
@@ -42,15 +28,6 @@ const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
   'guesthouse': 'Guesthouse',
   'b&b': 'B&B',
   'motel': 'Motel',
-};
-
-/** Extracts the canonical meal type label from a raw string, or null if no match */
-const getMealTypeLabel = (raw: string): string | null => {
-  const lower = raw.toLowerCase().trim();
-  for (const [key, label] of Object.entries(MEAL_TYPE_KEYWORDS)) {
-    if (lower === key || lower.includes(key)) return label;
-  }
-  return null;
 };
 
 /** Extracts the canonical property type label from hotel data */
@@ -71,23 +48,26 @@ const getPropertyTypeLabel = (hotel: Hotel): string | null => {
   return 'Hotel'; // default
 };
 
-/** Scan all possible sources for a meal type in a hotel */
-const getHotelMealType = (hotel: Hotel): string | null => {
-  const sources: string[] = [
-    ...(hotel.features || []),
-    ...(hotel.amenities || []),
-    ...(Array.isArray(hotel.hotelSegment) ? hotel.hotelSegment : [hotel.hotelSegment || '']),
-  ];
-  for (const src of sources) {
-    const label = getMealTypeLabel(src);
-    if (label) return label;
+/** Scan all possible sources for meal types in a hotel */
+const getHotelMealTypes = (hotel: Hotel): string[] => {
+  const types = new Set<string>();
+  
+  // 1. Primary source from API: hotelBoards
+  if (Array.isArray(hotel.hotelBoards) && hotel.hotelBoards.length > 0) {
+    hotel.hotelBoards.forEach(b => {
+      if (typeof b === 'string' && b.trim()) {
+        const titleCase = b.trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+        types.add(titleCase);
+      }
+    });
   }
-  return null;
+
+  return Array.from(types);
 };
 
 const AMENITIES_SHOW_INITIAL = 5;
 
-const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
+const HotelFilters = ({ hotels, filteredHotels = [], onFilterChange }: HotelFiltersProps) => {
   const [filters, setFilters] = useState<FilterState>({
     starRatings: [],
     priceRange: [0, 0], // will be initialised from data
@@ -97,6 +77,7 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
     searchText: '',
   });
   const [showAllAmenities, setShowAllAmenities] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
 
   // ── Derived price range from real data ──────────────────────────────────────
   const { minPrice, maxPrice } = useMemo(() => {
@@ -129,8 +110,10 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
   const mealTypeCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
-      const label = getHotelMealType(h);
-      if (label) counts[label] = (counts[label] || 0) + 1;
+      const labels = getHotelMealTypes(h);
+      labels.forEach(label => {
+        counts[label] = (counts[label] || 0) + 1;
+      });
     });
     return counts;
   }, [hotels]);
@@ -228,36 +211,137 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
         </button>
       </div>
 
+      {/* Map Widget (No Fallback) */}
+      {hotels.some(h => h.latitude && h.longitude) && (
+        <div 
+          onClick={() => setIsMapOpen(true)}
+          className="relative mb-6 rounded-xl overflow-hidden border border-gray-100 shadow-sm cursor-pointer group h-28 flex flex-col justify-end p-3"
+        >
+          <img 
+            src={`https://maps.googleapis.com/maps/api/staticmap?center=${hotels.find(h => h.latitude)?.latitude},${hotels.find(h => h.longitude)?.longitude}&zoom=13&size=600x400&maptype=satellite&key=AIzaSyCJQ2BOwkC6OL58ctcZRXwmLBqWuJ2Q1mg`}
+            alt="Satellite Map Background" 
+            className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
+          />
+          <button 
+            className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5"
+          >
+            EXPLORE ON MAP <FaMapMarkerAlt size={12} />
+          </button>
+        </div>
+      )}
+
+      {/* Suggested For You - Modern Pills */}
+      {(availableStars.includes(5) || availableStars.includes(4) || amenityList.some((a: string) => a.toLowerCase().includes('breakfast'))) && (
+        <div className="mb-6 pb-6 border-b border-gray-100">
+          <h4 className="font-bold text-gray-900 mb-3 text-sm">Suggested For You</h4>
+          <div className="flex flex-wrap gap-2">
+            {availableStars.includes(5) && (
+              <button
+                onClick={() => handleStarChange(5)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
+                  filters.starRatings.includes(5) 
+                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                5 Star <span className="text-gray-400 font-normal">({starCounts[5]})</span>
+              </button>
+            )}
+            {availableStars.includes(4) && (
+              <button
+                onClick={() => handleStarChange(4)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
+                  filters.starRatings.includes(4) 
+                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                4 Star <span className="text-gray-400 font-normal">({starCounts[4]})</span>
+              </button>
+            )}
+            {amenityList.find((a: string) => a.toLowerCase().includes('breakfast')) && (
+              <button
+                onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
+                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!) 
+                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                Breakfast <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!]})</span>
+              </button>
+            )}
+            {amenityList.find((a: string) => a.toLowerCase().includes('pool')) && (
+              <button
+                onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
+                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!) 
+                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                Swimming Pool <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('pool'))!]})</span>
+              </button>
+            )}
+            {amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi')) && (
+              <button
+                onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
+                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!) 
+                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                Free WiFi <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!]})</span>
+              </button>
+            )}
+            {amenityList.find((a: string) => a.toLowerCase().includes('spa')) && (
+              <button
+                onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
+                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!) 
+                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                Spa / Wellness <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('spa'))!]})</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Location / Hotel Name Search */}
-      <div className="relative mb-6">
-        <FaSearch className="absolute left-3 top-3 text-gray-400" />
+      <div className="relative mb-6 group">
+        <FaSearch className="absolute left-3 top-3.5 text-gray-400 group-focus-within:text-blue-500 transition-colors" size={14} />
         <input
           type="text"
           value={filters.searchText}
           onChange={(e) => handleSearchChange(e.target.value)}
-          placeholder="location / hotel name"
-          className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+          placeholder="Search location or hotel name..."
+          className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white transition-all font-medium"
         />
       </div>
 
-      {/* Star Category */}
+      {/* Star Category - Modern Row Selector */}
       {availableStars.length > 0 && (
         <div className="mb-6">
-          <h4 className="font-medium mb-3 text-gray-700">Star Category</h4>
-          <div className="space-y-2">
-            {availableStars.map((star) => (
-              <div key={star} className="flex items-center justify-between">
-                <label className="flex items-center space-x-2 text-gray-600 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.starRatings.includes(star)}
-                    onChange={() => handleStarChange(star)}
-                    className="rounded text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span>{star} Star</span>
-                </label>
-                <span className="text-gray-400 text-xs">({starCounts[star]})</span>
-              </div>
+          <h4 className="font-bold text-gray-900 mb-3 text-sm">Star Category</h4>
+          <div className="flex gap-2">
+            {[1, 2, 3, 4, 5].filter(star => availableStars.includes(star)).map((star) => (
+              <button
+                key={star}
+                onClick={() => handleStarChange(star)}
+                className={`flex-1 py-2 flex flex-col items-center justify-center rounded-xl border transition-all ${
+                  filters.starRatings.includes(star)
+                    ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                <div className="flex items-center text-xs font-bold mb-0.5">
+                  {star} <FaStar className={filters.starRatings.includes(star) ? 'text-blue-600 ml-1' : 'text-gray-400 ml-1'} size={10} />
+                </div>
+              </button>
             ))}
           </div>
         </div>
@@ -266,21 +350,23 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
       {/* Meal Type */}
       {availableMealTypes.length > 0 && (
         <div className="mb-6">
-          <h4 className="font-medium mb-3 text-gray-700">Meal Type</h4>
-          <div className="space-y-2">
+          <h4 className="font-bold text-gray-900 mb-3 text-sm">Meal Type</h4>
+          <div className="flex flex-wrap gap-2">
             {availableMealTypes.map((type) => (
-              <div key={type} className="flex items-center justify-between">
-                <label className="flex items-center space-x-2 text-gray-600 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.mealTypes.includes(type)}
-                    onChange={() => handleMealTypeChange(type)}
-                    className="rounded text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span>{type}</span>
-                </label>
-                <span className="text-gray-400 text-xs">({mealTypeCounts[type]})</span>
-              </div>
+              <button
+                key={type}
+                onClick={() => handleMealTypeChange(type)}
+                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${
+                  filters.mealTypes.includes(type)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                <span>{type}</span>
+                <span className="text-gray-400 font-normal text-[10px] ml-2 bg-gray-100/50 px-1.5 py-0.5 rounded">
+                  {mealTypeCounts[type]}
+                </span>
+              </button>
             ))}
           </div>
         </div>
@@ -289,21 +375,23 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
       {/* Property Type */}
       {availablePropertyTypes.length > 0 && (
         <div className="mb-6">
-          <h4 className="font-medium mb-3 text-gray-700">Property Type</h4>
-          <div className="space-y-2">
+          <h4 className="font-bold text-gray-900 mb-3 text-sm">Property Type</h4>
+          <div className="flex flex-wrap gap-2">
             {availablePropertyTypes.map((type) => (
-              <div key={type} className="flex items-center justify-between">
-                <label className="flex items-center space-x-2 text-gray-600 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.propertyTypes.includes(type)}
-                    onChange={() => handlePropertyTypeChange(type)}
-                    className="rounded text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span>{type}</span>
-                </label>
-                <span className="text-gray-400 text-xs">({propertyTypeCounts[type]})</span>
-              </div>
+              <button
+                key={type}
+                onClick={() => handlePropertyTypeChange(type)}
+                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${
+                  filters.propertyTypes.includes(type)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                <span>{type}</span>
+                <span className="text-gray-400 font-normal text-[10px] ml-2 bg-gray-100/50 px-1.5 py-0.5 rounded">
+                  {propertyTypeCounts[type]}
+                </span>
+              </button>
             ))}
           </div>
         </div>
@@ -319,7 +407,7 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
             max={maxPrice}
             value={effectiveMax}
             onChange={(e) => handlePriceChange(parseInt(e.target.value))}
-            className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+            className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
           />
           <div className="flex justify-between text-xs text-gray-500 mt-2">
             <span>₹ {minPrice.toLocaleString()}</span>
@@ -331,31 +419,32 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
       {/* Amenities */}
       {amenityList.length > 0 && (
         <div className="mb-6">
-          <h4 className="font-medium mb-3 text-gray-700">Amenities</h4>
-          <div className="space-y-2">
+          <div className="flex justify-between items-center mb-3">
+            <h4 className="font-bold text-gray-900 text-sm">Amenities</h4>
+            {amenityList.length > AMENITIES_SHOW_INITIAL && (
+              <button
+                className="text-blue-600 font-bold text-[10px] uppercase tracking-wide hover:underline bg-blue-50 px-2 py-1 rounded"
+                onClick={() => setShowAllAmenities((v) => !v)}
+              >
+                {showAllAmenities ? 'Show Less' : `+${hiddenCount} More`}
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
             {visibleAmenities.map((item) => (
-              <div key={item} className="flex items-center justify-between">
-                <label className="flex items-center space-x-2 text-gray-600 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.amenities.includes(item)}
-                    onChange={() => handleAmenityChange(item)}
-                    className="rounded text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span>{item}</span>
-                </label>
-                <span className="text-gray-400 text-xs">({amenityCounts[item]})</span>
-              </div>
+              <button
+                key={item}
+                onClick={() => handleAmenityChange(item)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+                  filters.amenities.includes(item)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                {item} <span className="text-gray-400 font-normal ml-1">({amenityCounts[item]})</span>
+              </button>
             ))}
           </div>
-          {amenityList.length > AMENITIES_SHOW_INITIAL && (
-            <button
-              className="text-blue-500 text-xs mt-2 hover:underline"
-              onClick={() => setShowAllAmenities((v) => !v)}
-            >
-              {showAllAmenities ? 'Show Less' : `Show ${hiddenCount} More`}
-            </button>
-          )}
         </div>
       )}
 
@@ -365,6 +454,13 @@ const HotelFilters = ({ hotels, onFilterChange }: HotelFiltersProps) => {
           Filters will appear after search results load.
         </p>
       )}
+
+      {/* Map Modal Overlay */}
+      <HotelMapModal 
+        hotels={filteredHotels.length > 0 ? filteredHotels : hotels} 
+        isOpen={isMapOpen} 
+        onClose={() => setIsMapOpen(false)} 
+      />
     </div>
   );
 };

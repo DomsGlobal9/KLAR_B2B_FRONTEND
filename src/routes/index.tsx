@@ -32,16 +32,18 @@ const ProfilePage = lazy(() => import('../pages/Profile'));
 const SettingsPage = lazy(() => import('../pages/Profile/SettingsPage'));
 const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
+const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
+const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
 
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
-const VisaEligibility = lazy(() => import('../pages/Visa/VisaEligibility'));
-const VisaDocuments = lazy(() => import('../pages/Visa/VisaDocuments'));
+// const VisaEligibility = lazy(() => import('../pages/Visa/VisaEligibility'));
+// const VisaDocuments = lazy(() => import('../pages/Visa/VisaDocuments'));
 const VisaApplicationForm = lazy(() => import('../pages/Visa/VisaApplicationForm'));
-const VisaAppointment = lazy(() => import('../pages/Visa/VisaAppointment'));
-const VisaPayment = lazy(() => import('../pages/Visa/VisaPayment'));
-const VisaTracking = lazy(() => import('../pages/Visa/VisaTracking'));
-const VisaDecision = lazy(() => import('../pages/Visa/VisaDecision'));
+// const VisaAppointment = lazy(() => import('../pages/Visa/VisaAppointment'));
+// const VisaPayment = lazy(() => import('../pages/Visa/VisaPayment'));
+// const VisaTracking = lazy(() => import('../pages/Visa/VisaTracking'));
+// const VisaDecision = lazy(() => import('../pages/Visa/VisaDecision'));
 
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('../pages/Hotels/HotelSearchPage'));
@@ -91,13 +93,13 @@ export const AppRouter = () => {
 
               {/* Visa Routes */}
               <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
-              <Route path={ROUTES.VISA_ELIGIBILITY} element={<VisaEligibility />} />
-              <Route path={ROUTES.VISA_DOCUMENTS} element={<VisaDocuments />} />
+              {/* <Route path={ROUTES.VISA_ELIGIBILITY} element={<VisaEligibility />} /> */}
+              {/* <Route path={ROUTES.VISA_DOCUMENTS} element={<VisaDocuments />} /> */}
               <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
-              <Route path={ROUTES.VISA_APPOINTMENT} element={<VisaAppointment />} />
-              <Route path={ROUTES.VISA_PAYMENT} element={<VisaPayment />} />
-              <Route path={ROUTES.VISA_TRACKING} element={<VisaTracking />} />
-              <Route path={ROUTES.VISA_DECISION} element={<VisaDecision />} />
+              {/* <Route path={ROUTES.VISA_APPOINTMENT} element={<VisaAppointment />} /> */}
+              {/* <Route path={ROUTES.VISA_PAYMENT} element={<VisaPayment />} /> */}
+              {/* <Route path={ROUTES.VISA_TRACKING} element={<VisaTracking />} /> */}
+              {/* <Route path={ROUTES.VISA_DECISION} element={<VisaDecision />} /> */}
 
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
@@ -119,6 +121,8 @@ export const AppRouter = () => {
             <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
             <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
             <Route path={ROUTES.ABOUT_US} element={<ContactInfo />} />
+            <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
+            <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

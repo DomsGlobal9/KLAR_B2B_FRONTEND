@@ -1,5 +1,5 @@
-import React from 'react';
 import { Bell, Plane, MapPin, Tag, Star, Heart } from 'lucide-react';
+import Footer from '@/components/layout/Footer';
 
 export default function FlightsContent() {
   return (
@@ -525,6 +525,7 @@ export default function FlightsContent() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

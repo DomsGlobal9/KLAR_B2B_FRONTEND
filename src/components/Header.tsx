@@ -1,9 +1,9 @@
-import React from 'react';
 import { useState, useRef, useEffect } from 'react';
-import { FaUser, FaPlane, FaHotel, FaPassport, FaShieldAlt, FaBars } from 'react-icons/fa';
+import { FaUser, FaBars } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from './ProfileComponents/ProfileDropdown';
 import { useScroll } from '../hooks/useScroll';
+import Logo from './Logo';
 
 const Header = () => {
   const navigate = useNavigate();
@@ -36,7 +36,7 @@ const Header = () => {
       <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
         {/* Klar Logo */}
         <div className="flex items-center cursor-pointer" onClick={() => navigate('/dashboard')}>
-          <img src="/klar-logo-new.png" alt="Klar" className="h-10" />
+          <Logo />
         </div>
 
         {/* Right Side - Menu and Profile */}

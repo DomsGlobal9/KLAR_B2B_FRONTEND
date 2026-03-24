@@ -129,8 +129,8 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       features: extractFeatures(hotel),
       badges: hotel.badges || [],
       description: hotel.description || '',
-      latitude: hotel.latitude,
-      longitude: hotel.longitude,
+      latitude: hotel.latitude || hotel.geolocation?.latitude || hotel.position?.latitude || hotel.position?.lat || hotel.address?.latitude || hotel.Address?.Latitude || hotel.address?.position?.latitude,
+      longitude: hotel.longitude || hotel.geolocation?.longitude || hotel.position?.longitude || hotel.position?.lng || hotel.address?.longitude || hotel.Address?.Longitude || hotel.address?.position?.longitude,
       allotment: hotel.allotment,
       cancellationPolicy: getCancellationPolicyString(hotel),
       cancellationPolicies: hotel.cancellationPolicies || hotel.CancellationPolicies || [],
@@ -141,10 +141,18 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       checkOutTime: hotel.checkOutTime || hotel.checkoutTime || '',
     }));
 
-    // Helper inside the function to parse the array of objects
+    // Helper inside the function to parse the array of objects into safe UI string arrays
     const parseNames = (data: any): string[] => {
-      if (Array.isArray(data)) return data.map((d: any) => d.name || d).filter(Boolean);
-      if (typeof data === 'string' && data.trim()) return [data];
+      if (!data) return [];
+      if (typeof data === 'string') return [data.trim()].filter(Boolean);
+      if (Array.isArray(data)) {
+        return data.map((d: any) => {
+          if (!d) return '';
+          if (typeof d === 'string') return d.trim();
+          if (typeof d === 'object') return d.name || d.facilityName || d.description || d.code || '';
+          return String(d);
+        }).filter(Boolean);
+      }
       return [];
     };
 
@@ -170,13 +178,16 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
 
       // Store back parsed string representation if needed by UI
       // Important to keep as array rather than join so they render as distinct items in detailed page
-      hotel.hotelSegment = segments.length > 0 ? segments : (hotel.categoryName || hotel.segment || '');
-      hotel.hotelBoard = boards.length > 0 ? boards : (hotel.boardName || hotel.board || '');
+      hotel.hotelSegment = segments.length > 0 ? segments[0] : (hotel.categoryName || hotel.segment || '');
+      hotel.hotelSegments = segments;
+      
+      hotel.hotelBoard = boards.length > 0 ? boards[0] : (hotel.boardName || hotel.board || '');
+      hotel.hotelBoards = boards;
     });
 
     return {
       hotels,
-      total: response.data.totalRecord || hotels.length,
+      total: response.data.TotalRecord || response.data.totalRecord || response.data.TotalRecords || response.data.totalRecords || hotels.length,
     };
   } catch (error) {
     console.error('Error searching hotels:', error);

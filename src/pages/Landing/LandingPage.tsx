@@ -1,8 +1,7 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Globe, Shield, Clock } from 'lucide-react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
+import Footer from '@/components/layout/Footer';
 
 const LandingPage = () => {
   const navigate = useNavigate();
@@ -78,7 +77,7 @@ const LandingPage = () => {
         </div>
       </section>
 
-      <PackagesFooter />
+      <Footer />
     </div>
   );
 };

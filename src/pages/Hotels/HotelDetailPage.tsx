@@ -10,6 +10,7 @@ import {
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures, formatCancellationDateShort } from '../../features/hotels/services/hotelSearchService';
+import HotelFooter from '../../features/hotels/components/HotelFooter';
 import { formatHotelImageUrl } from '../../utils/hotelUtils';
 interface RoomCardProps {
   title: string;
@@ -389,7 +390,7 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ isOpen, onClose, images, ho
               <img
                 src={img}
                 alt={`${hotelName} - ${idx + 1}`}
-                className="w-full h-auto object-cover group-hover:scale-110 transition-transform duration-700"
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
               />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
             </div>
@@ -525,14 +526,14 @@ const FacilitiesModal: React.FC<FacilitiesModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-8 py-5 border-t border-gray-100 bg-gray-50/50 flex justify-end">
+        {/* <div className="px-8 py-5 border-t border-gray-100 bg-gray-50/50 flex justify-end">
           <button
             onClick={onClose}
             className="bg-[#1e1e6e] text-white px-8 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-900 transition-all shadow-lg hover:shadow-xl active:scale-95"
           >
             Close Window
           </button>
-        </div>
+        </div> */}
       </div>
     </div>
   );
@@ -1211,11 +1212,11 @@ const HotelDetailPage = () => {
               >
                 {/* Main Image */}
                 <div
-                  className="rounded-xl overflow-hidden shadow-sm"
+                  className="rounded-xl overflow-hidden shadow-sm h-full w-full"
                 >
                   {displayImages[0] ? (
-                    <div className="relative">
-                      <img src={displayImages[0]} alt="Main" className="w-full h-full object-cover" />
+                    <div className="relative h-full w-full">
+                      <img src={displayImages[0]} alt="Main" className="w-full h-full object-cover block" />
                       {hotelData.offers && hotelData.offers.length > 0 && (
                         <div className="absolute top-3 right-3 flex flex-col gap-1.5">
                           {hotelData.offers.map((offer: any, idx: number) => {
@@ -1237,18 +1238,18 @@ const HotelDetailPage = () => {
 
                 {/* Right Column Images */}
                 <div className="grid grid-rows-2 gap-[10px] h-full">
-                  <div className="rounded-xl overflow-hidden shadow-sm">
+                  <div className="rounded-xl overflow-hidden shadow-sm h-full w-full">
                     <img
                       src={displayImages[1] || displayImages[0]}
                       alt="Secondary"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover block"
                     />
                   </div>
-                  <div className="rounded-xl overflow-hidden shadow-sm relative">
+                  <div className="rounded-xl overflow-hidden shadow-sm relative h-full w-full">
                     <img
                       src={displayImages[2] || displayImages[0]}
                       alt="Tertiary"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover block"
                     />
                     {displayImages.length > 3 && (
                       <div className="absolute bottom-4 right-4 bg-white/90 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-bold text-gray-700 backdrop-blur-sm cursor-pointer shadow-lg hover:bg-white transition-all transform hover:scale-105" onClick={() => setIsGalleryOpen(true)}>
@@ -1613,6 +1614,33 @@ const HotelDetailPage = () => {
             )}
           </div>
 
+          {/* Location Map Section */}
+          <div className="mb-20" id="location">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+              <h2 className="text-2xl font-black text-gray-900 tracking-tight">Location & Map</h2>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mb-4">
+              <div className="w-full h-[400px] rounded-xl overflow-hidden relative bg-gray-100">
+                <iframe
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  loading="lazy"
+                  allowFullScreen
+                  referrerPolicy="no-referrer-when-downgrade"
+                  src={`https://maps.google.com/maps?q=${hotelData.latitude && hotelData.longitude
+                      ? `${hotelData.latitude},${hotelData.longitude}`
+                      : encodeURIComponent(hotelData.name + ' ' + (hotelData.address || hotelData.city || ''))
+                    }&hl=en&z=15&output=embed`}
+                ></iframe>
+              </div>
+            </div>
+
+
+          </div>
+
         </div>
       </main>
 
@@ -1631,6 +1659,7 @@ const HotelDetailPage = () => {
         amenities={hotelData.amenities || []}
         hotelName={hotelData.name}
       />
+      <HotelFooter />
     </div>
   );
 };

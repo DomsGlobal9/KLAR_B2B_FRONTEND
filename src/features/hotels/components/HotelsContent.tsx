@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Star, ArrowRight, Heart } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatHotelImageUrl } from '@/utils/hotelUtils';
+import HotelFooter from './HotelFooter';
 export default function HotelsContent() {
   const navigate = useNavigate();
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem('recentHotels');
@@ -31,23 +33,14 @@ export default function HotelsContent() {
     });
   };
 
-  const handleDestinationClick = (dest: any) => {
-    const checkIn = new Date();
-    checkIn.setDate(checkIn.getDate() + 7);
-    const checkOut = new Date(checkIn);
-    checkOut.setDate(checkOut.getDate() + 3);
-
-    const searchParams = {
-      location: dest.name,
-      destinationCode: dest.code,
-      checkIn: checkIn.toISOString().split('T')[0],
-      checkOut: checkOut.toISOString().split('T')[0],
-      rooms: [{ Adults: 2, Children: 0, childrenAges: [] }]
-    };
-
-    sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
-    sessionStorage.removeItem('hotelSearchResults'); // Clear old search results so the search page re-fetches
-    navigate('/hotels/search', { state: { searchParams, triggerSearch: true } });
+  const scrollCarousel = (direction: 'left' | 'right') => {
+    if (scrollRef.current) {
+      const scrollAmount = 300; // width of card + gap
+      scrollRef.current.scrollBy({
+        left: direction === 'left' ? -scrollAmount : scrollAmount,
+        behavior: 'smooth'
+      });
+    }
   };
 
   return (
@@ -103,20 +96,29 @@ export default function HotelsContent() {
                 >
                   Clear all
                 </button>
-                <button className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center">
+                <button 
+                  onClick={() => scrollCarousel('left')}
+                  className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
+                >
                   <span className="text-gray-600">&lt;</span>
                 </button>
-                <button className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center">
+                <button 
+                  onClick={() => scrollCarousel('right')}
+                  className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
+                >
                   <span className="text-gray-600">&gt;</span>
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-6">
-              {recentHotels.map((hotel, index) => (
+            <div 
+              ref={scrollRef}
+              className="flex overflow-x-auto gap-6 pb-4 snap-x no-scrollbar scroll-smooth"
+            >
+              {recentHotels.slice(0, 7).map((hotel, index) => (
                 <div
                   key={index}
                   onClick={() => handleHotelClick(hotel)}
-                  className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow cursor-pointer group"
+                  className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow cursor-pointer group shrink-0 w-[280px] snap-start"
                 >
                   <div className="relative">
                     <img src={formatHotelImageUrl(hotel.image)} alt={hotel.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -416,6 +418,7 @@ export default function HotelsContent() {
           </div>
         </section>
       </div>
+      <HotelFooter />
     </div>
   );
 }

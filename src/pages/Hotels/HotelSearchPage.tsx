@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import HotelFilters from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
-import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
+import { FaChevronRight } from 'react-icons/fa';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
-
+import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
+import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 const HotelSearchPage = () => {
   const [searchParams, setSearchParams] = useState<{
     location: string;
@@ -25,7 +26,9 @@ const HotelSearchPage = () => {
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [, setTotalHotels] = useState(0);
+  const [totalHotels, setTotalHotels] = useState(0);
+
+  const [sortBy, setSortBy] = useState<string>('price_asc');
 
   // Active filter state
   const [activeFilters, setActiveFilters] = useState<FilterState>({
@@ -39,6 +42,7 @@ const HotelSearchPage = () => {
 
 
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const storedParams = sessionStorage.getItem('hotelSearchParams');
@@ -136,18 +140,35 @@ const HotelSearchPage = () => {
       console.log('Sending Search Request:', apiParams);
       const response = await searchHotels(apiParams);
       console.log('Received Search Response:', response);
-      setAllHotels(response.hotels);
+      
+      if (page === 1) {
+        setAllHotels(response.hotels);
+        sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
+      } else {
+        setAllHotels((prev) => [...prev, ...response.hotels]);
+        const storedResults = sessionStorage.getItem('hotelSearchResults');
+        if (storedResults) {
+          try {
+            const parsed = JSON.parse(storedResults);
+            parsed.hotels = [...parsed.hotels, ...response.hotels];
+            sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
+          } catch (e) {}
+        }
+      }
+      
       setTotalHotels(response.total || response.hotels.length);
-      sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
-      // Reset filters on new search
-      setActiveFilters({
-        starRatings: [],
-        priceRange: [0, 0],
-        mealTypes: [],
-        propertyTypes: [],
-        amenities: [],
-        searchText: '',
-      });
+      
+      // Reset filters on new search only if page 1
+      if (page === 1) {
+        setActiveFilters({
+          starRatings: [],
+          priceRange: [0, 0],
+          mealTypes: [],
+          propertyTypes: [],
+          amenities: [],
+          searchText: '',
+        });
+      }
     } catch (error) {
       console.error('Search failed', error);
     } finally {
@@ -182,8 +203,11 @@ const HotelSearchPage = () => {
 
       // 4. Meal types
       if (activeFilters.mealTypes.length > 0) {
-        const hotelMealType = getHotelMealType(hotel);
-        if (!hotelMealType || !activeFilters.mealTypes.includes(hotelMealType)) return false;
+        const hotelMealTypes = getHotelMealTypes(hotel);
+        if (hotelMealTypes.length === 0) return false;
+        
+        const hasMatch = hotelMealTypes.some(t => activeFilters.mealTypes.includes(t));
+        if (!hasMatch) return false;
       }
 
       // 5. Property types
@@ -202,27 +226,25 @@ const HotelSearchPage = () => {
       }
 
       return true;
+    }).sort((a, b) => {
+      if (sortBy === 'price_asc') {
+        return (a.price || 0) - (b.price || 0);
+      }
+      if (sortBy === 'price_desc') {
+        return (b.price || 0) - (a.price || 0);
+      }
+      if (sortBy === 'rating_desc') {
+        const ratingDiff = (b.starRating || 0) - (a.starRating || 0);
+        return ratingDiff !== 0 ? ratingDiff : (a.price || 0) - (b.price || 0);
+      }
+      if (sortBy === 'rating_asc') {
+        const ratingDiff = (a.starRating || 0) - (b.starRating || 0);
+        return ratingDiff !== 0 ? ratingDiff : (a.price || 0) - (b.price || 0);
+      }
+      return 0;
     });
-  }, [allHotels, activeFilters]);
+  }, [allHotels, activeFilters, sortBy]);
 
-  const getRoomsGuestsSummary = () => {
-    if (!searchParams || !searchParams.rooms || searchParams.rooms.length === 0) {
-      return '1 Room, 2 Guests';
-    }
-
-    const totalRooms = searchParams.rooms.length;
-    const totalAdults = searchParams.rooms.reduce((sum, room) => sum + room.Adults, 0);
-    const totalChildren = searchParams.rooms.reduce((sum, room) => sum + room.Children, 0);
-    const totalGuests = totalAdults + totalChildren;
-
-    return `${totalRooms} Room${totalRooms > 1 ? 's' : ''}, ${totalGuests} Guest${totalGuests > 1 ? 's' : ''}`;
-  };
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
-  };
 
   return (
     <>
@@ -232,39 +254,49 @@ const HotelSearchPage = () => {
         <div className="bg-[#1e1e6e] text-white p-4 py-6">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 items-end">
             <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
-              <div className="relative">
+              <div className="relative z-[60]">
                 <label className="text-[10px] text-gray-300 block mb-1">
                   City, Property Name Or Location
                 </label>
-                <input
-                  type="text"
-                  value={searchParams?.location || 'Select Location'}
-                  className="w-full bg-transparent border-b border-gray-400 pb-2 text-sm font-medium focus:outline-none"
-                  readOnly
+                <DestinationAutocomplete
+                  value={searchParams?.location || ''}
+                  onChange={(loc, code) => setSearchParams(prev => prev ? { ...prev, location: loc, destinationCode: code } : null)}
+                  placeholder="Select Location"
+                  className="w-full bg-transparent !border-0 !border-b !border-gray-400 pb-2 text-sm font-medium focus:outline-none text-white pl-8 !rounded-none focus:!ring-0"
                 />
               </div>
               <div className="relative">
                 <label className="text-[10px] text-gray-300 block mb-1">Check In</label>
                 <div className="flex justify-between items-center border-b border-gray-400 pb-2">
-                  <span className="text-sm font-medium">
-                    {searchParams?.checkIn ? formatDate(searchParams.checkIn) : 'Select Date'}
-                  </span>
-                  <FaCalendarAlt className="text-gray-400" />
+                  <input
+                    type="date"
+                    value={searchParams?.checkIn || ''}
+                    min={new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkIn: e.target.value } : null)}
+                    className="w-full bg-transparent text-white text-sm font-medium focus:outline-none appearance-none [&::-webkit-calendar-picker-indicator]:invert cursor-pointer"
+                  />
                 </div>
               </div>
               <div className="relative">
                 <label className="text-[10px] text-gray-300 block mb-1">Check Out</label>
                 <div className="flex justify-between items-center border-b border-gray-400 pb-2">
-                  <span className="text-sm font-medium">
-                    {searchParams?.checkOut ? formatDate(searchParams.checkOut) : 'Select Date'}
-                  </span>
-                  <FaCalendarAlt className="text-gray-400" />
+                  <input
+                    type="date"
+                    value={searchParams?.checkOut || ''}
+                    min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkOut: e.target.value } : null)}
+                    className="w-full bg-transparent text-white text-sm font-medium focus:outline-none appearance-none [&::-webkit-calendar-picker-indicator]:invert cursor-pointer"
+                  />
                 </div>
               </div>
-              <div className="relative">
+              <div className="relative z-50">
                 <label className="text-[10px] text-gray-300 block mb-1">Rooms &amp; Guests</label>
-                <div className="flex justify-between items-center border-b border-gray-400 pb-2">
-                  <span className="text-sm font-medium">{getRoomsGuestsSummary()}</span>
+                <div className="border-b border-gray-400">
+                  <RoomGuestSelector
+                    rooms={searchParams?.rooms || []}
+                    onChange={(rooms) => setSearchParams(prev => prev ? { ...prev, rooms } : null)}
+                    className="!border-none !bg-transparent text-white text-sm font-medium focus:!ring-0 !p-0 !pb-2 !pl-8 !rounded-none w-full w-full"
+                  />
                 </div>
               </div>
             </div>
@@ -281,7 +313,7 @@ const HotelSearchPage = () => {
         <div className="max-w-7xl mx-auto px-4 py-4">
           {/* Breadcrumb */}
           <div className="flex items-center text-xs text-blue-500 mb-4">
-            <span className="cursor-pointer hover:underline">Home</span>
+            <span onClick={() => navigate('/')} className="cursor-pointer hover:underline">Home</span>
             <FaChevronRight className="mx-2 text-gray-400" size={10} />
             <span className="text-gray-600">
               Hotels In {searchParams?.location || 'Selected Location'}
@@ -290,12 +322,15 @@ const HotelSearchPage = () => {
 
           <div className="flex flex-col md:flex-row gap-6">
             {/* Sidebar */}
-            <div className="w-full md:w-64 flex-shrink-0">
+            <div className="w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300 z-10 pb-4">
 
 
-              <HotelFilters hotels={allHotels} onFilterChange={setActiveFilters} />
+              <HotelFilters hotels={allHotels} filteredHotels={filteredHotels} onFilterChange={setActiveFilters} />
 
-              <button className="w-full mt-4 bg-white border border-blue-200 text-blue-500 font-bold py-3 rounded shadow-sm uppercase text-sm flex justify-center items-center hover:bg-blue-50">
+              <button 
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="w-full mt-4 bg-white border border-blue-200 text-blue-500 font-bold py-3 rounded shadow-sm uppercase text-sm flex justify-center items-center hover:bg-blue-50"
+              >
                 SCROLL TO TOP <span className="ml-2">↑</span>
               </button>
             </div>
@@ -304,13 +339,20 @@ const HotelSearchPage = () => {
             <div className="flex-grow">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-md font-bold text-gray-800">
-                  Showing {filteredHotels.length} of {allHotels.length} Properties in{' '}
+                  Showing {totalHotels} Properties in{' '}
                   {searchParams?.location || 'Selected Location'}
                 </h2>
                 <div className="flex items-center gap-2">
-                  <button className="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm">
-                    Sort By : Price ( Low to High )
-                  </button>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    <option value="price_asc">Sort By : Price ( Low to High )</option>
+                    <option value="price_desc">Sort By : Price ( High to Low )</option>
+                    <option value="rating_desc">Sort By : Rating ( High to Low )</option>
+                    <option value="rating_asc">Sort By : Rating ( Low to High )</option>
+                  </select>
                 </div>
               </div>
 
@@ -331,7 +373,7 @@ const HotelSearchPage = () => {
                 hotels={filteredHotels}
                 isLoading={isLoading}
                 currentPage={currentPage}
-                totalRecords={filteredHotels.length}
+                totalRecords={totalHotels}
                 onPageChange={handleSearch}
               />
             </div>
@@ -342,21 +384,20 @@ const HotelSearchPage = () => {
   );
 };
 
-// ── Helpers (mirrored from HotelFilters so page can apply the same logic) ─────
+/** Scan all possible sources for meal types in a hotel */
+const getHotelMealTypes = (hotel: Hotel): string[] => {
+  const types = new Set<string>();
+  
+  if (Array.isArray(hotel.hotelBoards) && hotel.hotelBoards.length > 0) {
+    hotel.hotelBoards.forEach(b => {
+      if (typeof b === 'string' && b.trim()) {
+        const titleCase = b.trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+        types.add(titleCase);
+      }
+    });
+  }
 
-const MEAL_TYPE_KEYWORDS: Record<string, string> = {
-  'room only': 'Room Only',
-  ro: 'Room Only',
-  'bed and breakfast': 'Bed and Breakfast',
-  bb: 'Bed and Breakfast',
-  'b&b': 'Bed and Breakfast',
-  'half board': 'Half Board',
-  hb: 'Half Board',
-  'full board': 'Full Board',
-  fb: 'Full Board',
-  'all inclusive': 'All Inclusive',
-  ai: 'All Inclusive',
-  'all-inclusive': 'All Inclusive',
+  return Array.from(types);
 };
 
 const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
@@ -367,27 +408,6 @@ const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
   hostel: 'Hostel',
   guesthouse: 'Guesthouse',
   motel: 'Motel',
-};
-
-const getMealTypeLabel = (raw: string): string | null => {
-  const lower = raw.toLowerCase().trim();
-  for (const [key, label] of Object.entries(MEAL_TYPE_KEYWORDS)) {
-    if (lower === key || lower.includes(key)) return label;
-  }
-  return null;
-};
-
-const getHotelMealType = (hotel: Hotel): string | null => {
-  const sources: string[] = [
-    ...(hotel.features || []),
-    ...(hotel.amenities || []),
-    ...(Array.isArray(hotel.hotelSegment) ? hotel.hotelSegment : [hotel.hotelSegment || '']),
-  ];
-  for (const src of sources) {
-    const label = getMealTypeLabel(src);
-    if (label) return label;
-  }
-  return null;
 };
 
 const getPropertyTypeLabel = (hotel: Hotel): string | null => {

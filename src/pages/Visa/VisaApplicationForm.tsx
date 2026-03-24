@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
+import Footer from '@/components/layout/Footer';
 import { ChevronLeft, HelpCircle, Check } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -1030,7 +1030,7 @@ const VisaApplicationForm = () => {
       </main>
 
       <div className="mt-20">
-        <PackagesFooter />
+        <Footer />
       </div>
     </div>
   );
