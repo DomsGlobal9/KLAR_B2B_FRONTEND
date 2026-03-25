@@ -346,7 +346,7 @@ const HotelReviewBooking = () => {
         ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
       };
 
-      setBookingStatus('Step 1/2: Running RateGain Precheck...');
+      setBookingStatus('Running RateGain Precheck...');
       console.log('--- START BOOKING FLOW ---');
       console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
       console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
@@ -426,7 +426,7 @@ const HotelReviewBooking = () => {
           });
         }
 
-        setBookingStatus('Step 2/2: Committing Reservation to RateGain...');
+        setBookingStatus('Committing Reservation to RateGain...');
         console.log('Phase 2: Commit');
 
         // Extract fresh data from Precheck response (v1.5.3 structure)

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plane, Building2, Palmtree, FileText, Shield, MapPin, Calendar, Users, Search, IndianRupee, ArrowRightLeft } from 'lucide-react';
+import { Plane, Building2, Palmtree, FileText, Shield, MapPin, Calendar, Users, Search, ArrowRightLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
@@ -120,7 +120,7 @@ export default function DashboardSearchCard({
   const [hotelDestCode, setHotelDestCode] = useState('');
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
-  const [bookForGroup, setBookForGroup] = useState(false);
+  const [bookForGroup] = useState(false);
   const [rooms, setRooms] = useState<RoomOccupancy[]>([
     { numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] },
   ]);
@@ -270,11 +270,11 @@ export default function DashboardSearchCard({
               {/* Bottom Row Inputs */}
               <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_1.2fr] gap-4">
                 {/* Rooms and Guests */}
-                <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full overflow-hidden">
+                <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full">
                   <RoomGuestSelector
                     rooms={rooms}
                     onChange={setRooms}
-                    className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none focus:ring-0 !border-0 py-0 !pl-11"
+                    className="w-full bg-transparent px-4 border-0"
                   />
                 </div>
 

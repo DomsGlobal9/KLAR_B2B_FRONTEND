@@ -160,7 +160,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
       style={{ minHeight: '220px' }}
     >
       {/* ── Image ── */}
-      <div 
+      <div
         className="relative md:w-[280px] w-full md:min-h-full min-h-[200px] flex-shrink-0 group/carousel bg-gray-100 overflow-hidden"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
@@ -173,9 +173,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 src={formatHotelImageUrl(imgUrl)}
                 alt={`${name} - view ${idx + 1}`}
                 loading={idx === 0 ? "lazy" : "eager"}
-                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out z-10 ${
-                  idx === currentImageIndex ? 'opacity-100' : 'opacity-0'
-                }`}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out z-10 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'
+                  }`}
               />
             ))}
             {allImages.length > 1 && (
@@ -197,9 +196,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   {allImages.slice(0, 5).map((_, idx) => (
                     <div
                       key={idx}
-                      className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${
-                        idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
-                      }`}
+                      className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
+                        }`}
                     />
                   ))}
                   {allImages.length > 5 && (
@@ -358,7 +356,6 @@ const HotelCard: React.FC<HotelCardProps> = ({
               <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
                 taxes & fees may apply
                 <br />
-                <span className="text-[9px] italic">*collected on website if not included</span>
               </span>
             </div>
 

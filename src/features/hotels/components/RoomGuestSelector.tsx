@@ -109,17 +109,17 @@ const RoomGuestSelector = ({
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <div className="relative">
-        <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-        <input
-          type="text"
-          value={getSummaryText()}
-          readOnly
-          onClick={() => setIsOpen(!isOpen)}
-          placeholder="Select rooms & guests"
-          className={`w-full pl-10 pr-4 py-3 border border-gray-300  focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none cursor-pointer ${className}`}
-        />
-      </div>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full flex items-center text-left transition-all ${className}`}
+        style={{ minHeight: '52px' }}
+      >
+        <Users className="shrink-0 text-gray-400 w-5 h-5 mr-3" />
+        <span className="text-sm font-medium text-gray-700 truncate">
+          {getSummaryText()}
+        </span>
+      </button>
 
       {isOpen && (
         <div
