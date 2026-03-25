@@ -96,8 +96,8 @@ export default function LocationAutocomplete({
   };
 
   return (
-    <div className="relative" ref={containerRef}>
-      <div className="relative">
+    <div className="relative w-full h-full" ref={containerRef}>
+      <div className="relative w-full h-full">
         <input
           type="text"
           value={query}

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
-import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal';  
+import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal.tsx';  
 
 export default function CommonSearchBarEnhanced({
   onSearch,

@@ -1,51 +1,55 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export interface DateWithPrice {
+export interface DateItem {
   dayName: string;
   monthName: string;
   day: number;
   price: number;
   dateStr: string;
-  isSelected?: boolean;
+  isSelected: boolean;
 }
 
-interface DateSelectorProps {
-  dates: DateWithPrice[];
+export interface DateSelectorProps {
+  dates: DateItem[];
   selectedDate: string;
-  onSelectDate: (date: string) => void;
+  onSelectDate: (dateStr: string) => void;
 }
 
 export default function DateSelector({ dates, selectedDate, onSelectDate }: DateSelectorProps) {
   return (
-    <div className="bg-white shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 py-4">
-        <div className="flex items-center justify-center gap-2">
-          <button className="p-2 hover:bg-gray-100 rounded">
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          {dates.map((date) => (
-            <button
-              key={date.dateStr}
-              onClick={() => onSelectDate(date.dateStr)}
-              className={`px-6 py-3 rounded-lg text-center transition-all ${
-                date.isSelected || date.dateStr === selectedDate
-                  ? 'bg-black text-white'
-                  : 'bg-white hover:bg-gray-50 border border-gray-200'
-              }`}
-            >
-              <div className="text-xs font-medium">{date.dayName}</div>
-              <div className="text-base font-bold">
-                {date.monthName} {date.day}
-              </div>
-              <div className="text-xs">₹ {date.price.toLocaleString('en-IN')}</div>
-            </button>
-          ))}
-          <button className="p-2 hover:bg-gray-100 rounded">
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-2 mb-6 mt-6 flex items-center justify-between">
+      <button className="p-2 text-gray-400 hover:text-gray-800 hover:bg-gray-50 rounded-full transition-colors">
+        <ChevronLeft size={20} />
+      </button>
+
+      <div className="flex-1 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 overflow-x-auto">
+        {dates.map((item, index) => (
+          <div
+            key={index}
+            onClick={() => onSelectDate(item.dateStr)}
+            className={`
+              flex flex-col items-center justify-center py-3 rounded-lg cursor-pointer transition-all
+              ${item.isSelected
+                ? 'bg-blue-600 text-white shadow-md transform scale-105'
+                : 'hover:bg-gray-50 text-gray-600'
+              }
+            `}
+          >
+            <span className={`text-[10px] font-bold uppercase mb-1 ${item.isSelected ? 'text-blue-100' : 'text-gray-400'}`}>
+              {item.dayName}
+            </span>
+            <span className="text-sm font-bold mb-1">{item.day} {item.monthName}</span>
+            <span className={`text-xs ${item.isSelected ? 'text-white' : 'text-gray-500'}`}>
+              ₹ {item.price.toLocaleString('en-IN')}
+            </span>
+          </div>
+        ))}
       </div>
+
+      <button className="p-2 text-gray-400 hover:text-gray-800 hover:bg-gray-50 rounded-full transition-colors">
+        <ChevronRight size={20} />
+      </button>
     </div>
   );
 }

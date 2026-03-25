@@ -14,30 +14,82 @@ export interface FilterState {
 
 interface HotelFiltersProps {
   hotels: Hotel[];
+  isLoading?: boolean;
   filteredHotels?: Hotel[];
   onFilterChange?: (filters: FilterState) => void;
 }
 
-// Known property type keywords
+const SkeletonHotelFilters = () => (
+  <div className="w-full bg-white rounded-lg shadow-sm p-4 border border-gray-100 animate-pulse">
+    <div className="flex justify-between items-center mb-6">
+      <div className="h-5 bg-gray-200 rounded w-16"></div>
+      <div className="h-4 bg-gray-100 rounded w-12"></div>
+    </div>
+    
+    <div className="h-28 bg-gray-100 rounded-xl mb-6"></div>
+    
+    <div className="mb-8">
+      <div className="h-4 bg-gray-200 rounded w-32 mb-4"></div>
+      <div className="flex flex-wrap gap-2">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="h-8 bg-gray-100 rounded-full w-20"></div>
+        ))}
+      </div>
+    </div>
+
+    <div className="h-10 bg-gray-50 rounded-xl mb-8"></div>
+
+    <div className="mb-8">
+      <div className="h-4 bg-gray-200 rounded w-24 mb-4"></div>
+      <div className="flex gap-2">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="h-10 bg-gray-100 rounded-xl flex-1"></div>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <div className="h-4 bg-gray-200 rounded w-28 mb-4"></div>
+      <div className="space-y-3">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="h-8 bg-gray-50 rounded-lg w-full"></div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// Known property type keywords for normalization
 const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
+  'resort': 'Resort',
   'hotel': 'Hotel',
   'apartment': 'Apartment',
   'villa': 'Villa',
-  'resort': 'Resort',
   'hostel': 'Hostel',
   'guesthouse': 'Guesthouse',
   'b&b': 'B&B',
   'motel': 'Motel',
+  'lodge': 'Lodge',
+  'camp': 'Camp',
+  'tent': 'Tent',
+  'palace': 'Hotel', // Often grouped with high-end hotels
 };
 
 /** Extracts the canonical property type label from hotel data */
 const getPropertyTypeLabel = (hotel: Hotel): string | null => {
+  // First priority: check hotelSegment (already mapped in service)
+  const segment = (hotel.hotelSegment || '').toLowerCase();
+  for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
+    if (segment.includes(key)) return label;
+  }
+
+  // Second priority: name and amenities
   const sources = [
-    hotel.hotelSegment,
+    hotel.name || '',
     ...(hotel.amenities || []),
     ...(hotel.features || []),
-    hotel.name || '',
   ];
+  
   for (const src of sources) {
     const text = Array.isArray(src) ? src.join(' ') : String(src || '');
     const lower = text.toLowerCase();
@@ -45,7 +97,15 @@ const getPropertyTypeLabel = (hotel: Hotel): string | null => {
       if (lower.includes(key)) return label;
     }
   }
-  return 'Hotel'; // default
+
+  // If we have a segment but no keyword match, use a cleaner version of the segment
+  if (hotel.hotelSegment) {
+    const cleanSegment = hotel.hotelSegment.split(' ').pop() || hotel.hotelSegment;
+    // Capitalize first letter
+    return cleanSegment.charAt(0).toUpperCase() + cleanSegment.slice(1).toLowerCase();
+  }
+
+  return 'Hotel'; // final default
 };
 
 /** Scan all possible sources for meal types in a hotel */
@@ -67,7 +127,7 @@ const getHotelMealTypes = (hotel: Hotel): string[] => {
 
 const AMENITIES_SHOW_INITIAL = 5;
 
-const HotelFilters = ({ hotels, filteredHotels = [], onFilterChange }: HotelFiltersProps) => {
+const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilterChange }: HotelFiltersProps) => {
   const [filters, setFilters] = useState<FilterState>({
     starRatings: [],
     priceRange: [0, 0], // will be initialised from data
@@ -201,6 +261,8 @@ const HotelFilters = ({ hotels, filteredHotels = [], onFilterChange }: HotelFilt
   };
 
   // ── Render ───────────────────────────────────────────────────────────────────
+  if (isLoading) return <SkeletonHotelFilters />;
+
   return (
     <div className="w-full bg-white rounded-lg shadow-sm p-4 border border-gray-100">
       {/* Header */}

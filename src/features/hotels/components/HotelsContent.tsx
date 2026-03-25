@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatHotelImageUrl } from '@/utils/hotelUtils';
-import HotelFooter from './HotelFooter';
+import Footer from '@/components/layout/Footer';
+
 export default function HotelsContent() {
   const navigate = useNavigate();
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
@@ -96,13 +97,13 @@ export default function HotelsContent() {
                 >
                   Clear all
                 </button>
-                <button 
+                <button
                   onClick={() => scrollCarousel('left')}
                   className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
                 >
                   <span className="text-gray-600">&lt;</span>
                 </button>
-                <button 
+                <button
                   onClick={() => scrollCarousel('right')}
                   className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
                 >
@@ -110,7 +111,7 @@ export default function HotelsContent() {
                 </button>
               </div>
             </div>
-            <div 
+            <div
               ref={scrollRef}
               className="flex overflow-x-auto gap-6 pb-4 snap-x no-scrollbar scroll-smooth"
             >
@@ -418,7 +419,7 @@ export default function HotelsContent() {
           </div>
         </section>
       </div>
-      <HotelFooter />
+      <Footer />
     </div>
   );
 }

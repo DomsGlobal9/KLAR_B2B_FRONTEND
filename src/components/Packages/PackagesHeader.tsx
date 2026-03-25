@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Plane, Hotel, FileText, Shield, Calendar, Menu, User } from 'lucide-react';
 import ProfileDropdown from '../ProfileComponents/ProfileDropdown';
 import { useScroll } from '../../hooks/useScroll';
-import Logo from '../Logo';
 
 interface PackagesHeaderProps {
   activeService?: 'flights' | 'hotels' | 'visa' | 'insurance' | 'holiday';
@@ -57,7 +56,7 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
           className="flex items-center cursor-pointer select-none"
           onClick={() => navigate('/dashboard')}
         >
-          <Logo />
+          <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
         </div>
 
         {/* Main Navigation Pill */}

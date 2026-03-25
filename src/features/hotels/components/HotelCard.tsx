@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { formatHotelImageUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
   name: string;
@@ -38,6 +38,29 @@ const HotelCard: React.FC<HotelCardProps> = ({
   checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = []
 }) => {
   const navigate = useNavigate();
+
+  // Calculate nights from session storage search params
+  const searchParams = React.useMemo(() => {
+    try {
+      const stored = sessionStorage.getItem('hotelSearchParams');
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      return null;
+    }
+  }, []);
+
+  const nights = React.useMemo(() => {
+    return calculateNights(searchParams?.checkIn, searchParams?.checkOut);
+  }, [searchParams]);
+
+  const perNightPrice = React.useMemo(() => {
+    return Math.round(price / nights);
+  }, [price, nights]);
+
+  const perNightOriginalPrice = React.useMemo(() => {
+    return originalPrice ? Math.round(originalPrice / nights) : null;
+  }, [originalPrice, nights]);
+
   const allImages = React.useMemo(() => {
     if (images && images.length > 0) return images;
     if (image) return [image];
@@ -312,24 +335,32 @@ const HotelCard: React.FC<HotelCardProps> = ({
             )}
 
             {/* Striking original price */}
-            {originalPrice && originalPrice > price && (
+            {perNightOriginalPrice && perNightOriginalPrice > perNightPrice && (
               <span className="text-gray-400 text-[14px] line-through font-medium">
-                ₹{originalPrice.toLocaleString()}
+                ₹{perNightOriginalPrice.toLocaleString()}
               </span>
             )}
 
             {/* Main price */}
             <div className="flex items-baseline gap-1">
               <span className="text-[28px] font-black text-gray-900 leading-none">
-                ₹{price.toLocaleString()}
+                ₹{perNightPrice.toLocaleString()}
               </span>
+              <span className="text-gray-500 text-[12px] font-bold">/ night</span>
             </div>
 
-            <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
-              per night · taxes & fees may apply
-              <br />
-              <span className="text-[9px] italic">*collected on website if not included</span>
-            </span>
+            <div className="flex flex-col items-end">
+              {nights > 1 && (
+                <span className="text-blue-600 text-[12px] font-bold">
+                  Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
+                </span>
+              )}
+              <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
+                taxes & fees may apply
+                <br />
+                <span className="text-[9px] italic">*collected on website if not included</span>
+              </span>
+            </div>
 
             {/* Book CTA */}
             <button

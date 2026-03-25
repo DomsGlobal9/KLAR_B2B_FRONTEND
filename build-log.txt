@@ -1,0 +1,79 @@
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+
+/fonts/Inter-Regular.woff2 referenced in /fonts/Inter-Regular.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+/fonts/Inter-SemiBold.woff2 referenced in /fonts/Inter-SemiBold.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+[32m✓[39m 2125 modules transformed.
+rendering chunks...
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) C:/Users/Sudhe/OneDrive/Desktop/Klar/KLAR_B2B_FRONTEND/src/features/flights/components/modals/FlightDetailsModal.tsx is dynamically imported by C:/Users/Sudhe/OneDrive/Desktop/Klar/KLAR_B2B_FRONTEND/src/features/flights/components/MultiCityFlight.tsx but also statically imported by C:/Users/Sudhe/OneDrive/Desktop/Klar/KLAR_B2B_FRONTEND/src/features/flights/components/ReturnFlight.tsx, dynamic import will not move module into another chunk.
+[39m
+computing gzip size...
+[2mdist/[22m[32mindex.html                                [39m[1m[2m    0.99 kB[22m[1m[22m[2m │ gzip:     0.48 kB[22m
+[2mdist/[22m[35massets/HotelSearchPage-CIGW-MKW.css       [39m[1m[2m   15.61 kB[22m[1m[22m[2m │ gzip:     6.46 kB[22m
+[2mdist/[22m[35massets/index-CHJz62u8.css                 [39m[1m[2m  139.41 kB[22m[1m[22m[2m │ gzip:    20.33 kB[22m
+[2mdist/[22m[36massets/check-FxZGmmEx.js                  [39m[1m[2m    0.29 kB[22m[1m[22m[2m │ gzip:     0.24 kB[22m
+[2mdist/[22m[36massets/chevron-down-D6eUXKWc.js           [39m[1m[2m    0.30 kB[22m[1m[22m[2m │ gzip:     0.24 kB[22m
+[2mdist/[22m[36massets/chevron-right-CAlwW95_.js          [39m[1m[2m    0.30 kB[22m[1m[22m[2m │ gzip:     0.24 kB[22m
+[2mdist/[22m[36massets/chevron-left-DoJxP6SF.js           [39m[1m[2m    0.30 kB[22m[1m[22m[2m │ gzip:     0.25 kB[22m
+[2mdist/[22m[36massets/loader-2-CkaSfG64.js               [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.25 kB[22m
+[2mdist/[22m[36massets/x-BxaTBbt0.js                      [39m[1m[2m    0.32 kB[22m[1m[22m[2m │ gzip:     0.25 kB[22m
+[2mdist/[22m[36massets/search-CFCytzKN.js                 [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
+[2mdist/[22m[36massets/useScroll-DdnXKzEw.js              [39m[1m[2m    0.35 kB[22m[1m[22m[2m │ gzip:     0.24 kB[22m
+[2mdist/[22m[36massets/bell-CYgejjJJ.js                   [39m[1m[2m    0.38 kB[22m[1m[22m[2m │ gzip:     0.29 kB[22m
+[2mdist/[22m[36massets/star-Cf3LagQ4.js                   [39m[1m[2m    0.38 kB[22m[1m[22m[2m │ gzip:     0.29 kB[22m
+[2mdist/[22m[36massets/index-BND0fcaa.js                  [39m[1m[2m    0.38 kB[22m[1m[22m[2m │ gzip:     0.25 kB[22m
+[2mdist/[22m[36massets/index-fqd_d8bC.js                  [39m[1m[2m    0.39 kB[22m[1m[22m[2m │ gzip:     0.25 kB[22m
+[2mdist/[22m[36massets/briefcase-DiYklXS4.js              [39m[1m[2m    0.40 kB[22m[1m[22m[2m │ gzip:     0.30 kB[22m
+[2mdist/[22m[36massets/menu-BGyxJrso.js                   [39m[1m[2m    0.41 kB[22m[1m[22m[2m │ gzip:     0.28 kB[22m
+[2mdist/[22m[36massets/arrow-right-left-CFE2hKdI.js       [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:     0.30 kB[22m
+[2mdist/[22m[36massets/alert-circle-CrJ7pX5H.js           [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:     0.29 kB[22m
+[2mdist/[22m[36massets/utensils-oJJVp-ND.js               [39m[1m[2m    0.43 kB[22m[1m[22m[2m │ gzip:     0.31 kB[22m
+[2mdist/[22m[36massets/alert-triangle-BK6BsBKC.js         [39m[1m[2m    0.43 kB[22m[1m[22m[2m │ gzip:     0.31 kB[22m
+[2mdist/[22m[36massets/hotelUtils-Cpu0bwJ0.js             [39m[1m[2m    0.45 kB[22m[1m[22m[2m │ gzip:     0.29 kB[22m
+[2mdist/[22m[36massets/users-Csr6L5j3.js                  [39m[1m[2m    0.47 kB[22m[1m[22m[2m │ gzip:     0.32 kB[22m
+[2mdist/[22m[36massets/shield-check-dbqfg8bO.js           [39m[1m[2m    0.49 kB[22m[1m[22m[2m │ gzip:     0.35 kB[22m
+[2mdist/[22m[36massets/index-BqiNPoOP.js                  [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
+[2mdist/[22m[36massets/hotel-DTck2LOy.js                  [39m[1m[2m    0.71 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
+[2mdist/[22m[36massets/wifi-Cmuhg9Hw.js                   [39m[1m[2m    0.93 kB[22m[1m[22m[2m │ gzip:     0.43 kB[22m
+[2mdist/[22m[36massets/package-xIGzomx8.js                [39m[1m[2m    0.98 kB[22m[1m[22m[2m │ gzip:     0.45 kB[22m
+[2mdist/[22m[36massets/api.config-CProWR7g.js             [39m[1m[2m    1.01 kB[22m[1m[22m[2m │ gzip:     0.54 kB[22m
+[2mdist/[22m[36massets/VisaSelection-DFpZVELR.js          [39m[1m[2m    1.24 kB[22m[1m[22m[2m │ gzip:     0.60 kB[22m
+[2mdist/[22m[36massets/flightMapper-BvRJe_Ou.js           [39m[1m[2m    2.43 kB[22m[1m[22m[2m │ gzip:     1.02 kB[22m
+[2mdist/[22m[36massets/ContactInfo-CxQz1ofn.js            [39m[1m[2m    2.52 kB[22m[1m[22m[2m │ gzip:     1.01 kB[22m
+[2mdist/[22m[36massets/PackagesHeader-CZQWAxFS.js         [39m[1m[2m    2.54 kB[22m[1m[22m[2m │ gzip:     1.15 kB[22m
+[2mdist/[22m[36massets/Footer-BHQPACOM.js                 [39m[1m[2m    3.67 kB[22m[1m[22m[2m │ gzip:     1.24 kB[22m
+[2mdist/[22m[36massets/flights.api-BJ_mJZGM.js            [39m[1m[2m    4.92 kB[22m[1m[22m[2m │ gzip:     1.82 kB[22m
+[2mdist/[22m[36massets/hotelBookingService-CE3UJXn-.js    [39m[1m[2m    5.08 kB[22m[1m[22m[2m │ gzip:     1.90 kB[22m
+[2mdist/[22m[36massets/ProfileDropdown-Cv27ZwKJ.js        [39m[1m[2m    5.13 kB[22m[1m[22m[2m │ gzip:     1.76 kB[22m
+[2mdist/[22m[36massets/hotelSearchService-Cgpzpwdx.js     [39m[1m[2m    5.80 kB[22m[1m[22m[2m │ gzip:     2.34 kB[22m
+[2mdist/[22m[36massets/PackagesPage-Bggg1f78.js           [39m[1m[2m    6.47 kB[22m[1m[22m[2m │ gzip:     1.92 kB[22m
+[2mdist/[22m[36massets/ToursPage-B1E1PKf_.js              [39m[1m[2m    6.87 kB[22m[1m[22m[2m │ gzip:     2.04 kB[22m
+[2mdist/[22m[36massets/PrivacyPolicy-DIxQR0-T.js          [39m[1m[2m    7.73 kB[22m[1m[22m[2m │ gzip:     2.37 kB[22m
+[2mdist/[22m[36massets/PackageResultCard-CcRUoOXB.js      [39m[1m[2m    8.78 kB[22m[1m[22m[2m │ gzip:     2.38 kB[22m
+[2mdist/[22m[36massets/RoomGuestSelector-Bqo-EJFD.js      [39m[1m[2m    9.46 kB[22m[1m[22m[2m │ gzip:     2.88 kB[22m
+[2mdist/[22m[36massets/TermsAndConditions-D96MNI3Y.js     [39m[1m[2m   12.45 kB[22m[1m[22m[2m │ gzip:     3.62 kB[22m
+[2mdist/[22m[36massets/PackageDetailPage-DH7Hbgnj.js      [39m[1m[2m   13.51 kB[22m[1m[22m[2m │ gzip:     3.62 kB[22m
+[2mdist/[22m[36massets/index-g_3ExFHx.js                  [39m[1m[2m   14.23 kB[22m[1m[22m[2m │ gzip:     5.04 kB[22m
+[2mdist/[22m[36massets/VisaContent-DWjLF-ob.js            [39m[1m[2m   17.84 kB[22m[1m[22m[2m │ gzip:     5.02 kB[22m
+[2mdist/[22m[36massets/SettingsPage-FJb1gIB0.js           [39m[1m[2m   20.14 kB[22m[1m[22m[2m │ gzip:     4.63 kB[22m
+[2mdist/[22m[36massets/purify.es-CFh60W_8.js              [39m[1m[2m   22.77 kB[22m[1m[22m[2m │ gzip:     8.79 kB[22m
+[2mdist/[22m[36massets/VisaApplicationForm-D9gtjDqP.js    [39m[1m[2m   26.79 kB[22m[1m[22m[2m │ gzip:     6.30 kB[22m
+[2mdist/[22m[36massets/HotelDetailPage-CFxSTuts.js        [39m[1m[2m   46.68 kB[22m[1m[22m[2m │ gzip:    12.23 kB[22m
+[2mdist/[22m[36massets/index-BIJw5jwQ.js                  [39m[1m[2m   46.79 kB[22m[1m[22m[2m │ gzip:    10.73 kB[22m
+[2mdist/[22m[36massets/index-BPZ9tiFL.js                  [39m[1m[2m   64.51 kB[22m[1m[22m[2m │ gzip:    12.42 kB[22m
+[2mdist/[22m[36massets/index-diO8sZF8.js                  [39m[1m[2m   91.79 kB[22m[1m[22m[2m │ gzip:    20.59 kB[22m
+[2mdist/[22m[36massets/index.es-C__8L0OT.js               [39m[1m[2m  150.68 kB[22m[1m[22m[2m │ gzip:    51.55 kB[22m
+[2mdist/[22m[36massets/HotelSearchPage-nFTWOi4F.js        [39m[1m[2m  191.44 kB[22m[1m[22m[2m │ gzip:    54.99 kB[22m
+[2mdist/[22m[36massets/html2canvas.esm-CBrSDip1.js        [39m[1m[2m  201.42 kB[22m[1m[22m[2m │ gzip:    48.03 kB[22m
+[2mdist/[22m[36massets/index-DpiQDnsM.js                  [39m[1m[2m  210.28 kB[22m[1m[22m[2m │ gzip:    48.01 kB[22m
+[2mdist/[22m[36massets/index-iSdaq8vy.js                  [39m[1m[2m  312.98 kB[22m[1m[22m[2m │ gzip:   100.42 kB[22m
+[2mdist/[22m[36massets/HotelBookingConfirmed-BBaMamqv.js  [39m[1m[2m  437.50 kB[22m[1m[22m[2m │ gzip:   140.96 kB[22m
+[2mdist/[22m[36massets/HotelReviewBooking-CTTPzd5M.js     [39m[1m[33m8,661.36 kB[39m[22m[2m │ gzip: 2,334.37 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 14.65s[39m

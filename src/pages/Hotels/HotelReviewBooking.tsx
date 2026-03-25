@@ -17,7 +17,7 @@ import {
 } from '@/features/hotels/services/hotelBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
 import { Country, State, City } from 'country-state-city';
-import { formatRateComments } from '@/utils/hotelUtils';
+import { formatRateComments, calculateNights } from '@/utils/hotelUtils';
 
 const loadRazorpay = () => {
   return new Promise((resolve) => {
@@ -59,6 +59,8 @@ const HotelReviewBooking = () => {
   const [specialRequestsOpen, setSpecialRequestsOpen] = useState(true);
   const [showTravelerForm, setShowTravelerForm] = useState(true);
   const [showGSTForm, setShowGSTForm] = useState(false);
+
+  const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut);
 
   const [specialRequests, setSpecialRequests] = useState<any[]>([]);
   const [selectedRequests, setSelectedRequests] = useState<string[]>([]);
@@ -1280,7 +1282,7 @@ const HotelReviewBooking = () => {
                   {/* Fare Section */}
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Base Fare (Room Rate)</span>
+                      <span className="text-gray-500 font-medium">Base Fare (Total for {nights} night{nights > 1 ? 's' : ''})</span>
                       <span className="font-bold text-gray-900 tracking-tight text-base">INR {baseFare.toLocaleString()}</span>
                     </div>
                   </div>

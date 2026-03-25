@@ -10,7 +10,7 @@ import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 
 interface DashboardProps {
   onLogout: () => void;
-    onFlightSearch?: (params: {
+  onFlightSearch?: (params: {
     tripType: string;
     from?: string;
     to?: string;
@@ -99,7 +99,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
                   <div className="flex items-center gap-8">
                     <button className="text-white hover:text-gray-200 transition-colors font-medium"
-                    onClick={()=>navigate('/contact-us')}
+                      onClick={() => navigate('/contact-us')}
                     >
                       Contact Us
                     </button>

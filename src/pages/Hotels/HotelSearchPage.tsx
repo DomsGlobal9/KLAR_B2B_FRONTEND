@@ -24,7 +24,12 @@ const HotelSearchPage = () => {
 
   // allHotels = full unfiltered API result
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  // Initialize isLoading to true if we have search params but no results yet (or if a fresh search is triggered)
+  const [isLoading, setIsLoading] = useState(() => {
+    const hasParams = !!sessionStorage.getItem('hotelSearchParams');
+    const hasResults = !!sessionStorage.getItem('hotelSearchResults');
+    return hasParams && !hasResults;
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const [totalHotels, setTotalHotels] = useState(0);
 
@@ -325,7 +330,12 @@ const HotelSearchPage = () => {
             <div className="w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300 z-10 pb-4">
 
 
-              <HotelFilters hotels={allHotels} filteredHotels={filteredHotels} onFilterChange={setActiveFilters} />
+              <HotelFilters 
+                hotels={allHotels} 
+                isLoading={isLoading} 
+                filteredHotels={filteredHotels} 
+                onFilterChange={setActiveFilters} 
+              />
 
               <button 
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -337,12 +347,19 @@ const HotelSearchPage = () => {
 
             {/* Main Content */}
             <div className="flex-grow">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-md font-bold text-gray-800">
-                  Showing {totalHotels} Properties in{' '}
-                  {searchParams?.location || 'Selected Location'}
-                </h2>
-                <div className="flex items-center gap-2">
+              <div className="flex justify-between items-start mb-4">
+                <div className="flex-grow">
+                  {isLoading ? (
+                    <div className="h-7 w-64 bg-gray-200 animate-pulse rounded-lg mb-1" />
+                  ) : (
+                    <h2 className="text-xl font-bold text-gray-900 tracking-tight">
+                      Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
+                      <span className="text-[#1e1e6e]">{searchParams?.location || 'Selected Location'}</span>
+                    </h2>
+                  )}
+                </div>
+                {!isLoading && (
+                  <div className="flex items-center gap-2">
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
@@ -353,21 +370,24 @@ const HotelSearchPage = () => {
                     <option value="rating_desc">Sort By : Rating ( High to Low )</option>
                     <option value="rating_asc">Sort By : Rating ( Low to High )</option>
                   </select>
-                </div>
+                  </div>
+                )}
               </div>
 
-              {/* Tax & Fee Disclaimer */}
-              <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl mb-6 flex items-center gap-3 shadow-sm">
-                <div className="bg-blue-600 p-1 rounded-full shrink-0">
-                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+              {/* Tax & Fee Disclaimer - Only show once data is ready */}
+              {!isLoading && (
+                <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl mb-6 flex items-center gap-3 shadow-sm animate-in fade-in duration-500">
+                  <div className="bg-blue-600 p-1 rounded-full shrink-0">
+                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <p className="text-[11px] text-blue-900 font-semibold leading-relaxed">
+                    Important: The rates displayed are exclusive of taxes and service fees.
+                    The final inclusive price will be calculated and shown on the Booking Review page.
+                  </p>
                 </div>
-                <p className="text-[11px] text-blue-900 font-semibold leading-relaxed">
-                  Important: The rates displayed are exclusive of taxes and service fees.
-                  The final inclusive price will be calculated and shown on the Booking Review page.
-                </p>
-              </div>
+              )}
 
               <HotelList
                 hotels={filteredHotels}

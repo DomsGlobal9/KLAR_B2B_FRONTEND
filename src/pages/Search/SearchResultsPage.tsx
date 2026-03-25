@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import ReturnFlight from '../../features/flights/components/ReturnFlight';
+import ReturnFlight from '../../features/flights/components/ReturnFlight.tsx';
 import OneWayFlight from '../../features/flights/components/OneWayFlight';
 import MultiCityFlight from '../../features/flights/components/MultiCityFlight';
 import Footer from '@/components/layout/Footer';
