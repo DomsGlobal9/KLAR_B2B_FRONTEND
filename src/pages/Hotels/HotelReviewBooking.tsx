@@ -67,7 +67,6 @@ const HotelReviewBooking = () => {
   const [customRemark, setCustomRemark] = useState('');
   const [isLoadingRequests, setIsLoadingRequests] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
-  const [bookingStatus, setBookingStatus] = useState<string>('');
   const [bookingError, setBookingError] = useState<string | null>(null);
 
   // Initial price state from selected rooms (summed)
@@ -254,7 +253,6 @@ const HotelReviewBooking = () => {
 
     setIsBooking(true);
     setBookingError(null);
-    setBookingStatus('Initializing booking request...');
 
     try {
 
@@ -346,7 +344,6 @@ const HotelReviewBooking = () => {
         ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
       };
 
-      setBookingStatus('Running RateGain Precheck...');
       console.log('--- START BOOKING FLOW ---');
       console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
       console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
@@ -366,7 +363,6 @@ const HotelReviewBooking = () => {
       ) {
         // --- PAYMENT INTERCEPTION ---
         if (selectedPayment === 'razorpay') {
-          setBookingStatus('Awaiting Payment: Please complete the Razorpay checkout...');
           console.log('Phase 1.5: Processing Payment');
           await new Promise(async (resolve, reject) => {
             try {
@@ -426,7 +422,6 @@ const HotelReviewBooking = () => {
           });
         }
 
-        setBookingStatus('Committing Reservation to RateGain...');
         console.log('Phase 2: Commit');
 
         // Extract fresh data from Precheck response (v1.5.3 structure)
@@ -492,7 +487,6 @@ const HotelReviewBooking = () => {
         const commitResponse = await commitBooking(commitPayload);
 
         if (commitResponse.status === 'success' || commitResponse.statusCode === 200) {
-          setBookingStatus('Booking confirmed successfully!');
           console.log('--- BOOKING FLOW COMPLETE ---');
 
           const commitData = commitResponse.body;
@@ -595,8 +589,7 @@ const HotelReviewBooking = () => {
       }
     } finally {
       setIsBooking(false);
-      setBookingStatus('');
-    }
+      }
   };
 
   if (!hotelData || !selectedRoom) return null;
@@ -1466,9 +1459,6 @@ const HotelReviewBooking = () => {
                         <div className="animate-spin h-4 w-4 border-b-2 border-white rounded-full"></div>
                         <span>Processing...</span>
                       </div>
-                      <span className="text-[10px] font-medium normal-case animate-pulse">
-                        {bookingStatus}
-                      </span>
                     </>
                   ) : (
                     'Complete Booking'
