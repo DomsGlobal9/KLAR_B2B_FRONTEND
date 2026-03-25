@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "format": "prettier --write .",
     "clean": "rm -rf node_modules dist .cache",
-    "pm2:start": "pm2 start npm --name \"klar-b2b-frontend\" -- run preview --port=5009",
+    "pm2:start": "pm2 start npm --name klar-b2b-frontend -- run preview -- --port 5009 --host",
     "pm2:stop": "pm2 stop klar-b2b-frontend",
     "pm2:restart": "npm run clean && npm i && npm run build && pm2 restart klar-b2b-frontend",
     "pm2:delete": "pm2 delete klar-b2b-frontend",
