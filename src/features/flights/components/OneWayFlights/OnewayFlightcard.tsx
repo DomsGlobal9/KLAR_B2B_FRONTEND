@@ -185,7 +185,7 @@ console.log("details",details)
                 <p className="font-medium">{flight.arrival?.airportCode}</p>
                 <p className="text-xs text-gray-500">{formatDate(flight.arrival?.datetime || '')}</p>
                 {flight.arrival?.terminal && (
-                  <p className="text-xs text-gray-400">Terminal {flight.arrival.terminal}</p>
+                  <p className="text-xs text-gray-400"> {flight.arrival.terminal}</p>
                 )}
               </div>
             </div>

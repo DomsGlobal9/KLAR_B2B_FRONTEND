@@ -8,7 +8,7 @@ interface OneWayFlightListProps {
 
 export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
   
-  
+  console.log(flights)
   const [expandedFlightId, setExpandedFlightId] = useState<string | null>(null);
 
   if (!flights || flights.length === 0) {
