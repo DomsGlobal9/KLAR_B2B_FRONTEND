@@ -15,6 +15,10 @@ const api = axios.create({
   },
 });
 
+// Singleton trackers for the "Senior Dev" optimization
+let activeSearchPromise: Promise<HotelSearchResponse> | null = null;
+let activeSearchParams: string | null = null;
+
 // Auth removed for search as requested
 /*
 api.interceptors.request.use(
@@ -64,9 +68,7 @@ export const searchDestinations = async (): Promise<Destination[]> => {
   })();
 
   return destinationsPromise;
-};
-
-/**
+};/**
  * Search for hotels based on destination, dates, and room requirements
  */
 export const searchHotels = async (params: HotelSearchParams): Promise<HotelSearchResponse> => {
@@ -83,103 +85,136 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
           : []
       }))
     };
-    console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(searchPayload, null, 2));
-    const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload);
-    console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
 
-    // API returns hotels array in response.data.body
-    const hotelsData = response.data.body || [];
+    // Check if we already have an active search for these normalized parameters
+    const paramKey = JSON.stringify(searchPayload);
+    if (activeSearchPromise && activeSearchParams === paramKey) {
+      console.log('🏨 Returning active search promise (pre-fetched or concurrent)');
+      return activeSearchPromise;
+    }
 
-    // Map API fields to our Hotel interface
-    const hotels = hotelsData.map((hotel: any) => ({
-      id: hotel.propertyId || '',
-      name: hotel.propertyName || 'Hotel Name',
-      address:
-        (hotel.address && typeof hotel.address === 'object')
-          ? hotel.address.addressLine1 || ''
-          : hotel.address || '',
-      city:
-        (hotel.city && typeof hotel.city === 'object')
-          ? hotel.city.name || ''
-          : hotel.city || '',
-      country:
-        (hotel.countryName && typeof hotel.countryName === 'object')
-          ? hotel.countryName.name || ''
-          : hotel.countryName || '',
-      rating: hotel.rating || 0,
-      starRating: parseStarRating(hotel.categoryName),
-      images: hotel.images || [],
-      amenities: (() => {
-        const flattened = flattenFacilities(hotel.hotelFacility) || [];
-        console.log(`🏨 Amenities for ${hotel.propertyName}:`, flattened);
-        return flattened;
-      })(),
-      minPrice: hotel.price || 0,
-      currency: hotel.currency || 'USD',
-      propertyCode: hotel.propertyCode || '',
-      brandCode: hotel.brandCode || '',
-      // Display properties
-      distance: hotel.distance || '',
-      reviews: hotel.totalReviews || 0,
-      reviewScore: hotel.reviewScore || 0,
-      reviewLabel: hotel.reviewLabel || '',
-      price: hotel.price || 0,
-      originalPrice: hotel.originalPrice,
-      discount: hotel.discount,
-      features: extractFeatures(hotel),
-      badges: hotel.badges || [],
-      description: hotel.description || '',
-      latitude: hotel.latitude,
-      longitude: hotel.longitude,
-      allotment: hotel.allotment,
-      cancellationPolicy: getCancellationPolicyString(hotel),
-      cancellationPolicies: hotel.cancellationPolicies || hotel.CancellationPolicies || [],
-      rateComments: hotel.rateComments || hotel.RateComments || '',
-      hotelSegments: hotel.hotelSegments || hotel.categoryName || hotel.segment || [],
-      hotelBoards: hotel.hotelBoard || hotel.boardName || hotel.board || [],
-      checkInTime: hotel.checkInTime || hotel.checkinTime || '',
-      checkOutTime: hotel.checkOutTime || hotel.checkoutTime || '',
-    }));
+    activeSearchParams = paramKey;
+    activeSearchPromise = (async () => {
+      try {
+        console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(searchPayload, null, 2));
+        const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload);
+        console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
 
-    // Helper inside the function to parse the array of objects
-    const parseNames = (data: any): string[] => {
-      if (Array.isArray(data)) return data.map((d: any) => d.name || d).filter(Boolean);
-      if (typeof data === 'string' && data.trim()) return [data];
-      return [];
-    };
+      // API returns hotels array in response.data.body
+      const hotelsData = response.data.body || [];
 
-    // Post-process to add segment and board to amenities
-    hotels.forEach((hotel: any) => {
-      const newAmenities = [...hotel.amenities];
-      const segments = parseNames(hotel.hotelSegments);
-      const boards = parseNames(hotel.hotelBoards);
+      // Map API fields to our Hotel interface
+      const hotels = hotelsData.map((hotel: any) => ({
+        id: hotel.propertyId || '',
+        name: hotel.propertyName || 'Hotel Name',
+        address:
+          (hotel.address && typeof hotel.address === 'object')
+            ? hotel.address.addressLine1 || ''
+            : hotel.address || '',
+        city:
+          (hotel.city && typeof hotel.city === 'object')
+            ? hotel.city.name || ''
+            : hotel.city || '',
+        country:
+          (hotel.countryName && typeof hotel.countryName === 'object')
+            ? hotel.countryName.name || ''
+            : hotel.countryName || '',
+        rating: hotel.rating || 0,
+        starRating: parseStarRating(hotel.categoryName),
+        images: hotel.images || [],
+        amenities: (() => {
+          const flattened = flattenFacilities(hotel.hotelFacility) || [];
+          console.log(`🏨 Amenities for ${hotel.propertyName}:`, flattened);
+          return flattened;
+        })(),
+        minPrice: hotel.price || 0,
+        currency: hotel.currency || 'USD',
+        propertyCode: hotel.propertyCode || '',
+        brandCode: hotel.brandCode || '',
+        // Display properties
+        distance: hotel.distance || '',
+        reviews: hotel.totalReviews || 0,
+        reviewScore: hotel.reviewScore || 0,
+        reviewLabel: hotel.reviewLabel || '',
+        price: hotel.price || 0,
+        originalPrice: hotel.originalPrice,
+        discount: hotel.discount,
+        features: extractFeatures(hotel),
+        badges: hotel.badges || [],
+        description: hotel.description || '',
+        latitude: hotel.latitude || hotel.geolocation?.latitude || hotel.position?.latitude || hotel.position?.lat || hotel.address?.latitude || hotel.Address?.Latitude || hotel.address?.position?.latitude,
+        longitude: hotel.longitude || hotel.geolocation?.longitude || hotel.position?.longitude || hotel.position?.lng || hotel.address?.longitude || hotel.Address?.Longitude || hotel.address?.position?.longitude,
+        allotment: hotel.allotment,
+        cancellationPolicy: getCancellationPolicyString(hotel),
+        cancellationPolicies: hotel.cancellationPolicies || hotel.CancellationPolicies || [],
+        rateComments: hotel.rateComments || hotel.RateComments || '',
+        hotelSegments: hotel.hotelSegments || hotel.categoryName || hotel.segment || [],
+        hotelBoards: hotel.hotelBoard || hotel.boardName || hotel.board || [],
+        checkInTime: hotel.checkInTime || hotel.checkinTime || '',
+        checkOutTime: hotel.checkOutTime || hotel.checkoutTime || '',
+      }));
 
-      segments.forEach((seg: string) => {
-        if (!newAmenities.some((a: string) => a.toLowerCase() === seg.toLowerCase())) {
-          newAmenities.push(seg);
+      // Helper inside the function to parse the array of objects into safe UI string arrays
+      const parseNames = (data: any): string[] => {
+        if (!data) return [];
+        if (typeof data === 'string') return [data.trim()].filter(Boolean);
+        if (Array.isArray(data)) {
+          return data.map((d: any) => {
+            if (!d) return '';
+            if (typeof d === 'string') return d.trim();
+            if (typeof d === 'object') return d.name || d.facilityName || d.description || d.code || '';
+            return String(d);
+          }).filter(Boolean);
         }
+        return [];
+      };
+
+      // Post-process to add segment and board to amenities
+      hotels.forEach((hotel: any) => {
+        const newAmenities = [...hotel.amenities];
+        const segments = parseNames(hotel.hotelSegments);
+        const boards = parseNames(hotel.hotelBoards);
+
+        segments.forEach((seg: string) => {
+          if (!newAmenities.some((a: string) => a.toLowerCase() === seg.toLowerCase())) {
+            newAmenities.push(seg);
+          }
+        });
+
+        boards.forEach((brd: string) => {
+          if (!newAmenities.some((a: string) => a.toLowerCase() === brd.toLowerCase())) {
+            newAmenities.push(brd);
+          }
+        });
+
+        hotel.amenities = newAmenities;
+
+        // Store back parsed string representation if needed by UI
+        hotel.hotelSegment = segments.length > 0 ? segments[0] : (hotel.categoryName || hotel.segment || '');
+        hotel.hotelSegments = segments;
+        
+        hotel.hotelBoard = boards.length > 0 ? boards[0] : (hotel.boardName || hotel.board || '');
+        hotel.hotelBoards = boards;
       });
 
-      boards.forEach((brd: string) => {
-        if (!newAmenities.some((a: string) => a.toLowerCase() === brd.toLowerCase())) {
-          newAmenities.push(brd);
-        }
-      });
+      // Cache the result
+      const result = {
+        hotels,
+        total: response.data.TotalRecord || response.data.totalRecord || response.data.TotalRecords || response.data.totalRecords || hotels.length,
+      };
 
-      hotel.amenities = newAmenities;
+      return result;
+    } catch (error) {
+      activeSearchPromise = null;
+      activeSearchParams = null;
+      console.error('Error searching hotels:', error);
+      throw error;
+    }
+  })();
 
-      // Store back parsed string representation if needed by UI
-      // Important to keep as array rather than join so they render as distinct items in detailed page
-      hotel.hotelSegment = segments.length > 0 ? segments : (hotel.categoryName || hotel.segment || '');
-      hotel.hotelBoard = boards.length > 0 ? boards : (hotel.boardName || hotel.board || '');
-    });
-
-    return {
-      hotels,
-      total: response.data.totalRecord || hotels.length,
-    };
+    return activeSearchPromise;
   } catch (error) {
-    console.error('Error searching hotels:', error);
+    console.error('Error initiating hotel search:', error);
     throw error;
   }
 };

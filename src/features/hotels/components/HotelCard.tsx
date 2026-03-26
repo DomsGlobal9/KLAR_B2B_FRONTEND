@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle } from 'lucide-react';
-import { formatHotelImageUrl } from '@/utils/hotelUtils';
+import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
   name: string;
@@ -27,19 +27,74 @@ interface HotelCardProps {
   checkInTime?: string | null;
   checkOutTime?: string | null;
   rateComments?: string | null;
+  hotelBoards?: string[];
+  hotelSegments?: string[];
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
   id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
   price, originalPrice, discount, image, images = [], propertyCode, brandCode,
   city, address, amenities, allotment, cancellationPolicy, description,
-  checkInTime, checkOutTime, rateComments,
+  checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = []
 }) => {
   const navigate = useNavigate();
-  const [imgSrc, setImgSrc] = React.useState<string | null>(formatHotelImageUrl(image));
 
-  React.useEffect(() => { setImgSrc(formatHotelImageUrl(image)); }, [id, image]);
+  // Calculate nights from session storage search params
+  const searchParams = React.useMemo(() => {
+    try {
+      const stored = sessionStorage.getItem('hotelSearchParams');
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      return null;
+    }
+  }, []);
 
+  const nights = React.useMemo(() => {
+    return calculateNights(searchParams?.checkIn, searchParams?.checkOut);
+  }, [searchParams]);
+
+  const perNightPrice = React.useMemo(() => {
+    return Math.round(price / nights);
+  }, [price, nights]);
+
+  const perNightOriginalPrice = React.useMemo(() => {
+    return originalPrice ? Math.round(originalPrice / nights) : null;
+  }, [originalPrice, nights]);
+
+  const allImages = React.useMemo(() => {
+    if (images && images.length > 0) return images;
+    if (image) return [image];
+    return [];
+  }, [image, images]);
+
+  const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
+  const [isHovered, setIsHovered] = React.useState(false);
+
+  const maxImages = Math.min(allImages.length, 5);
+
+  React.useEffect(() => {
+    if (!isHovered || maxImages <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % maxImages);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [isHovered, maxImages]);
+
+  const handleNextImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (maxImages > 0) {
+      setCurrentImageIndex((prev) => (prev + 1) % maxImages);
+    }
+  };
+
+  const handlePrevImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (maxImages > 0) {
+      setCurrentImageIndex((prev) => (prev - 1 + maxImages) % maxImages);
+    }
+  };
+
+  // ... (keeping other handlers like saveToRecent)
   const saveToRecent = (hotelData: any, searchParams: any) => {
     try {
       const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
@@ -69,6 +124,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
       id, name, location, city, address, rating, images, amenities,
       propertyCode, brandCode, price, reviewScore, reviewLabel, reviews,
       allotment, cancellationPolicy, description, checkInTime, checkOutTime, rateComments,
+      hotelBoards, hotelSegments
     };
     saveToRecent(hotel, params);
     navigate(`/hotels/${id}`, {
@@ -82,16 +138,14 @@ const HotelCard: React.FC<HotelCardProps> = ({
   // Determine if cancellation is free or non-refundable
   const isNonRefundable = cancellationPolicy?.toUpperCase().includes('NFR') ||
     cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
-  const isFreeCancel = !isNonRefundable && !!cancellationPolicy;
 
-  // Parse offers from rateComments / amenities
-  const offerTags: string[] = [];
-  if (rateComments) {
-    if (rateComments.toLowerCase().includes('long stay')) offerTags.push('Long Stay Discount');
-    if (rateComments.toLowerCase().includes('special')) offerTags.push('Special Offer');
-    if (rateComments.toLowerCase().includes('early')) offerTags.push('Early Bird Deal');
-  }
-  if (amenities?.some(a => a.toLowerCase().includes('breakfast'))) offerTags.push('Breakfast Included');
+  // Combine RateGain Meal Plans & Segments into dynamic UI Tags
+  const offerTags: string[] = [...hotelBoards].filter(b => typeof b === 'string');
+  hotelSegments.forEach(seg => {
+    if (typeof seg === 'string' && seg.toLowerCase() !== 'hotel' && !offerTags.includes(seg)) {
+      offerTags.push(seg);
+    }
+  });
 
   const discountAmount = originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
@@ -106,17 +160,61 @@ const HotelCard: React.FC<HotelCardProps> = ({
       style={{ minHeight: '220px' }}
     >
       {/* ── Image ── */}
-      <div className="relative md:w-[280px] w-full md:min-h-full min-h-[200px] flex-shrink-0">
-        {imgSrc ? (
-          <img
-            src={imgSrc}
-            alt={name}
-            onError={() => setImgSrc(null)}
-            className="w-full h-full object-cover"
-          />
+      <div
+        className="relative md:w-[280px] w-full md:min-h-full min-h-[200px] flex-shrink-0 group/carousel bg-gray-100 overflow-hidden"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {allImages.length > 0 ? (
+          <>
+            {allImages.slice(0, 5).map((imgUrl, idx) => (
+              <img
+                key={idx}
+                src={formatHotelImageUrl(imgUrl)}
+                alt={`${name} - view ${idx + 1}`}
+                loading={idx === 0 ? "lazy" : "eager"}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out z-10 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'
+                  }`}
+              />
+            ))}
+            {allImages.length > 1 && (
+              <>
+                <button
+                  onClick={handlePrevImage}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-0 group-hover/carousel:opacity-100 transition-opacity z-20"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  onClick={handleNextImage}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-0 group-hover/carousel:opacity-100 transition-opacity z-20"
+                >
+                  <ChevronRight size={18} />
+                </button>
+                {/* Dots */}
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 opacity-0 group-hover/carousel:opacity-100 transition-opacity z-20">
+                  {allImages.slice(0, 5).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
+                        }`}
+                    />
+                  ))}
+                  {allImages.length > 5 && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-white/60 shadow-sm z-30" />
+                  )}
+                </div>
+              </>
+            )}
+          </>
         ) : (
-          <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-            <span className="text-gray-400 text-sm font-medium">No Image Available</span>
+          <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-gray-50 to-gray-200 flex items-center justify-center relative z-0">
+            <div className="flex flex-col items-center opacity-30">
+              <svg className="w-12 h-12 mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+              <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">No Image</span>
+            </div>
           </div>
         )}
 
@@ -128,7 +226,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         )}
 
         {/* Allotment Warning */}
-        {allotment && allotment <= 3 && (
+        {allotment && allotment > 0 && allotment <= 3 && (
           <div className="absolute bottom-3 left-3 bg-amber-500 text-white text-[11px] font-bold px-2 py-1 rounded-md flex items-center gap-1">
             <AlertTriangle size={11} />
             Only {allotment} left!
@@ -194,15 +292,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
           {/* Cancellation Policy */}
           <div className="mt-auto flex items-start gap-1.5">
-            {cancellationPolicy ? (
+            {cancellationPolicy && (
               <div className={`flex items-center gap-1.5 text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
                 <ShieldCheck size={13} className="flex-shrink-0" />
                 <span>{cancellationPolicy}</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-emerald-600">
-                <ShieldCheck size={13} />
-                <span>Free Cancellation Available</span>
               </div>
             )}
           </div>
@@ -240,24 +333,31 @@ const HotelCard: React.FC<HotelCardProps> = ({
             )}
 
             {/* Striking original price */}
-            {originalPrice && originalPrice > price && (
+            {perNightOriginalPrice && perNightOriginalPrice > perNightPrice && (
               <span className="text-gray-400 text-[14px] line-through font-medium">
-                ₹{originalPrice.toLocaleString()}
+                ₹{perNightOriginalPrice.toLocaleString()}
               </span>
             )}
 
             {/* Main price */}
             <div className="flex items-baseline gap-1">
               <span className="text-[28px] font-black text-gray-900 leading-none">
-                ₹{price.toLocaleString()}
+                ₹{perNightPrice.toLocaleString()}
               </span>
+              <span className="text-gray-500 text-[12px] font-bold">/ night</span>
             </div>
 
-            <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
-              per night · taxes & fees may apply
-              <br />
-              <span className="text-[9px] italic">*collected on website if not included</span>
-            </span>
+            <div className="flex flex-col items-end">
+              {nights > 1 && (
+                <span className="text-blue-600 text-[12px] font-bold">
+                  Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
+                </span>
+              )}
+              <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
+                taxes & fees may apply
+                <br />
+              </span>
+            </div>
 
             {/* Book CTA */}
             <button
@@ -267,11 +367,6 @@ const HotelCard: React.FC<HotelCardProps> = ({
               View Deal
             </button>
 
-            {isFreeCancel && (
-              <span className="text-emerald-600 text-[11px] font-semibold text-center w-full">
-                ✓ Free cancellation
-              </span>
-            )}
           </div>
         </div>
       </div>

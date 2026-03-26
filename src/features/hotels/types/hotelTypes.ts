@@ -69,6 +69,8 @@ export interface Hotel {
   longitude?: string | number;
   allotment?: number;
   hotelSegment?: string;
+  hotelSegments?: string[];
+  hotelBoards?: string[];
   cancellationPolicy?: string | null;
   cancellationPolicies?: CancellationPolicy[];
   rateComments?: string;

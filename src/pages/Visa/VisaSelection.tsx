@@ -1,6 +1,5 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
+import Footer from '@/components/layout/Footer';
 import VisaContent from '../../features/visa/components/VisaContent';
 import {
   ChevronRight,
@@ -35,7 +34,7 @@ const VisaSelection = () => {
         <VisaContent />
       </main>
 
-      <PackagesFooter />
+      <Footer />
     </div>
   );
 };

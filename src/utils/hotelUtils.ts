@@ -42,3 +42,26 @@ export const formatHotelImageUrl = (imagePath: string | null | undefined): strin
   const cleanPath = imagePath.replace(/^\/+/, '');
   return `https://photos.hotelbeds.com/giata/${cleanPath}`;
 };
+/**
+ * Calculates the number of nights between two dates.
+ * Returns 1 if dates are missing, same, or invalid.
+ */
+export const calculateNights = (checkIn: string | null | undefined, checkOut: string | null | undefined): number => {
+  if (!checkIn || !checkOut) return 1;
+  
+  try {
+    const start = new Date(checkIn);
+    const end = new Date(checkOut);
+    
+    // Reset time to midnight for accurate day comparison
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+    
+    const diffTime = end.getTime() - start.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    return diffDays > 0 ? diffDays : 1;
+  } catch (error) {
+    return 1;
+  }
+};

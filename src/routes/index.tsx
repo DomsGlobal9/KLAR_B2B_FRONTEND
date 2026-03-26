@@ -1,11 +1,14 @@
-import React from 'react';
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from '../features/authentication/context/AuthContext';
-import { ProtectedRoute } from './ProtectedRoute'; // Import this!
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from '../features/authentication/hooks/useAuth';
+import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
-import BookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
+
+// Import specific components
+import AuthContainer from '../features/authentication/AuthContainer';
+import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
+import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmation';
 
 // Loading component
 const PageLoader = () => (
@@ -17,9 +20,10 @@ const PageLoader = () => (
   </div>
 );
 
+// Common Pages
+const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+
 // Lazy load pages for code splitting
-const LoginPage = lazy(() => import('../pages/Auth'));
-const SignupPage = lazy(() => import('../pages/Auth').then((m) => ({ default: m.SignupPage })));
 const HomePage = lazy(() => import('../pages/Home'));
 const SearchResultsPage = lazy(() => import('../pages/Search'));
 const BookingPage = lazy(() => import('../pages/Booking'));
@@ -28,10 +32,29 @@ const ProfilePage = lazy(() => import('../pages/Profile'));
 const SettingsPage = lazy(() => import('../pages/Profile/SettingsPage'));
 const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
+const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
+const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
+
+// Visa Pages
+const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
+// const VisaEligibility = lazy(() => import('../pages/Visa/VisaEligibility'));
+// const VisaDocuments = lazy(() => import('../pages/Visa/VisaDocuments'));
+const VisaApplicationForm = lazy(() => import('../pages/Visa/VisaApplicationForm'));
+// const VisaAppointment = lazy(() => import('../pages/Visa/VisaAppointment'));
+// const VisaPayment = lazy(() => import('../pages/Visa/VisaPayment'));
+// const VisaTracking = lazy(() => import('../pages/Visa/VisaTracking'));
+// const VisaDecision = lazy(() => import('../pages/Visa/VisaDecision'));
 
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('../pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('../pages/Hotels/HotelDetailPage'));
+const HotelReviewBooking = lazy(() => import('../pages/Hotels/HotelReviewBooking'));
+const HotelBookingConfirmed = lazy(() => import('../pages/Hotels/HotelBookingConfirmed'));
+
+// Tour & Package Pages
+const PackagesPage = lazy(() => import('../pages/Packages/PackagesPage'));
+const ToursPage = lazy(() => import('../pages/Tours/ToursPage'));
+const PackageDetailPage = lazy(() => import('../pages/Packages/PackageDetailPage'));
 
 /**
  * Main Application Router
@@ -43,13 +66,13 @@ export const AppRouter = () => {
       <AuthProvider>
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            {/* Root redirect */}
-            <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
+            {/* Root redirect or Home */}
+            <Route path="/" element={<HomePage />} />
 
-            {/* Public Routes - Only accessible when NOT authenticated */}
+            {/* Public Routes - Auth Container handles both login and signup flows */}
             <Route element={<PublicRoute />}>
-              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-              <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+              <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
             </Route>
 
             {/* Protected Routes - Require authentication */}
@@ -68,16 +91,38 @@ export const AppRouter = () => {
               <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
               <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
 
+              {/* Visa Routes */}
+              <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
+              {/* <Route path={ROUTES.VISA_ELIGIBILITY} element={<VisaEligibility />} /> */}
+              {/* <Route path={ROUTES.VISA_DOCUMENTS} element={<VisaDocuments />} /> */}
+              <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
+              {/* <Route path={ROUTES.VISA_APPOINTMENT} element={<VisaAppointment />} /> */}
+              {/* <Route path={ROUTES.VISA_PAYMENT} element={<VisaPayment />} /> */}
+              {/* <Route path={ROUTES.VISA_TRACKING} element={<VisaTracking />} /> */}
+              {/* <Route path={ROUTES.VISA_DECISION} element={<VisaDecision />} /> */}
+
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
-              <Route path={ROUTES.BOOKING_CONFIRMATION} element={<BookingConfirmation />} />
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+              <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
+              <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
+
+              {/* Tour & Package Routes */}
+              <Route path="/packages/search" element={<PackagesPage />} />
+              <Route path="/tours/search" element={<ToursPage />} />
+              <Route path="/packages/:id" element={<PackageDetailPage />} />
             </Route>
 
-            {/* Public Hotel Routes - Accessible without authentication */}
+            {/* Public Pages */}
             <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
             <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+            <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+            <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+            <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
+            <Route path={ROUTES.ABOUT_US} element={<ContactInfo />} />
+            <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
+            <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
@@ -88,3 +133,5 @@ export const AppRouter = () => {
     </BrowserRouter>
   );
 };
+
+export default AppRouter;

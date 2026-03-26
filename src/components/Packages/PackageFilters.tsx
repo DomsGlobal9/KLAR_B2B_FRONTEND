@@ -79,7 +79,7 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
         </div>
 
         {/* Meal Type Section */}
-        <div>
+        {/* <div>
           <h3 className="font-bold text-[#1A2B48] mb-[15px] text-[18px]">Meal Type</h3>
           <div className="space-y-[12px]">
             {[
@@ -101,7 +101,7 @@ const PackageFilters = ({ onFilterChange, filters }: PackageFiltersProps) => {
               </label>
             ))}
           </div>
-        </div>
+        </div> */}
 
         {/* Price Range Slider */}
         <div>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plane, Hotel, FileText, Shield, Calendar, Menu, User } from 'lucide-react';
@@ -57,7 +56,7 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
           className="flex items-center cursor-pointer select-none"
           onClick={() => navigate('/dashboard')}
         >
-          <img src="/klar-logo-new.png" alt="Klar Travels" className="h-12 w-auto" />
+          <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
         </div>
 
         {/* Main Navigation Pill */}

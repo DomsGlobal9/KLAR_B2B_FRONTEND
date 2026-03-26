@@ -33,6 +33,10 @@ export const ROUTES = {
   PROFILE: '/profile',
   MY_BOOKINGS: '/my-bookings',
   SETTINGS: '/settings',
+  CONTACT_US: '/contact-us',
+  ABOUT_US: '/about-us',
+  TERMS_AND_CONDITIONS: '/terms-and-conditions',
+  PRIVACY_POLICY: '/privacy-policy',
 
   // Error routes
   NOT_FOUND: '/404',

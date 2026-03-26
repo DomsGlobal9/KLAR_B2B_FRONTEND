@@ -6,9 +6,13 @@ import { parseLocation } from '../utils/utils';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
-import DateSelector from './OneWayFlights/DateSelector';
+import DateSelector from './Common/DateSelector';
 import PaginationControls from './OneWayFlights/PaginationControls';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
+
+import { normalizeFlights } from '../utils/normalizeFlights';
+import { applyFilters } from '../utils/applyFilters';
+import FlightFiltersSidebar from './FlightsFilterBar/FlightFiltersSidebar';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -59,6 +63,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const initialFetchDone = useRef(false);
+
+  const normalized = normalizeFlights("ONE_WAY", flights);
+
+  useEffect(() => {
+    const result = applyFilters(normalized, filters);
+    setFilteredFlights(result.map(f => f.raw));
+  }, [filters, flights]);
 
 
 
@@ -397,18 +408,22 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
+
+    {/* Sidebar */}
+  <FlightFiltersSidebar filters={filters} setFilters={setFilters} />
+
       {/* Header & Common Search Bar */}
-      <div className="mt-20">
+      <div className="">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-             <div className="flex items-center gap-4 text-white mb-2">
-                      <button
-                        onClick={onBack}
-                        className="p-2 hover:bg-white/10 rounded-full transition-colors"
-                      >
-                        <ArrowLeft className="w-6 h-6 text-blue-700" />
-                      </button>
-                      <h1 className="text-2xl font-bold text-blue-700">Search Results</h1>
-                    </div>
+          <div className="flex items-center gap-4 text-white mb-2">
+            <button
+              onClick={onBack}
+              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-black" />
+            </button>
+            <h1 className="text-2xl font-bold text-black">Search Results</h1>
+          </div>
           <CommonSearchBar
             onSearch={handleSearch}
             isLoading={isFetching}
