@@ -526,8 +526,30 @@ const HotelSuccessDialog = ({ result, onClose }: { result: any; onClose: () => v
   </div>
 );
 
+const getEffectiveHotelStatus = (booking: HotelBooking) => {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  
+  const checkIn = new Date(booking.checkIn);
+  checkIn.setHours(0, 0, 0, 0);
+  
+  const checkOut = new Date(booking.checkOut);
+  checkOut.setHours(0, 0, 0, 0);
+
+  if (booking.status === 'CONFIRMED') {
+    if (now >= checkOut) {
+      return { bg: 'bg-gray-100', text: 'text-gray-500', dot: 'bg-gray-400', label: 'Checked Out' };
+    }
+    if (now >= checkIn) {
+      return { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-500', label: 'Checked In' };
+    }
+  }
+  
+  return hotelStatusConfig[booking.status] || hotelStatusConfig.PENDING || { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Unknown' };
+};
+
 const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void }) => {
-  const s = hotelStatusConfig[booking.status] || hotelStatusConfig.PENDING || { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Unknown' };
+  const s = getEffectiveHotelStatus(booking);
   
   // Try to find the best name possible
   const hotelName = booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
@@ -638,14 +660,37 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
   );
 };
 
+const formatCancellationDate = (dateString: string) => {
+  if (!dateString) return 'N/A';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void }) => {
-  const s = hotelStatusConfig[booking.status] || hotelStatusConfig.PENDING || { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Unknown' };
+  const s = getEffectiveHotelStatus(booking);
   
   const hotelName = booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
   const rateGainImage = booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath;
   const imageUrl = rateGainImage ? formatHotelImageUrl(rateGainImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
   const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
   const guestName = booking.guestName || "Primary Guest";
+  
+  // Extract traveler contact info from rateGainRequest with fallback paths
+  const travelerInfo = booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] || 
+                      booking.rateGainRequest?.RoomSelection?.[0]?.Guest?.[0] || 
+                      booking.rateGainRequest?.Guest?.[0] ||
+                      {};
+  const contactEmail = travelerInfo.Email || travelerInfo.email || 'N/A';
+  const contactPhone = travelerInfo.Phone || travelerInfo.phone || 'N/A';
+
+  // Extract cancellation policies with comprehensive fallback paths
+  const cancellationPolicies = booking.rateGainResponse?.body?.cancellationPolicies || 
+                               booking.rateGainResponse?.body?.preCheckResponse?.rooms?.[0]?.rates?.[0]?.cancellationPolicies ||
+                               booking.rateGainResponse?.body?.preCheckResponse?.cancellationPolicies ||
+                               booking.rateGainResponse?.cancellationPolicies ||
+                               booking.rooms?.[0]?.cancellationPolicies || 
+                               booking.rooms?.[0]?.rates?.[0]?.cancellationPolicies ||
+                               [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -716,6 +761,23 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
                  <p className="text-xs text-gray-500 mt-1 uppercase">Booking Ref</p>
                </div>
             </div>
+
+            {/* Traveler Contact Info */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 col-span-2">
+               <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 font-bold text-sm">
+                  📞
+               </div>
+               <div className="grid grid-cols-2 gap-4 w-full">
+                 <div>
+                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Email Address</p>
+                   <p className="font-bold text-gray-900 truncate">{contactEmail}</p>
+                 </div>
+                 <div>
+                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Phone Number</p>
+                   <p className="font-bold text-gray-900">{contactPhone}</p>
+                 </div>
+               </div>
+            </div>
           </div>
 
           {/* Dates & Price Summary */}
@@ -763,6 +825,41 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
                   <p className="font-bold text-gray-700 text-sm">{booking.currencyCode} {room.price?.toLocaleString() || '---'}</p>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Cancellation Policy */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+              <span className="w-4 h-[1px] bg-gray-300"></span> Cancellation Policy
+            </h4>
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              {cancellationPolicies.length > 0 ? (
+                <div className="space-y-4">
+                  {cancellationPolicies.map((policy: any, idx: number) => (
+                    <div key={idx} className="flex items-start gap-3">
+                      <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${parseFloat(policy.amount) === 0 ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <div className="flex-1 flex justify-between items-center">
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm">
+                            {policy.from ? `${formatCancellationDate(policy.from)} onwards` : 'Policy Detail'}
+                          </p>
+                          {policy.toDate && (
+                            <p className="text-xs text-gray-500">Until {formatCancellationDate(policy.toDate)}</p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-red-600 text-sm">
+                            Penalty: {policy.amount} {policy.currency || booking.currencyCode || ''}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 italic">No specific cancellation policy details available. Please refer to rate policies below.</p>
+              )}
             </div>
           </div>
 
