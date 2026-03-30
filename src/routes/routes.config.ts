@@ -8,7 +8,12 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
 
   // Flight routes
-  FLIGHT_SEARCH: '/flights/search',
+  FLIGHT_SEARCH: '/flights',
+  // FLIGHT_ONEWAY: '/flights/oneway',
+  // FLIGHT_RETURN: '/flights/return',
+  // FLIGHT_MULTICITY: '/flights/multicity',
+
+    // Keep for backward compatibility (redirects)
   FLIGHT_ONEWAY: '/flights/oneway',
   FLIGHT_RETURN: '/flights/return',
   FLIGHT_MULTICITY: '/flights/multicity',

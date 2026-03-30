@@ -72,7 +72,22 @@ export default function FlightSearchForm(props: FlightSearchFormProps) {
       <div className="flex items-center justify-between mt-8">
         <p className="text-sm text-gray-600">Live prices • Best deals guaranteed</p>
         <button
-          onClick={props.handleSearch}
+          // onClick={props.handleSearch}
+          onClick={() => {
+            console.log('Search button clicked');
+            console.log('Current props:', {
+              tripType: props.tripType,
+              fromLocation: props.fromLocation,
+              toLocation: props.toLocation,
+              departureDate: props.departureDate,
+              returnDate: props.returnDate,
+              adults: props.adults,
+              children: props.children,
+              infants: props.infants,
+              travelClass: props.travelClass
+            });
+            props.handleSearch();
+          }}
           className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
         >
           <Search className="w-5 h-5" />

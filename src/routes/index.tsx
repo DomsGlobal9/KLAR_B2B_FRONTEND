@@ -4,6 +4,33 @@ import { AuthProvider } from '../features/authentication/hooks/useAuth';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
+import { useEffect } from 'react';
+// Redirect component for legacy routes
+const LegacyFlightRedirect = () => {
+  useEffect(() => {
+    // Parse the old URL to determine trip type
+    const path = window.location.pathname;
+    let tripType = 'R'; // Default to return
+    
+    if (path.includes('oneway')) {
+      tripType = 'O';
+    } else if (path.includes('multicity')) {
+      tripType = 'M';
+    }
+    
+    // Preserve existing query params and add tripType
+    const searchParams = new URLSearchParams(window.location.search);
+    if (!searchParams.has('tripType')) {
+      searchParams.set('tripType', tripType);
+    }
+    
+    // Redirect to consolidated route
+    window.location.replace(`/flights?${searchParams.toString()}`);
+  }, []);
+  
+  return null;
+};
+
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -78,11 +105,13 @@ export const AppRouter = () => {
               {/* Dashboard */}
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
 
-              {/* Flight Search Routes */}
+              {/* Flight Search - Consolidated */}
               <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+              
+              {/* Legacy Routes - Redirect to consolidated */}
+              <Route path={ROUTES.FLIGHT_ONEWAY} element={<LegacyFlightRedirect />} />
+              <Route path={ROUTES.FLIGHT_RETURN} element={<LegacyFlightRedirect />} />
+              <Route path={ROUTES.FLIGHT_MULTICITY} element={<LegacyFlightRedirect />} />
 
               {/* Booking Routes */}
               <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />

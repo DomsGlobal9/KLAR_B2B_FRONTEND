@@ -71,7 +71,13 @@ export interface SearchParams {
   from: string;
   to: string;
   departureDate: string;
-  travelers: number;
+  travelers: string | number;
   class: string;
   fareType: string;
+  travelerDetails?: {
+    adults: number;
+    children: number;
+    infants: number;
+    total: number;
+  };
 }

@@ -1,8 +1,9 @@
+// CommonSearchBar.tsx
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
-import LocationAutocomplete from './LocationAutocomplete';
+import { useSearchParams } from 'react-router-dom';
+import { Search, ArrowRightLeft } from 'lucide-react';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
-import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal';  
+import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal';
 
 export default function CommonSearchBarEnhanced({
   onSearch,
@@ -10,25 +11,21 @@ export default function CommonSearchBarEnhanced({
   initialParams,
   className = '',
 }: CommonSearchBarProps) {
+  const [, setSearchParams] = useSearchParams();
+  // Initialize state with initialParams - but don't auto-search
   const [tripType, setTripType] = useState<'oneway' | 'return' | 'multicity'>(
-    initialParams?.tripType || 'oneway',
+    initialParams?.tripType || 'oneway'
   );
-
-  // One Way / Return
-  const [from, setFrom] = useState(initialParams?.from || 'Mumbai (Bombay), India');
-  const [to, setTo] = useState(initialParams?.to || 'IXC – Chandigarh, India');
-  const [departureDate, setDepartureDate] = useState(initialParams?.departureDate || '2025-12-05');
+  const [from, setFrom] = useState(initialParams?.from || '');
+  const [to, setTo] = useState(initialParams?.to || '');
+  const [departureDate, setDepartureDate] = useState(initialParams?.departureDate || '');
   const [returnDate, setReturnDate] = useState(initialParams?.returnDate || '');
-
-  // Multi City
   const [segments, setSegments] = useState<Segment[]>(
     initialParams?.segments || [
       { from: '', to: '', date: '' },
       { from: '', to: '', date: '' },
-    ],
+    ]
   );
-
-  // Travelers & Class
   const [paxInfo, setPaxInfo] = useState({
     ADULT: initialParams?.paxInfo?.ADULT || 1,
     CHILD: initialParams?.paxInfo?.CHILD || 0,
@@ -36,13 +33,42 @@ export default function CommonSearchBarEnhanced({
   });
   const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || 'ECONOMY');
   const [fareType, setFareType] = useState('Regular');
-
-  // UI State
   const [showEditModal, setShowEditModal] = useState(false);
   const [showTravelerDropdown, setShowTravelerDropdown] = useState(false);
   const travelerRef = useRef<HTMLDivElement>(null);
 
-  const today = new Date().toISOString().split('T')[0];
+  // CRITICAL: Update state when initialParams changes (this is where the URL data comes in)
+  useEffect(() => {
+    if (initialParams) {
+      console.log('CommonSearchBar: Updating with initialParams:', initialParams);
+      
+      // Update all fields when initialParams changes
+      if (initialParams.tripType) {
+        setTripType(initialParams.tripType);
+      }
+      if (initialParams.from) {
+        setFrom(initialParams.from);
+      }
+      if (initialParams.to) {
+        setTo(initialParams.to);
+      }
+      if (initialParams.departureDate) {
+        setDepartureDate(initialParams.departureDate);
+      }
+      if (initialParams.returnDate) {
+        setReturnDate(initialParams.returnDate);
+      }
+      if (initialParams.segments) {
+        setSegments(initialParams.segments);
+      }
+      if (initialParams.cabinClass) {
+        setCabinClass(initialParams.cabinClass);
+      }
+      if (initialParams.paxInfo) {
+        setPaxInfo(initialParams.paxInfo);
+      }
+    }
+  }, [initialParams]); // This runs when initialParams changes
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -125,6 +151,33 @@ export default function CommonSearchBarEnhanced({
       },
     };
 
+    // Update URL parameters
+    const params = new URLSearchParams();
+    const tripTypeCode = tripType === 'oneway' ? 'O' : tripType === 'return' ? 'R' : 'M';
+    params.set('tripType', tripTypeCode);
+    
+    if (tripType === 'multicity') {
+      const segs = segments.map(seg => ({
+        from: seg.from,
+        to: seg.to,
+        date: seg.date
+      }));
+      params.set('segments', JSON.stringify(segs));
+    } else {
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+      if (departureDate) params.set('departureDate', departureDate);
+      if (tripType === 'return' && returnDate) {
+        params.set('returnDate', returnDate);
+      }
+    }
+    
+    params.set('cabinClass', cabinClass);
+    params.set('paxType', `A-${paxInfo.ADULT}_C-${paxInfo.CHILD}_I-${paxInfo.INFANT}`);
+    
+    setSearchParams(params);
+
+    console.log('CommonSearchBar: Triggering search with payload:', payload);
     setShowEditModal(false);
     onSearch(payload);
   };
@@ -184,6 +237,32 @@ export default function CommonSearchBarEnhanced({
       },
     };
 
+    // Update URL parameters
+    const params = new URLSearchParams();
+    const tripTypeCode = values.tripType === 'oneway' ? 'O' : values.tripType === 'return' ? 'R' : 'M';
+    params.set('tripType', tripTypeCode);
+    
+    if (values.tripType === 'multicity') {
+      const segs = values.segments.map(seg => ({
+        from: seg.from,
+        to: seg.to,
+        date: seg.date
+      }));
+      params.set('segments', JSON.stringify(segs));
+    } else {
+      if (values.from) params.set('from', values.from);
+      if (values.to) params.set('to', values.to);
+      if (values.departureDate) params.set('departureDate', values.departureDate);
+      if (values.tripType === 'return' && values.returnDate) {
+        params.set('returnDate', values.returnDate);
+      }
+    }
+    
+    params.set('cabinClass', values.cabinClass);
+    params.set('paxType', `A-${values.paxInfo.ADULT}_C-${values.paxInfo.CHILD}_I-${values.paxInfo.INFANT}`);
+    
+    setSearchParams(params);
+
     setShowEditModal(false);
     onSearch(payload);
   };
@@ -208,10 +287,32 @@ export default function CommonSearchBarEnhanced({
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  // Check if we have valid data to display
+  const hasValidData = () => {
+    if (tripType === 'multicity') {
+      return segments.some(seg => seg.from && seg.to && seg.date);
+    }
+    return from && to && departureDate;
+  };
+
+  // If no data and not in edit mode, show a button to open the modal
+  if (!hasValidData() && !showEditModal) {
+    return (
+      <div className={`w-full ${className}`}>
+        <button
+          onClick={() => setShowEditModal(true)}
+          className="w-full bg-[#E3F2FD] px-6 py-4 rounded-lg text-center hover:bg-[#d4e6f8] transition-colors"
+        >
+          <Search className="w-5 h-5 inline mr-2" />
+          Search Flights
+        </button>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className={`w-full ${className}`}>
-        {/* Compact Horizontal Display */}
         <div className="bg-[#E3F2FD] px-6 py-4 rounded-lg hover:shadow-md transition-shadow">
           <div className="flex items-center gap-6">
             {/* Trip Type */}
@@ -237,7 +338,7 @@ export default function CommonSearchBarEnhanced({
               className="flex-1 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
             >
               <div className="text-xs font-medium text-gray-600 mb-2">From</div>
-              <div className="text-sm font-medium">{from}</div>
+              <div className="text-sm font-medium">{from || 'Select origin'}</div>
             </button>
 
             {/* Swap Button */}
@@ -255,7 +356,7 @@ export default function CommonSearchBarEnhanced({
               className="flex-1 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
             >
               <div className="text-xs font-medium text-gray-600 mb-2">To</div>
-              <div className="text-sm font-medium">{to}</div>
+              <div className="text-sm font-medium">{to || 'Select destination'}</div>
             </button>
 
             <div className="h-12 w-px bg-gray-300"></div>
@@ -266,7 +367,9 @@ export default function CommonSearchBarEnhanced({
               className="flex-shrink-0 w-32 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
             >
               <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
-              <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+              <div className="text-sm font-medium">
+                {departureDate ? formatDisplayDate(departureDate) : 'Select date'}
+              </div>
             </button>
 
             <div className="h-12 w-px bg-gray-300"></div>
@@ -295,16 +398,14 @@ export default function CommonSearchBarEnhanced({
               <div className="text-sm font-medium">{travelersLabel}</div>
             </button>
 
-            {/* <div className="h-12 w-px bg-gray-300"></div> */}
-
             {/* Search Button */}
-            {/* <button
+            <button
               onClick={handleSearch}
               disabled={isLoading}
               className="flex-shrink-0 bg-[#000000] hover:bg-gray-900 text-white px-12 py-3 rounded-lg font-medium transition-colors disabled:opacity-60"
             >
               {isLoading ? 'Searching...' : 'Search'}
-            </button> */}
+            </button>
           </div>
         </div>
       </div>
