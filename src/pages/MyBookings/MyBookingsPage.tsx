@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../../api/flights.api';
+import { getMyFlightBookings, getTripJackBooking, confirmCancellation  } from '../../api/flights.api';
 import CancellationModal from './CancellationModal';
 import CancellationChargesDisplayModal from './CancellationChargesDisplayModal';
 
@@ -135,7 +135,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         cancellationRequestData.trips = trips;
       }
 
-      await submitCancellation(bookingId, cancellationRequestData);
+      await confirmCancellation (bookingId, cancellationRequestData);
 
       setShowCancellationCharges(false);
       onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
