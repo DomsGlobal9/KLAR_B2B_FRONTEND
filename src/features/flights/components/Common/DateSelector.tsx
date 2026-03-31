@@ -19,7 +19,6 @@ interface DateSelectorProps {
 export default function DateSelector({ dates, selectedDate, onSelectDate }: DateSelectorProps) {
   return (
     <div className="bg-white shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="flex items-center justify-center gap-2">
           <button className="p-2 hover:bg-gray-100 rounded">
             <ChevronLeft className="w-5 h-5" />
@@ -45,7 +44,6 @@ export default function DateSelector({ dates, selectedDate, onSelectDate }: Date
             <ChevronRight className="w-5 h-5" />
           </button>
         </div>
-      </div>
     </div>
   );
 }

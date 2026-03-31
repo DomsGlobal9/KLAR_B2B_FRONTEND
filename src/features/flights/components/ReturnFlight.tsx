@@ -11,6 +11,7 @@ import PairedFlightCard from './ReturnFlight/PairedFlightCard';
 import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
 import ReturnFareDetailsCard from './ReturnFlight/returnFareDetailsCardProps';
 import DateSelector from './Common/DateSelector';
+import ReturnFilters from './FlightsFilterBar/ReturnFilters';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const [activeSearchParams, setActiveSearchParams] = useState({
@@ -50,6 +51,23 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [fetchError, setFetchError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+   const [filters, setFilters] = useState({
+      refundable: false,
+      nonRefundable: false,
+      holdAvailable: false,
+      nonStop: false,
+      oneStop: false,
+      twoPlus: false,
+      priceMin: 0,
+      priceMax: 100000,
+      arrivalBefore6: false,
+      arrival6to12: false,
+      arrivalAfter6: false,
+      arrival12to6: false,
+      airIndia: false,
+      indigo: false,
+      indigoAlt: false,
+    });
   const [totalFlights, setTotalFlights] = useState(0);
   const [pairedFlights, setPairedFlights] = useState<any[]>([]);
   const [showReturnFareModal, setShowReturnFareModal] = useState(false);
@@ -377,6 +395,32 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     // onBookNow?.();
   };
 
+  // filters 
+
+  const resetFilters = () => {
+  setFilters({
+    refundable: false,
+    nonRefundable: false,
+    holdAvailable: false,
+    nonStop: false,
+    oneStop: false,
+    twoPlus: false,
+    priceMin: 0,
+    priceMax: 100000,
+    arrivalBefore6: false,
+    arrival6to12: false,
+    arrivalAfter6: false,
+    arrival12to6: false,
+    airIndia: false,
+    indigo: false,
+    indigoAlt: false,
+    // Add any other filter fields you have
+  });
+
+  // Re-apply filters after reset
+  // applyFiltersAndSort(true);   // true = skip page reset
+};
+
   const totalPrice = (selectedDepartureFlight?.price || 0) + (selectedReturnFlight?.price || 0);
   const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
 
@@ -413,8 +457,15 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         selectedDate={selectedDate}
         onSelectDate={handleDateSelect}
       />
-
+{/*  main content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+<ReturnFilters 
+  filters={filters} 
+  setFilters={setFilters} 
+  onReset={resetFilters} 
+/>
+
         {activeSearchParams.returnDate && (
           <div className="space-y-6">
 

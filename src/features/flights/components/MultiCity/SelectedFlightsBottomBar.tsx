@@ -241,8 +241,8 @@ export default function SelectedFlightsBottomBar({
     const displayTotalPrice = calculateTotalPrice();
 
     return (
-        <div className=" bg-white  z-40">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className=" bg-white z-40">
+            <div className="">
                 {/* Selected Flights Summary */}
                 {/* Error Banner */}
                 {errorBanner && (

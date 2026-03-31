@@ -23,16 +23,16 @@ const SearchResultsPage = () => {
 
   // Determine which flight component to show based on route
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col ">
       <MainNavbar  activeService="flights"  />
       {/* <PackagesHeader activeService="flights" /> */}
-      <div className="flex-1">
+      <div className="flex-1 ">
         {location.pathname.includes('oneway') ? (
-          <OneWayFlight onBack={handleBack} onBookNow={handleBookNow} />
+          <OneWayFlight key="oneway"  onBack={handleBack} onBookNow={handleBookNow} />
         ) : location.pathname.includes('multicity') ? (
-          <MultiCityFlight onBack={handleBack} onBookNow={handleBookNow} />
+          <MultiCityFlight key="multicity" onBack={handleBack} onBookNow={handleBookNow} />
         ) : (
-          <ReturnFlight searchParams={searchParams} onBack={handleBack} onBookNow={handleBookNow} />
+          <ReturnFlight key="return" searchParams={searchParams} onBack={handleBack} onBookNow={handleBookNow} />
         )}
       </div>
       <PackagesFooter />

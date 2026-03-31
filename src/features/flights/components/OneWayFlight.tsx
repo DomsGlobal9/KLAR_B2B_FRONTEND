@@ -9,6 +9,7 @@ import FareOptionsModal from './modals/FareOptionsModal';
 import DateSelector from './Common/DateSelector';
 import PaginationControls from './OneWayFlights/PaginationControls';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
+import OneWayFilters from './FlightsFilterBar/OneWayFilters';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -395,6 +396,31 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     );
   }
 
+  // filters
+  const resetFilters = () => {
+  setFilters({
+    refundable: false,
+    nonRefundable: false,
+    holdAvailable: false,
+    nonStop: false,
+    oneStop: false,
+    twoPlus: false,
+    priceMin: 0,
+    priceMax: 100000,
+    arrivalBefore6: false,
+    arrival6to12: false,
+    arrivalAfter6: false,
+    arrival12to6: false,
+    airIndia: false,
+    indigo: false,
+    indigoAlt: false,
+    // Add any other filter fields you have
+  });
+
+  // Re-apply filters after reset
+  applyFiltersAndSort(true);   // true = skip page reset
+};
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header & Common Search Bar */}
@@ -432,9 +458,17 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       />
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex gap-6">
+      <div className="max-w-2xl mx-auto px-4 py-2">
+        <div className="flex gap-4">
           {/* Left Sidebar - Filters */}
+          <div className="flex gap-6">
+            <OneWayFilters
+              filters={filters}
+              setFilters={setFilters}
+              onReset={resetFilters}
+            />
+            
+         
 
           {/* Flight Results */}
           <div className="flex-1">
@@ -457,6 +491,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               </>
             )}
           </div>
+           </div>
         </div>
       </div>
 

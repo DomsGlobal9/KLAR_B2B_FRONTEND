@@ -9,6 +9,7 @@ import FlightList from './MultiCity/FlightList';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import DateSelector from './Common/DateSelector';
+import MultiCityFilters from './FlightsFilterBar/MultiCityFilters';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -17,15 +18,31 @@ interface MultiCityFlightProps {
 
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
 
-  const [segments, setSegments] = useState<FlightSegment[]>([
-    { from: '', to: '', date: '' },
-    { from: '', to: '', date: '' },
-  ]);
+  const [segments, setSegments] = useState<FlightSegment[]>([]);
   const [currentSegment, setCurrentSegment] = useState(0);
   const [selectedFlights, setSelectedFlights] = useState<Map<number, FlightOption>>(new Map());
   const [legFlights, setLegFlights] = useState<Map<number, FlightOption[]>>(new Map());
   const [searchPayload, setSearchPayload] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // fliters 
+  const [filters, setFilters] = useState({
+    refundable: false,
+    nonRefundable: false,
+    holdAvailable: false,
+    nonStop: false,
+    oneStop: false,
+    twoPlus: false,
+    priceMin: 0,
+    priceMax: 100000,
+    arrivalBefore6: false,
+    arrival6to12: false,
+    arrivalAfter6: false,
+    arrival12to6: false,
+    airIndia: false,
+    indigo: false,
+    indigoAlt: false,
+  });
 
   // Modal State
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
@@ -183,8 +200,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         const legs = response.data.flights;
         const newLegFlights = new Map<number, FlightOption[]>();
 
-        legs.forEach((leg: any) => {
-          const legIndex = leg.legNumber - 1;
+        legs.forEach((leg: any, index: number) => {
+          const legIndex = leg.legNumber ? leg.legNumber - 1 : index;
           const flightOptions = leg.flights || [];
           newLegFlights.set(legIndex, flightOptions);
         });
@@ -193,6 +210,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         setTotalFlights(response.data.totalFlights || legs.length);
       } else {
         setLegFlights(new Map());
+      setTotalFlights(0);
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
@@ -453,6 +471,36 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   const currentFlights = legFlights.get(currentSegment) || [];
 
+  //  filters 
+  const resetFilters = () => {
+    setFilters({
+      refundable: false,
+    nonRefundable: false,
+    holdAvailable: false,
+    nonStop: false,
+    oneStop: false,
+    twoPlus: false,
+    priceMin: 0,
+    priceMax: 100000,
+    arrivalBefore6: false,
+    arrival6to12: false,
+    arrivalAfter6: false,
+    arrival12to6: false,
+    airIndia: false,
+    indigo: false,
+    indigoAlt: false,
+    });
+
+    // Optionally refresh current segment flights
+    if (searchPayload) {
+      loadFlights({
+        ...searchPayload,
+        page: 1,
+        limit: itemsPerPage,
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
 
@@ -473,11 +521,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             isLoading={isLoading}
             initialParams={{
               tripType: 'multicity',
-              segments: segments.map((s) => ({
-                from: s.from,
-                to: s.to,
-                date: s.date,
-              })),
+              segments: segments,                   
               cabinClass: 'ECONOMY',
             }}
           />
@@ -494,16 +538,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           selectedFlights={selectedFlights}
         /> */}
 
-         {/* Sticky Bottom Summary Bar */}
-      <SelectedFlightsBottomBar
-        segments={segments}
-        selectedFlights={selectedFlights}
-        onBookNow={handleBookNow}
-        getFlightPrice={getFlightPrice}
-        currentSegment={currentSegment}
-        onSegmentClick={handleSegmentClick}
-      />
-
         <DateSelector
           dates={getDatesWithPrices()}
           selectedDate={selectedDate}
@@ -511,23 +545,47 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         />
 
         {/* Main Content - Flight Results */}
-        <FlightList
-          currentSegment={currentSegment}
-          flights={currentFlights}
-          isLoading={isLoading}
-          selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
-          onSelectFlight={handleSelectFlight}
-          onViewDetails={handleViewDetails}
-          getFlightPrice={getFlightPrice}
-          currentPage={currentPage}
-          itemsPerPage={itemsPerPage}
-          totalFlights={totalFlights}
-          onPageChange={handlePageChange}
-          onItemsPerPageChange={handleItemsPerPageChange}
-        />
+
+        <div className='flex gap-4'>
+          <MultiCityFilters
+            currentSegment={currentSegment}
+            segments={segments}
+            filters={filters}
+            setFilters={setFilters}
+            onReset={resetFilters}
+          />
+          <div>
+            {/* Sticky Bottom Summary Bar */}
+            <SelectedFlightsBottomBar
+              segments={segments}
+              selectedFlights={selectedFlights}
+              onBookNow={handleBookNow}
+              getFlightPrice={getFlightPrice}
+              currentSegment={currentSegment}
+              onSegmentClick={handleSegmentClick}
+            />
+            <FlightList
+              currentSegment={currentSegment}
+              flights={currentFlights}
+              isLoading={isLoading}
+              selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
+              onSelectFlight={handleSelectFlight}
+              onViewDetails={handleViewDetails}
+              getFlightPrice={getFlightPrice}
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalFlights={totalFlights}
+              onPageChange={handlePageChange}
+              onItemsPerPageChange={handleItemsPerPageChange}
+            />
+          </div>
+
+
+        </div>
+
       </div>
 
-     
+
       {/* <FlightSummaryFooter
         selectedFlights={selectedFlights}
         totalPrice={totalPrice}
