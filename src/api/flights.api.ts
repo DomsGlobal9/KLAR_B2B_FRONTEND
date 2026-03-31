@@ -362,11 +362,18 @@ export const getCancellationCharges = async (bookingId: string, cancellationData
   }>;
 }) => {
   try {
+    // Convert trips to JSON string for query param
+    const params = new URLSearchParams();
+    params.append('bookingId', cancellationData.bookingId);
+    if (cancellationData.remarks) {
+      params.append('remarks', cancellationData.remarks);
+    }
+    if (cancellationData.trips && cancellationData.trips.length > 0) {
+      params.append('trips', JSON.stringify(cancellationData.trips));
+    }
+
     const response = await flightsAPI.get(
-      `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
-      {
-        data: cancellationData // Axios supports data in GET requests
-      }
+      `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges?${params.toString()}`
     );
     console.log("Cancellation charges response:", response);
     return response.data;
