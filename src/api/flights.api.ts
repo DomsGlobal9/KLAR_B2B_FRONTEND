@@ -383,38 +383,41 @@ export const getCancellationCharges = async (
 };
 
 /**
- * Submit cancellation for a booking
+ * Confirm cancellation for a booking
  * @param bookingId - The booking ID to cancel
  * @param cancellationData - Cancellation details including remarks and trip/traveller information
  * @returns Cancellation confirmation response
  */
-export const submitCancellation = async (bookingId: string, cancellationData: {
-  bookingId: string;
-  remarks?: string;
-  trips?: Array<{
-    src: string;
-    dest: string;
-    departureDate: string;
-    travellers: Array<{
-      fn: string;
-      ln: string;
+export const confirmCancellation = async (
+  bookingId: string,
+  cancellationData: {
+    bookingId: string;
+    remarks?: string;
+    trips?: Array<{
+      src: string;
+      dest: string;
+      departureDate: string;
+      travellers: Array<{
+        fn: string;
+        ln: string;
+      }>;
     }>;
-  }>;
-}) => {
+  }
+) => {
   try {
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation`,
       {
-        params: cancellationData,
-        paramsSerializer: {
-          indexes: null // This helps with array serialization
-        }
+        remarks: cancellationData.remarks,
+        trips: cancellationData.trips
       }
     );
-    console.log("Cancellation submission response:", response);
+
+    console.log("Cancellation confirmation response:", response);
     return response.data;
+
   } catch (error: any) {
-    console.warn('Failed to submit cancellation:', error);
+    console.warn("Failed to confirm cancellation:", error);
     throw error;
   }
 };

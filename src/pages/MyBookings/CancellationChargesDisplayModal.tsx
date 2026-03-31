@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmCancellation } from "../../api/flights.api";
 
 interface CancellationCharge {
   type?: string;
@@ -30,7 +31,8 @@ interface CancellationChargesDisplayModalProps {
   onConfirmCancel?: () => Promise<void>; // Optional confirm cancel handler
   isLoading?: boolean;
   error?: string | null;
-  remarks?: string; // Added remarks prop
+  remarks?: string;
+  bookingId?: string; // Added remarks prop
 }
 
 const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalProps> = ({
@@ -51,51 +53,56 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
 
   const formatCurrency = (amount: number) => {
     if (!amount && amount !== 0) return '₹ 0.00';
-    return `₹ ${amount?.toLocaleString('en-IN', { 
-      minimumFractionDigits: 2, 
-      maximumFractionDigits: 2 
+    return `₹ ${amount?.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
     })}`;
   };
 
   // Enhanced data extraction to handle the new response structure
   const responseData = cancellationData?.data || cancellationData;
-  
+
+  console.log('Cancellation Data received:', cancellationData);
+console.log('Response Data extracted:', responseData);
+console.log('Trips extracted:', responseData?.trips);
+
   // Extract booking details
-  const bookingId = responseData?.bookingId || 
-                   cancellationData?.bookingId || 
-                   bookingDetails?.order?.bookingId || 
-                   bookingDetails?.bookingId;
-  
+  const bookingId = responseData?.bookingId ||
+    cancellationData?.bookingId ||
+    bookingDetails?.order?.bookingId ||
+    bookingDetails?.bookingId;
+
   // Extract trips information
   const trips = responseData?.trips || [];
-  
+  console.log('Trips after extraction:', trips);
+
   // Calculate totals from trips data
   let totalBookingAmount = 0;
   let totalCancellationFee = 0;
   let totalRefundAmount = 0;
-  
+
   const tripDetails = trips.map((trip: any) => {
     let tripTotalFare = 0;
     let tripCancellationFee = 0;
     let tripRefundAmount = 0;
-    
+
     // Process amendment info for each passenger type
     if (trip.amendmentInfo) {
       Object.entries(trip.amendmentInfo).forEach(([passengerType, info]: [string, any]) => {
         const totalFare = info.totalFare || 0;
         const amendmentCharges = info.amendmentCharges || 0;
         const refundAmount = info.refundAmount || 0;
-        
+
         tripTotalFare += totalFare;
         tripCancellationFee += amendmentCharges;
         tripRefundAmount += refundAmount;
       });
     }
-    
+
     totalBookingAmount += tripTotalFare;
     totalCancellationFee += tripCancellationFee;
     totalRefundAmount += tripRefundAmount;
-    
+
     return {
       ...trip,
       totalFare: tripTotalFare,
@@ -104,23 +111,23 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
       passengerBreakdown: trip.amendmentInfo || {}
     };
   });
-  
+
   // Use calculated values or fallback to direct values
-  const totalAmount = totalBookingAmount || 
-                     responseData?.totalAmount || 
-                     cancellationData?.totalAmount || 0;
-                     
-  const cancellationFee = totalCancellationFee || 
-                         responseData?.cancellationFee || 
-                         cancellationData?.cancellationFee || 0;
-                         
-  const refundAmount = totalRefundAmount || 
-                      responseData?.refundAmount || 
-                      cancellationData?.refundAmount || 0;
-  
-  const remarks = externalRemarks || 
-                 responseData?.remarks || 
-                 cancellationData?.remarks || '';
+  const totalAmount = totalBookingAmount ||
+    responseData?.totalAmount ||
+    cancellationData?.totalAmount || 0;
+
+  const cancellationFee = totalCancellationFee ||
+    responseData?.cancellationFee ||
+    cancellationData?.cancellationFee || 0;
+
+  const refundAmount = totalRefundAmount ||
+    responseData?.refundAmount ||
+    cancellationData?.refundAmount || 0;
+
+  const remarks = externalRemarks ||
+    responseData?.remarks ||
+    cancellationData?.remarks || '';
 
   // Get passenger names for context
   const getPassengerNames = () => {
@@ -137,15 +144,56 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
 
   const handleConfirmCancellation = async () => {
     if (!confirmed || isCancelling) return;
-    
+
     setIsCancelling(true);
     setInternalError(null);
-    
+
     try {
+      // Prepare the cancellation data for API call
+      const bookingIdToCancel = bookingId || responseData?.bookingId || cancellationData?.bookingId;
+
+      if (!bookingIdToCancel) {
+        throw new Error('Booking ID is missing');
+      }
+
+      // Extract traveller information from bookingDetails
+      const travellers = [];
+      if (bookingDetails) {
+        const itemInfos = bookingDetails?.itemInfos?.AIR || bookingDetails?.itemInfos;
+        const travellerInfos = itemInfos?.travellerInfos || bookingDetails?.travellerInfo || [];
+
+        travellers.push(...travellerInfos.map((traveller: any) => ({
+          fn: traveller.fN || traveller.firstName || '',
+          ln: traveller.lN || traveller.lastName || ''
+        })));
+      }
+
+      // Prepare trips data for cancellation API
+      const tripsData = trips.map((trip: any) => ({
+        src: trip.src,
+        dest: trip.dest,
+        departureDate: trip.departureDate ? new Date(trip.departureDate).toISOString().split('T')[0] : '',
+        travellers: travellers.length > 0 ? travellers : [] // Use actual traveller data if available
+      }));
+
+      // Call the confirm cancellation API
+      const cancellationResponse = await confirmCancellation(bookingIdToCancel, {
+        bookingId: bookingIdToCancel,
+        remarks: remarks,
+        trips: tripsData
+      });
+
+      console.log("Cancellation successful:", cancellationResponse);
+
+      // If the parent provided onConfirmCancel, call it for additional handling
       if (onConfirmCancel) {
         await onConfirmCancel();
       }
+
       // The modal will be closed by the parent after successful cancellation
+      // Optionally, you can call onClose here if needed
+      // onClose();
+
     } catch (err: any) {
       console.error('Error during cancellation:', err);
       setInternalError(err.response?.data?.message || err.message || 'Failed to cancel booking. Please try again.');
@@ -280,7 +328,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                     </svg>
                     Trip Details
                   </h4>
-                  
+
                   {tripDetails.map((trip: any, index: number) => (
                     <div key={index} className="border border-gray-200 rounded-lg overflow-hidden">
                       {/* Trip Header */}
@@ -302,7 +350,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                           </div>
                         </div>
                       </div>
-                      
+
                       {/* Airlines Info */}
                       {trip.airlines && trip.airlines.length > 0 && (
                         <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
@@ -312,7 +360,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                           </p>
                         </div>
                       )}
-                      
+
                       {/* Passenger Type Breakdown */}
                       {trip.passengerBreakdown && Object.keys(trip.passengerBreakdown).length > 0 && (
                         <div className="divide-y divide-gray-100">
@@ -350,7 +398,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                           ))}
                         </div>
                       )}
-                      
+
                       {/* Trip Summary */}
                       <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
                         <div className="grid grid-cols-3 gap-3 text-sm">
@@ -440,11 +488,10 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 <button
                   onClick={handleConfirmCancellation}
                   disabled={!confirmed || isCancelling}
-                  className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-                    !confirmed || isCancelling
+                  className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors ${!confirmed || isCancelling
                       ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                       : 'bg-red-600 text-white hover:bg-red-700'
-                  }`}
+                    }`}
                 >
                   {isCancelling ? 'Processing...' : 'Confirm Cancellation'}
                 </button>
