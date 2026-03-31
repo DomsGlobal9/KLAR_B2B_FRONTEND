@@ -5,7 +5,10 @@ import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../
 import CancellationModal from './CancellationModal';
 import CancellationChargesDisplayModal from './CancellationChargesDisplayModal';
 
-const getStatusColor = (status: string) => {
+const getStatusColor = (status: any) => {
+  // Handle non-string status values
+  const statusString = typeof status === 'string' ? status : '';
+  
   const colors = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
@@ -13,7 +16,7 @@ const getStatusColor = (status: string) => {
     cancelled: 'bg-red-100 text-red-800',
     success: 'bg-green-100 text-green-800'
   };
-  return colors[status?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+  return colors[statusString?.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };
 
 const getTypeIcon = () => {
@@ -165,6 +168,10 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any }) => sum + (p.amount || 0), 0) || 0;
   }
 
+  // Safely get status for cancel button check
+  const orderStatus = typeof (order?.status) === 'string' ? order.status.toLowerCase() : '';
+  const bookingStatus = typeof (booking?.status) === 'string' ? booking.status.toLowerCase() : '';
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
@@ -190,7 +197,9 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             </div>
             <div className="absolute top-3 right-3">
               <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(order?.status || booking?.status)}`}>
-                {order?.status || booking?.status || 'Unknown'}
+                {typeof (order?.status || booking?.status) === 'string'
+                  ? (order?.status || booking?.status)
+                  : 'Unknown'}
               </span>
             </div>
           </div>
@@ -336,7 +345,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             >
               Close
             </button>
-            {(order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed' || booking?.status?.toLowerCase() === 'pending') && (
+            {(orderStatus === 'success' || bookingStatus === 'confirmed' || bookingStatus === 'pending') && (
               <button
                 onClick={handleOpenRemarkModal}
                 className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium"
@@ -388,7 +397,10 @@ const BookingCard = ({ booking, onViewDetails }) => {
     totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any }) => sum + (p.amount || 0), 0) || 0;
   }
 
-  const status = booking?.order?.status?.toLowerCase() || booking?.status?.toLowerCase();
+  // UPDATED: Safely get status string
+  const status = typeof (booking?.order?.status || booking?.status) === 'string'
+    ? (booking?.order?.status || booking?.status)?.toLowerCase()
+    : 'unknown';
 
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
@@ -403,8 +415,9 @@ const BookingCard = ({ booking, onViewDetails }) => {
           <span className="text-gray-800">Flight</span>
         </div>
         <div className="absolute top-3 right-3">
+          {/* UPDATED: Display status safely */}
           <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
-            {status || 'Unknown'}
+            {typeof status === 'string' ? status : 'Unknown'}
           </span>
         </div>
       </div>
@@ -528,25 +541,26 @@ const MyBookingsPage = () => {
         return bookings;
       case 'upcoming':
         return bookings.filter(b => {
-          const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
-          return status !== 'cancelled' && status !== 'completed';
+          const status = b?.order?.status || b?.status;
+          const statusString = typeof status === 'string' ? status.toLowerCase() : '';
+          return statusString !== 'cancelled' && statusString !== 'completed';
         });
       case 'past':
         return bookings.filter(b => {
-          const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
-          return status === 'completed';
+          const status = b?.order?.status || b?.status;
+          const statusString = typeof status === 'string' ? status.toLowerCase() : '';
+          return statusString === 'completed';
         });
       case 'cancelled':
         return bookings.filter(b => {
-          const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
-          return status === 'cancelled';
+          const status = b?.order?.status || b?.status;
+          const statusString = typeof status === 'string' ? status.toLowerCase() : '';
+          return statusString === 'cancelled';
         });
       default:
         return bookings;
     }
   };
-
-  const filteredBookings = getFilteredBookings();
 
   const getCounts = () => {
     if (mainTab === 'hotel') return { all: 0, upcoming: 0, past: 0, cancelled: 0 };
@@ -554,20 +568,24 @@ const MyBookingsPage = () => {
     return {
       all: bookings.length,
       upcoming: bookings.filter(b => {
-        const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
-        return status !== 'cancelled' && status !== 'completed';
+        const status = b?.order?.status || b?.status;
+        const statusString = typeof status === 'string' ? status.toLowerCase() : '';
+        return statusString !== 'cancelled' && statusString !== 'completed';
       }).length,
       past: bookings.filter(b => {
-        const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
-        return status === 'completed';
+        const status = b?.order?.status || b?.status;
+        const statusString = typeof status === 'string' ? status.toLowerCase() : '';
+        return statusString === 'completed';
       }).length,
       cancelled: bookings.filter(b => {
-        const status = b?.order?.status?.toLowerCase() || b?.status?.toLowerCase();
-        return status === 'cancelled';
+        const status = b?.order?.status || b?.status;
+        const statusString = typeof status === 'string' ? status.toLowerCase() : '';
+        return statusString === 'cancelled';
       }).length
     };
   };
 
+  const filteredBookings = getFilteredBookings();
   const counts = getCounts();
 
   const handleViewDetails = async (booking: any) => {
