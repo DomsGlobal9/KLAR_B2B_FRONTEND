@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef  } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getMyFlightBookings, getTripJackBooking, submitCancellation, getCancellationCharges } from '../../api/flights.api';
@@ -9,14 +9,36 @@ const CancellationChargesModal = ({ booking, onClose, onConfirmCancel, isOpen, r
   const [cancellationDetails, setCancellationDetails] = useState(null);
   const [error, setError] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
+  const hasFetchedRef = useRef(false);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
-    if (isOpen && booking) {
+    // Cleanup function to set mounted flag
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && booking && !hasFetchedRef.current) {
+      hasFetchedRef.current = true;
       fetchCancellationCharges();
+    }
+    
+    // Reset hasFetched when modal closes
+    if (!isOpen) {
+      hasFetchedRef.current = false;
+      // Reset state when modal closes
+      setCancellationDetails(null);
+      setError(null);
+      setConfirmed(false);
     }
   }, [isOpen, booking]);
 
   const fetchCancellationCharges = async () => {
+    // Prevent multiple calls if already loading
+    if (loading) return;
+    
     setLoading(true);
     setError(null);
 
@@ -55,13 +77,23 @@ const CancellationChargesModal = ({ booking, onClose, onConfirmCancel, isOpen, r
       if (trips.length > 0) {
         cancellationData.trips = trips;
       }
-      console.log("@#@#@#@#@#@#@#",JSON.stringify(cancellationData, null, 2));
+      
       const response = await getCancellationCharges(bookingId, cancellationData);
-      setCancellationDetails(response);
+      
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setCancellationDetails(response);
+      }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to fetch cancellation charges');
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setError(err.response?.data?.message || 'Failed to fetch cancellation charges');
+      }
     } finally {
-      setLoading(false);
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -91,7 +123,13 @@ const CancellationChargesModal = ({ booking, onClose, onConfirmCancel, isOpen, r
             <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg border border-red-200">
               <p className="font-medium">Error:</p>
               <p className="text-sm">{error}</p>
-              <button onClick={fetchCancellationCharges} className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium">
+              <button 
+                onClick={() => {
+                  hasFetchedRef.current = false;
+                  fetchCancellationCharges();
+                }} 
+                className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium"
+              >
                 Try Again
               </button>
             </div>
@@ -147,7 +185,11 @@ const CancellationChargesModal = ({ booking, onClose, onConfirmCancel, isOpen, r
                   Back
                 </button>
                 <button
-                  onClick={onConfirmCancel}
+                  onClick={() => {
+                    if (confirmed && !isCancelling) {
+                      onConfirmCancel();
+                    }
+                  }}
                   disabled={!confirmed}
                   className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -269,57 +311,63 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     setCancellationError(null);
   };
 
-  const handleConfirmCancellation = async () => {
-    setIsCancelling(true);
-    setCancellationError(null);
+const handleConfirmCancellation = async () => {
+  // Prevent multiple calls
+  if (isCancelling) return;
+  
+  setIsCancelling(true);
+  setCancellationError(null);
 
-    try {
-      const bookingId = booking?.order?.bookingId || booking?.bookingId;
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+  try {
+    const bookingId = booking?.order?.bookingId || booking?.bookingId;
+    const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+    const tripInfos = itemInfos?.tripInfos || [];
+    const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
-      const trips = [];
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            const firstSegment = trip.sI[0];
-            const lastSegment = trip.sI[trip.sI.length - 1];
-            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
+    const trips = [];
+    if (tripInfos.length > 0) {
+      tripInfos.forEach((trip: any) => {
+        if (trip.sI && trip.sI.length > 0) {
+          const firstSegment = trip.sI[0];
+          const lastSegment = trip.sI[trip.sI.length - 1];
+          const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
 
-            trips.push({
-              src: firstSegment.da.code,
-              dest: lastSegment.aa.code,
-              departureDate: pureDate,
-              travellers: travellerInfos.map((t: any) => ({
-                fn: t.fN || '',
-                ln: t.lN || ''
-              }))
-            });
-          }
-        });
-      }
-
-      const cancellationData: any = {
-        bookingId: bookingId,
-        remarks: cancellationRemarks || "Customer requested cancellation"
-      };
-
-      if (trips.length > 0) {
-        cancellationData.trips = trips;
-      }
-
-      await submitCancellation(bookingId, cancellationData);
-    } catch (error: any) {
-      console.error('Error cancelling booking:', error);
-    } finally {
-      setIsCancelling(false);
-      setShowCancellationCharges(false);
-      onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
-      alert('Booking cancelled successfully!');
-      onClose();
+          trips.push({
+            src: firstSegment.da.code,
+            dest: lastSegment.aa.code,
+            departureDate: pureDate,
+            travellers: travellerInfos.map((t: any) => ({
+              fn: t.fN || '',
+              ln: t.lN || ''
+            }))
+          });
+        }
+      });
     }
-  };
+
+    const cancellationData: any = {
+      bookingId: bookingId,
+      remarks: cancellationRemarks || "Customer requested cancellation"
+    };
+
+    if (trips.length > 0) {
+      cancellationData.trips = trips;
+    }
+
+    await submitCancellation(bookingId, cancellationData);
+    
+    // Close modals and show success message
+    setShowCancellationCharges(false);
+    onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
+    alert('Booking cancelled successfully!');
+    onClose();
+  } catch (error: any) {
+    console.error('Error cancelling booking:', error);
+    setCancellationError(error.response?.data?.message || 'Failed to cancel booking');
+  } finally {
+    setIsCancelling(false);
+  }
+};
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
