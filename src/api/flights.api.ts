@@ -348,37 +348,36 @@ export const getTripJackBooking = async (bookingId: string) => {
  * @param cancellationData - Cancellation details including remarks and trip/traveller information
  * @returns Cancellation charges details
  */
-export const getCancellationCharges = async (bookingId: string, cancellationData: {
-  bookingId: string;
-  remarks: string;
-  trips: Array<{
-    src: string;
-    dest: string;
-    departureDate: string;
-    travellers: Array<{
-      fn: string;
-      ln: string;
+export const getCancellationCharges = async (
+  bookingId: string,
+  cancellationData: {
+    bookingId: string;
+    remarks?: string;
+    trips?: Array<{
+      src: string;
+      dest: string;
+      departureDate: string;
+      travellers: Array<{
+        fn: string;
+        ln: string;
+      }>;
     }>;
-  }>;
-}) => {
+  }
+) => {
   try {
-    // Convert trips to JSON string for query param
-    const params = new URLSearchParams();
-    params.append('bookingId', cancellationData.bookingId);
-    if (cancellationData.remarks) {
-      params.append('remarks', cancellationData.remarks);
-    }
-    if (cancellationData.trips && cancellationData.trips.length > 0) {
-      params.append('trips', JSON.stringify(cancellationData.trips));
-    }
-
-    const response = await flightsAPI.get(
-      `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges?${params.toString()}`
+    const response = await flightsAPI.post(
+      `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
+      {
+        remarks: cancellationData.remarks,
+        trips: cancellationData.trips
+      }
     );
+
     console.log("Cancellation charges response:", response);
     return response.data;
+
   } catch (error: any) {
-    console.warn('Failed to fetch cancellation charges:', error);
+    console.warn("Failed to fetch cancellation charges:", error);
     throw error;
   }
 };
