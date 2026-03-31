@@ -32,11 +32,12 @@ const CancellationChargesModal = ({ booking, onClose, onConfirmCancel, isOpen, r
           if (trip.sI && trip.sI.length > 0) {
             const firstSegment = trip.sI[0];
             const lastSegment = trip.sI[trip.sI.length - 1];
+            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
 
             trips.push({
               src: firstSegment.da.code,
               dest: lastSegment.aa.code,
-              departureDate: firstSegment.dt || '',
+              departureDate: pureDate,
               travellers: travellerInfos.map((t: any) => ({
                 fn: t.fN || '',
                 ln: t.lN || ''
@@ -284,11 +285,12 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
           if (trip.sI && trip.sI.length > 0) {
             const firstSegment = trip.sI[0];
             const lastSegment = trip.sI[trip.sI.length - 1];
+            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
 
             trips.push({
               src: firstSegment.da.code,
               dest: lastSegment.aa.code,
-              departureDate: firstSegment.dt || '',
+              departureDate: pureDate,
               travellers: travellerInfos.map((t: any) => ({
                 fn: t.fN || '',
                 ln: t.lN || ''
