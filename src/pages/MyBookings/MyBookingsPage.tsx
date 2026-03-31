@@ -175,14 +175,14 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     } finally {
       setIsCancelling(false);
       setShowCancellationModal(false);
-      
+
       // Call the success callback with the booking ID
       const bookingId = booking?.order?.bookingId || booking?.bookingId;
       onCancelSuccess(bookingId);
-      
+
       // ALWAYS SHOW SUCCESS MESSAGE
       alert('Booking cancelled successfully!');
-      
+
       // Close the main modal
       onClose();
     }
@@ -476,7 +476,8 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 };
 
 // Booking Card Component
-const BookingCard = ({ booking, onViewDetails, onCancel }) => {
+// Booking Card Component
+const BookingCard = ({ booking, onViewDetails }) => {
   const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
   const passengerNames = getPassengerNames(travellerInfos);
 
@@ -523,42 +524,15 @@ const BookingCard = ({ booking, onViewDetails, onCancel }) => {
           <p className="text-xs font-semibold text-green-600 mt-1">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
 
-        {/* Three Action Buttons - Only show if not cancelled */}
-        {status !== 'cancelled' && (
-          <div className="flex gap-2 mt-auto">
-            <button
-              onClick={() => onViewDetails(booking)}
-              className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-            >
-              View Details
-            </button>
-            {(status === 'success' || status === 'confirmed') && (
-              <button className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs font-medium">
-                Modify
-              </button>
-            )}
-            {(status === 'success' || status === 'confirmed' || status === 'pending') && (
-              <button
-                onClick={() => onCancel(booking)}
-                className="flex-1 px-3 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-xs font-medium"
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Show only View Details button for cancelled bookings */}
-        {status === 'cancelled' && (
-          <div className="flex gap-2 mt-auto">
-            <button
-              onClick={() => onViewDetails(booking)}
-              className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-            >
-              View Details
-            </button>
-          </div>
-        )}
+        {/* Single View Details Button */}
+        <div className="flex gap-2 mt-auto">
+          <button
+            onClick={() => onViewDetails(booking)}
+            className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+          >
+            View Details
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -653,7 +627,7 @@ const MyBookingsPage = () => {
   // Handle successful cancellation
   const handleCancelSuccess = (cancelledBookingId) => {
     // Update the bookings list to mark the cancelled booking
-    setBookings(prevBookings => 
+    setBookings(prevBookings =>
       prevBookings.map(booking => {
         const bookingId = booking?.order?.bookingId || booking?.bookingId;
         if (bookingId === cancelledBookingId) {
@@ -919,7 +893,6 @@ const MyBookingsPage = () => {
                     key={booking._id || booking.bookingId}
                     booking={booking}
                     onViewDetails={handleViewDetails}
-                    onCancel={handleCancel}
                   />
                 ))}
               </div>
