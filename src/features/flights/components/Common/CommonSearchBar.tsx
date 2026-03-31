@@ -80,6 +80,21 @@ export default function CommonSearchBarEnhanced({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Check if we have valid data to display
+  const hasValidData = () => {
+    if (tripType === 'multicity') {
+      return segments.some(seg => seg.from && seg.to && seg.date);
+    }
+    return from && to && departureDate;
+  };
+
+  // Automatically open the modal if the page loads with no valid data
+  useEffect(() => {
+    if (!hasValidData()) {
+      setShowEditModal(true);
+    }
+  }, []);
+
   const handleSwapLocations = () => {
     setFrom(to);
     setTo(from);
@@ -285,14 +300,6 @@ export default function CommonSearchBarEnhanced({
     if (!dateStr) return '';
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  };
-
-  // Check if we have valid data to display
-  const hasValidData = () => {
-    if (tripType === 'multicity') {
-      return segments.some(seg => seg.from && seg.to && seg.date);
-    }
-    return from && to && departureDate;
   };
 
   // If no data and not in edit mode, show a button to open the modal
