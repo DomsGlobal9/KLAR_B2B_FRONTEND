@@ -131,6 +131,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [makedPrice, setMakedPrice] = useState(0);
   const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
   const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
+  const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>({});
+  const [availableSegments, setAvailableSegments] = useState<string[]>([]);
+  const [currentSegmentId, setCurrentSegmentId] = useState<string>('');
+  const [showSegmentSelector, setShowSegmentSelector] = useState(false);
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -452,63 +456,91 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       console.log('Processing seat map data:', apiResponse);
 
       // Check if the response has the expected structure
-      if (!apiResponse?.data?.flights?.[0]?.seatMap?.rows) {
+      if (!apiResponse?.data?.flights || !Array.isArray(apiResponse.data.flights)) {
         console.error('Invalid seat map data structure:', apiResponse);
         return;
       }
 
-      const mappedSeats: Seat[] = [];
+      // Store seat maps for all segments
+      const allSeatMaps: { [segmentId: string]: Seat[] } = {};
+      let totalSeats = 0;
 
-      // Column number to letter mapping (adjust based on your actual column mapping)
-      const columnMap: { [key: number]: string } = {
-        1: 'A',
-        2: 'B',
-        3: 'C',
-        4: 'D',
-        5: 'E',
-        6: 'F'
-      };
+      // Process each flight/segment
+      apiResponse.data.flights.forEach((flight: any, flightIndex: number) => {
+        const segmentId = flight.segmentId || `segment_${flightIndex}`;
 
-      apiResponse.data.flights[0].seatMap.rows.forEach((row: any) => {
-        row.seats.forEach((apiSeat: any) => {
-          // Use the seat number directly if available, otherwise construct from row and column
-          const seatId = apiSeat.seatNo || `${apiSeat.row}${columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column)}`;
+        if (!flight.seatMap?.rows) {
+          console.warn(`No seat map data for segment ${segmentId}`);
+          return;
+        }
 
-          let status: Seat['status'] = 'available';
+        const mappedSeats: Seat[] = [];
 
-          if (apiSeat.isBooked) {
-            status = 'booked';
-          } else if (!apiSeat.isAvailable) {
-            status = 'blocked';
-          } else if (apiSeat.price === 0) {
-            status = 'free';
-          } else {
-            status = 'available';
-          }
+        // Column number to letter mapping
+        const columnMap: { [key: number]: string } = {
+          1: 'A',
+          2: 'B',
+          3: 'C',
+          4: 'D',
+          5: 'E',
+          6: 'F'
+        };
 
-          mappedSeats.push({
-            id: seatId,
-            row: apiSeat.row,
-            column: columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column),
-            status,
-            price: apiSeat.price,
-            currency: apiSeat.currency || 'INR',
-            features: apiSeat.features || [],
-            isLegroom: apiSeat.isLegroom || false,
-            isAisle: apiSeat.isAisle || false,
-            isWindow: apiSeat.isWindow || false
+        flight.seatMap.rows.forEach((row: any) => {
+          row.seats.forEach((apiSeat: any) => {
+            // Use the seat number directly if available, otherwise construct from row and column
+            const seatId = apiSeat.seatNo || `${apiSeat.row}${columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column)}`;
+
+            let status: Seat['status'] = 'available';
+
+            if (apiSeat.isBooked) {
+              status = 'booked';
+            } else if (!apiSeat.isAvailable) {
+              status = 'blocked';
+            } else if (apiSeat.price === 0) {
+              status = 'free';
+            } else {
+              status = 'available';
+            }
+
+            mappedSeats.push({
+              id: seatId,
+              row: apiSeat.row,
+              column: columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column),
+              status,
+              price: apiSeat.price,
+              currency: apiSeat.currency || 'INR',
+              features: apiSeat.features || [],
+              isLegroom: apiSeat.isLegroom || false,
+              isAisle: apiSeat.isAisle || false,
+              isWindow: apiSeat.isWindow || false
+            });
           });
         });
+
+        // Sort seats by row and column for this segment
+        const sortedSeats = mappedSeats.sort((a, b) => {
+          if (a.row !== b.row) return a.row - b.row;
+          return a.column.localeCompare(b.column);
+        });
+
+        allSeatMaps[segmentId] = sortedSeats;
+        totalSeats += sortedSeats.length;
+
+        console.log(`Segment ${segmentId}: ${sortedSeats.length} seats processed`);
       });
 
-      // Sort seats by row and column
-      const sortedSeats = mappedSeats.sort((a, b) => {
-        if (a.row !== b.row) return a.row - b.row;
-        return a.column.localeCompare(b.column);
-      });
+      // Store all seat maps in state
+      setSeats(allSeatMaps[Object.keys(allSeatMaps)[0]] || []); // Default to first segment
+      setAllSegmentsSeatMaps(allSeatMaps);
+      setAvailableSegments(Object.keys(allSeatMaps));
 
-      setSeats(sortedSeats);
-      console.log('Seats updated:', sortedSeats.length);
+      // If multiple segments, set current segment to first one
+      if (Object.keys(allSeatMaps).length > 1) {
+        setCurrentSegmentId(Object.keys(allSeatMaps)[0]);
+      }
+
+      console.log('All seat maps processed:', allSeatMaps);
     } catch (error) {
       console.error('Failed to process seat map data:', error);
     }
@@ -1296,7 +1328,37 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     return travelers;
   };
 
+  const getFlightInfoBySegmentId = (segmentId: string): { flightNumber: string; departure: string; arrival: string } | null => {
+    try {
+      const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+      const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
 
+      // Try to find in price data
+      const flightInPrice = priceData?.data?.flights?.find((f: any) => f.segmentId === segmentId);
+      if (flightInPrice) {
+        return {
+          flightNumber: flightInPrice.flightNumber || 'N/A',
+          departure: flightInPrice.departure?.airportCode || flightInPrice.departure || 'N/A',
+          arrival: flightInPrice.arrival?.airportCode || flightInPrice.arrival || 'N/A'
+        };
+      }
+
+      // Try to find in seat map data
+      const flightInSeatMap = seatMapData?.data?.flights?.find((f: any) => f.segmentId === segmentId);
+      if (flightInSeatMap) {
+        return {
+          flightNumber: flightInSeatMap.flightNumber || 'N/A',
+          departure: flightInSeatMap.departure?.airportCode || flightInSeatMap.departure || 'N/A',
+          arrival: flightInSeatMap.arrival?.airportCode || flightInSeatMap.arrival || 'N/A'
+        };
+      }
+
+      return null;
+    } catch (error) {
+      console.error('Error getting flight info:', error);
+      return null;
+    }
+  };
 
   // Helper function to get baggage code from baggage ID
   const getBaggageCode = (baggageId: string, baggageOptions: BaggagePricing[]): string => {
@@ -2201,17 +2263,57 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               )}
               {activeSubTab === 'seat' && (
                 <div>
+                  {/* Segment Selector - Show if multiple segments */}
+                  {availableSegments.length > 1 && (
+                    <div className="mb-6">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Select Flight Segment
+                      </label>
+                      <div className="flex gap-2">
+                        {availableSegments.map((segmentId, index) => {
+                          // You might want to get flight details from your data
+                          const flightInfo = getFlightInfoBySegmentId(segmentId);
+                          return (
+                            <button
+                              key={segmentId}
+                              onClick={() => {
+                                setCurrentSegmentId(segmentId);
+                                setSeats(allSegmentsSeatMaps[segmentId] || []);
+                                // Reset selected seats when changing segment? 
+                                // You might want to handle this based on your requirements
+                              }}
+                              className={`px-4 py-2 rounded-lg font-medium transition-all ${currentSegmentId === segmentId
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                            >
+                              {flightInfo?.flightNumber || `Segment ${index + 1}`}
+                              <span className="text-xs ml-2 opacity-75">
+                                {flightInfo?.departure} → {flightInfo?.arrival}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="mb-6 flex items-center justify-between">
                     <div className="text-sm text-gray-600">
                       <span className="font-semibold">{flightDetails.from}</span> -{' '}
                       <span className="font-semibold">{flightDetails.to}</span>
+                      {currentSegmentId && (
+                        <span className="ml-2 text-xs text-gray-500">
+                          (Segment: {currentSegmentId})
+                        </span>
+                      )}
                     </div>
                     <div className="text-sm text-gray-600">
                       Flight: <span className="font-semibold">{flightDetails.flightNumber}</span>
                     </div>
                   </div>
 
-                  {/* Traveler Tabs for Seat Selection - Only show for multiple travelers */}
+                  {/* Traveler Tabs for Seat Selection */}
                   {travelerCount > 1 && (
                     <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
                       {Array.from({ length: travelerCount }, (_, i) => {
@@ -2291,45 +2393,18 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                     </div>
                   )}
 
-                  {/* Summary for multiple travelers - Seat selection summary */}
-                  {travelerCount > 1 && (selectedSeats.length > 0) && (
-                    <div className="mb-4 p-4 bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-xl">
-                      <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2 text-sm">
-                        <div className="w-1 h-4 bg-orange-500 rounded-full"></div>
-                        Seat Summary by Traveler
-                      </h4>
-                      <div className="space-y-2">
-                        {Array.from({ length: travelerCount }, (_, i) => {
-                          const seats = selectedSeatsPerTraveler[i] || [];
-                          return (
-                            <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                              <div className="flex items-center gap-3">
-                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForSeat === i
-                                  ? 'bg-orange-500 text-white'
-                                  : 'bg-gray-200 text-gray-700'
-                                  }`}>
-                                  {i + 1}
-                                </div>
-                                <span className="text-gray-700">Traveler {i + 1}</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <span className={`font-bold ${seats.length > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
-                                  {seats.length > 0 ? seats.join(', ') : 'Not selected'}
-                                </span>
-                                {seats.length > 0 && (
-                                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Seat Map - Same as before but with updated click handler */}
+                  {/* Seat Map */}
                   {!showSeatDisclaimer && (
                     <div className="bg-blue-50 p-6 rounded-lg">
+                      {/* Show current segment info */}
+                      {availableSegments.length > 1 && currentSegmentId && (
+                        <div className="mb-4 pb-2 border-b border-blue-200">
+                          <p className="text-sm text-blue-700 font-medium">
+                            Currently showing seats for: {currentSegmentId}
+                          </p>
+                        </div>
+                      )}
+
                       <div className="space-y-2 max-w-md mx-auto">
                         {Object.keys(seatsByRow).sort((a, b) => Number(a) - Number(b)).map(rowNum => (
                           <div key={rowNum} className="flex items-center gap-2">
@@ -2391,6 +2466,15 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           </div>
                         ))}
                       </div>
+
+                      {/* Show segment navigation hint */}
+                      {availableSegments.length > 1 && (
+                        <div className="mt-4 pt-4 border-t border-blue-200 text-center">
+                          <p className="text-xs text-blue-600">
+                            💡 Tip: Select seats for each flight segment above
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
