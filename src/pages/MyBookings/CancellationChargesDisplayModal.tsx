@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 interface CancellationCharge {
   type?: string;
@@ -27,9 +27,10 @@ interface CancellationChargesDisplayModalProps {
   onClose: () => void;
   cancellationData: any; // The response from the API
   bookingDetails?: any; // Optional booking details for context
-  onConfirmCancel?: () => void; // Optional confirm cancel handler
+  onConfirmCancel?: () => Promise<void>; // Optional confirm cancel handler
   isLoading?: boolean;
   error?: string | null;
+  remarks?: string; // Added remarks prop
 }
 
 const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalProps> = ({
@@ -38,9 +39,14 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   cancellationData,
   bookingDetails,
   onConfirmCancel,
-  isLoading = false,
-  error = null,
+  isLoading: externalLoading = false,
+  error: externalError = null,
+  remarks: externalRemarks = '',
 }) => {
+  const [confirmed, setConfirmed] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [internalError, setInternalError] = useState<string | null>(null);
+
   if (!isOpen) return null;
 
   const formatCurrency = (amount: number) => {
@@ -51,21 +57,70 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     })}`;
   };
 
-  // Extract data from API response
-  const totalAmount = cancellationData?.totalAmount || cancellationData?.data?.totalAmount || 0;
-  const cancellationFee = cancellationData?.cancellationFee || cancellationData?.data?.cancellationFee || 0;
-  const refundAmount = cancellationData?.refundAmount || cancellationData?.data?.refundAmount || 0;
-  const currency = cancellationData?.currency || cancellationData?.data?.currency || 'INR';
-  const bookingId = cancellationData?.bookingId || cancellationData?.data?.bookingId || bookingDetails?.order?.bookingId || bookingDetails?.bookingId;
-  const remarks = cancellationData?.remarks || cancellationData?.data?.remarks || '';
+  // Enhanced data extraction to handle the new response structure
+  const responseData = cancellationData?.data || cancellationData;
   
-  // Extract detailed breakdown if available
-  const chargesBreakdown = cancellationData?.charges || cancellationData?.data?.charges || [];
-  const breakdown = cancellationData?.breakdown || cancellationData?.data?.breakdown || null;
-  const perPassengerCharges = breakdown?.perPassenger || chargesBreakdown?.filter((c: any) => c.type === 'passenger') || [];
-  const perSegmentCharges = breakdown?.perSegment || chargesBreakdown?.filter((c: any) => c.type === 'segment') || [];
-  const taxesCharges = breakdown?.taxes || chargesBreakdown?.filter((c: any) => c.type === 'tax') || [];
-  const penaltiesCharges = breakdown?.penalties || chargesBreakdown?.filter((c: any) => c.type === 'penalty') || [];
+  // Extract booking details
+  const bookingId = responseData?.bookingId || 
+                   cancellationData?.bookingId || 
+                   bookingDetails?.order?.bookingId || 
+                   bookingDetails?.bookingId;
+  
+  // Extract trips information
+  const trips = responseData?.trips || [];
+  
+  // Calculate totals from trips data
+  let totalBookingAmount = 0;
+  let totalCancellationFee = 0;
+  let totalRefundAmount = 0;
+  
+  const tripDetails = trips.map((trip: any) => {
+    let tripTotalFare = 0;
+    let tripCancellationFee = 0;
+    let tripRefundAmount = 0;
+    
+    // Process amendment info for each passenger type
+    if (trip.amendmentInfo) {
+      Object.entries(trip.amendmentInfo).forEach(([passengerType, info]: [string, any]) => {
+        const totalFare = info.totalFare || 0;
+        const amendmentCharges = info.amendmentCharges || 0;
+        const refundAmount = info.refundAmount || 0;
+        
+        tripTotalFare += totalFare;
+        tripCancellationFee += amendmentCharges;
+        tripRefundAmount += refundAmount;
+      });
+    }
+    
+    totalBookingAmount += tripTotalFare;
+    totalCancellationFee += tripCancellationFee;
+    totalRefundAmount += tripRefundAmount;
+    
+    return {
+      ...trip,
+      totalFare: tripTotalFare,
+      cancellationFee: tripCancellationFee,
+      refundAmount: tripRefundAmount,
+      passengerBreakdown: trip.amendmentInfo || {}
+    };
+  });
+  
+  // Use calculated values or fallback to direct values
+  const totalAmount = totalBookingAmount || 
+                     responseData?.totalAmount || 
+                     cancellationData?.totalAmount || 0;
+                     
+  const cancellationFee = totalCancellationFee || 
+                         responseData?.cancellationFee || 
+                         cancellationData?.cancellationFee || 0;
+                         
+  const refundAmount = totalRefundAmount || 
+                      responseData?.refundAmount || 
+                      cancellationData?.refundAmount || 0;
+  
+  const remarks = externalRemarks || 
+                 responseData?.remarks || 
+                 cancellationData?.remarks || '';
 
   // Get passenger names for context
   const getPassengerNames = () => {
@@ -79,6 +134,29 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
 
   // Check if booking is eligible for cancellation
   const isEligibleForCancellation = cancellationFee !== undefined && cancellationData !== null;
+
+  const handleConfirmCancellation = async () => {
+    if (!confirmed || isCancelling) return;
+    
+    setIsCancelling(true);
+    setInternalError(null);
+    
+    try {
+      if (onConfirmCancel) {
+        await onConfirmCancel();
+      }
+      // The modal will be closed by the parent after successful cancellation
+    } catch (err: any) {
+      console.error('Error during cancellation:', err);
+      setInternalError(err.response?.data?.message || err.message || 'Failed to cancel booking. Please try again.');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  // Determine if we're in a loading state
+  const isLoading = externalLoading || isCancelling;
+  const displayError = externalError || internalError;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[90] p-4">
@@ -106,6 +184,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
+            disabled={isLoading}
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -116,13 +195,15 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
         {isLoading ? (
           <div className="p-12 text-center">
             <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-orange-600 mb-4"></div>
-            <p className="text-gray-600">Fetching cancellation charges...</p>
+            <p className="text-gray-600">
+              {isCancelling ? 'Processing cancellation...' : 'Fetching cancellation charges...'}
+            </p>
           </div>
-        ) : error ? (
+        ) : displayError ? (
           <div className="p-12 text-center">
             <div className="text-5xl mb-4">⚠️</div>
-            <h4 className="text-lg font-semibold text-gray-900 mb-2">Unable to Fetch Charges</h4>
-            <p className="text-gray-600 mb-4">{error}</p>
+            <h4 className="text-lg font-semibold text-gray-900 mb-2">Unable to Process</h4>
+            <p className="text-gray-600 mb-4">{displayError}</p>
             <button
               onClick={onClose}
               className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
@@ -152,14 +233,13 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
                   <p className="text-sm text-blue-700 font-medium mb-1">Total Booking Amount</p>
                   <p className="text-2xl font-bold text-blue-900">{formatCurrency(totalAmount)}</p>
-                  {currency !== 'INR' && <p className="text-xs text-blue-600 mt-1">in {currency}</p>}
                 </div>
                 <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-xl p-4 border border-red-200">
-                  <p className="text-sm text-red-700 font-medium mb-1">Cancellation Fee</p>
+                  <p className="text-sm text-red-700 font-medium mb-1">Total Cancellation Fee</p>
                   <p className="text-2xl font-bold text-red-900">- {formatCurrency(cancellationFee)}</p>
                 </div>
                 <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 border border-green-200">
-                  <p className="text-sm text-green-700 font-medium mb-1">Refund Amount</p>
+                  <p className="text-sm text-green-700 font-medium mb-1">Total Refund Amount</p>
                   <p className="text-2xl font-bold text-green-900">{formatCurrency(refundAmount)}</p>
                 </div>
               </div>
@@ -182,7 +262,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                     Passengers
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    {passengerNames.map((name: string | number | boolean | React.ReactElement<any, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | React.ReactPortal | null | undefined, idx: React.Key | null | undefined) => (
+                    {passengerNames.map((name: string, idx: React.Key) => (
                       <span key={idx} className="text-sm bg-gray-100 text-gray-700 px-3 py-1 rounded-full">
                         {name}
                       </span>
@@ -191,119 +271,142 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
-              {/* Detailed Breakdown */}
-              {(chargesBreakdown.length > 0 || perPassengerCharges.length > 0 || perSegmentCharges.length > 0) && (
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+              {/* Trip Details Section */}
+              {trips.length > 0 && (
+                <div className="space-y-4">
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
                     </svg>
-                    Fee Breakdown
+                    Trip Details
                   </h4>
-                  <div className="space-y-3">
-                    {/* Per Passenger Charges */}
-                    {perPassengerCharges.length > 0 && (
-                      <div className="border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                          <p className="text-sm font-medium text-gray-700">Per Passenger Charges</p>
+                  
+                  {tripDetails.map((trip: any, index: number) => (
+                    <div key={index} className="border border-gray-200 rounded-lg overflow-hidden">
+                      {/* Trip Header */}
+                      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 border-b border-gray-200">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-semibold text-gray-800">
+                              {trip.src} → {trip.dest}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              Departure: {trip.departureDate ? new Date(trip.departureDate).toLocaleString() : 'N/A'}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-gray-500">Flight Numbers</p>
+                            <p className="text-sm font-medium text-gray-700">
+                              {trip.flightNumbers?.join(', ') || 'N/A'}
+                            </p>
+                          </div>
                         </div>
+                      </div>
+                      
+                      {/* Airlines Info */}
+                      {trip.airlines && trip.airlines.length > 0 && (
+                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                          <p className="text-xs text-gray-500">Airlines</p>
+                          <p className="text-sm font-medium text-gray-700">
+                            {trip.airlines.join(', ')}
+                          </p>
+                        </div>
+                      )}
+                      
+                      {/* Passenger Type Breakdown */}
+                      {trip.passengerBreakdown && Object.keys(trip.passengerBreakdown).length > 0 && (
                         <div className="divide-y divide-gray-100">
-                          {perPassengerCharges.map((charge: any, idx: number) => (
-                            <div key={idx} className="px-4 py-3 flex justify-between items-start">
-                              <div>
-                                <p className="text-sm font-medium text-gray-800">
-                                  {charge.passengerName || charge.description || `Passenger ${idx + 1}`}
-                                </p>
-                                {charge.passengerType && (
-                                  <p className="text-xs text-gray-500">{charge.passengerType}</p>
-                                )}
-                                {charge.segmentInfo && (
-                                  <p className="text-xs text-gray-400 mt-1">{charge.segmentInfo}</p>
-                                )}
+                          {Object.entries(trip.passengerBreakdown).map(([passengerType, details]: [string, any], idx: number) => (
+                            <div key={idx} className="px-4 py-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-semibold text-gray-800">
+                                  {passengerType} Passenger
+                                </span>
+                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                                  {passengerType}
+                                </span>
                               </div>
-                              <p className="text-sm font-semibold text-red-600">
-                                {formatCurrency(charge.amount || 0)}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Per Segment Charges */}
-                    {perSegmentCharges.length > 0 && (
-                      <div className="border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                          <p className="text-sm font-medium text-gray-700">Per Segment Charges</p>
-                        </div>
-                        <div className="divide-y divide-gray-100">
-                          {perSegmentCharges.map((charge: any, idx: number) => (
-                            <div key={idx} className="px-4 py-3 flex justify-between items-start">
-                              <div>
-                                <p className="text-sm font-medium text-gray-800">
-                                  {charge.segmentInfo || charge.description || `Segment ${idx + 1}`}
-                                </p>
-                                {charge.passengerName && (
-                                  <p className="text-xs text-gray-500">Passenger: {charge.passengerName}</p>
-                                )}
+                              <div className="grid grid-cols-3 gap-3 text-sm">
+                                <div>
+                                  <p className="text-xs text-gray-500">Total Fare</p>
+                                  <p className="font-semibold text-gray-800">
+                                    {formatCurrency(details.totalFare || 0)}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-gray-500">Cancellation Fee</p>
+                                  <p className="font-semibold text-red-600">
+                                    - {formatCurrency(details.amendmentCharges || 0)}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-gray-500">Refund Amount</p>
+                                  <p className="font-semibold text-green-600">
+                                    {formatCurrency(details.refundAmount || 0)}
+                                  </p>
+                                </div>
                               </div>
-                              <p className="text-sm font-semibold text-red-600">
-                                {formatCurrency(charge.amount || 0)}
-                              </p>
                             </div>
                           ))}
                         </div>
-                      </div>
-                    )}
-
-                    {/* Taxes */}
-                    {taxesCharges.length > 0 && (
-                      <div className="border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                          <p className="text-sm font-medium text-gray-700">Taxes & Surcharges</p>
-                        </div>
-                        <div className="divide-y divide-gray-100">
-                          {taxesCharges.map((charge: any, idx: number) => (
-                            <div key={idx} className="px-4 py-3 flex justify-between">
-                              <p className="text-sm text-gray-600">{charge.description || `Tax ${idx + 1}`}</p>
-                              <p className="text-sm font-semibold text-red-600">
-                                {formatCurrency(charge.amount || 0)}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Penalties */}
-                    {penaltiesCharges.length > 0 && (
-                      <div className="border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                          <p className="text-sm font-medium text-gray-700">Penalties</p>
-                        </div>
-                        <div className="divide-y divide-gray-100">
-                          {penaltiesCharges.map((charge: any, idx: number) => (
-                            <div key={idx} className="px-4 py-3 flex justify-between">
-                              <p className="text-sm text-gray-600">{charge.description || `Penalty ${idx + 1}`}</p>
-                              <p className="text-sm font-semibold text-red-600">
-                                {formatCurrency(charge.amount || 0)}
-                              </p>
-                            </div>
-                          ))}
+                      )}
+                      
+                      {/* Trip Summary */}
+                      <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
+                        <div className="grid grid-cols-3 gap-3 text-sm">
+                          <div>
+                            <p className="text-xs text-gray-500">Trip Total</p>
+                            <p className="font-semibold text-gray-800">
+                              {formatCurrency(trip.totalFare)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500">Trip Cancellation Fee</p>
+                            <p className="font-semibold text-red-600">
+                              - {formatCurrency(trip.cancellationFee)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500">Trip Refund</p>
+                            <p className="font-semibold text-green-600">
+                              {formatCurrency(trip.refundAmount)}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               )}
 
               {/* Remarks */}
               {remarks && (
                 <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs text-gray-500 mb-1">Remarks</p>
+                  <p className="text-xs text-gray-500 mb-1">Cancellation Reason</p>
                   <p className="text-sm text-gray-700">{remarks}</p>
                 </div>
               )}
+
+              {/* Confirmation Checkbox */}
+              <div className="bg-gray-50 rounded-lg p-4">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1 rounded text-red-600 focus:ring-red-500"
+                    checked={confirmed}
+                    onChange={(e) => setConfirmed(e.target.checked)}
+                    disabled={isCancelling}
+                  />
+                  <div>
+                    <span className="text-sm font-medium text-gray-700">
+                      I confirm that I want to cancel this booking
+                    </span>
+                    <p className="text-xs text-gray-500 mt-1">
+                      This action is irreversible and cancellation charges will apply
+                    </p>
+                  </div>
+                </label>
+              </div>
 
               {/* Warning Message */}
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
@@ -329,15 +432,21 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
               <button
                 onClick={onClose}
                 className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm"
+                disabled={isCancelling}
               >
                 Back to Booking
               </button>
               {onConfirmCancel && (
                 <button
-                  onClick={onConfirmCancel}
-                  className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-semibold text-sm"
+                  onClick={handleConfirmCancellation}
+                  disabled={!confirmed || isCancelling}
+                  className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
+                    !confirmed || isCancelling
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-red-600 text-white hover:bg-red-700'
+                  }`}
                 >
-                  Confirm Cancellation
+                  {isCancelling ? 'Processing...' : 'Confirm Cancellation'}
                 </button>
               )}
             </div>

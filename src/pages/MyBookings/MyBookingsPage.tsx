@@ -1,208 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getMyFlightBookings, getTripJackBooking, submitCancellation, getCancellationCharges } from '../../api/flights.api';
+import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../../api/flights.api';
 import CancellationModal from './CancellationModal';
-
-const CancellationChargesModal = ({ booking, onClose, onConfirmCancel, isOpen, remarks }) => {
-  const [loading, setLoading] = useState(false);
-  const [cancellationDetails, setCancellationDetails] = useState(null);
-  const [error, setError] = useState(null);
-  const [confirmed, setConfirmed] = useState(false);
-  const hasFetchedRef = useRef(false);
-  const isMountedRef = useRef(true);
-
-  useEffect(() => {
-    // Cleanup function to set mounted flag
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isOpen && booking && !hasFetchedRef.current) {
-      hasFetchedRef.current = true;
-      fetchCancellationCharges();
-    }
-
-    // Reset hasFetched when modal closes
-    if (!isOpen) {
-      hasFetchedRef.current = false;
-      // Reset state when modal closes
-      setCancellationDetails(null);
-      setError(null);
-      setConfirmed(false);
-    }
-  }, [isOpen, booking]);
-
-  const fetchCancellationCharges = async () => {
-    // Prevent multiple calls if already loading
-    if (loading) return;
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const bookingId = booking?.order?.bookingId || booking?.bookingId;
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
-
-      const trips = [];
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            const firstSegment = trip.sI[0];
-            const lastSegment = trip.sI[trip.sI.length - 1];
-            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
-
-            trips.push({
-              src: firstSegment.da.code,
-              dest: lastSegment.aa.code,
-              departureDate: pureDate,
-              travellers: travellerInfos.map((t: any) => ({
-                fn: t.fN || '',
-                ln: t.lN || ''
-              }))
-            });
-          }
-        });
-      }
-
-      const cancellationData: any = {
-        bookingId: bookingId,
-        remarks: remarks || "Customer requested cancellation preview"
-      };
-
-      if (trips.length > 0) {
-        cancellationData.trips = trips;
-      }
-
-      const response = await getCancellationCharges(bookingId, cancellationData);
-
-      // Only update state if component is still mounted
-      if (isMountedRef.current) {
-        setCancellationDetails(response);
-      }
-    } catch (err: any) {
-      // Only update state if component is still mounted
-      if (isMountedRef.current) {
-        setError(err.response?.data?.message || 'Failed to fetch cancellation charges');
-      }
-    } finally {
-      // Only update state if component is still mounted
-      if (isMountedRef.current) {
-        setLoading(false);
-      }
-    }
-  };
-
-  const formatCurrency = (amount: number) => {
-    return `₹ ${amount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70] p-4">
-      <div className="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-bold text-gray-900">Cancellation Charges</h3>
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          {loading ? (
-            <div className="text-center py-8">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-              <p className="text-gray-600">Fetching cancellation charges...</p>
-            </div>
-          ) : error ? (
-            <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg border border-red-200">
-              <p className="font-medium">Error:</p>
-              <p className="text-sm">{error}</p>
-              <button
-                onClick={() => {
-                  hasFetchedRef.current = false;
-                  fetchCancellationCharges();
-                }}
-                className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium"
-              >
-                Try Again
-              </button>
-            </div>
-          ) : cancellationDetails ? (
-            <>
-              <div className="space-y-4 mb-6">
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-1">Total Booking Amount</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {formatCurrency(cancellationDetails?.totalAmount || cancellationDetails?.data?.totalAmount)}
-                  </p>
-                </div>
-
-                <div className="border-t border-gray-200 pt-4">
-                  <div className="flex justify-between mb-2">
-                    <span className="text-gray-600">Cancellation Fee</span>
-                    <span className="font-semibold text-red-600">
-                      - {formatCurrency(cancellationDetails?.cancellationFee || cancellationDetails?.data?.cancellationFee)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-gray-600">Refund Amount</span>
-                    <span className="font-semibold text-green-600">
-                      {formatCurrency(cancellationDetails?.refundAmount || cancellationDetails?.data?.refundAmount)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                  <p className="text-sm text-yellow-800 font-medium">
-                    ⚠️ Please note: This action cannot be undone.
-                  </p>
-                </div>
-
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="mt-1 rounded text-red-600 focus:ring-red-500"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />
-                  <span className="text-sm text-gray-600">
-                    I confirm that I want to cancel this booking.
-                  </span>
-                </label>
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={onClose}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-                >
-                  Back
-                </button>
-                <button
-                  onClick={() => {
-                    if (confirmed && !isCancelling) {
-                      onConfirmCancel();
-                    }
-                  }}
-                  disabled={!confirmed}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Confirm Cancellation
-                </button>
-              </div>
-            </>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-};
+import CancellationChargesDisplayModal from './CancellationChargesDisplayModal';
 
 const getStatusColor = (status: string) => {
   const colors = {
@@ -241,7 +42,7 @@ const formatDateTime = (dateTimeString: string) => {
 
 const getPassengerNames = (travellerInfo: any[]) => {
   if (!travellerInfo || travellerInfo.length === 0) return 'N/A';
-  return travellerInfo.map((t: any) => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
+  return travellerInfo.map((t: any) => `${t.ti || ''} ${t.fN || ''} ${t.lN || ''}`.trim()).join(', ');
 };
 
 const getContactInfo = (deliveryInfo: any) => {
@@ -260,12 +61,12 @@ const formatDuration = (minutes: number) => {
 };
 
 const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
-  const [isLoading, setIsLoading] = useState(false);
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showCancellationCharges, setShowCancellationCharges] = useState(false);
+  const [cancellationData, setCancellationData] = useState(null);
+  const [cancellationRemarks, setCancellationRemarks] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationError, setCancellationError] = useState(null);
-  const [cancellationRemarks, setCancellationRemarks] = useState('');
 
   if (!booking) {
     return (
@@ -282,33 +83,11 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     setShowRemarkModal(true);
   };
 
-  const handleProceedToCharges = (remarks: string) => {
-    setCancellationRemarks(remarks);
+  const handleProceedToCharges = (data: { charges: any; remarks: string }) => {
+    setCancellationData(data.charges);
+    setCancellationRemarks(data.remarks);
     setShowRemarkModal(false);
     setShowCancellationCharges(true);
-  };
-
-  const order = booking?.order || booking;
-  const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-  const tripInfos = itemInfos?.tripInfos || [];
-  const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
-  const totalPriceInfo = itemInfos?.totalPriceInfo || booking?.totalPriceInfo;
-
-  const contactInfo = getContactInfo(order?.deliveryInfo || booking?.contactInfo);
-  const passengerNames = getPassengerNames(travellerInfos);
-
-  let totalAmount = 0;
-  if (order?.amount) {
-    totalAmount = order.amount;
-  } else if (totalPriceInfo?.totalFareDetail?.fC?.TF) {
-    totalAmount = totalPriceInfo.totalFareDetail.fC.TF;
-  } else {
-    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any }) => sum + (p.amount || 0), 0) || 0;
-  }
-
-  const handleShowCancellationCharges = () => {
-    setShowCancellationCharges(true);
-    setCancellationError(null);
   };
 
   const handleConfirmCancellation = async () => {
@@ -344,16 +123,16 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         });
       }
 
-      const cancellationData: any = {
+      const cancellationRequestData: any = {
         bookingId: bookingId,
         remarks: cancellationRemarks || "Customer requested cancellation"
       };
 
       if (trips.length > 0) {
-        cancellationData.trips = trips;
+        cancellationRequestData.trips = trips;
       }
 
-      await submitCancellation(bookingId, cancellationData);
+      await submitCancellation(bookingId, cancellationRequestData);
 
       setShowCancellationCharges(false);
       onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
@@ -362,10 +141,29 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     } catch (error: any) {
       console.error('Error cancelling booking:', error);
       setCancellationError(error.response?.data?.message || 'Failed to cancel booking');
+      // Don't close the modal on error, show error in the charges modal
     } finally {
       setIsCancelling(false);
     }
   };
+
+  const order = booking?.order || booking;
+  const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+  const tripInfos = itemInfos?.tripInfos || [];
+  const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+  const totalPriceInfo = itemInfos?.totalPriceInfo || booking?.totalPriceInfo;
+
+  const contactInfo = getContactInfo(order?.deliveryInfo || booking?.contactInfo);
+  const passengerNames = getPassengerNames(travellerInfos);
+
+  let totalAmount = 0;
+  if (order?.amount) {
+    totalAmount = order.amount;
+  } else if (totalPriceInfo?.totalFareDetail?.fC?.TF) {
+    totalAmount = totalPriceInfo.totalFareDetail.fC.TF;
+  } else {
+    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any }) => sum + (p.amount || 0), 0) || 0;
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -540,7 +338,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             </button>
             {(order?.status?.toLowerCase() === 'success' || booking?.status?.toLowerCase() === 'confirmed' || booking?.status?.toLowerCase() === 'pending') && (
               <button
-                onClick={handleOpenRemarkModal} // Changed from handleShowCancellationCharges
+                onClick={handleOpenRemarkModal}
                 className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium"
               >
                 Cancel Booking
@@ -550,6 +348,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         </div>
       </div>
 
+      {/* Cancellation Modal - Now handles API call */}
       {showRemarkModal && (
         <CancellationModal
           booking={booking}
@@ -559,13 +358,17 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         />
       )}
 
-      {showCancellationCharges && (
-        <CancellationChargesModal
-          booking={booking}
-          remarks={cancellationRemarks}
-          onClose={() => setShowCancellationCharges(false)}
-          onConfirmCancel={handleConfirmCancellation}
+      {/* Cancellation Charges Display Modal - Only displays pre-fetched data */}
+      {showCancellationCharges && cancellationData && (
+        <CancellationChargesDisplayModal
           isOpen={showCancellationCharges}
+          onClose={() => setShowCancellationCharges(false)}
+          cancellationData={cancellationData}
+          bookingDetails={booking}
+          onConfirmCancel={handleConfirmCancellation}
+          isLoading={isCancelling}
+          error={cancellationError}
+          remarks={cancellationRemarks}
         />
       )}
     </div>
