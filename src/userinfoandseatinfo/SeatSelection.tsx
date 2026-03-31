@@ -2720,5 +2720,3 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     </div>
   );
 }
-
-
