@@ -27,6 +27,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
   const [remarksError, setRemarksError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [selectedTravellers, setSelectedTravellers] = useState<string[]>([]);
 
   if (!isOpen || !booking) return null;
 
@@ -44,12 +45,27 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
     });
   };
 
+  const handleTravellerSelection = (travellerId: string) => {
+    setSelectedTravellers(prev => {
+      if (prev.includes(travellerId)) {
+        return prev.filter(id => id !== travellerId);
+      } else {
+        return [...prev, travellerId];
+      }
+    });
+  };
+
   const handleViewCharges = async () => {
     if (!remarks.trim()) {
       setRemarksError('Remark is required before proceeding.');
       return;
     }
-    
+
+    if (selectedTravellers.length === 0) {
+      setRemarksError('Please select at least one traveller to cancel.');
+      return;
+    }
+
     setRemarksError('');
     setLoading(true);
     setError('');
@@ -59,6 +75,12 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
       const tripInfos = itemInfos?.tripInfos || [];
       const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+
+      // Filter selected travellers
+      const selectedTravellerInfos = travellerInfos.filter((traveller: Traveller, index: number) => {
+        const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
+        return selectedTravellers.includes(travellerId);
+      });
 
       const trips = [];
       if (tripInfos.length > 0) {
@@ -72,7 +94,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
               src: firstSegment.da.code,
               dest: lastSegment.aa.code,
               departureDate: pureDate,
-              travellers: travellerInfos.map((t: any) => ({
+              travellers: selectedTravellerInfos.map((t: any) => ({
                 fn: t.fN || '',
                 ln: t.lN || ''
               }))
@@ -83,7 +105,8 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
 
       const cancellationData: any = {
         bookingId: bookingId,
-        remarks: remarks.trim()
+        remarks: remarks.trim(),
+        selectedTravellers: selectedTravellers // Add this to pass selected travellers info
       };
 
       if (trips.length > 0) {
@@ -92,13 +115,14 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
 
       const response = await getCancellationCharges(bookingId, cancellationData);
       console.log("Cancellation charges API response:", response);
-      
+
       // Pass the charges data and remarks to parent
       onProceed({
         charges: response?.data || response,
-        remarks: remarks.trim()
+        remarks: remarks.trim(),
+        selectedTravellers: selectedTravellers // Pass selected travellers to parent
       });
-      
+
     } catch (err: any) {
       console.error('Error fetching cancellation charges:', err);
       setError(err.response?.data?.message || err.message || 'Failed to fetch cancellation charges. Please try again.');
@@ -187,6 +211,9 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                 </span>
                 <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
                   Traveller Details
+                  <span className="text-red-500 normal-case font-normal text-xs ml-2">
+                    * select at least one
+                  </span>
                 </h4>
               </div>
 
@@ -196,47 +223,83 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                 </p>
               ) : (
                 <div className="space-y-3 pl-8">
-                  {travellerInfos.map((traveller, index) => (
-                    <div
-                      key={index}
-                      className="bg-gray-50 border border-gray-200 rounded-xl p-4"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-gray-900 text-sm">
-                          {[traveller.ti, traveller.fN, traveller.lN]
-                            .filter(Boolean)
-                            .join(' ') || `Passenger ${index + 1}`}
-                        </p>
-                        {traveller.pt && (
-                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
-                            {traveller.pt}
-                          </span>
-                        )}
+                  {travellerInfos.map((traveller, index) => {
+                    const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
+                    const isSelected = selectedTravellers.includes(travellerId);
+
+                    return (
+                      <div
+                        key={index}
+                        className={`bg-gray-50 border rounded-xl p-4 transition-all cursor-pointer hover:bg-gray-100 ${isSelected
+                          ? 'border-blue-400 bg-blue-50 ring-2 ring-blue-200'
+                          : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        onClick={() => handleTravellerSelection(travellerId)}
+                      >
+                        <div className="flex items-start gap-3">
+                          {/* Checkbox */}
+                          <div className="flex-shrink-0 pt-0.5">
+                            <div className="relative">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => handleTravellerSelection(travellerId)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Traveller Details */}
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="font-semibold text-gray-900 text-sm">
+                                {[traveller.ti, traveller.fN, traveller.lN]
+                                  .filter(Boolean)
+                                  .join(' ') || `Passenger ${index + 1}`}
+                              </p>
+                              {traveller.pt && (
+                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
+                                  {traveller.pt}
+                                </span>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-xs text-gray-500">
+                              {traveller.dob && (
+                                <p>
+                                  DOB:{' '}
+                                  <span className="text-gray-700 font-medium">
+                                    {formatDate(traveller.dob)}
+                                  </span>
+                                </p>
+                              )}
+                              {traveller.pnrDetails &&
+                                Object.values(traveller.pnrDetails).length > 0 && (
+                                  <p>
+                                    PNR:{' '}
+                                    <span className="text-gray-700 font-medium">
+                                      {Object.values(traveller.pnrDetails).join(', ')}
+                                    </span>
+                                  </p>
+                                )}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs text-gray-500">
-                        {traveller.dob && (
-                          <p>
-                            DOB:{' '}
-                            <span className="text-gray-700 font-medium">
-                              {formatDate(traveller.dob)}
-                            </span>
-                          </p>
-                        )}
-                        {traveller.pnrDetails &&
-                          Object.values(traveller.pnrDetails).length > 0 && (
-                            <p>
-                              PNR:{' '}
-                              <span className="text-gray-700 font-medium">
-                                {Object.values(traveller.pnrDetails).join(', ')}
-                              </span>
-                            </p>
-                          )}
-                      </div>
+                    );
+                  })}
+
+                  {selectedTravellers.length > 0 && (
+                    <div className="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-3">
+                      <p className="text-sm text-blue-800">
+                        <strong>{selectedTravellers.length}</strong> traveller(s) selected for cancellation
+                      </p>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
             </div>
+
 
             {/* Divider */}
             <hr className="border-gray-100" />
@@ -264,11 +327,10 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                     if (e.target.value.trim()) setRemarksError('');
                   }}
                   placeholder="Please provide a reason for cancellation..."
-                  className={`w-full px-4 py-3 text-sm rounded-xl border ${
-                    remarksError
-                      ? 'border-red-400 bg-red-50 focus:ring-red-300'
-                      : 'border-gray-200 bg-gray-50 focus:ring-blue-200'
-                  } focus:outline-none focus:ring-2 resize-none transition`}
+                  className={`w-full px-4 py-3 text-sm rounded-xl border ${remarksError
+                    ? 'border-red-400 bg-red-50 focus:ring-red-300'
+                    : 'border-gray-200 bg-gray-50 focus:ring-blue-200'
+                    } focus:outline-none focus:ring-2 resize-none transition`}
                 />
                 {remarksError && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
@@ -325,11 +387,12 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
             </button>
             <button
               onClick={handleViewCharges}
-              disabled={!remarks.trim() && !error}
+              disabled={(!remarks.trim() || selectedTravellers.length === 0) && !error}
               className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               View Cancellation Charges →
             </button>
+
           </div>
         )}
       </div>
