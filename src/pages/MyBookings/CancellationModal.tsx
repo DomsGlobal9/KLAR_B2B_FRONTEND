@@ -1,0 +1,251 @@
+import React, { useState } from 'react';
+
+interface Traveller {
+  ti?: string;
+  fN?: string;
+  lN?: string;
+  pt?: string;
+  dob?: string;
+  pnrDetails?: Record<string, string>;
+}
+
+interface CancellationModalProps {
+  booking: any;
+  onClose: () => void;
+  onProceed: (remarks: string) => void;
+  isOpen: boolean;
+}
+
+const CancellationModal: React.FC<CancellationModalProps> = ({
+  booking,
+  onClose,
+  onProceed,
+  isOpen,
+}) => {
+  const [remarks, setRemarks] = useState('');
+  const [remarksError, setRemarksError] = useState('');
+
+  if (!isOpen || !booking) return null;
+
+  // Extract traveller info
+  const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+  const travellerInfos: Traveller[] =
+    itemInfos?.travellerInfos || booking?.travellerInfo || [];
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
+  const handleProceed = () => {
+    if (!remarks.trim()) {
+      setRemarksError('Remark is required before proceeding.');
+      return;
+    }
+    setRemarksError('');
+    onProceed(remarks.trim());
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[80] p-4">
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
+              <svg
+                className="w-5 h-5 text-red-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                />
+              </svg>
+            </div>
+            <h3 className="text-lg font-bold text-gray-900">Cancel Booking</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-6">
+          {/* Section 1 — Traveller Details */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                1
+              </span>
+              <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
+                Traveller Details
+              </h4>
+            </div>
+
+            {travellerInfos.length === 0 ? (
+              <p className="text-sm text-gray-500 italic pl-8">
+                No traveller information available.
+              </p>
+            ) : (
+              <div className="space-y-3 pl-8">
+                {travellerInfos.map((traveller, index) => (
+                  <div
+                    key={index}
+                    className="bg-gray-50 border border-gray-200 rounded-xl p-4"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-semibold text-gray-900 text-sm">
+                        {[traveller.ti, traveller.fN, traveller.lN]
+                          .filter(Boolean)
+                          .join(' ') || `Passenger ${index + 1}`}
+                      </p>
+                      {traveller.pt && (
+                        <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
+                          {traveller.pt}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs text-gray-500">
+                      {traveller.dob && (
+                        <p>
+                          DOB:{' '}
+                          <span className="text-gray-700 font-medium">
+                            {formatDate(traveller.dob)}
+                          </span>
+                        </p>
+                      )}
+                      {traveller.pnrDetails &&
+                        Object.values(traveller.pnrDetails).length > 0 && (
+                          <p>
+                            PNR:{' '}
+                            <span className="text-gray-700 font-medium">
+                              {Object.values(traveller.pnrDetails).join(', ')}
+                            </span>
+                          </p>
+                        )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Divider */}
+          <hr className="border-gray-100" />
+
+          {/* Section 2 — Remark */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                2
+              </span>
+              <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
+                Cancellation Remark{' '}
+                <span className="text-red-500 normal-case font-normal text-xs">
+                  * required
+                </span>
+              </h4>
+            </div>
+
+            <div className="pl-8">
+              <textarea
+                rows={3}
+                value={remarks}
+                onChange={(e) => {
+                  setRemarks(e.target.value);
+                  if (e.target.value.trim()) setRemarksError('');
+                }}
+                placeholder="Please provide a reason for cancellation..."
+                className={`w-full px-4 py-3 text-sm rounded-xl border ${
+                  remarksError
+                    ? 'border-red-400 bg-red-50 focus:ring-red-300'
+                    : 'border-gray-200 bg-gray-50 focus:ring-blue-200'
+                } focus:outline-none focus:ring-2 resize-none transition`}
+              />
+              {remarksError && (
+                <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  {remarksError}
+                </p>
+              )}
+              <p className="mt-1.5 text-xs text-gray-400">
+                {remarks.length}/500 characters
+              </p>
+            </div>
+          </div>
+
+          {/* Warning */}
+          <div className="pl-0 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <svg
+              className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path
+                fillRule="evenodd"
+                d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                clipRule="evenodd"
+              />
+            </svg>
+            <p className="text-xs text-amber-700">
+              Proceeding will show you the cancellation charges. The booking
+              will <strong>not</strong> be cancelled until you confirm on the
+              next step.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer Buttons */}
+        <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm"
+          >
+            Go Back
+          </button>
+          <button
+            onClick={handleProceed}
+            className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-semibold text-sm"
+          >
+            View Cancellation Charges →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CancellationModal;

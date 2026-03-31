@@ -350,8 +350,8 @@ export const getTripJackBooking = async (bookingId: string) => {
  */
 export const getCancellationCharges = async (bookingId: string, cancellationData: {
   bookingId: string;
-  remarks?: string;
-  trips?: Array<{
+  remarks: string;
+  trips: Array<{
     src: string;
     dest: string;
     departureDate: string;
