@@ -129,6 +129,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
   const [makedPrice, setMakedPrice] = useState(0);
+  const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
+  const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
 
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
@@ -230,6 +232,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   useEffect(() => {
     if (travelerCount > 0) {
       setSelectedMealsPerTraveler(Array(travelerCount).fill({}));
+    }
+  }, [travelerCount]);
+
+  useEffect(() => {
+    if (travelerCount > 0) {
+      setSelectedSeatsPerTraveler(Array(travelerCount).fill([]));
     }
   }, [travelerCount]);
 
@@ -518,68 +526,78 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   ];
 
   const handleSeatClick = (seat: Seat) => {
-    // USE THE FUNCTION INSTEAD OF DUPLICATING CODE
     const segmentId = getActualSegmentIdForSeat(seat);
 
-    // CONSOLE LOG SEAT NUMBER AND SEGMENT ID
     console.log(`🪑 Seat clicked: ${seat.id}`);
     console.log(`📌 Segment ID for seat ${seat.id}: ${segmentId}`);
     console.log(`💰 Seat price: ${seat.price || 0}`);
     console.log(`📊 Seat status: ${seat.status}`);
-    console.log('-------------------');
 
-    // Only allow clicking on available, free, or selected seats
     if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-      setSelectedSeats(prevSelected => {
-        // Check if seat is already selected
-        const isSelected = prevSelected.includes(seat.id);
+      // For multiple travelers
+      if (travelerCount > 1) {
+        // Check if this seat is already selected by ANY traveler
+        const isSelectedByAny = selectedSeatsPerTraveler.some(travelerSeats =>
+          travelerSeats.includes(seat.id)
+        );
 
-        if (isSelected) {
-          // Deselect the seat
-          setShowSeatLimitWarning(false);
-          console.log(`❌ Seat deselected: ${seat.id} (Segment: ${segmentId})`);
-
-          // Update seat status
-          setSeats(prevSeats =>
-            prevSeats.map(s => ({
-              ...s,
-              status: s.id === seat.id
-                ? (s.price === 0 ? 'free' : 'available')
-                : s.status
-            }))
+        if (isSelectedByAny) {
+          // Find which traveler has this seat and deselect it
+          const travelerIndex = selectedSeatsPerTraveler.findIndex(travelerSeats =>
+            travelerSeats.includes(seat.id)
           );
 
-          // Remove seat price from tracking
-          setSelectedSeatPrices(prev => {
-            const filtered = prev.filter(item => item.seatId !== seat.id);
-            return filtered;
-          });
+          if (travelerIndex !== -1) {
+            setSelectedSeatsPerTraveler(prev => {
+              const newSelections = [...prev];
+              newSelections[travelerIndex] = newSelections[travelerIndex].filter(id => id !== seat.id);
 
-          // Update the selectedSeats array
-          const updatedSeats = prevSelected.filter(id => id !== seat.id);
-          if (updatedSeats.length === 0) {
-            setSelectedSeat('');
-          }
-          return updatedSeats;
-        } else {
-          // Check if we've reached the maximum number of seats
-          if (prevSelected.length >= maxSelections) {
-            setShowSeatLimitWarning(true);
-            console.log(`⚠️ Cannot select more than ${maxSelections} seats`);
-            setTimeout(() => setShowSeatLimitWarning(false), 3000);
-            return prevSelected;
-          }
+              // Update overall selectedSeats and selectedSeatPrices
+              const allSelectedSeats = newSelections.flat();
+              setSelectedSeats(allSelectedSeats);
 
-          // Check if seat is already in selectedSeatPrices
-          const alreadyInPrices = selectedSeatPrices.some(item => item.seatId === seat.id);
-          if (alreadyInPrices) {
-            console.warn('Seat already in selectedSeatPrices, preventing duplicate');
-            return prevSelected;
-          }
+              // Update seat status in UI
+              setSeats(prevSeats =>
+                prevSeats.map(s => ({
+                  ...s,
+                  status: s.id === seat.id
+                    ? (s.price === 0 ? 'free' : 'available')
+                    : s.status
+                }))
+              );
 
-          // Select the new seat
-          setShowSeatLimitWarning(false);
-          console.log(`✅ Seat selected: ${seat.id} (Segment: ${segmentId})`);
+              // Remove from selectedSeatPrices
+              setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
+
+              if (allSelectedSeats.length === 0) {
+                setSelectedSeat('');
+              }
+
+              return newSelections;
+            });
+          }
+          return;
+        }
+
+        // Check if current traveler has reached their seat limit
+        const currentTravelerSeats = selectedSeatsPerTraveler[selectedTravelerForSeat] || [];
+        if (currentTravelerSeats.length >= 1) {
+          setShowSeatLimitWarning(true);
+          setTimeout(() => setShowSeatLimitWarning(false), 3000);
+          return;
+        }
+
+        // Select seat for current traveler
+        setSelectedSeatsPerTraveler(prev => {
+          const newSelections = [...prev];
+          if (!newSelections[selectedTravelerForSeat]) {
+            newSelections[selectedTravelerForSeat] = [];
+          }
+          newSelections[selectedTravelerForSeat] = [...newSelections[selectedTravelerForSeat], seat.id];
+
+          // Update overall selectedSeats
+          const allSelectedSeats = newSelections.flat();
+          setSelectedSeats(allSelectedSeats);
 
           // Update seat status
           setSeats(prevSeats =>
@@ -589,28 +607,69 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             }))
           );
 
-          // Add seat price to tracking with correct segment ID
+          // Add to selectedSeatPrices if not already present
           setSelectedSeatPrices(prev => {
-            if (prev.some(item => item.seatId === seat.id)) {
-              return prev;
+            if (prev.some(item => item.seatId === seat.id)) return prev;
+            return [...prev, {
+              seatId: seat.id,
+              price: seat.price || 0,
+              segmentId: segmentId,
+              seatNumber: seat.id
+            }];
+          });
+
+          setSelectedSeat(seat.id);
+
+          return newSelections;
+        });
+      }
+      // Single traveler - existing logic
+      else {
+        setSelectedSeats(prevSelected => {
+          const isSelected = prevSelected.includes(seat.id);
+
+          if (isSelected) {
+            setShowSeatLimitWarning(false);
+            setSeats(prevSeats =>
+              prevSeats.map(s => ({
+                ...s,
+                status: s.id === seat.id
+                  ? (s.price === 0 ? 'free' : 'available')
+                  : s.status
+              }))
+            );
+            setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
+            const updatedSeats = prevSelected.filter(id => id !== seat.id);
+            if (updatedSeats.length === 0) setSelectedSeat('');
+            return updatedSeats;
+          } else {
+            if (prevSelected.length >= maxSelections) {
+              setShowSeatLimitWarning(true);
+              setTimeout(() => setShowSeatLimitWarning(false), 3000);
+              return prevSelected;
             }
-            return [
-              ...prev,
-              {
+
+            setShowSeatLimitWarning(false);
+            setSeats(prevSeats =>
+              prevSeats.map(s => ({
+                ...s,
+                status: s.id === seat.id ? 'selected' : s.status
+              }))
+            );
+            setSelectedSeatPrices(prev => {
+              if (prev.some(item => item.seatId === seat.id)) return prev;
+              return [...prev, {
                 seatId: seat.id,
                 price: seat.price || 0,
                 segmentId: segmentId,
                 seatNumber: seat.id
-              }
-            ];
-          });
-
-          // Update the selectedSeats array
-          const updatedSeats = [...prevSelected, seat.id];
-          setSelectedSeat(seat.id);
-          return updatedSeats;
-        }
-      });
+              }];
+            });
+            setSelectedSeat(seat.id);
+            return [...prevSelected, seat.id];
+          }
+        });
+      }
     } else {
       console.log(`🚫 Cannot select seat ${seat.id} - Status: ${seat.status}`);
     }
@@ -869,232 +928,232 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   };
 
   const handleContinue = async () => {
-  if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
-    alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
-    return;
-  }
+    if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
+      alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
+      return;
+    }
 
-  setIsProcessing(true);
-  setBookingError(null);
+    setIsProcessing(true);
+    setBookingError(null);
 
-  try {
-    const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
-    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-    const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-
-    const bookingId = seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
-    const baseTotal = priceData?.data?.totalPrice?.totalFare || 0;
-
-    const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
-
-    const mealTotal = Object.entries(selectedMeals).reduce((total, [mealId, quantity]) => {
-      const meal = mealOptions.find((m) => m.id === mealId);
-      if (meal) {
-        const price = selectedClass === 'economy'
-          ? meal.economyPrice
-          : selectedClass === 'business'
-            ? meal.businessPrice
-            : meal.firstClassPrice;
-        return total + (price * quantity);
-      }
-      return total;
-    }, 0);
-
-    const baggageTotal = Object.entries(selectedBaggage).reduce((total, [bagId, quantity]) => {
-      const bag = baggageOptions.find((b) => b.id === bagId);
-      if (bag) {
-        const price = selectedClass === 'economy'
-          ? bag.economyPrice
-          : selectedClass === 'business'
-            ? bag.businessPrice
-            : bag.firstClassPrice;
-        return total + (price * quantity);
-      }
-      return total;
-    }, 0);
-
-    // Calculate total WITHOUT markup for createInstantBooking
-    const totalWithoutMarkup = baseTotal + seatTotal + mealTotal + baggageTotal;
-    // Calculate total WITH markup for getBookingDetails
-    const totalWithMarkup = totalWithoutMarkup + (makedPrice || 0);
-
-    const contactDetails = travelerInfo?.contactDetails || {};
-    const deliveryPhone = contactDetails.mobileNumber
-      ? (contactDetails.countryCode || '') + contactDetails.mobileNumber
-      : (travelerInfo?.phone || '');
-
-    const segmentId = priceData?.data?.flights?.[0]?.segmentId ||
-      seatMapData?.data?.flights?.[0]?.segmentId ||
-      '759';
-
-    console.log(`✅ Using main segment ID for meals & baggage: ${segmentId}`);
-
-    const travelers = buildTravelersArray(
-      travelerInfo,
-      selectedSeats,
-      selectedMeals,
-      selectedBaggage,
-      selectedMealsPerTraveler,
-      selectedBaggagePerTraveler,
-      selectedSeatPrices,
-      segmentId,
-      mealOptions,
-      baggageOptions,
-      selectedClass,
-      travelerCount
-    );
-
-    // Create booking payload WITHOUT markup
-    const bookingPayload = {
-      bookingId,
-      totalAmount: totalWithoutMarkup, // Send amount without markup
-      deliveryEmail: contactDetails.email || travelerInfo?.email || '',
-      deliveryPhone,
-      ...(travelerInfo?.emergencyContact && {
-        emergencyContact: {
-          name: travelerInfo.emergencyContact.name,
-          email: travelerInfo.emergencyContact.email,
-          phone: travelerInfo.emergencyContact.phone
-        }
-      }),
-      ...(travelerInfo?.gst && Object.keys(travelerInfo.gst).length > 0 && {
-        gst: {
-          number: travelerInfo.gst.number || '',
-          registeredName: travelerInfo.gst.registeredName || '',
-          email: travelerInfo.gst.email || '',
-          phone: travelerInfo.gst.phone || '',
-          address: travelerInfo.gst.address || ''
-        }
-      }),
-      travellers: travelers
-    };
-
-    sessionStorage.setItem('seatSelection', JSON.stringify({
-      seats: selectedSeats,
-      meals: selectedMeals,
-      baggage: selectedBaggage,
-      class: selectedClass,
-      seatPrices: selectedSeatPrices,
-      segmentId,
-      mealPerTraveler: selectedMealsPerTraveler,
-      baggagePerTraveler: selectedBaggagePerTraveler,
-      totalWithMarkup, // Store total with markup
-      totalWithoutMarkup
-    }));
-
-    const response = await createInstantBooking(bookingPayload);
-    console.log('✅ Create instant booking response:', response);
-
-    sessionStorage.setItem('bookingResponse', JSON.stringify(response));
-
-    // Try to call getBookingDetails, but don't fail if it doesn't work
     try {
-      // Get the price ID from the original price data
-      const priceId = priceData?.data?.priceId || 
-                     priceData?.data?.priceIds?.[0] || 
-                     '22-4584976397_2BLRCCUIX1871~5917061070133'; // Fallback from your logs
+      const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
+      const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+      const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
 
-      // Prepare the booking details payload WITH markup
-      const bookingDetailsPayload = {
+      const bookingId = seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
+      const baseTotal = priceData?.data?.totalPrice?.totalFare || 0;
+
+      const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
+
+      const mealTotal = Object.entries(selectedMeals).reduce((total, [mealId, quantity]) => {
+        const meal = mealOptions.find((m) => m.id === mealId);
+        if (meal) {
+          const price = selectedClass === 'economy'
+            ? meal.economyPrice
+            : selectedClass === 'business'
+              ? meal.businessPrice
+              : meal.firstClassPrice;
+          return total + (price * quantity);
+        }
+        return total;
+      }, 0);
+
+      const baggageTotal = Object.entries(selectedBaggage).reduce((total, [bagId, quantity]) => {
+        const bag = baggageOptions.find((b) => b.id === bagId);
+        if (bag) {
+          const price = selectedClass === 'economy'
+            ? bag.economyPrice
+            : selectedClass === 'business'
+              ? bag.businessPrice
+              : bag.firstClassPrice;
+          return total + (price * quantity);
+        }
+        return total;
+      }, 0);
+
+      // Calculate total WITHOUT markup for createInstantBooking
+      const totalWithoutMarkup = baseTotal + seatTotal + mealTotal + baggageTotal;
+      // Calculate total WITH markup for getBookingDetails
+      const totalWithMarkup = totalWithoutMarkup + (makedPrice || 0);
+
+      const contactDetails = travelerInfo?.contactDetails || {};
+      const deliveryPhone = contactDetails.mobileNumber
+        ? (contactDetails.countryCode || '') + contactDetails.mobileNumber
+        : (travelerInfo?.phone || '');
+
+      const segmentId = priceData?.data?.flights?.[0]?.segmentId ||
+        seatMapData?.data?.flights?.[0]?.segmentId ||
+        '759';
+
+      console.log(`✅ Using main segment ID for meals & baggage: ${segmentId}`);
+
+      const travelers = buildTravelersArray(
+        travelerInfo,
+        selectedSeats,
+        selectedMeals,
+        selectedBaggage,
+        selectedMealsPerTraveler,
+        selectedBaggagePerTraveler,
+        selectedSeatPrices,
+        segmentId,
+        mealOptions,
+        baggageOptions,
+        selectedClass,
+        travelerCount
+      );
+
+      // Create booking payload WITHOUT markup
+      const bookingPayload = {
         bookingId,
-        status: "CONFIRMED",
-        paymentInfos: [
-          {
-            amount: totalWithMarkup, // Send amount WITH markup
-            priceId: priceId
+        totalAmount: totalWithoutMarkup, // Send amount without markup
+        deliveryEmail: contactDetails.email || travelerInfo?.email || '',
+        deliveryPhone,
+        ...(travelerInfo?.emergencyContact && {
+          emergencyContact: {
+            name: travelerInfo.emergencyContact.name,
+            email: travelerInfo.emergencyContact.email,
+            phone: travelerInfo.emergencyContact.phone
           }
-        ],
-        // Include markup price in the payload if needed by the API
-        markupPrice: makedPrice || 0, // Add markup price separately if required
-        // Use the original travelerInfo to build the travellerInfo
-        travellerInfo: travelers.map((t: any) => ({
-          ti: t.title,
-          fN: t.firstName,
-          lN: t.lastName,
-          pt: t.type?.toUpperCase(),
-          dob: t.dateOfBirth,
-          pNat: t.pnat || "IN",
-          pNum: t.pnum || "",
-          eD: t.ed || "",
-          pid: t.pid || "",
-          di: t.di || "",
-          ssrBaggageInfos: t.ssrSelections?.baggage?.map((b: any) => ({
-            key: b.segmentId,
-            code: b.code
-          })) || [],
-          ssrMealInfos: t.ssrSelections?.meal?.map((m: any) => ({
-            key: m.segmentId,
-            code: m.code
-          })) || [],
-          ssrSeatInfos: t.ssrSelections?.seat?.map((s: any) => ({
-            key: s.segmentId,
-            code: s.code
-          })) || []
-        })),
-        deliveryInfo: {
-          emails: [contactDetails.email || travelerInfo?.email || ""],
-          contacts: [deliveryPhone]
-        },
-        contactInfo: {
-          emails: [contactDetails.email || travelerInfo?.email || ""],
-          contacts: [deliveryPhone]
-        },
-        ...(travelerInfo?.gst && {
-          gstInfo: {
-            gstNumber: travelerInfo.gst.number,
-            registeredName: travelerInfo.gst.registeredName,
-            email: travelerInfo.gst.email,
-            mobile: travelerInfo.gst.phone,
-            address: travelerInfo.gst.address
+        }),
+        ...(travelerInfo?.gst && Object.keys(travelerInfo.gst).length > 0 && {
+          gst: {
+            number: travelerInfo.gst.number || '',
+            registeredName: travelerInfo.gst.registeredName || '',
+            email: travelerInfo.gst.email || '',
+            phone: travelerInfo.gst.phone || '',
+            address: travelerInfo.gst.address || ''
           }
-        })
+        }),
+        travellers: travelers
       };
 
-      console.log('📤 Calling getBookingDetails with payload:', bookingDetailsPayload);
-      await getBookingDetails(bookingDetailsPayload);
-      console.log('✅ Booking details API successful');
-      
-    } catch (err) {
-      console.warn("Booking details API failed, continuing to confirmation page", err);
-    }
+      sessionStorage.setItem('seatSelection', JSON.stringify({
+        seats: selectedSeats,
+        meals: selectedMeals,
+        baggage: selectedBaggage,
+        class: selectedClass,
+        seatPrices: selectedSeatPrices,
+        segmentId,
+        mealPerTraveler: selectedMealsPerTraveler,
+        baggagePerTraveler: selectedBaggagePerTraveler,
+        totalWithMarkup, // Store total with markup
+        totalWithoutMarkup
+      }));
 
-    // Continue to next page regardless of booking details API success/failure
-    if (onContinue) {
-      onContinue();
-    } else {
-      navigate('/booking-confirmation', {
-        state: {
-          bookingData: response,
+      const response = await createInstantBooking(bookingPayload);
+      console.log('✅ Create instant booking response:', response);
+
+      sessionStorage.setItem('bookingResponse', JSON.stringify(response));
+
+      // Try to call getBookingDetails, but don't fail if it doesn't work
+      try {
+        // Get the price ID from the original price data
+        const priceId = priceData?.data?.priceId ||
+          priceData?.data?.priceIds?.[0] ||
+          '22-4584976397_2BLRCCUIX1871~5917061070133'; // Fallback from your logs
+
+        // Prepare the booking details payload WITH markup
+        const bookingDetailsPayload = {
           bookingId,
-          totalAmount: totalWithMarkup, // Send total with markup to confirmation page
-          selectedSeats,
-          selectedMeals,
-          selectedBaggage,
-          selectedSeatPrices,
-          mealPerTraveler: selectedMealsPerTraveler,
-          baggagePerTraveler: selectedBaggagePerTraveler,
-          markupPrice: makedPrice // Include markup price in state
-        }
-      });
+          status: "CONFIRMED",
+          paymentInfos: [
+            {
+              amount: totalWithMarkup, // Send amount WITH markup
+              priceId: priceId
+            }
+          ],
+          // Include markup price in the payload if needed by the API
+          markupPrice: makedPrice || 0, // Add markup price separately if required
+          // Use the original travelerInfo to build the travellerInfo
+          travellerInfo: travelers.map((t: any) => ({
+            ti: t.title,
+            fN: t.firstName,
+            lN: t.lastName,
+            pt: t.type?.toUpperCase(),
+            dob: t.dateOfBirth,
+            pNat: t.pnat || "IN",
+            pNum: t.pnum || "",
+            eD: t.ed || "",
+            pid: t.pid || "",
+            di: t.di || "",
+            ssrBaggageInfos: t.ssrSelections?.baggage?.map((b: any) => ({
+              key: b.segmentId,
+              code: b.code
+            })) || [],
+            ssrMealInfos: t.ssrSelections?.meal?.map((m: any) => ({
+              key: m.segmentId,
+              code: m.code
+            })) || [],
+            ssrSeatInfos: t.ssrSelections?.seat?.map((s: any) => ({
+              key: s.segmentId,
+              code: s.code
+            })) || []
+          })),
+          deliveryInfo: {
+            emails: [contactDetails.email || travelerInfo?.email || ""],
+            contacts: [deliveryPhone]
+          },
+          contactInfo: {
+            emails: [contactDetails.email || travelerInfo?.email || ""],
+            contacts: [deliveryPhone]
+          },
+          ...(travelerInfo?.gst && {
+            gstInfo: {
+              gstNumber: travelerInfo.gst.number,
+              registeredName: travelerInfo.gst.registeredName,
+              email: travelerInfo.gst.email,
+              mobile: travelerInfo.gst.phone,
+              address: travelerInfo.gst.address
+            }
+          })
+        };
+
+        console.log('📤 Calling getBookingDetails with payload:', bookingDetailsPayload);
+        await getBookingDetails(bookingDetailsPayload);
+        console.log('✅ Booking details API successful');
+
+      } catch (err) {
+        console.warn("Booking details API failed, continuing to confirmation page", err);
+      }
+
+      // Continue to next page regardless of booking details API success/failure
+      if (onContinue) {
+        onContinue();
+      } else {
+        navigate('/booking-confirmation', {
+          state: {
+            bookingData: response,
+            bookingId,
+            totalAmount: totalWithMarkup, // Send total with markup to confirmation page
+            selectedSeats,
+            selectedMeals,
+            selectedBaggage,
+            selectedSeatPrices,
+            mealPerTraveler: selectedMealsPerTraveler,
+            baggagePerTraveler: selectedBaggagePerTraveler,
+            markupPrice: makedPrice // Include markup price in state
+          }
+        });
+      }
+
+    } catch (error: any) {
+      console.error('❌ Booking failed:', error);
+
+      let errorMessage = 'Unable to complete your booking. Please try again.';
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        errorMessage = 'Network connection issue. Please check your internet and try again.';
+      } else if (error.message?.includes('timeout')) {
+        errorMessage = 'Request timed out. Please try again.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+
+      setBookingError(errorMessage);
+    } finally {
+      setIsProcessing(false);
     }
-
-  } catch (error: any) {
-    console.error('❌ Booking failed:', error);
-
-    let errorMessage = 'Unable to complete your booking. Please try again.';
-    if (error.message?.includes('network') || error.message?.includes('fetch')) {
-      errorMessage = 'Network connection issue. Please check your internet and try again.';
-    } else if (error.message?.includes('timeout')) {
-      errorMessage = 'Request timed out. Please try again.';
-    } else if (error.response?.data?.message) {
-      errorMessage = error.response.data.message;
-    }
-
-    setBookingError(errorMessage);
-  } finally {
-    setIsProcessing(false);
-  }
-};
+  };
 
   // Helper function to build travelers array with structured SSR
   const buildTravelersArray = (
@@ -2140,7 +2199,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                   )}
                 </div>
               )}
-              {/* Seat Tab */}
               {activeSubTab === 'seat' && (
                 <div>
                   <div className="mb-6 flex items-center justify-between">
@@ -2149,46 +2207,63 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       <span className="font-semibold">{flightDetails.to}</span>
                     </div>
                     <div className="text-sm text-gray-600">
-                      Flight:{' '}
-                      <span className="font-semibold">{flightDetails.flightNumber}</span>
+                      Flight: <span className="font-semibold">{flightDetails.flightNumber}</span>
                     </div>
                   </div>
 
-                  {/* SEAT UNAVAILABLE DISCLAIMER - NEW */}
-                  {showSeatDisclaimer && (
-                    <div className="mb-6 p-5 bg-amber-50 border-2 border-amber-300 rounded-xl shadow-md animate-pulse">
-                      <div className="flex items-start gap-3">
-                        <div className="flex-shrink-0">
-                          <svg className="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="text-lg font-bold text-amber-800 mb-2">
-                            ⚡ Seats Not Available for Pre-selection
-                          </h4>
-                          <p className="text-amber-700 mb-3">
-                            Due to high demand or airline policy, seat pre-selection is currently unavailable for this flight.
-                            <span className="font-bold block mt-2 text-amber-800">
-                              You can choose your preferred seat during unboarding at the airport check-in counter.
-                            </span>
-                          </p>
-                          <div className="bg-white bg-opacity-50 p-3 rounded-lg border border-amber-200 mt-2">
-                            <p className="text-sm text-amber-800 flex items-center gap-2">
-                              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                              </svg>
-                              <span>Seats will be assigned by the airline at check-in (subject to availability)</span>
-                            </p>
-                            <p className="text-sm text-amber-800 flex items-center gap-2 mt-1">
-                              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                              <span>Arrive early at the airport for best seat selection options</span>
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                  {/* Traveler Tabs for Seat Selection - Only show for multiple travelers */}
+                  {travelerCount > 1 && (
+                    <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+                      {Array.from({ length: travelerCount }, (_, i) => {
+                        const seatCount = selectedSeatsPerTraveler[i]?.length || 0;
+                        return (
+                          <button
+                            key={i}
+                            onClick={() => setSelectedTravelerForSeat(i)}
+                            className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForSeat === i
+                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
+                              : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
+                              }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">
+                                {i + 1}
+                              </span>
+                              <span>Traveler {i + 1}</span>
+                              {seatCount > 0 && (
+                                <span className="ml-1 px-1.5 py-0.5 bg-green-500 text-white text-xs rounded-full">
+                                  {seatCount}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Seat selection info - Updated for per-traveler */}
+                  {travelerCount === 1 ? (
+                    <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <p className="text-sm text-blue-700 flex items-center gap-2">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Select seats for {travelerCount} traveler(s). Selected: {selectedSeats.length} / {travelerCount}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <p className="text-sm text-blue-700 flex items-center gap-2">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="font-medium">Traveler {selectedTravelerForSeat + 1}:</span>
+                        <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold ml-2">
+                          {selectedSeatsPerTraveler[selectedTravelerForSeat]?.length || 0}
+                        </span>
+                        <span>/ 1 seat selected</span>
+                      </p>
                     </div>
                   )}
 
@@ -2199,7 +2274,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        You can only select up to {maxSelections} seat(s) for {travelerCount} traveler(s).
+                        Each traveler can only select 1 seat. Please select a different seat or deselect the current one.
                       </p>
                     </div>
                   )}
@@ -2216,17 +2291,43 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                     </div>
                   )}
 
-                  {/* Seat selection info */}
-                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <p className="text-sm text-blue-700 flex items-center gap-2">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      Select seats for {travelerCount} traveler(s). Selected: {selectedSeats.length} / {travelerCount}
-                    </p>
-                  </div>
+                  {/* Summary for multiple travelers - Seat selection summary */}
+                  {travelerCount > 1 && (selectedSeats.length > 0) && (
+                    <div className="mb-4 p-4 bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-xl">
+                      <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2 text-sm">
+                        <div className="w-1 h-4 bg-orange-500 rounded-full"></div>
+                        Seat Summary by Traveler
+                      </h4>
+                      <div className="space-y-2">
+                        {Array.from({ length: travelerCount }, (_, i) => {
+                          const seats = selectedSeatsPerTraveler[i] || [];
+                          return (
+                            <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForSeat === i
+                                  ? 'bg-orange-500 text-white'
+                                  : 'bg-gray-200 text-gray-700'
+                                  }`}>
+                                  {i + 1}
+                                </div>
+                                <span className="text-gray-700">Traveler {i + 1}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className={`font-bold ${seats.length > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
+                                  {seats.length > 0 ? seats.join(', ') : 'Not selected'}
+                                </span>
+                                {seats.length > 0 && (
+                                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-                  {/* Seat Map - Only show if there are available seats */}
+                  {/* Seat Map - Same as before but with updated click handler */}
                   {!showSeatDisclaimer && (
                     <div className="bg-blue-50 p-6 rounded-lg">
                       <div className="space-y-2 max-w-md mx-auto">
@@ -2248,12 +2349,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                       `}
                                     title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
                                   >
-                                    {/* Seat Number - Centered */}
                                     <span className={`text-[10px] font-bold ${seat.status === 'selected' ? 'text-white' : 'text-gray-700'}`}>
                                       {seat.row}{seat.column}
                                     </span>
 
-                                    {/* Feature Icons - All at Top Right */}
                                     <div className="absolute -top-1 -right-1 flex flex-col gap-0.5">
                                       {seat.isLegroom && (
                                         <div className="w-3 h-3 bg-blue-800 rounded-full flex items-center justify-center" title="Extra Legroom">
@@ -2279,20 +2378,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                       )}
                                     </div>
 
-                                    {/* Tooltip on hover */}
                                     <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
                                       <div className="font-semibold">{seat.row}{seat.column}</div>
                                       {seat.price !== undefined && seat.price > 0 && (
                                         <div>Price: ₹{seat.price}</div>
                                       )}
-                                      {seat.price === 0 && (
-                                        <div>Free</div>
-                                      )}
-                                      <div className="flex flex-col gap-0.5 mt-1">
-                                        {seat.isLegroom && <div className="text-blue-300">• Extra Legroom</div>}
-                                        {seat.isWindow && <div className="text-green-300">• Window Seat</div>}
-                                        {seat.isAisle && <div className="text-yellow-300">• Aisle Seat</div>}
-                                      </div>
+                                      {seat.price === 0 && <div>Free</div>}
                                     </div>
                                   </button>
                                 ))}
@@ -2300,21 +2391,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           </div>
                         ))}
                       </div>
-                    </div>
-                  )}
-
-                  {/* Alternative message when seat map is hidden */}
-                  {showSeatDisclaimer && (
-                    <div className="bg-gray-50 p-8 rounded-lg text-center border-2 border-dashed border-gray-300">
-                      <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-                      </svg>
-                      <p className="text-gray-600 mb-2">
-                        Seat map is not available for pre-selection on this flight.
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        You will be able to select your seats during check-in at the airport.
-                      </p>
                     </div>
                   )}
                 </div>
