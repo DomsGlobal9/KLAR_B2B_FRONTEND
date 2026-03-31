@@ -416,9 +416,9 @@ const BookingCard = ({ booking, onViewDetails }) => {
         </div>
         <div className="absolute top-3 right-3">
           {/* UPDATED: Display status safely */}
-          <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
+          {/* <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
             {typeof status === 'string' ? status : 'Unknown'}
-          </span>
+          </span> */}
         </div>
       </div>
 
