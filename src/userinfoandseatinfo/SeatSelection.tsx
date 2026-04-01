@@ -1876,6 +1876,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           const isSelected = quantity > 0;
                           const isFree = pricePerItem === 0;
 
+                          // For zero price, still show add button, not "included" text
                           return (
                             <div
                               key={mealId}
@@ -1941,6 +1942,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                     </button>
                                   </>
                                 )}
+                                {/* Always show add button for all meals (including free ones) */}
                                 <button
                                   onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForBaggage)}
                                   className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
@@ -2140,12 +2142,14 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                           const pricePerItem = baggage.amount || 0;
                           const isSelected = quantity > 0;
+                          const isFree = pricePerItem === 0;
 
                           // Check if current traveler has reached their baggage limit for this segment
                           const travelerHasReachedLimit = currentSegmentIdForBaggage
                             ? Object.values(selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage] || {}).reduce((sum, count) => sum + count, 0) >= 1
                             : false;
 
+                          // For zero price, still show add button, not "included" text
                           return (
                             <div
                               key={baggageId}
@@ -2168,52 +2172,56 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                 <div>
                                   <div className="font-bold text-gray-900 text-lg">{baggage.desc || 'Extra Baggage'}</div>
                                   <div className="text-sm text-gray-600 flex items-center gap-2">
-                                    <span className="font-medium">INR {pricePerItem}</span>
-                                    <span className="text-gray-400">•</span>
-                                    <span className="text-gray-500">per item</span>
+                                    <span className="font-medium">
+                                      {isFree ? 'Free' : `INR ${pricePerItem.toFixed(2)}`}
+                                    </span>
+                                    {!isFree && (
+                                      <>
+                                        <span className="text-gray-400">•</span>
+                                        <span className="text-gray-500">per item</span>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                               </div>
 
-                              {pricePerItem > 0 ? (
-                                <div className="flex items-center gap-3">
-                                  {isSelected && (
-                                    <>
-                                      <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full border border-gray-200">
-                                        <Package className="w-4 h-4 text-orange-500" />
-                                        <span className="text-sm font-bold text-gray-700 mx-1">{quantity}</span>
-                                        <span className="text-xs text-gray-500">selected</span>
-                                      </div>
-                                      <button
-                                        onClick={() => updateBaggageCount(baggageId, false, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
-                                        className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
-                                        title="Remove"
-                                      >
-                                        <span className="text-xl font-light">×</span>
-                                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75"></span>
-                                      </button>
-                                    </>
+                              <div className="flex items-center gap-3">
+                                {isSelected && (
+                                  <>
+                                    <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full border border-gray-200">
+                                      <Package className="w-4 h-4 text-orange-500" />
+                                      <span className="text-sm font-bold text-gray-700 mx-1">{quantity}</span>
+                                      <span className="text-xs text-gray-500">selected</span>
+                                    </div>
+                                    <button
+                                      onClick={() => updateBaggageCount(baggageId, false, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
+                                      className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
+                                      title="Remove"
+                                    >
+                                      <span className="text-xl font-light">×</span>
+                                      <span className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75"></span>
+                                    </button>
+                                  </>
+                                )}
+                                {/* Always show add button for all baggage options (including free ones), but respect limit */}
+                                <button
+                                  onClick={() => updateBaggageCount(baggageId, true, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
+                                  disabled={travelerHasReachedLimit && !isSelected}
+                                  className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 group ${!travelerHasReachedLimit || isSelected
+                                    ? isFree
+                                      ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600 shadow-lg hover:shadow-xl'
+                                      : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600 shadow-lg hover:shadow-xl'
+                                    : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                    }`}
+                                  title={travelerHasReachedLimit && !isSelected ? "Maximum 1 item per traveler" : "Add"}
+                                >
+                                  <span className="relative z-10">+</span>
+                                  {!isSelected && !travelerHasReachedLimit && (
+                                    <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full animate-ping ${isFree ? 'bg-green-300' : 'bg-emerald-300'
+                                      }`}></span>
                                   )}
-                                  <button
-                                    onClick={() => updateBaggageCount(baggageId, true, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
-                                    disabled={travelerHasReachedLimit}
-                                    className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 group ${!travelerHasReachedLimit
-                                      ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600 shadow-lg hover:shadow-xl'
-                                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                      }`}
-                                    title="Add"
-                                  >
-                                    <span className="relative z-10">+</span>
-                                    {!isSelected && !travelerHasReachedLimit && (
-                                      <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-300 rounded-full animate-ping"></span>
-                                    )}
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="px-4 py-2 bg-green-100 text-green-700 rounded-full text-sm font-semibold">
-                                  ✓ Included
-                                </div>
-                              )}
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
