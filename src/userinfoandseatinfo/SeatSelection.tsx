@@ -137,6 +137,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [showSegmentSelector, setShowSegmentSelector] = useState(false);
   const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: string } }>({});
 
+  // NEW STATE: For segment-wise meals and baggage selection
+  const [currentSegmentIdForMeals, setCurrentSegmentIdForMeals] = useState<string>('');
+  const [currentSegmentIdForBaggage, setCurrentSegmentIdForBaggage] = useState<string>('');
+  const [selectedMealsPerTravelerPerSegment, setSelectedMealsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } }>({});
+  const [selectedBaggagePerTravelerPerSegment, setSelectedBaggagePerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }>({});
+
   const [timeLeft, setTimeLeft] = useState(10 * 60);
 
   // Add this useEffect at the top of your component, after your other useEffects
@@ -240,6 +246,42 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   }, [travelerCount]);
 
   useEffect(() => {
+    if (travelerCount > 0 && availableSegments.length > 0) {
+      setSelectedMealsPerTravelerPerSegment(prev => {
+        const updated = { ...prev };
+        for (let i = 0; i < travelerCount; i++) {
+          if (!updated[i]) {
+            updated[i] = {};
+          }
+          // Initialize each segment for each traveler if not exists
+          availableSegments.forEach(segmentId => {
+            if (!updated[i][segmentId]) {
+              updated[i][segmentId] = {};
+            }
+          });
+        }
+        return updated;
+      });
+
+      setSelectedBaggagePerTravelerPerSegment(prev => {
+        const updated = { ...prev };
+        for (let i = 0; i < travelerCount; i++) {
+          if (!updated[i]) {
+            updated[i] = {};
+          }
+          // Initialize each segment for each traveler if not exists
+          availableSegments.forEach(segmentId => {
+            if (!updated[i][segmentId]) {
+              updated[i][segmentId] = {};
+            }
+          });
+        }
+        return updated;
+      });
+    }
+  }, [availableSegments, travelerCount]);
+
+  useEffect(() => {
     if (travelerCount > 0) {
       setSelectedMealsPerTraveler(Array(travelerCount).fill({}));
       setSelectedSeatsPerTraveler(Array(travelerCount).fill([]));
@@ -286,6 +328,32 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     setSelectedSeats(allSeats);
   }, [selectedSeatsPerTravelerPerSegment, travelerCount]);
 
+  // Update overall meals from per-segment per-traveler selections
+  useEffect(() => {
+    const overallMeals: { [key: string]: number } = {};
+    Object.values(selectedMealsPerTravelerPerSegment).forEach(travelerSelections => {
+      Object.values(travelerSelections).forEach(segmentSelections => {
+        Object.entries(segmentSelections).forEach(([mealId, quantity]) => {
+          overallMeals[mealId] = (overallMeals[mealId] || 0) + quantity;
+        });
+      });
+    });
+    setSelectedMeals(overallMeals);
+  }, [selectedMealsPerTravelerPerSegment]);
+
+  // Update overall baggage from per-segment per-traveler selections
+  useEffect(() => {
+    const overallBaggage: { [key: string]: number } = {};
+    Object.values(selectedBaggagePerTravelerPerSegment).forEach(travelerSelections => {
+      Object.values(travelerSelections).forEach(segmentSelections => {
+        Object.entries(segmentSelections).forEach(([baggageId, quantity]) => {
+          overallBaggage[baggageId] = (overallBaggage[baggageId] || 0) + quantity;
+        });
+      });
+    });
+    setSelectedBaggage(overallBaggage);
+  }, [selectedBaggagePerTravelerPerSegment]);
+
   // Countdown timer effect
   useEffect(() => {
     if (timeLeft <= 0) return;
@@ -324,7 +392,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   }, [seats]);
 
-  // NEW: Update seat status in UI when selections change or segment changes
   // NEW: Update seat status in UI when selections change
   useEffect(() => {
     if (currentSegmentId && allSegmentsSeatMaps[currentSegmentId]) {
@@ -375,20 +442,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     navigate('/');
   };
 
-  // Add this function to handle redirect after modal confirmation
-  // const handleTimerExpiredRedirect = () => {
-  //   // Clear all session storage data
-  //   sessionStorage.removeItem('travelerInfo');
-  //   sessionStorage.removeItem('seatMapResponse');
-  //   sessionStorage.removeItem('priceAvailabilityResponse');
-  //   sessionStorage.removeItem('seatSelection');
-
-  //   setShowTimerExpiredModal(false);
-
-  //   // Redirect to main page (adjust the path as needed)
-  //   navigate('/');
-  // };
-
   // Format time as MM:SS
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -418,11 +471,13 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         if (!meals || meals.length === 0) {
           setSelectedMeals([]);
           setSelectedMealsPerTraveler([]);
+          setSelectedMealsPerTravelerPerSegment({});
         }
 
         if (!baggage || baggage.length === 0) {
           setSelectedBaggage([]);
           setSelectedBaggagePerTraveler([]);
+          setSelectedBaggagePerTravelerPerSegment({});
         }
 
       } catch (error) {
@@ -630,6 +685,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       // If multiple segments, set current segment to first one
       if (Object.keys(allSeatMaps).length > 1) {
         setCurrentSegmentId(Object.keys(allSeatMaps)[0]);
+        setCurrentSegmentIdForMeals(Object.keys(allSeatMaps)[0]);
+        setCurrentSegmentIdForBaggage(Object.keys(allSeatMaps)[0]);
       }
 
       console.log('All seat maps processed:', allSeatMaps);
@@ -874,72 +931,93 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     console.log('==========================');
   };
 
-  const toggleMeal = (mealId: string) => {
-    setSelectedMeals((prev) =>
-      prev.includes(mealId) ? prev.filter((id) => id !== mealId) : [...prev, mealId]
-    );
-  };
-
-  const toggleBaggage = (baggageId: string) => {
-    setSelectedBaggage((prev) =>
-      prev.includes(baggageId) ? prev.filter((id) => id !== baggageId) : [...prev, baggageId]
-    );
-  };
-
-
-  // Replace your existing updateMealCount function (around line 560-580) with:
-  const updateMealCount = (mealId: string, increment: boolean) => {
-    setSelectedMeals((prev) => {
-      const currentCount = prev[mealId] || 0;
-
+  // Updated meal toggle function for segment-wise selection
+  const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
+    setSelectedMealsPerTravelerPerSegment(prev => {
+      const newSelections = { ...prev };
+      
+      // Initialize traveler if not exists
+      if (!newSelections[travelerIndex]) {
+        newSelections[travelerIndex] = {};
+      }
+      
+      // Initialize segment for traveler if not exists
+      if (!newSelections[travelerIndex][segmentId]) {
+        newSelections[travelerIndex][segmentId] = {};
+      }
+      
+      const currentCount = newSelections[travelerIndex][segmentId][mealId] || 0;
+      
       if (increment) {
         // No limit on meals - can add as many as desired
-        return { ...prev, [mealId]: currentCount + 1 };
+        newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
       } else {
         // Decrement
         if (currentCount <= 1) {
-          const newState = { ...prev };
-          delete newState[mealId];
-          return newState;
+          delete newSelections[travelerIndex][segmentId][mealId];
+          // Clean up empty objects
+          if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
+            delete newSelections[travelerIndex][segmentId];
+          }
+          if (Object.keys(newSelections[travelerIndex]).length === 0) {
+            delete newSelections[travelerIndex];
+          }
+        } else {
+          newSelections[travelerIndex][segmentId][mealId] = currentCount - 1;
         }
-        return { ...prev, [mealId]: currentCount - 1 };
       }
+      
+      return newSelections;
     });
   };
 
-
-  // Replace your existing updateBaggageCount function (around line 590-610) with:
-  const updateBaggageCount = (baggageId: string, increment: boolean) => {
-    setSelectedBaggage((prev) => {
-      const currentCount = prev[baggageId] || 0;
-      const totalBaggageSelected = Object.values(prev).reduce((sum, count) => sum + count, 0);
-
+  // Updated baggage toggle function for segment-wise selection
+  const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
+    setSelectedBaggagePerTravelerPerSegment(prev => {
+      const newSelections = { ...prev };
+      
+      // Initialize traveler if not exists
+      if (!newSelections[travelerIndex]) {
+        newSelections[travelerIndex] = {};
+      }
+      
+      // Initialize segment for traveler if not exists
+      if (!newSelections[travelerIndex][segmentId]) {
+        newSelections[travelerIndex][segmentId] = {};
+      }
+      
+      const currentCount = newSelections[travelerIndex][segmentId][baggageId] || 0;
+      
       if (increment) {
-        // Allow up to 2 baggage items per traveler
-        const maxBaggagePerTraveler = 1;
-        const maxTotalBaggage = travelerCount * maxBaggagePerTraveler;
-
-        if (totalBaggageSelected >= maxTotalBaggage) {
+        // Check limit per traveler per segment (1 baggage per traveler per segment)
+        const travelerTotal = Object.values(newSelections[travelerIndex][segmentId]).reduce((sum, count) => sum + count, 0);
+        if (travelerTotal >= 1) {
           setShowBaggageLimitWarning(true);
           setTimeout(() => setShowBaggageLimitWarning(false), 3000);
           return prev;
         }
-        return { ...prev, [baggageId]: currentCount + 1 };
+        newSelections[travelerIndex][segmentId][baggageId] = currentCount + 1;
       } else {
         // Decrement
         if (currentCount <= 1) {
-          const newState = { ...prev };
-          delete newState[baggageId];
-          return newState;
+          delete newSelections[travelerIndex][segmentId][baggageId];
+          // Clean up empty objects
+          if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
+            delete newSelections[travelerIndex][segmentId];
+          }
+          if (Object.keys(newSelections[travelerIndex]).length === 0) {
+            delete newSelections[travelerIndex];
+          }
+        } else {
+          newSelections[travelerIndex][segmentId][baggageId] = currentCount - 1;
         }
-        return { ...prev, [baggageId]: currentCount - 1 };
       }
+      
+      return newSelections;
     });
   };
 
-
-
-  // Replace the calculateTotal function (around line 650-700) with:
+  // Calculate total function - updated to include segment-wise totals
   const calculateTotal = () => {
     const classPricing = getClassPricing();
     const baseFare =
@@ -1104,7 +1182,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         mealOptions,
         baggageOptions,
         selectedClass,
-        travelerCount
+        travelerCount,
+        selectedMealsPerTravelerPerSegment,
+        selectedBaggagePerTravelerPerSegment
       );
 
       // Create booking payload WITHOUT markup
@@ -1143,7 +1223,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         baggagePerTraveler: selectedBaggagePerTraveler,
         totalWithMarkup, // Store total with markup
         totalWithoutMarkup,
-        selectedSeatsPerTravelerPerSegment // Store per-segment selections
+        selectedSeatsPerTravelerPerSegment, // Store per-segment selections
+        selectedMealsPerTravelerPerSegment, // Store per-segment meal selections
+        selectedBaggagePerTravelerPerSegment // Store per-segment baggage selections
       }));
 
       const response = await createInstantBooking(bookingPayload);
@@ -1238,7 +1320,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             mealPerTraveler: selectedMealsPerTraveler,
             baggagePerTraveler: selectedBaggagePerTraveler,
             markupPrice: makedPrice, // Include markup price in state
-            selectedSeatsPerTravelerPerSegment // Include per-segment selections in state
+            selectedSeatsPerTravelerPerSegment, // Include per-segment selections in state
+            selectedMealsPerTravelerPerSegment, // Include per-segment meal selections
+            selectedBaggagePerTravelerPerSegment // Include per-segment baggage selections
           }
         });
       }
@@ -1274,7 +1358,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     mealOptions: MealPricing[],
     baggageOptions: BaggagePricing[],
     selectedClass: string,
-    travelerCount: number
+    travelerCount: number,
+    selectedMealsPerTravelerPerSegment?: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
+    selectedBaggagePerTravelerPerSegment?: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
   ): any[] => {
 
     console.log(`🎯 Building travelers with main segment ID: ${segmentId}`);
@@ -1308,32 +1394,80 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         }];
       }
 
-      // Add meal selections for this traveler - USE THE CORRECT SEGMENT ID FROM REVIEW
-      const travelerMeals = selectedMealsPerTraveler[index] || {};
-      const mealEntries = Object.entries(travelerMeals);
-      if (mealEntries.length > 0) {
-        ssrSelections.meal = mealEntries.map(([mealId, quantity]) => {
-          const meal = mealOptions.find(m => m.id === mealId);
-          console.log(`🍽️ Traveler ${index + 1}: Adding meal with code: ${meal?.code || mealId} for segment: ${segmentId}`);
-          return {
-            segmentId: segmentId, // Use the actual segment ID from review (759), NOT hardcoded '712'
-            code: meal?.code || mealId
-          };
+      // Add meal selections for this traveler per segment using new structure
+      if (selectedMealsPerTravelerPerSegment && selectedMealsPerTravelerPerSegment[index]) {
+        const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[index];
+        const mealEntries: Array<{ segmentId: string; code: string }> = [];
+        
+        Object.entries(travelerMealsBySegment).forEach(([segId, meals]) => {
+          Object.entries(meals).forEach(([mealId, quantity]) => {
+            const meal = mealOptions.find(m => m.id === mealId);
+            console.log(`🍽️ Traveler ${index + 1}: Adding meal with code: ${meal?.code || mealId} for segment: ${segId}`);
+            // Add one entry per quantity
+            for (let i = 0; i < quantity; i++) {
+              mealEntries.push({
+                segmentId: segId,
+                code: meal?.code || mealId
+              });
+            }
+          });
         });
+        
+        if (mealEntries.length > 0) {
+          ssrSelections.meal = mealEntries;
+        }
+      } else {
+        // Fallback to old structure
+        const travelerMeals = selectedMealsPerTraveler[index] || {};
+        const mealEntries = Object.entries(travelerMeals);
+        if (mealEntries.length > 0) {
+          ssrSelections.meal = mealEntries.map(([mealId, quantity]) => {
+            const meal = mealOptions.find(m => m.id === mealId);
+            console.log(`🍽️ Traveler ${index + 1}: Adding meal with code: ${meal?.code || mealId} for segment: ${segmentId}`);
+            return {
+              segmentId: segmentId,
+              code: meal?.code || mealId
+            };
+          });
+        }
       }
 
-      // Add baggage selections for this traveler - USE THE CORRECT SEGMENT ID FROM REVIEW
-      const travelerBaggage = selectedBaggagePerTraveler[index] || {};
-      const baggageEntries = Object.entries(travelerBaggage);
-      if (baggageEntries.length > 0) {
-        ssrSelections.baggage = baggageEntries.map(([bagId, quantity]) => {
-          const bag = baggageOptions.find(b => b.id === bagId);
-          console.log(`🧳 Traveler ${index + 1}: Adding baggage with code: ${bag?.code || bagId} for segment: ${segmentId}`);
-          return {
-            segmentId: segmentId, // Use the actual segment ID from review (759), NOT hardcoded '712'
-            code: bag?.code || bagId
-          };
+      // Add baggage selections for this traveler per segment using new structure
+      if (selectedBaggagePerTravelerPerSegment && selectedBaggagePerTravelerPerSegment[index]) {
+        const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[index];
+        const baggageEntries: Array<{ segmentId: string; code: string }> = [];
+        
+        Object.entries(travelerBaggageBySegment).forEach(([segId, baggage]) => {
+          Object.entries(baggage).forEach(([bagId, quantity]) => {
+            const bag = baggageOptions.find(b => b.id === bagId);
+            console.log(`🧳 Traveler ${index + 1}: Adding baggage with code: ${bag?.code || bagId} for segment: ${segId}`);
+            // Add one entry per quantity
+            for (let i = 0; i < quantity; i++) {
+              baggageEntries.push({
+                segmentId: segId,
+                code: bag?.code || bagId
+              });
+            }
+          });
         });
+        
+        if (baggageEntries.length > 0) {
+          ssrSelections.baggage = baggageEntries;
+        }
+      } else {
+        // Fallback to old structure
+        const travelerBaggage = selectedBaggagePerTraveler[index] || {};
+        const baggageEntries = Object.entries(travelerBaggage);
+        if (baggageEntries.length > 0) {
+          ssrSelections.baggage = baggageEntries.map(([bagId, quantity]) => {
+            const bag = baggageOptions.find(b => b.id === bagId);
+            console.log(`🧳 Traveler ${index + 1}: Adding baggage with code: ${bag?.code || bagId} for segment: ${segmentId}`);
+            return {
+              segmentId: segmentId,
+              code: bag?.code || bagId
+            };
+          });
+        }
       }
 
       return {
@@ -1549,23 +1683,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         </div>
       </div>
 
-      {/* {bookingError && (
-        <div className="mb-4 p-3 rounded-lg">
-          {typeof bookingError === 'string' ? (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-              <p className="text-sm text-red-600 flex items-center gap-2">
-                <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {bookingError}
-              </p>
-            </div>
-          ) : (
-            bookingError
-          )}
-        </div>
-      )} */}
-
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-6">
         <div className="flex gap-6">
@@ -1627,40 +1744,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               </button>
             </div>
 
-            {/* Class Selection */}
-            {/* <div className="flex gap-3 mb-6">
-              <button
-                onClick={() => setSelectedClass('economy')}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'economy'
-                  ? 'bg-blue-900 text-white'
-                  : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-              >
-                Economy Class
-              </button>
-              <button
-                onClick={() => setSelectedClass('business')}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'business'
-                  ? 'bg-blue-900 text-white'
-                  : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-              >
-                Business Class
-              </button>
-              <button
-                onClick={() => setSelectedClass('first')}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${selectedClass === 'first'
-                  ? 'bg-blue-900 text-white'
-                  : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-              >
-                First Class
-              </button>
-            </div> */}
-
             {/* Content Area */}
             <div className="bg-white rounded-lg shadow-sm p-6">
-              {/* Meal Tab */}
+              {/* Meal Tab - Updated with segment-wise selection */}
               {activeSubTab === 'meal' && (
                 <div className="space-y-3">
                   {/* Check if meal is available */}
@@ -1696,6 +1782,35 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                     </div>
                   ) : (
                     <>
+                      {/* Segment Selector for Meals */}
+                      {availableSegments.length > 1 && (
+                        <div className="mb-6">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Select Flight Segment for Meal Selection
+                          </label>
+                          <div className="flex gap-2">
+                            {availableSegments.map((segmentId, index) => {
+                              const flightInfo = getFlightInfoBySegmentId(segmentId);
+                              return (
+                                <button
+                                  key={segmentId}
+                                  onClick={() => setCurrentSegmentIdForMeals(segmentId)}
+                                  className={`px-4 py-2 rounded-lg font-medium transition-all ${currentSegmentIdForMeals === segmentId
+                                    ? 'bg-blue-600 text-white shadow-md'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                  {flightInfo?.flightNumber || `Segment ${index + 1}`}
+                                  <span className="text-xs ml-2 opacity-75">
+                                    {flightInfo?.departure} → {flightInfo?.arrival}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       {/* Meal selection summary */}
                       <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
                         <p className="text-sm text-blue-700 flex items-center gap-2">
@@ -1733,16 +1848,16 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         </div>
                       )}
 
-                      {/* Meal selection per traveler summary */}
-                      {travelerCount > 1 && (
+                      {/* Meal selection per traveler summary for current segment */}
+                      {travelerCount > 1 && currentSegmentIdForMeals && (
                         <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
                           <p className="text-sm text-blue-700 flex items-center gap-2">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span className="font-medium">Traveler {selectedTravelerForBaggage + 1}:</span>
+                            <span className="font-medium">Traveler {selectedTravelerForBaggage + 1} - {currentSegmentIdForMeals}:</span>
                             <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold ml-2">
-                              {Object.values(selectedMealsPerTraveler[selectedTravelerForBaggage] || {}).reduce((sum, count) => sum + count, 0)}
+                              {Object.values(selectedMealsPerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForMeals] || {}).reduce((sum, count) => sum + count, 0)}
                             </span>
                             <span>item(s) selected</span>
                           </p>
@@ -1751,10 +1866,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                       {/* Meal options */}
                       {mealOptions.map((meal) => {
-                        // Get quantity for current traveler if multiple travelers, otherwise use the existing selectedMeals
-                        const quantity = travelerCount > 1
-                          ? (selectedMealsPerTraveler[selectedTravelerForBaggage]?.[meal.id] || 0)
-                          : (selectedMeals[meal.id] || 0);
+                        // Get quantity for current traveler and current segment
+                        const quantity = currentSegmentIdForMeals && selectedMealsPerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForMeals]?.[meal.id] || 0;
 
                         const pricePerItem = selectedClass === 'economy'
                           ? meal.economyPrice
@@ -1764,101 +1877,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                         const isSelected = quantity > 0;
                         const isFree = pricePerItem === 0;
-
-                        const handleAddMeal = () => {
-                          if (travelerCount > 1) {
-                            // Handle per traveler meal selection
-                            setSelectedMealsPerTraveler(prev => {
-                              const newSelections = [...prev];
-                              if (!newSelections[selectedTravelerForBaggage]) {
-                                newSelections[selectedTravelerForBaggage] = {};
-                              }
-
-                              const currentCount = newSelections[selectedTravelerForBaggage][meal.id] || 0;
-                              newSelections[selectedTravelerForBaggage] = {
-                                ...newSelections[selectedTravelerForBaggage],
-                                [meal.id]: currentCount + 1
-                              };
-
-                              // Update overall selectedMeals for backward compatibility
-                              const overallMeals: { [key: string]: number } = {};
-                              newSelections.forEach(travelerMeal => {
-                                Object.entries(travelerMeal).forEach(([id, count]) => {
-                                  overallMeals[id] = (overallMeals[id] || 0) + count;
-                                });
-                              });
-                              setSelectedMeals(overallMeals);
-
-                              return newSelections;
-                            });
-                          } else {
-                            // Handle single traveler meal selection
-                            setSelectedMeals(prev => ({
-                              ...prev,
-                              [meal.id]: (prev[meal.id] || 0) + 1
-                            }));
-                            // Also update per-traveler array for single traveler
-                            setSelectedMealsPerTraveler([{
-                              ...selectedMealsPerTraveler[0],
-                              [meal.id]: (selectedMealsPerTraveler[0]?.[meal.id] || 0) + 1
-                            }]);
-                          }
-                        };
-
-                        const handleRemoveMeal = () => {
-                          if (travelerCount > 1) {
-                            // Handle per traveler meal removal
-                            setSelectedMealsPerTraveler(prev => {
-                              const newSelections = [...prev];
-                              if (!newSelections[selectedTravelerForBaggage]) return prev;
-
-                              const currentCount = newSelections[selectedTravelerForBaggage][meal.id] || 0;
-
-                              if (currentCount <= 1) {
-                                const { [meal.id]: _, ...rest } = newSelections[selectedTravelerForBaggage];
-                                newSelections[selectedTravelerForBaggage] = rest;
-                              } else {
-                                newSelections[selectedTravelerForBaggage] = {
-                                  ...newSelections[selectedTravelerForBaggage],
-                                  [meal.id]: currentCount - 1
-                                };
-                              }
-
-                              // Update overall selectedMeals
-                              const overallMeals: { [key: string]: number } = {};
-                              newSelections.forEach(travelerMeal => {
-                                Object.entries(travelerMeal).forEach(([id, count]) => {
-                                  overallMeals[id] = (overallMeals[id] || 0) + count;
-                                });
-                              });
-                              setSelectedMeals(overallMeals);
-
-                              return newSelections;
-                            });
-                          } else {
-                            // Handle single traveler meal removal
-                            setSelectedMeals(prev => {
-                              const currentCount = prev[meal.id] || 0;
-                              if (currentCount <= 1) {
-                                const { [meal.id]: _, ...rest } = prev;
-                                return rest;
-                              }
-                              return { ...prev, [meal.id]: currentCount - 1 };
-                            });
-                            // Also update per-traveler array for single traveler
-                            setSelectedMealsPerTraveler(prev => {
-                              const currentCount = prev[0]?.[meal.id] || 0;
-                              if (currentCount <= 1) {
-                                const { [meal.id]: _, ...rest } = prev[0] || {};
-                                return [rest];
-                              }
-                              return [{
-                                ...prev[0],
-                                [meal.id]: currentCount - 1
-                              }];
-                            });
-                          }
-                        };
 
                         return (
                           <div
@@ -1921,7 +1939,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                     <span className="text-xs text-gray-500">selected</span>
                                   </div>
                                   <button
-                                    onClick={handleRemoveMeal}
+                                    onClick={() => updateMealCount(meal.id, false, currentSegmentIdForMeals, selectedTravelerForBaggage)}
                                     className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
                                     title="Remove"
                                   >
@@ -1931,7 +1949,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                 </>
                               )}
                               <button
-                                onClick={handleAddMeal}
+                                onClick={() => updateMealCount(meal.id, true, currentSegmentIdForMeals, selectedTravelerForBaggage)}
                                 className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
                                   ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600'
                                   : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600'
@@ -1949,36 +1967,50 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         );
                       })}
 
-                      {/* Summary for multiple travelers */}
-                      {travelerCount > 1 && (
+                      {/* Summary for multiple travelers across segments */}
+                      {travelerCount > 1 && availableSegments.length > 0 && (
                         <div className="mt-6 p-5 bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-xl">
                           <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                             <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
-                            Summary by Traveler
+                            Summary by Traveler and Segment
                           </h4>
-                          <div className="space-y-3">
+                          <div className="space-y-4">
                             {Array.from({ length: travelerCount }, (_, i) => {
-                              const itemCount = Object.values(selectedMealsPerTraveler[i] || {}).reduce((sum, count) => sum + count, 0);
+                              const totalItems = Object.values(selectedMealsPerTravelerPerSegment[i] || {}).reduce(
+                                (sum, segmentSelections) => sum + Object.values(segmentSelections).reduce((s, count) => s + count, 0),
+                                0
+                              );
                               return (
-                                <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                                  <div className="flex items-center gap-3">
-                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
-                                      ? 'bg-orange-500 text-white'
-                                      : 'bg-gray-200 text-gray-700'
-                                      }`}>
-                                      {i + 1}
+                                <div key={i} className="border-b border-gray-200 pb-3">
+                                  <div className="flex items-center justify-between text-sm mb-2">
+                                    <div className="flex items-center gap-3">
+                                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
+                                        ? 'bg-orange-500 text-white'
+                                        : 'bg-gray-200 text-gray-700'
+                                        }`}>
+                                        {i + 1}
+                                      </div>
+                                      <span className="font-semibold text-gray-700">Traveler {i + 1}</span>
                                     </div>
-                                    <span className="text-gray-700">Traveler {i + 1}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className={`font-bold ${totalItems > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
+                                        {totalItems}
+                                      </span>
+                                      <span className="text-gray-500 text-xs">total item(s)</span>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center gap-2">
-                                    <span className={`font-bold ${itemCount > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
-                                      {itemCount}
-                                    </span>
-                                    <span className="text-gray-500 text-xs">item(s)</span>
-                                    {itemCount > 0 && (
-                                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                                    )}
-                                  </div>
+                                  {/* Show breakdown by segment */}
+                                  {availableSegments.map(segmentId => {
+                                    const segmentItems = Object.values(selectedMealsPerTravelerPerSegment[i]?.[segmentId] || {}).reduce((sum, count) => sum + count, 0);
+                                    if (segmentItems === 0) return null;
+                                    const flightInfo = getFlightInfoBySegmentId(segmentId);
+                                    return (
+                                      <div key={segmentId} className="ml-9 text-xs text-gray-500 flex justify-between">
+                                        <span>{flightInfo?.flightNumber || segmentId.slice(0, 8)}:</span>
+                                        <span className="font-medium text-gray-600">{segmentItems} item(s)</span>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               );
                             })}
@@ -1990,7 +2022,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 </div>
               )}
 
-
+              {/* Baggage Tab - Updated with segment-wise selection */}
               {activeSubTab === 'baggage' && (
                 <div className="space-y-3">
                   {/* Check if baggage is available */}
@@ -2026,6 +2058,35 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                     </div>
                   ) : (
                     <>
+                      {/* Segment Selector for Baggage */}
+                      {availableSegments.length > 1 && (
+                        <div className="mb-6">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Select Flight Segment for Baggage Selection
+                          </label>
+                          <div className="flex gap-2">
+                            {availableSegments.map((segmentId, index) => {
+                              const flightInfo = getFlightInfoBySegmentId(segmentId);
+                              return (
+                                <button
+                                  key={segmentId}
+                                  onClick={() => setCurrentSegmentIdForBaggage(segmentId)}
+                                  className={`px-4 py-2 rounded-lg font-medium transition-all ${currentSegmentIdForBaggage === segmentId
+                                    ? 'bg-blue-600 text-white shadow-md'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                  {flightInfo?.flightNumber || `Segment ${index + 1}`}
+                                  <span className="text-xs ml-2 opacity-75">
+                                    {flightInfo?.departure} → {flightInfo?.arrival}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       {/* Baggage limit warning */}
                       {showBaggageLimitWarning && (
                         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg animate-pulse">
@@ -2033,7 +2094,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            Maximum {travelerCount} baggage items allowed ({travelerCount} traveler{travelerCount > 1 ? 's' : ''}).
+                            Maximum 1 baggage item per traveler per flight segment.
                           </p>
                         </div>
                       )}
@@ -2061,41 +2122,24 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         </div>
                       )}
 
-                      {/* Baggage selection summary */}
-                      {travelerCount === 1 ? (
-                        <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
-                          <p className="text-sm text-blue-700 flex items-center gap-2">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span className="font-medium">Selected baggage:</span>
-                            <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold">
-                              {Object.values(selectedBaggage).reduce((sum, count) => sum + count, 0)}
-                            </span>
-                            <span>item(s)</span>
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
-                          <p className="text-sm text-blue-700 flex items-center gap-2">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span className="font-medium">Traveler {selectedTravelerForBaggage + 1}:</span>
-                            <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold ml-2">
-                              {Object.values(selectedBaggagePerTraveler[selectedTravelerForBaggage] || {}).reduce((sum, count) => sum + count, 0)}
-                            </span>
-                            <span>/ 1 item selected</span>
-                          </p>
-                        </div>
-                      )}
+                      {/* Baggage selection summary for current segment */}
+                      <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
+                        <p className="text-sm text-blue-700 flex items-center gap-2">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span className="font-medium">Traveler {selectedTravelerForBaggage + 1} - {currentSegmentIdForBaggage}:</span>
+                          <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold ml-2">
+                            {Object.values(selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage] || {}).reduce((sum, count) => sum + count, 0)}
+                          </span>
+                          <span>/ 1 item selected</span>
+                        </p>
+                      </div>
 
                       {/* Baggage options */}
                       {baggageOptions.map((baggage) => {
-                        // Get quantity for current traveler if multiple travelers, otherwise use the existing selectedBaggage
-                        const quantity = travelerCount > 1
-                          ? (selectedBaggagePerTraveler[selectedTravelerForBaggage]?.[baggage.id] || 0)
-                          : (selectedBaggage[baggage.id] || 0);
+                        // Get quantity for current traveler and current segment
+                        const quantity = currentSegmentIdForBaggage && selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage]?.[baggage.id] || 0;
 
                         const pricePerItem = selectedClass === 'economy'
                           ? baggage.economyPrice
@@ -2105,118 +2149,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
                         const isSelected = quantity > 0;
 
-                        // Check if current traveler has reached their baggage limit (for multi-traveler mode)
-                        const travelerHasReachedLimit = travelerCount > 1
-                          ? Object.values(selectedBaggagePerTraveler[selectedTravelerForBaggage] || {}).reduce((sum, count) => sum + count, 0) >= 1
-                          : Object.values(selectedBaggage).reduce((sum, count) => sum + count, 0) >= travelerCount;
-
-                        const handleAddBaggageClick = () => {
-                          if (travelerCount > 1) {
-                            // Handle per traveler baggage selection
-                            setSelectedBaggagePerTraveler(prev => {
-                              const newSelections = [...prev];
-                              if (!newSelections[selectedTravelerForBaggage]) {
-                                newSelections[selectedTravelerForBaggage] = {};
-                              }
-
-                              // Check if this traveler already has baggage (limit 1)
-                              const travelerTotal = Object.values(newSelections[selectedTravelerForBaggage]).reduce((sum, count) => sum + count, 0);
-                              if (travelerTotal >= 1) {
-                                setShowBaggageLimitWarning(true);
-                                setTimeout(() => setShowBaggageLimitWarning(false), 3000);
-                                return prev;
-                              }
-
-                              const currentCount = newSelections[selectedTravelerForBaggage][baggage.id] || 0;
-                              newSelections[selectedTravelerForBaggage] = {
-                                ...newSelections[selectedTravelerForBaggage],
-                                [baggage.id]: currentCount + 1
-                              };
-
-                              // Update overall selectedBaggage
-                              const overallBaggage: { [key: string]: number } = {};
-                              newSelections.forEach(travelerBag => {
-                                Object.entries(travelerBag).forEach(([id, count]) => {
-                                  overallBaggage[id] = (overallBaggage[id] || 0) + count;
-                                });
-                              });
-                              setSelectedBaggage(overallBaggage);
-
-                              return newSelections;
-                            });
-                          } else {
-                            // Handle single traveler baggage selection
-                            setSelectedBaggage(prev => {
-                              const totalBaggageSelected = Object.values(prev).reduce((sum, count) => sum + count, 0);
-                              if (totalBaggageSelected >= 1) {
-                                setShowBaggageLimitWarning(true);
-                                setTimeout(() => setShowBaggageLimitWarning(false), 3000);
-                                return prev;
-                              }
-                              return { ...prev, [baggage.id]: (prev[baggage.id] || 0) + 1 };
-                            });
-                            // Also update per-traveler array for single traveler
-                            setSelectedBaggagePerTraveler([{
-                              ...selectedBaggagePerTraveler[0],
-                              [baggage.id]: (selectedBaggagePerTraveler[0]?.[baggage.id] || 0) + 1
-                            }]);
-                          }
-                        };
-
-                        const handleRemoveBaggageClick = () => {
-                          if (travelerCount > 1) {
-                            // Handle per traveler baggage removal
-                            setSelectedBaggagePerTraveler(prev => {
-                              const newSelections = [...prev];
-                              if (!newSelections[selectedTravelerForBaggage]) return prev;
-
-                              const currentCount = newSelections[selectedTravelerForBaggage][baggage.id] || 0;
-
-                              if (currentCount <= 1) {
-                                const { [baggage.id]: _, ...rest } = newSelections[selectedTravelerForBaggage];
-                                newSelections[selectedTravelerForBaggage] = rest;
-                              } else {
-                                newSelections[selectedTravelerForBaggage] = {
-                                  ...newSelections[selectedTravelerForBaggage],
-                                  [baggage.id]: currentCount - 1
-                                };
-                              }
-
-                              // Update overall selectedBaggage
-                              const overallBaggage: { [key: string]: number } = {};
-                              newSelections.forEach(travelerBag => {
-                                Object.entries(travelerBag).forEach(([id, count]) => {
-                                  overallBaggage[id] = (overallBaggage[id] || 0) + count;
-                                });
-                              });
-                              setSelectedBaggage(overallBaggage);
-
-                              return newSelections;
-                            });
-                          } else {
-                            // Handle single traveler baggage removal
-                            setSelectedBaggage(prev => {
-                              const currentCount = prev[baggage.id] || 0;
-                              if (currentCount <= 1) {
-                                const { [baggage.id]: _, ...rest } = prev;
-                                return rest;
-                              }
-                              return { ...prev, [baggage.id]: currentCount - 1 };
-                            });
-                            // Also update per-traveler array for single traveler
-                            setSelectedBaggagePerTraveler(prev => {
-                              const currentCount = prev[0]?.[baggage.id] || 0;
-                              if (currentCount <= 1) {
-                                const { [baggage.id]: _, ...rest } = prev[0] || {};
-                                return [rest];
-                              }
-                              return [{
-                                ...prev[0],
-                                [baggage.id]: currentCount - 1
-                              }];
-                            });
-                          }
-                        };
+                        // Check if current traveler has reached their baggage limit for this segment
+                        const travelerHasReachedLimit = currentSegmentIdForBaggage
+                          ? Object.values(selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage] || {}).reduce((sum, count) => sum + count, 0) >= 1
+                          : false;
 
                         return (
                           <div
@@ -2262,7 +2198,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                       <span className="text-xs text-gray-500">selected</span>
                                     </div>
                                     <button
-                                      onClick={handleRemoveBaggageClick}
+                                      onClick={() => updateBaggageCount(baggage.id, false, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
                                       className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
                                       title="Remove"
                                     >
@@ -2272,7 +2208,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                   </>
                                 )}
                                 <button
-                                  onClick={handleAddBaggageClick}
+                                  onClick={() => updateBaggageCount(baggage.id, true, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
                                   disabled={travelerHasReachedLimit}
                                   className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 group ${!travelerHasReachedLimit
                                     ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600 shadow-lg hover:shadow-xl'
@@ -2295,36 +2231,50 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         );
                       })}
 
-                      {/* Summary for multiple travelers */}
-                      {travelerCount > 1 && (
+                      {/* Summary for multiple travelers across segments */}
+                      {travelerCount > 1 && availableSegments.length > 0 && (
                         <div className="mt-6 p-5 bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-xl">
                           <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                             <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
-                            Summary by Traveler
+                            Summary by Traveler and Segment
                           </h4>
-                          <div className="space-y-3">
+                          <div className="space-y-4">
                             {Array.from({ length: travelerCount }, (_, i) => {
-                              const itemCount = Object.values(selectedBaggagePerTraveler[i] || {}).reduce((sum, count) => sum + count, 0);
+                              const totalItems = Object.values(selectedBaggagePerTravelerPerSegment[i] || {}).reduce(
+                                (sum, segmentSelections) => sum + Object.values(segmentSelections).reduce((s, count) => s + count, 0),
+                                0
+                              );
                               return (
-                                <div key={i} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                                  <div className="flex items-center gap-3">
-                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
-                                      ? 'bg-orange-500 text-white'
-                                      : 'bg-gray-200 text-gray-700'
-                                      }`}>
-                                      {i + 1}
+                                <div key={i} className="border-b border-gray-200 pb-3">
+                                  <div className="flex items-center justify-between text-sm mb-2">
+                                    <div className="flex items-center gap-3">
+                                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
+                                        ? 'bg-orange-500 text-white'
+                                        : 'bg-gray-200 text-gray-700'
+                                        }`}>
+                                        {i + 1}
+                                      </div>
+                                      <span className="font-semibold text-gray-700">Traveler {i + 1}</span>
                                     </div>
-                                    <span className="text-gray-700">Traveler {i + 1}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className={`font-bold ${totalItems > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
+                                        {totalItems}
+                                      </span>
+                                      <span className="text-gray-500 text-xs">total item(s)</span>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center gap-2">
-                                    <span className={`font-bold ${itemCount > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
-                                      {itemCount}
-                                    </span>
-                                    <span className="text-gray-500 text-xs">item(s)</span>
-                                    {itemCount > 0 && (
-                                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                                    )}
-                                  </div>
+                                  {/* Show breakdown by segment */}
+                                  {availableSegments.map(segmentId => {
+                                    const segmentItems = Object.values(selectedBaggagePerTravelerPerSegment[i]?.[segmentId] || {}).reduce((sum, count) => sum + count, 0);
+                                    if (segmentItems === 0) return null;
+                                    const flightInfo = getFlightInfoBySegmentId(segmentId);
+                                    return (
+                                      <div key={segmentId} className="ml-9 text-xs text-gray-500 flex justify-between">
+                                        <span>{flightInfo?.flightNumber || segmentId.slice(0, 8)}:</span>
+                                        <span className="font-medium text-gray-600">{segmentItems} item(s)</span>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               );
                             })}
@@ -2335,6 +2285,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                   )}
                 </div>
               )}
+
+              {/* Seat Tab - Remains the same */}
               {activeSubTab === 'seat' && (
                 <div>
                   {/* Segment Selector - Show if multiple segments */}
@@ -2589,7 +2541,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
           {/* Right Side - Summary and Legend */}
           <div className="w-96">
-            {/* Selected Seat Display */}
             {/* Selected Seat Display */}
             <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
               <div className="text-center">
