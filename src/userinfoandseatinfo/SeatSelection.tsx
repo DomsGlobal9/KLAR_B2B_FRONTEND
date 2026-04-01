@@ -394,39 +394,29 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   // NEW: Update seat status in UI when selections change
   useEffect(() => {
-    if (currentSegmentId && allSegmentsSeatMaps[currentSegmentId]) {
-      const segmentSeatMap = allSegmentsSeatMaps[currentSegmentId];
+    if (!currentSegmentId || !allSegmentsSeatMaps[currentSegmentId]) return;
 
-      // Mark seats that are already selected for the current segment
-      const updatedSeatMap = segmentSeatMap.map(seat => {
-        // Check if this seat is already selected by any traveler for this segment
-        let isSelected = false;
-        for (let i = 0; i < travelerCount; i++) {
-          if (selectedSeatsPerTravelerPerSegment[i]?.[currentSegmentId] === seat.id) {
-            isSelected = true;
-            break;
-          }
-        }
+    const segmentSeatMap = allSegmentsSeatMaps[currentSegmentId];
 
-        // If the seat is selected, update its status to 'selected'
-        if (isSelected) {
-          // Only update if it's not already selected
-          if (seat.status !== 'selected') {
-            console.log(`Marking seat ${seat.id} as selected for segment ${currentSegmentId}`);
-            return { ...seat, status: 'selected' as Seat['status'] };
-          }
-        }
-        // If the seat was selected but now is not, revert its status
-        else if (seat.status === 'selected') {
-          console.log(`Unmarking seat ${seat.id} for segment ${currentSegmentId}`);
-          return { ...seat, status: seat.price === 0 ? 'free' as Seat['status'] : 'available' as Seat['status'] };
-        }
-        return seat;
-      });
+    const updatedSeats = segmentSeatMap.map(seat => {
+      // Is this seat selected by any traveler for current segment?
+      const isSelected = Object.values(selectedSeatsPerTravelerPerSegment).some(
+        travelerSelection => travelerSelection?.[currentSegmentId] === seat.id
+      );
 
-      setSeats(updatedSeatMap);
-    }
-  }, [selectedSeatsPerTravelerPerSegment, currentSegmentId, allSegmentsSeatMaps, travelerCount]);
+      if (isSelected) {
+        return { ...seat, status: 'selected' as const };
+      }
+
+      // Revert to original status
+      return {
+        ...seat,
+        status: seat.price === 0 ? 'free' : 'available'
+      };
+    });
+
+    setSeats(updatedSeats);
+  }, [selectedSeatsPerTravelerPerSegment, currentSegmentId, allSegmentsSeatMaps]);
 
   // Add this function to handle redirect after modal confirmation
   const handleTimerExpiredRedirect = () => {
@@ -440,6 +430,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
     // Redirect to main page (adjust the path as needed)
     navigate('/');
+  };
+
+  const getSegmentIdForCurrentSeatMap = (): string => {
+    return currentSegmentId || availableSegments[0] || 'SEG1';
   };
 
   // Format time as MM:SS
@@ -707,107 +701,72 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   ];
 
   const handleSeatClick = (seat: Seat) => {
-    const segmentId = getActualSegmentIdForSeat(seat);
-    const currentTravelerIndex = selectedTravelerForSeat;
+    const segmentId = getSegmentIdForCurrentSeatMap();   // ← Simple & reliable
+    const travelerIndex = selectedTravelerForSeat;
 
-    console.log(`🪑 Seat clicked: ${seat.id}`);
-    console.log(`📌 Segment ID for seat ${seat.id}: ${segmentId}`);
-    console.log(`💰 Seat price: ${seat.price || 0}`);
-    console.log(`📊 Seat status: ${seat.status}`);
-    console.log(`👤 Traveler: ${currentTravelerIndex + 1}`);
-    console.log(`📍 Current segment: ${currentSegmentId}`);
+    console.log(`Seat clicked: ${seat.id} | Segment: ${segmentId} | Traveler: ${travelerIndex + 1}`);
 
-    if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-      // Check if this seat is already selected by ANY traveler for this segment
-      let isSelectedByAny = false;
-      let selectedByTravelerIndex = -1;
+    if (seat.status === 'booked' || seat.status === 'blocked') {
+      return;
+    }
 
-      for (let i = 0; i < travelerCount; i++) {
-        if (selectedSeatsPerTravelerPerSegment[i]?.[segmentId] === seat.id) {
-          isSelectedByAny = true;
-          selectedByTravelerIndex = i;
-          break;
-        }
-      }
+    // Check if this seat is already selected by ANY traveler for this segment
+    const isAlreadySelectedByAnyone = Object.values(selectedSeatsPerTravelerPerSegment).some(
+      travelerSeats => travelerSeats?.[segmentId] === seat.id
+    );
 
-      if (isSelectedByAny) {
-        // Deselect seat from the traveler who selected it
-        if (selectedByTravelerIndex !== -1) {
-          setSelectedSeatsPerTravelerPerSegment(prev => {
-            const newSelections = { ...prev };
-            if (newSelections[selectedByTravelerIndex]) {
-              // Remove the seat for this segment
-              const { [segmentId]: _, ...rest } = newSelections[selectedByTravelerIndex];
-              newSelections[selectedByTravelerIndex] = rest;
-            }
-            return newSelections;
-          });
-
-          // Remove from selectedSeatPrices
-          setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
-
-          // Update seat status in UI
-          setSeats(prevSeats =>
-            prevSeats.map(s => ({
-              ...s,
-              status: s.id === seat.id
-                ? (s.price === 0 ? 'free' : 'available')
-                : s.status
-            }))
-          );
-        }
-        return;
-      }
-
-      // Check if current traveler already has a seat for this segment
-      const currentTravelerSeatForSegment = selectedSeatsPerTravelerPerSegment[currentTravelerIndex]?.[segmentId];
-
-      if (currentTravelerSeatForSegment) {
-        // Traveler already has a seat for this segment, show warning
-        setShowSeatLimitWarning(true);
-        setTimeout(() => setShowSeatLimitWarning(false), 3000);
-        return;
-      }
-
-      // Select seat for current traveler for this segment
-      setSelectedSeatsPerTravelerPerSegment(prev => {
-        const newSelections = { ...prev };
-        if (!newSelections[currentTravelerIndex]) {
-          newSelections[currentTravelerIndex] = {};
-        }
-        newSelections[currentTravelerIndex] = {
-          ...newSelections[currentTravelerIndex],
-          [segmentId]: seat.id
-        };
-        return newSelections;
-      });
-
-      // Update seat status in UI
-      setSeats(prevSeats =>
-        prevSeats.map(s => {
-          if (s.id === seat.id) {
-            // If we're selecting the seat, mark it as selected
-            return { ...s, status: 'selected' as Seat['status'] };
-          }
-          return s;
-        })
+    if (isAlreadySelectedByAnyone) {
+      // Deselect it (find which traveler has it)
+      const travelerWhoHasIt = Object.keys(selectedSeatsPerTravelerPerSegment).findIndex(
+        idx => selectedSeatsPerTravelerPerSegment[Number(idx)]?.[segmentId] === seat.id
       );
 
-      // Add to selectedSeatPrices
-      setSelectedSeatPrices(prev => {
-        if (prev.some(item => item.seatId === seat.id)) return prev;
-        return [...prev, {
-          seatId: seat.id,
-          price: seat.price || 0,
-          segmentId: segmentId,
-          seatNumber: seat.id
-        }];
-      });
+      if (travelerWhoHasIt !== -1) {
+        setSelectedSeatsPerTravelerPerSegment(prev => {
+          const newState = { ...prev };
+          if (newState[travelerWhoHasIt]) {
+            const { [segmentId]: _, ...rest } = newState[travelerWhoHasIt];
+            newState[travelerWhoHasIt] = rest;
+          }
+          return newState;
+        });
 
-      setSelectedSeat(seat.id);
-    } else {
-      console.log(`🚫 Cannot select seat ${seat.id} - Status: ${seat.status}`);
+        // Remove from pricing
+        setSelectedSeatPrices(prev => prev.filter(s => s.seatId !== seat.id));
+      }
+      return;
     }
+
+    // Check if current traveler already has a seat for this segment
+    const currentTravelerHasSeat = !!selectedSeatsPerTravelerPerSegment[travelerIndex]?.[segmentId];
+
+    if (currentTravelerHasSeat) {
+      setShowSeatLimitWarning(true);
+      setTimeout(() => setShowSeatLimitWarning(false), 2500);
+      return;
+    }
+
+    // Select the seat for this traveler + this segment
+    setSelectedSeatsPerTravelerPerSegment(prev => ({
+      ...prev,
+      [travelerIndex]: {
+        ...(prev[travelerIndex] || {}),
+        [segmentId]: seat.id
+      }
+    }));
+
+    // Add to pricing with segment info
+    setSelectedSeatPrices(prev => {
+      if (prev.some(item => item.seatId === seat.id)) return prev;
+      return [...prev, {
+        seatId: seat.id,
+        price: seat.price || 0,
+        segmentId: segmentId,
+        seatNumber: seat.id
+      }];
+    });
+
+    setSelectedSeat(seat.id);
   };
 
   const getActualSegmentIdForSeat = (seat: Seat): string => {
