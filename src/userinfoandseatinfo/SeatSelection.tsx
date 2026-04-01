@@ -1126,17 +1126,11 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
       const travelers = buildTravelersArray(
         travelerInfo,
-        selectedSeats,
-        selectedMeals,
-        selectedBaggage,
-        selectedMealsPerTraveler,
-        selectedBaggagePerTraveler,
-        selectedSeatPrices,
-        segmentId,
+        selectedSeatPrices,                    // Now using selectedSeatPrices (better)
         mealOptions,
         baggageOptions,
-        selectedClass,
         travelerCount,
+        selectedSeatsPerTravelerPerSegment,
         selectedMealsPerTravelerPerSegment,
         selectedBaggagePerTravelerPerSegment
       );
@@ -1299,129 +1293,80 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   };
 
-  // Helper function to build travelers array with structured SSR
+  // Helper function to build travelers array with CORRECT SSR structure
   const buildTravelersArray = (
     travelerInfo: any,
-    selectedSeats: string[],
-    selectedMeals: { [key: string]: number },
-    selectedBaggage: { [key: string]: number },
-    selectedMealsPerTraveler: Array<{ [key: string]: number }>,
-    selectedBaggagePerTraveler: Array<{ [key: string]: number }>,
-    selectedSeatPrices: Array<{ seatId: string, price: number, segmentId?: string }>,
-    segmentId: string,
+    selectedSeatPrices: Array<{ seatId: string, price: number, segmentId?: string, seatNumber?: string }>,
     mealOptions: MealPricing[],
     baggageOptions: BaggagePricing[],
-    selectedClass: string,
     travelerCount: number,
-    selectedMealsPerTravelerPerSegment?: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
-    selectedBaggagePerTravelerPerSegment?: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
+    selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } },
+    selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
+    selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
   ): any[] => {
-
-    console.log(`🎯 Building travelers with main segment ID: ${segmentId}`);
-
     const travelers: any[] = [];
 
-    // Helper to create traveler object with CORRECT segment IDs
-    const createTraveler = (baseData: any, index: number) => {
-      const travelerSeat = selectedSeats[index] || '';
-
-      // Initialize structured SSR selections
+    const createTraveler = (baseData: any, travelerIndex: number) => {
       const ssrSelections: {
         seat?: Array<{ segmentId: string; code: string }>;
-        baggage?: Array<{ segmentId: string; code: string }>;
         meal?: Array<{ segmentId: string; code: string }>;
+        baggage?: Array<{ segmentId: string; code: string }>;
       } = {};
 
-      // Add seat selection if exists - USE THE SEAT'S SPECIFIC SEGMENT ID
-      if (travelerSeat) {
-        // Find which segment this seat belongs to from selectedSeatPrices
-        const seatInfo = selectedSeatPrices.find(s => s.seatId === travelerSeat);
+      // ==================== SEATS ====================
+      if (selectedSeatsPerTravelerPerSegment[travelerIndex]) {
+        const travelerSeats = selectedSeatsPerTravelerPerSegment[travelerIndex];
 
-        // IMPORTANT: Use the seat's specific segment ID if available
-        const seatSegmentId = seatInfo?.segmentId || segmentId;
-
-        console.log(`🎯 Traveler ${index + 1}: Assigning seat ${travelerSeat} to segment ${seatSegmentId}`);
-
-        ssrSelections.seat = [{
-          segmentId: seatSegmentId,
-          code: travelerSeat
-        }];
+        Object.entries(travelerSeats).forEach(([segmentId, seatId]) => {
+          if (seatId) {
+            ssrSelections.seat = ssrSelections.seat || [];
+            ssrSelections.seat.push({
+              segmentId: segmentId,
+              code: seatId
+            });
+          }
+        });
       }
 
-      // Add meal selections for this traveler per segment using new structure
-      if (selectedMealsPerTravelerPerSegment && selectedMealsPerTravelerPerSegment[index]) {
-        const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[index];
-        const mealEntries: Array<{ segmentId: string; code: string }> = [];
+      // ==================== MEALS ====================
+      if (selectedMealsPerTravelerPerSegment[travelerIndex]) {
+        const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[travelerIndex];
 
-        Object.entries(travelerMealsBySegment).forEach(([segId, meals]) => {
+        Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
           Object.entries(meals).forEach(([mealId, quantity]) => {
+            // Find actual meal code from mealOptions (more reliable)
             const meal = mealOptions.find(m => m.id === mealId);
-            console.log(`🍽️ Traveler ${index + 1}: Adding meal with code: ${meal?.code || mealId} for segment: ${segId}`);
-            // Add one entry per quantity
+            const mealCode = meal?.code || mealId;
+
             for (let i = 0; i < quantity; i++) {
-              mealEntries.push({
-                segmentId: segId,
-                code: meal?.code || mealId
+              ssrSelections.meal = ssrSelections.meal || [];
+              ssrSelections.meal.push({
+                segmentId: segmentId,
+                code: mealCode
               });
             }
           });
         });
-
-        if (mealEntries.length > 0) {
-          ssrSelections.meal = mealEntries;
-        }
-      } else {
-        // Fallback to old structure
-        const travelerMeals = selectedMealsPerTraveler[index] || {};
-        const mealEntries = Object.entries(travelerMeals);
-        if (mealEntries.length > 0) {
-          ssrSelections.meal = mealEntries.map(([mealId, quantity]) => {
-            const meal = mealOptions.find(m => m.id === mealId);
-            console.log(`🍽️ Traveler ${index + 1}: Adding meal with code: ${meal?.code || mealId} for segment: ${segmentId}`);
-            return {
-              segmentId: segmentId,
-              code: meal?.code || mealId
-            };
-          });
-        }
       }
 
-      // Add baggage selections for this traveler per segment using new structure
-      if (selectedBaggagePerTravelerPerSegment && selectedBaggagePerTravelerPerSegment[index]) {
-        const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[index];
-        const baggageEntries: Array<{ segmentId: string; code: string }> = [];
+      // ==================== BAGGAGE ====================
+      if (selectedBaggagePerTravelerPerSegment[travelerIndex]) {
+        const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[travelerIndex];
 
-        Object.entries(travelerBaggageBySegment).forEach(([segId, baggage]) => {
-          Object.entries(baggage).forEach(([bagId, quantity]) => {
-            const bag = baggageOptions.find(b => b.id === bagId);
-            console.log(`🧳 Traveler ${index + 1}: Adding baggage with code: ${bag?.code || bagId} for segment: ${segId}`);
-            // Add one entry per quantity
+        Object.entries(travelerBaggageBySegment).forEach(([segmentId, baggageItems]) => {
+          Object.entries(baggageItems).forEach(([baggageId, quantity]) => {
+            const bag = baggageOptions.find(b => b.id === baggageId);
+            const bagCode = bag?.code || baggageId;
+
             for (let i = 0; i < quantity; i++) {
-              baggageEntries.push({
-                segmentId: segId,
-                code: bag?.code || bagId
+              ssrSelections.baggage = ssrSelections.baggage || [];
+              ssrSelections.baggage.push({
+                segmentId: segmentId,
+                code: bagCode
               });
             }
           });
         });
-
-        if (baggageEntries.length > 0) {
-          ssrSelections.baggage = baggageEntries;
-        }
-      } else {
-        // Fallback to old structure
-        const travelerBaggage = selectedBaggagePerTraveler[index] || {};
-        const baggageEntries = Object.entries(travelerBaggage);
-        if (baggageEntries.length > 0) {
-          ssrSelections.baggage = baggageEntries.map(([bagId, quantity]) => {
-            const bag = baggageOptions.find(b => b.id === bagId);
-            console.log(`🧳 Traveler ${index + 1}: Adding baggage with code: ${bag?.code || bagId} for segment: ${segmentId}`);
-            return {
-              segmentId: segmentId,
-              code: bag?.code || bagId
-            };
-          });
-        }
       }
 
       return {
@@ -1439,51 +1384,41 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       };
     };
 
-    // Case 1: travelers array exists
+    // Build travelers from travelerInfo
     if (travelerInfo?.travelers && Array.isArray(travelerInfo.travelers)) {
       travelerInfo.travelers.forEach((t: any, index: number) => {
         travelers.push(createTraveler(t, index));
       });
-    }
-
-    // Case 2: adults/children counts format
-    else {
+    } else {
+      // Fallback: adults + children from count
       const adults = parseInt(travelerInfo?.travelers?.adults) || 0;
       const children = parseInt(travelerInfo?.travelers?.children) || 0;
-      let travelerIndex = 0;
+      let index = 0;
 
-      // Add adults
-      for (let i = 1; i <= adults; i++) {
+      for (let i = 0; i < adults; i++) {
         travelers.push(createTraveler({
           type: 'adult',
-          title: travelerInfo[`adultsTitle${i}`] || 'Mr',
-          firstName: travelerInfo[`adultsFirstName${i}`] || '',
-          lastName: travelerInfo[`adultsLastName${i}`] || '',
-          dateOfBirth: travelerInfo[`adultsDob${i}`] || '',
-          pnum: travelerInfo[`adultsPnum${i}`] || '',
-          ed: travelerInfo[`adultsEd${i}`] || '',
-          pnat: travelerInfo[`adultsNationality${i}`] || 'IN',
-          pid: travelerInfo[`adultsPid${i}`] || '',
-          di: travelerInfo[`adultsDi${i}`] || ''
-        }, travelerIndex));
-        travelerIndex++;
+          title: travelerInfo[`adultsTitle${i + 1}`] || 'Mr',
+          firstName: travelerInfo[`adultsFirstName${i + 1}`] || '',
+          lastName: travelerInfo[`adultsLastName${i + 1}`] || '',
+          dateOfBirth: travelerInfo[`adultsDob${i + 1}`] || '',
+          pnum: travelerInfo[`adultsPnum${i + 1}`] || '',
+          ed: travelerInfo[`adultsEd${i + 1}`] || '',
+          pnat: travelerInfo[`adultsNationality${i + 1}`] || 'IN',
+        }, index++));
       }
 
-      // Add children
-      for (let i = 1; i <= children; i++) {
+      for (let i = 0; i < children; i++) {
         travelers.push(createTraveler({
           type: 'child',
-          title: travelerInfo[`childrenTitle${i}`] || 'Master',
-          firstName: travelerInfo[`childrenFirstName${i}`] || '',
-          lastName: travelerInfo[`childrenLastName${i}`] || '',
-          dateOfBirth: travelerInfo[`childrenDob${i}`] || '',
-          pnum: travelerInfo[`childrenPnum${i}`] || '',
-          ed: travelerInfo[`childrenEd${i}`] || '',
-          pnat: travelerInfo[`childrenNationality${i}`] || 'IN',
-          pid: travelerInfo[`childrenPid${i}`] || '',
-          di: travelerInfo[`childrenDi${i}`] || ''
-        }, travelerIndex));
-        travelerIndex++;
+          title: travelerInfo[`childrenTitle${i + 1}`] || 'Master',
+          firstName: travelerInfo[`childrenFirstName${i + 1}`] || '',
+          lastName: travelerInfo[`childrenLastName${i + 1}`] || '',
+          dateOfBirth: travelerInfo[`childrenDob${i + 1}`] || '',
+          pnum: travelerInfo[`childrenPnum${i + 1}`] || '',
+          ed: travelerInfo[`childrenEd${i + 1}`] || '',
+          pnat: travelerInfo[`childrenNationality${i + 1}`] || 'IN',
+        }, index++));
       }
     }
 
