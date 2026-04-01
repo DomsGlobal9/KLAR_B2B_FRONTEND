@@ -135,7 +135,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [availableSegments, setAvailableSegments] = useState<string[]>([]);
   const [currentSegmentId, setCurrentSegmentId] = useState<string>('');
   const [showSegmentSelector, setShowSegmentSelector] = useState(false);
-
+  const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: string } }>({});
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
 
@@ -241,9 +241,50 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   useEffect(() => {
     if (travelerCount > 0) {
+      setSelectedMealsPerTraveler(Array(travelerCount).fill({}));
       setSelectedSeatsPerTraveler(Array(travelerCount).fill([]));
+
+      // Initialize per traveler per segment seat selection
+      const initialSeatsPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } } = {};
+      for (let i = 0; i < travelerCount; i++) {
+        initialSeatsPerSegment[i] = {};
+      }
+      setSelectedSeatsPerTravelerPerSegment(initialSeatsPerSegment);
     }
   }, [travelerCount]);
+
+  useEffect(() => {
+    if (travelerCount > 0 && availableSegments.length > 0) {
+      setSelectedSeatsPerTravelerPerSegment(prev => {
+        const updated = { ...prev };
+        for (let i = 0; i < travelerCount; i++) {
+          if (!updated[i]) {
+            updated[i] = {};
+          }
+          // Initialize each segment for each traveler if not exists
+          availableSegments.forEach(segmentId => {
+            if (!updated[i][segmentId]) {
+              updated[i][segmentId] = '';
+            }
+          });
+        }
+        return updated;
+      });
+    }
+  }, [availableSegments, travelerCount]);
+
+  useEffect(() => {
+    const seatsByTraveler: string[][] = [];
+    for (let i = 0; i < travelerCount; i++) {
+      const travelerSeats = selectedSeatsPerTravelerPerSegment[i] || {};
+      seatsByTraveler[i] = Object.values(travelerSeats).filter(Boolean);
+    }
+    setSelectedSeatsPerTraveler(seatsByTraveler);
+
+    // Also update overall selectedSeats for price calculations
+    const allSeats = seatsByTraveler.flat();
+    setSelectedSeats(allSeats);
+  }, [selectedSeatsPerTravelerPerSegment, travelerCount]);
 
   // Countdown timer effect
   useEffect(() => {
@@ -283,6 +324,43 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     }
   }, [seats]);
 
+  // NEW: Update seat status in UI when selections change or segment changes
+  // NEW: Update seat status in UI when selections change
+  useEffect(() => {
+    if (currentSegmentId && allSegmentsSeatMaps[currentSegmentId]) {
+      const segmentSeatMap = allSegmentsSeatMaps[currentSegmentId];
+
+      // Mark seats that are already selected for the current segment
+      const updatedSeatMap = segmentSeatMap.map(seat => {
+        // Check if this seat is already selected by any traveler for this segment
+        let isSelected = false;
+        for (let i = 0; i < travelerCount; i++) {
+          if (selectedSeatsPerTravelerPerSegment[i]?.[currentSegmentId] === seat.id) {
+            isSelected = true;
+            break;
+          }
+        }
+
+        // If the seat is selected, update its status to 'selected'
+        if (isSelected) {
+          // Only update if it's not already selected
+          if (seat.status !== 'selected') {
+            console.log(`Marking seat ${seat.id} as selected for segment ${currentSegmentId}`);
+            return { ...seat, status: 'selected' as Seat['status'] };
+          }
+        }
+        // If the seat was selected but now is not, revert its status
+        else if (seat.status === 'selected') {
+          console.log(`Unmarking seat ${seat.id} for segment ${currentSegmentId}`);
+          return { ...seat, status: seat.price === 0 ? 'free' as Seat['status'] : 'available' as Seat['status'] };
+        }
+        return seat;
+      });
+
+      setSeats(updatedSeatMap);
+    }
+  }, [selectedSeatsPerTravelerPerSegment, currentSegmentId, allSegmentsSeatMaps, travelerCount]);
+
   // Add this function to handle redirect after modal confirmation
   const handleTimerExpiredRedirect = () => {
     // Clear all session storage data
@@ -296,6 +374,20 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     // Redirect to main page (adjust the path as needed)
     navigate('/');
   };
+
+  // Add this function to handle redirect after modal confirmation
+  // const handleTimerExpiredRedirect = () => {
+  //   // Clear all session storage data
+  //   sessionStorage.removeItem('travelerInfo');
+  //   sessionStorage.removeItem('seatMapResponse');
+  //   sessionStorage.removeItem('priceAvailabilityResponse');
+  //   sessionStorage.removeItem('seatSelection');
+
+  //   setShowTimerExpiredModal(false);
+
+  //   // Redirect to main page (adjust the path as needed)
+  //   navigate('/');
+  // };
 
   // Format time as MM:SS
   const formatTime = (seconds: number): string => {
@@ -559,149 +651,103 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   const handleSeatClick = (seat: Seat) => {
     const segmentId = getActualSegmentIdForSeat(seat);
+    const currentTravelerIndex = selectedTravelerForSeat;
 
     console.log(`🪑 Seat clicked: ${seat.id}`);
     console.log(`📌 Segment ID for seat ${seat.id}: ${segmentId}`);
     console.log(`💰 Seat price: ${seat.price || 0}`);
     console.log(`📊 Seat status: ${seat.status}`);
+    console.log(`👤 Traveler: ${currentTravelerIndex + 1}`);
+    console.log(`📍 Current segment: ${currentSegmentId}`);
 
     if (seat.status === 'available' || seat.status === 'free' || seat.status === 'selected') {
-      // For multiple travelers
-      if (travelerCount > 1) {
-        // Check if this seat is already selected by ANY traveler
-        const isSelectedByAny = selectedSeatsPerTraveler.some(travelerSeats =>
-          travelerSeats.includes(seat.id)
-        );
+      // Check if this seat is already selected by ANY traveler for this segment
+      let isSelectedByAny = false;
+      let selectedByTravelerIndex = -1;
 
-        if (isSelectedByAny) {
-          // Find which traveler has this seat and deselect it
-          const travelerIndex = selectedSeatsPerTraveler.findIndex(travelerSeats =>
-            travelerSeats.includes(seat.id)
-          );
-
-          if (travelerIndex !== -1) {
-            setSelectedSeatsPerTraveler(prev => {
-              const newSelections = [...prev];
-              newSelections[travelerIndex] = newSelections[travelerIndex].filter(id => id !== seat.id);
-
-              // Update overall selectedSeats and selectedSeatPrices
-              const allSelectedSeats = newSelections.flat();
-              setSelectedSeats(allSelectedSeats);
-
-              // Update seat status in UI
-              setSeats(prevSeats =>
-                prevSeats.map(s => ({
-                  ...s,
-                  status: s.id === seat.id
-                    ? (s.price === 0 ? 'free' : 'available')
-                    : s.status
-                }))
-              );
-
-              // Remove from selectedSeatPrices
-              setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
-
-              if (allSelectedSeats.length === 0) {
-                setSelectedSeat('');
-              }
-
-              return newSelections;
-            });
-          }
-          return;
+      for (let i = 0; i < travelerCount; i++) {
+        if (selectedSeatsPerTravelerPerSegment[i]?.[segmentId] === seat.id) {
+          isSelectedByAny = true;
+          selectedByTravelerIndex = i;
+          break;
         }
+      }
 
-        // Check if current traveler has reached their seat limit
-        const currentTravelerSeats = selectedSeatsPerTraveler[selectedTravelerForSeat] || [];
-        if (currentTravelerSeats.length >= 1) {
-          setShowSeatLimitWarning(true);
-          setTimeout(() => setShowSeatLimitWarning(false), 3000);
-          return;
-        }
+      if (isSelectedByAny) {
+        // Deselect seat from the traveler who selected it
+        if (selectedByTravelerIndex !== -1) {
+          setSelectedSeatsPerTravelerPerSegment(prev => {
+            const newSelections = { ...prev };
+            if (newSelections[selectedByTravelerIndex]) {
+              // Remove the seat for this segment
+              const { [segmentId]: _, ...rest } = newSelections[selectedByTravelerIndex];
+              newSelections[selectedByTravelerIndex] = rest;
+            }
+            return newSelections;
+          });
 
-        // Select seat for current traveler
-        setSelectedSeatsPerTraveler(prev => {
-          const newSelections = [...prev];
-          if (!newSelections[selectedTravelerForSeat]) {
-            newSelections[selectedTravelerForSeat] = [];
-          }
-          newSelections[selectedTravelerForSeat] = [...newSelections[selectedTravelerForSeat], seat.id];
+          // Remove from selectedSeatPrices
+          setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
 
-          // Update overall selectedSeats
-          const allSelectedSeats = newSelections.flat();
-          setSelectedSeats(allSelectedSeats);
-
-          // Update seat status
+          // Update seat status in UI
           setSeats(prevSeats =>
             prevSeats.map(s => ({
               ...s,
-              status: s.id === seat.id ? 'selected' : s.status
+              status: s.id === seat.id
+                ? (s.price === 0 ? 'free' : 'available')
+                : s.status
             }))
           );
-
-          // Add to selectedSeatPrices if not already present
-          setSelectedSeatPrices(prev => {
-            if (prev.some(item => item.seatId === seat.id)) return prev;
-            return [...prev, {
-              seatId: seat.id,
-              price: seat.price || 0,
-              segmentId: segmentId,
-              seatNumber: seat.id
-            }];
-          });
-
-          setSelectedSeat(seat.id);
-
-          return newSelections;
-        });
+        }
+        return;
       }
-      // Single traveler - existing logic
-      else {
-        setSelectedSeats(prevSelected => {
-          const isSelected = prevSelected.includes(seat.id);
 
-          if (isSelected) {
-            setShowSeatLimitWarning(false);
-            setSeats(prevSeats =>
-              prevSeats.map(s => ({
-                ...s,
-                status: s.id === seat.id
-                  ? (s.price === 0 ? 'free' : 'available')
-                  : s.status
-              }))
-            );
-            setSelectedSeatPrices(prev => prev.filter(item => item.seatId !== seat.id));
-            const updatedSeats = prevSelected.filter(id => id !== seat.id);
-            if (updatedSeats.length === 0) setSelectedSeat('');
-            return updatedSeats;
-          } else {
-            if (prevSelected.length >= maxSelections) {
-              setShowSeatLimitWarning(true);
-              setTimeout(() => setShowSeatLimitWarning(false), 3000);
-              return prevSelected;
-            }
+      // Check if current traveler already has a seat for this segment
+      const currentTravelerSeatForSegment = selectedSeatsPerTravelerPerSegment[currentTravelerIndex]?.[segmentId];
 
-            setShowSeatLimitWarning(false);
-            setSeats(prevSeats =>
-              prevSeats.map(s => ({
-                ...s,
-                status: s.id === seat.id ? 'selected' : s.status
-              }))
-            );
-            setSelectedSeatPrices(prev => {
-              if (prev.some(item => item.seatId === seat.id)) return prev;
-              return [...prev, {
-                seatId: seat.id,
-                price: seat.price || 0,
-                segmentId: segmentId,
-                seatNumber: seat.id
-              }];
-            });
-            setSelectedSeat(seat.id);
-            return [...prevSelected, seat.id];
+      if (currentTravelerSeatForSegment) {
+        // Traveler already has a seat for this segment, show warning
+        setShowSeatLimitWarning(true);
+        setTimeout(() => setShowSeatLimitWarning(false), 3000);
+        return;
+      }
+
+      // Select seat for current traveler for this segment
+      setSelectedSeatsPerTravelerPerSegment(prev => {
+        const newSelections = { ...prev };
+        if (!newSelections[currentTravelerIndex]) {
+          newSelections[currentTravelerIndex] = {};
+        }
+        newSelections[currentTravelerIndex] = {
+          ...newSelections[currentTravelerIndex],
+          [segmentId]: seat.id
+        };
+        return newSelections;
+      });
+
+      // Update seat status in UI
+      setSeats(prevSeats =>
+        prevSeats.map(s => {
+          if (s.id === seat.id) {
+            // If we're selecting the seat, mark it as selected
+            return { ...s, status: 'selected' as Seat['status'] };
           }
-        });
-      }
+          return s;
+        })
+      );
+
+      // Add to selectedSeatPrices
+      setSelectedSeatPrices(prev => {
+        if (prev.some(item => item.seatId === seat.id)) return prev;
+        return [...prev, {
+          seatId: seat.id,
+          price: seat.price || 0,
+          segmentId: segmentId,
+          seatNumber: seat.id
+        }];
+      });
+
+      setSelectedSeat(seat.id);
     } else {
       console.log(`🚫 Cannot select seat ${seat.id} - Status: ${seat.status}`);
     }
@@ -960,9 +1006,35 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   };
 
   const handleContinue = async () => {
-    if (activeSubTab === 'seat' && selectedSeats.length < travelerCount) {
-      alert(`Please select seats for all ${travelerCount} travelers. You have selected ${selectedSeats.length} seat(s).`);
-      return;
+    // Validate that each traveler has selected a seat for every segment
+    if (activeSubTab === 'seat') {
+      let missingSeats = false;
+      const missingSeatsByTraveler: number[] = [];
+      const missingSegmentsByTraveler: { traveler: number, segments: string[] }[] = [];
+
+      for (let travelerIndex = 0; travelerIndex < travelerCount; travelerIndex++) {
+        const missingSegments: string[] = [];
+        for (const segmentId of availableSegments) {
+          const seatId = selectedSeatsPerTravelerPerSegment[travelerIndex]?.[segmentId];
+          if (!seatId) {
+            missingSeats = true;
+            missingSegments.push(segmentId);
+          }
+        }
+        if (missingSegments.length > 0) {
+          missingSeatsByTraveler.push(travelerIndex + 1);
+          missingSegmentsByTraveler.push({ traveler: travelerIndex + 1, segments: missingSegments });
+        }
+      }
+
+      if (missingSeats) {
+        let message = `Please select seats for all travelers on all flight segments.\n\n`;
+        missingSegmentsByTraveler.forEach(({ traveler, segments }) => {
+          message += `Traveler ${traveler}: Missing seats for segment(s) - ${segments.join(', ')}\n`;
+        });
+        alert(message);
+        return;
+      }
     }
 
     setIsProcessing(true);
@@ -1070,7 +1142,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         mealPerTraveler: selectedMealsPerTraveler,
         baggagePerTraveler: selectedBaggagePerTraveler,
         totalWithMarkup, // Store total with markup
-        totalWithoutMarkup
+        totalWithoutMarkup,
+        selectedSeatsPerTravelerPerSegment // Store per-segment selections
       }));
 
       const response = await createInstantBooking(bookingPayload);
@@ -1164,7 +1237,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             selectedSeatPrices,
             mealPerTraveler: selectedMealsPerTraveler,
             baggagePerTraveler: selectedBaggagePerTraveler,
-            markupPrice: makedPrice // Include markup price in state
+            markupPrice: makedPrice, // Include markup price in state
+            selectedSeatsPerTravelerPerSegment // Include per-segment selections in state
           }
         });
       }
@@ -2278,9 +2352,33 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                               key={segmentId}
                               onClick={() => {
                                 setCurrentSegmentId(segmentId);
-                                setSeats(allSegmentsSeatMaps[segmentId] || []);
-                                // Reset selected seats when changing segment? 
-                                // You might want to handle this based on your requirements
+                                // Get the seat map for this segment
+                                const segmentSeatMap = allSegmentsSeatMaps[segmentId] || [];
+
+                                // Mark seats that are already selected for this segment
+                                const updatedSeatMap = segmentSeatMap.map(seat => {
+                                  // Check if this seat is already selected by any traveler for this segment
+                                  let isSelected = false;
+                                  for (let i = 0; i < travelerCount; i++) {
+                                    if (selectedSeatsPerTravelerPerSegment[i]?.[segmentId] === seat.id) {
+                                      isSelected = true;
+                                      break;
+                                    }
+                                  }
+
+                                  // If the seat is selected, update its status to 'selected'
+                                  if (isSelected) {
+                                    return { ...seat, status: 'selected' as Seat['status'] };
+                                  }
+                                  // If the seat was previously selected but now is not, revert its status
+                                  else if (seat.status === 'selected') {
+                                    return { ...seat, status: seat.price === 0 ? 'free' as Seat['status'] : 'available' as Seat['status'] };
+                                  }
+                                  return seat;
+                                });
+
+                                console.log(`Switching to segment ${segmentId}, updating seat map with selections:`, updatedSeatMap);
+                                setSeats(updatedSeatMap);
                               }}
                               className={`px-4 py-2 rounded-lg font-medium transition-all ${currentSegmentId === segmentId
                                 ? 'bg-blue-600 text-white shadow-md'
@@ -2313,11 +2411,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                     </div>
                   </div>
 
-                  {/* Traveler Tabs for Seat Selection */}
+                  {/* Traveler Tabs for Seat Selection - Updated to show per-segment selection */}
                   {travelerCount > 1 && (
                     <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
                       {Array.from({ length: travelerCount }, (_, i) => {
-                        const seatCount = selectedSeatsPerTraveler[i]?.length || 0;
+                        // Check if this traveler has selected a seat for the CURRENT segment
+                        const hasSeatForCurrentSegment = !!selectedSeatsPerTravelerPerSegment[i]?.[currentSegmentId];
                         return (
                           <button
                             key={i}
@@ -2332,9 +2431,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                                 {i + 1}
                               </span>
                               <span>Traveler {i + 1}</span>
-                              {seatCount > 0 && (
+                              {hasSeatForCurrentSegment && (
                                 <span className="ml-1 px-1.5 py-0.5 bg-green-500 text-white text-xs rounded-full">
-                                  {seatCount}
+                                  ✓
                                 </span>
                               )}
                             </div>
@@ -2351,7 +2450,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        Select seats for {travelerCount} traveler(s). Selected: {selectedSeats.length} / {travelerCount}
+                        {selectedSeatsPerTravelerPerSegment[0]?.[currentSegmentId]
+                          ? `Seat selected for this segment: ${selectedSeatsPerTravelerPerSegment[0][currentSegmentId]}`
+                          : `No seat selected for this segment yet`}
                       </p>
                     </div>
                   ) : (
@@ -2361,10 +2462,14 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span className="font-medium">Traveler {selectedTravelerForSeat + 1}:</span>
-                        <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold ml-2">
-                          {selectedSeatsPerTraveler[selectedTravelerForSeat]?.length || 0}
+                        <span className={`px-3 py-1 rounded-full font-bold ml-2 ${selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId]
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-yellow-100 text-yellow-800'}`}>
+                          {selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId]
+                            ? `Seat ${selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat][currentSegmentId]} selected`
+                            : 'No seat selected'}
                         </span>
-                        <span>/ 1 seat selected</span>
+                        <span>for this segment</span>
                       </p>
                     </div>
                   )}
@@ -2485,22 +2590,51 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
           {/* Right Side - Summary and Legend */}
           <div className="w-96">
             {/* Selected Seat Display */}
+            {/* Selected Seat Display */}
             <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
               <div className="text-center">
-                <div className="text-4xl font-bold text-blue-900 mb-2">
-                  {selectedSeats.length > 0 ? selectedSeats.join(', ') : '—'}
+                <div className="text-2xl font-bold text-blue-900 mb-2">
+                  {selectedSeats.length > 0 ? `${selectedSeats.length} seat(s)` : '—'}
                 </div>
                 <div className="text-sm text-gray-600">
-                  {selectedSeats.length === 1 ? 'Selected Seat' : 'Selected Seats'}
+                  Total Seats Selected
                 </div>
-                {selectedSeats.length > 0 && (
+                {selectedSeats.length > 0 && availableSegments.length > 1 && (
                   <div className="mt-2 text-xs text-gray-500">
-                    Total: {selectedSeats.length} seat{selectedSeats.length > 1 ? 's' : ''}
+                    Across {availableSegments.length} segment(s)
                   </div>
                 )}
               </div>
-            </div>
 
+              {/* Show breakdown by segment */}
+              {selectedSeats.length > 0 && availableSegments.length > 1 && (
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="text-xs font-semibold text-gray-700 mb-2">Seats by Segment:</div>
+                  <div className="space-y-2">
+                    {availableSegments.map(segmentId => {
+                      const seatsInSegment: string[] = [];
+                      for (let i = 0; i < travelerCount; i++) {
+                        const seat = selectedSeatsPerTravelerPerSegment[i]?.[segmentId];
+                        if (seat) seatsInSegment.push(seat);
+                      }
+                      const flightInfo = getFlightInfoBySegmentId(segmentId);
+                      return (
+                        <div key={segmentId} className="text-xs">
+                          <div className="font-medium text-gray-600">
+                            {flightInfo?.flightNumber || segmentId.slice(0, 8)}:
+                          </div>
+                          <div className="text-gray-500 ml-2">
+                            {seatsInSegment.length > 0
+                              ? seatsInSegment.map((seat, idx) => `T${idx + 1}: ${seat}`).join(', ')
+                              : 'No seats selected'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             {/* Seat Type Legend */}
             <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
               <div className="flex items-center gap-2 mb-3">
