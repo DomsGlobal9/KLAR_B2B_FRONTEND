@@ -892,38 +892,38 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
   // Updated meal toggle function for segment-wise selection
   const updateMealCount = (
-  mealId: string,
-  increment: boolean,
-  segmentId: string,
-  travelerIndex: number
-) => {
-  setSelectedMealsPerTravelerPerSegment((prev) => {
-    const newSelections = JSON.parse(JSON.stringify(prev)); // Deep clone to avoid mutation issues
+    mealId: string,
+    increment: boolean,
+    segmentId: string,
+    travelerIndex: number
+  ) => {
+    setSelectedMealsPerTravelerPerSegment((prev) => {
+      const newSelections = JSON.parse(JSON.stringify(prev)); // Deep clone to avoid mutation issues
 
-    // Ensure structure exists
-    if (!newSelections[travelerIndex]) newSelections[travelerIndex] = {};
-    if (!newSelections[travelerIndex][segmentId]) {
-      newSelections[travelerIndex][segmentId] = {};
-    }
-
-    const currentCount = newSelections[travelerIndex][segmentId][mealId] || 0;
-
-    if (increment) {
-      newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
-    } else {
-      if (currentCount <= 1) {
-        delete newSelections[travelerIndex][segmentId][mealId];
-        if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
-          delete newSelections[travelerIndex][segmentId];
-        }
-      } else {
-        newSelections[travelerIndex][segmentId][mealId] = currentCount - 1;
+      // Ensure structure exists
+      if (!newSelections[travelerIndex]) newSelections[travelerIndex] = {};
+      if (!newSelections[travelerIndex][segmentId]) {
+        newSelections[travelerIndex][segmentId] = {};
       }
-    }
 
-    return newSelections;
-  });
-};
+      const currentCount = newSelections[travelerIndex][segmentId][mealId] || 0;
+
+      if (increment) {
+        newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
+      } else {
+        if (currentCount <= 1) {
+          delete newSelections[travelerIndex][segmentId][mealId];
+          if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
+            delete newSelections[travelerIndex][segmentId];
+          }
+        } else {
+          newSelections[travelerIndex][segmentId][mealId] = currentCount - 1;
+        }
+      }
+
+      return newSelections;
+    });
+  };
 
   // Updated baggage toggle function for segment-wise selection
   const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
@@ -2624,36 +2624,76 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 // Calculate seat total
                 const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + item.price, 0);
 
-                // Calculate meal total with quantities
+                // FIXED: Calculate meal total with correct price mapping
                 const mealTotal = Object.entries(selectedMeals).reduce((total, [mealId, quantity]) => {
-                  const meal = mealOptions.find((m) => m.id === mealId);
-                  if (meal) {
-                    return total + (
-                      selectedClass === 'economy'
-                        ? meal.economyPrice
-                        : selectedClass === 'business'
-                          ? meal.businessPrice
-                          : meal.firstClassPrice
-                    ) * quantity;
+                  // Get the current segment's meal options
+                  const currentSegmentMealOptions = priceData?.data?.flights?.[0]?.fareOptions?.[0]?.meals?.[currentSegmentIdForMeals] || [];
+
+                  // Find the meal by its index
+                  const mealIndexMatch = mealId.match(/meal_.*_(\d+)$/);
+                  if (mealIndexMatch && mealIndexMatch[1]) {
+                    const index = parseInt(mealIndexMatch[1]);
+                    const meal = currentSegmentMealOptions[index];
+                    if (meal) {
+                      const pricePerItem = meal.amount || 0;
+                      return total + (pricePerItem * quantity);
+                    }
                   }
+
+                  // Fallback: try to find meal by checking all segments
+                  const allFlights = priceData?.data?.flights || [];
+                  for (const flight of allFlights) {
+                    const meals = flight?.fareOptions?.[0]?.meals || {};
+                    for (const segmentId in meals) {
+                      const mealOptions = meals[segmentId];
+                      for (let i = 0; i < mealOptions.length; i++) {
+                        const mealOptionId = `meal_${segmentId}_${i}`;
+                        if (mealOptionId === mealId) {
+                          const pricePerItem = mealOptions[i].amount || 0;
+                          return total + (pricePerItem * quantity);
+                        }
+                      }
+                    }
+                  }
+
                   return total;
                 }, 0);
 
                 // Calculate total meal items count
                 const totalMealItems = Object.values(selectedMeals).reduce((sum, quantity) => sum + quantity, 0);
 
-                // Calculate baggage total
+                // FIXED: Calculate baggage total with correct price mapping
                 const baggageTotal = Object.entries(selectedBaggage).reduce((total, [bagId, quantity]) => {
-                  const bag = baggageOptions.find((b) => b.id === bagId);
-                  if (bag) {
-                    return total + (
-                      selectedClass === 'economy'
-                        ? bag.economyPrice
-                        : selectedClass === 'business'
-                          ? bag.businessPrice
-                          : bag.firstClassPrice
-                    ) * quantity;
+                  // Get the current segment's baggage options
+                  const currentSegmentBaggageOptions = priceData?.data?.flights?.[0]?.fareOptions?.[0]?.baggageOptions?.[currentSegmentIdForBaggage] || [];
+
+                  // Find the baggage by its index
+                  const baggageIndexMatch = bagId.match(/baggage_.*_(\d+)$/);
+                  if (baggageIndexMatch && baggageIndexMatch[1]) {
+                    const index = parseInt(baggageIndexMatch[1]);
+                    const baggage = currentSegmentBaggageOptions[index];
+                    if (baggage) {
+                      const pricePerItem = baggage.amount || 0;
+                      return total + (pricePerItem * quantity);
+                    }
                   }
+
+                  // Fallback: try to find baggage by checking all segments
+                  const allFlights = priceData?.data?.flights || [];
+                  for (const flight of allFlights) {
+                    const baggageOptions = flight?.fareOptions?.[0]?.baggageOptions || {};
+                    for (const segmentId in baggageOptions) {
+                      const baggageList = baggageOptions[segmentId];
+                      for (let i = 0; i < baggageList.length; i++) {
+                        const baggageOptionId = `baggage_${segmentId}_${i}`;
+                        if (baggageOptionId === bagId) {
+                          const pricePerItem = baggageList[i].amount || 0;
+                          return total + (pricePerItem * quantity);
+                        }
+                      }
+                    }
+                  }
+
                   return total;
                 }, 0);
 
@@ -2676,14 +2716,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           {pricing.currency || 'INR'} {baseFare.toFixed(2)}
                         </span>
                       </div>
-
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Seat / Meal / Extra Baggage</span>
                         <span className="text-gray-900">
                           {pricing.currency || 'INR'} {addonsTotal.toFixed(2)}
                         </span>
                       </div>
-
                       {/* Show breakdown of seat, meal, and baggage separately with correct quantities */}
                       {(selectedSeats.length > 0 || totalMealItems > 0 || totalBaggageItems > 0) && (
                         <div className="pl-4 space-y-1 text-xs text-gray-500">
@@ -2707,12 +2745,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           )}
                         </div>
                       )}
-
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Insurance</span>
                         <span className="text-gray-900">{pricing.currency || 'INR'} 0.00</span>
                       </div>
-
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Service Tax</span>
                         <span className="text-gray-900">
@@ -2725,8 +2761,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           {pricing.currency || 'INR'} {pricing.totalPrice?.breakdown?.otherTax?.toFixed(2) || '0.00'}
                         </span>
                       </div>
-
-                      {/* Markup Price Input Field - No increase/decrease buttons */}
+                      {/* Markup Price Input Field */}
                       <div className="flex justify-between items-center text-sm pt-2">
                         <span className="text-gray-600 font-medium">Markup Price</span>
                         <input
@@ -2737,7 +2772,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           value={makedPrice || ''}
                           onChange={(e) => {
                             const value = e.target.value;
-                            // Only allow numbers and decimal point
                             if (value === '' || /^\d*\.?\d*$/.test(value)) {
                               setMakedPrice(value === '' ? 0 : parseFloat(value));
                             }
@@ -2746,7 +2780,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                         />
                       </div>
                     </div>
-
                     <div className="border-t border-gray-200 pt-4">
                       <div className="flex justify-between items-center mb-6">
                         <span className="text-lg font-bold text-gray-900">Total Amount</span>
@@ -2754,8 +2787,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           {pricing.currency || 'INR'} {(pricing.totalPrice?.totalFare + addonsTotal + makedPrice)?.toFixed(2) || (addonsTotal + makedPrice).toFixed(2)}
                         </span>
                       </div>
-
-                      {/* Error message displayed below Continue button */}
                       {bookingError && (
                         <div className="mb-4">
                           {typeof bookingError === 'string' ? (
@@ -2774,7 +2805,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                           )}
                         </div>
                       )}
-
                       <button
                         onClick={handleContinue}
                         disabled={isProcessing}
