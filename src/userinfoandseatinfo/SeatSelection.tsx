@@ -891,44 +891,39 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   };
 
   // Updated meal toggle function for segment-wise selection
-  const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
-    setSelectedMealsPerTravelerPerSegment(prev => {
-      const newSelections = { ...prev };
+  const updateMealCount = (
+  mealId: string,
+  increment: boolean,
+  segmentId: string,
+  travelerIndex: number
+) => {
+  setSelectedMealsPerTravelerPerSegment((prev) => {
+    const newSelections = JSON.parse(JSON.stringify(prev)); // Deep clone to avoid mutation issues
 
-      // Initialize traveler if not exists
-      if (!newSelections[travelerIndex]) {
-        newSelections[travelerIndex] = {};
-      }
+    // Ensure structure exists
+    if (!newSelections[travelerIndex]) newSelections[travelerIndex] = {};
+    if (!newSelections[travelerIndex][segmentId]) {
+      newSelections[travelerIndex][segmentId] = {};
+    }
 
-      // Initialize segment for traveler if not exists
-      if (!newSelections[travelerIndex][segmentId]) {
-        newSelections[travelerIndex][segmentId] = {};
-      }
+    const currentCount = newSelections[travelerIndex][segmentId][mealId] || 0;
 
-      const currentCount = newSelections[travelerIndex][segmentId][mealId] || 0;
-
-      if (increment) {
-        // No limit on meals - can add as many as desired
-        newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
-      } else {
-        // Decrement
-        if (currentCount <= 1) {
-          delete newSelections[travelerIndex][segmentId][mealId];
-          // Clean up empty objects
-          if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
-            delete newSelections[travelerIndex][segmentId];
-          }
-          if (Object.keys(newSelections[travelerIndex]).length === 0) {
-            delete newSelections[travelerIndex];
-          }
-        } else {
-          newSelections[travelerIndex][segmentId][mealId] = currentCount - 1;
+    if (increment) {
+      newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
+    } else {
+      if (currentCount <= 1) {
+        delete newSelections[travelerIndex][segmentId][mealId];
+        if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
+          delete newSelections[travelerIndex][segmentId];
         }
+      } else {
+        newSelections[travelerIndex][segmentId][mealId] = currentCount - 1;
       }
+    }
 
-      return newSelections;
-    });
-  };
+    return newSelections;
+  });
+};
 
   // Updated baggage toggle function for segment-wise selection
   const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
