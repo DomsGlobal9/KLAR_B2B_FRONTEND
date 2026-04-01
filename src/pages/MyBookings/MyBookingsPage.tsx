@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getMyFlightBookings, getTripJackBooking, confirmCancellation  } from '../../api/flights.api';
@@ -70,6 +70,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
   const [cancellationRemarks, setCancellationRemarks] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationError, setCancellationError] = useState(null);
+  const cancellationProcessed = useRef(false);
 
   if (!booking) {
     return (
@@ -90,65 +91,75 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     setCancellationData(data.charges);
     setCancellationRemarks(data.remarks);
     setShowRemarkModal(false);
+    cancellationProcessed.current = false;
     setShowCancellationCharges(true);
   };
 
-  const handleConfirmCancellation = async () => {
-    if (isCancelling) return;
+  // Add this ref at the top of BookingDetailsModal component, after the useState declarations
 
-    setIsCancelling(true);
-    setCancellationError(null);
 
-    try {
-      const bookingId = booking?.order?.bookingId || booking?.bookingId;
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+const handleConfirmCancellation = async () => {
+  // Check if already processing or already processed
+  if (isCancelling || cancellationProcessed.current) return;
 
-      const trips = [];
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            const firstSegment = trip.sI[0];
-            const lastSegment = trip.sI[trip.sI.length - 1];
-            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
+  cancellationProcessed.current = true;
+  setIsCancelling(true);
+  setCancellationError(null);
 
-            trips.push({
-              src: firstSegment.da.code,
-              dest: lastSegment.aa.code,
-              departureDate: pureDate,
-              travellers: travellerInfos.map((t: any) => ({
-                fn: t.fN || '',
-                ln: t.lN || ''
-              }))
-            });
-          }
-        });
-      }
+  try {
+    const bookingId = booking?.order?.bookingId || booking?.bookingId;
+    const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+    const tripInfos = itemInfos?.tripInfos || [];
+    const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
-      const cancellationRequestData: any = {
-        bookingId: bookingId,
-        remarks: cancellationRemarks || "Customer requested cancellation"
-      };
+    const trips = [];
+    if (tripInfos.length > 0) {
+      tripInfos.forEach((trip: any) => {
+        if (trip.sI && trip.sI.length > 0) {
+          const firstSegment = trip.sI[0];
+          const lastSegment = trip.sI[trip.sI.length - 1];
+          const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
 
-      if (trips.length > 0) {
-        cancellationRequestData.trips = trips;
-      }
+          trips.push({
+            src: firstSegment.da.code,
+            dest: lastSegment.aa.code,
+            departureDate: pureDate,
+            travellers: travellerInfos.map((t: any) => ({
+              fn: t.fN || '',
+              ln: t.lN || ''
+            }))
+          });
+        }
+      });
+    }
 
-      await confirmCancellation (bookingId, cancellationRequestData);
+    const cancellationRequestData: any = {
+      bookingId: bookingId,
+      remarks: cancellationRemarks || "Customer requested cancellation"
+    };
 
+    if (trips.length > 0) {
+      cancellationRequestData.trips = trips;
+    }
+
+    await confirmCancellation(bookingId, cancellationRequestData);
+
+    // Use setTimeout to prevent state update race conditions
+    setTimeout(() => {
       setShowCancellationCharges(false);
-      onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
+      onCancelSuccess(bookingId);
       alert('Booking cancelled successfully!');
       onClose();
-    } catch (error: any) {
-      console.error('Error cancelling booking:', error);
-      setCancellationError(error.response?.data?.message || 'Failed to cancel booking');
-      // Don't close the modal on error, show error in the charges modal
-    } finally {
-      setIsCancelling(false);
-    }
-  };
+    }, 100);
+    
+  } catch (error: any) {
+    console.error('Error cancelling booking:', error);
+    setCancellationError(error.response?.data?.message || 'Failed to cancel booking');
+    cancellationProcessed.current = false; // Reset on error so user can retry
+  } finally {
+    setIsCancelling(false);
+  }
+};
 
   const order = booking?.order || booking;
   const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
