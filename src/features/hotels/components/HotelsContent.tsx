@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { formatHotelImageUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
 import Footer from '@/components/layout/Footer';
 
 export default function HotelsContent() {
@@ -26,7 +26,13 @@ export default function HotelsContent() {
   };
 
   const handleHotelClick = (hotelEntry: any) => {
-    navigate(`/hotels/${hotelEntry.id}`, {
+    let queryStr = '';
+    const params = hotelEntry.searchParams;
+    if (params) {
+      const roomsStr = encodeRoomsToUrl(params.rooms || []);
+      queryStr = `?city=${encodeURIComponent(params.location || '')}&destCode=${encodeURIComponent(params.destinationCode || '')}&checkin=${params.checkIn || ''}&checkout=${params.checkOut || ''}&rooms=${roomsStr}`;
+    }
+    navigate(`/hotels/${hotelEntry.id}${queryStr}`, {
       state: {
         hotel: hotelEntry.hotel,
         searchParams: hotelEntry.searchParams

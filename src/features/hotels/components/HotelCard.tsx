@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
   name: string;
@@ -127,7 +127,12 @@ const HotelCard: React.FC<HotelCardProps> = ({
       hotelBoards, hotelSegments
     };
     saveToRecent(hotel, params);
-    navigate(`/hotels/${id}`, {
+    let queryStr = '';
+    if (params) {
+      const roomsStr = encodeRoomsToUrl(params.rooms || []);
+      queryStr = `?city=${encodeURIComponent(params.location || '')}&destCode=${encodeURIComponent(params.destinationCode || '')}&checkin=${params.checkIn || ''}&checkout=${params.checkOut || ''}&rooms=${roomsStr}`;
+    }
+    navigate(`/hotels/${id}${queryStr}`, {
       state: {
         hotel,
         searchParams: params,

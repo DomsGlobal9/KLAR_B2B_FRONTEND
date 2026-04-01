@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import HotelFilters from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
@@ -9,6 +9,7 @@ import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotel
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
+import { encodeRoomsToUrl, decodeRoomsFromUrl } from '@/utils/hotelUtils';
 const HotelSearchPage = () => {
   const [searchParams, setSearchParams] = useState<{
     location: string;
@@ -48,22 +49,66 @@ const HotelSearchPage = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const [urlSearchParams, setUrlSearchParams] = useSearchParams();
 
   useEffect(() => {
+    const city = urlSearchParams.get('city');
+    const destCode = urlSearchParams.get('destCode');
+    const checkin = urlSearchParams.get('checkin');
+    const checkout = urlSearchParams.get('checkout');
+    const roomsStr = urlSearchParams.get('rooms');
+
     const storedParams = sessionStorage.getItem('hotelSearchParams');
     const storedResults = sessionStorage.getItem('hotelSearchResults');
 
     let currentParams = null;
-    if (storedParams) {
+    let triggerSearchFromLink = false;
+
+    if (city && checkin && checkout) {
+      currentParams = {
+        location: city,
+        destinationCode: destCode || '',
+        checkIn: checkin,
+        checkOut: checkout,
+        rooms: decodeRoomsFromUrl(roomsStr),
+        bookForGroup: false,
+      };
+
+      // Check if params in URL differ from session storage
+      let paramsMatch = false;
+      if (storedParams) {
+        try {
+           const parsed = JSON.parse(storedParams);
+           if (parsed.location === city && parsed.checkIn === checkin && parsed.checkOut === checkout) {
+             paramsMatch = true;
+           }
+        }catch(e){}
+      }
+      
+      if (!paramsMatch) {
+        sessionStorage.setItem('hotelSearchParams', JSON.stringify(currentParams));
+        sessionStorage.removeItem('hotelSearchResults');
+        triggerSearchFromLink = true;
+      }
+      setSearchParams(currentParams);
+    } else if (storedParams) {
       try {
         currentParams = JSON.parse(storedParams);
         setSearchParams(currentParams);
+        // Sync back to URL keep it shareable
+        setUrlSearchParams({
+          city: currentParams.location || '',
+          destCode: currentParams.destinationCode || '',
+          checkin: currentParams.checkIn || '',
+          checkout: currentParams.checkOut || '',
+          rooms: encodeRoomsToUrl(currentParams.rooms)
+        }, { replace: true });
       } catch (error) {
         console.error('Error parsing search params:', error);
       }
     }
 
-    if (storedResults) {
+    if (storedResults && !triggerSearchFromLink && !location.state?.triggerSearch) {
       try {
         const results: HotelSearchResponse = JSON.parse(storedResults);
         setAllHotels(results.hotels || []);
@@ -73,17 +118,14 @@ const HotelSearchPage = () => {
       }
     }
 
-    // Trigger search if we have params but no results, OR if state.triggerSearch is true
-    if (storedParams && (!storedResults || location.state?.triggerSearch)) {
-      // Small timeout to ensure state is settled or use the currentParams directly
-      const paramsToSearch = currentParams || (storedParams ? JSON.parse(storedParams) : null);
-      if (paramsToSearch) {
-        // We can't easily call handleSearch here if it's defined below and uses state.
-        // Let's call a simplified version or just trigger it.
-        handleInitialSearch(paramsToSearch);
+    if (currentParams && (triggerSearchFromLink || location.state?.triggerSearch || (!storedResults && !triggerSearchFromLink))) {
+      handleInitialSearch(currentParams);
+      // clear triggerSearch state to avoid loop
+      if (location.state?.triggerSearch) {
+        window.history.replaceState({}, document.title)
       }
     }
-  }, [location.state]);
+  }, [location.state, location.search]);
 
   const handleInitialSearch = async (params: any) => {
     setIsLoading(true);
@@ -123,6 +165,17 @@ const HotelSearchPage = () => {
     setIsLoading(true);
     setCurrentPage(page);
     console.log('Current Search Params State:', searchParams);
+
+    if (page === 1) {
+      setUrlSearchParams({
+        city: searchParams.location || '',
+        destCode: searchParams.destinationCode || '',
+        checkin: searchParams.checkIn || '',
+        checkout: searchParams.checkOut || '',
+        rooms: encodeRoomsToUrl(searchParams.rooms)
+      }, { replace: true });
+      sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+    }
 
     try {
       const apiParams = {

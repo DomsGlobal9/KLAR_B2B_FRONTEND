@@ -7,6 +7,7 @@ import DestinationAutocomplete from '@/features/hotels/components/DestinationAut
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import { encodeRoomsToUrl } from '@/utils/hotelUtils';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -150,7 +151,8 @@ export default function DashboardSearchCard({
     // Eagerly initiate the search in the background
     searchHotels(apiParams).catch(err => console.error('Early search initiation failed:', err));
     
-    navigate('/hotels/search', { state: { triggerSearch: true } });
+    const roomsStr = encodeRoomsToUrl(rooms);
+    navigate(`/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`, { state: { triggerSearch: true } });
   };
 
   // ── Visa ─────────────────────────────────────────────────────────────────

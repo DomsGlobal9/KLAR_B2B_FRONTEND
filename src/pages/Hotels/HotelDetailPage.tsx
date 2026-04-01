@@ -7,11 +7,11 @@ import {
   FaChevronRight,
   FaCheckCircle,
 } from 'react-icons/fa';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
 import Footer from '../../components/layout/Footer';
-import { formatHotelImageUrl, calculateNights } from '../../utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl } from '../../utils/hotelUtils';
 interface RoomCardProps {
   title: string;
   price: string | number;
@@ -709,6 +709,7 @@ const HotelDetailPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const [urlSearchParams] = useSearchParams();
 
   const [hotelData, setHotelData] = useState<any>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
@@ -770,7 +771,19 @@ const HotelDetailPage = () => {
     if (location.state?.hotel) {
       setHotelData(location.state.hotel);
     }
-    if (location.state?.searchParams) {
+    
+    const checkin = urlSearchParams.get('checkin');
+    if (checkin) {
+      const city = urlSearchParams.get('city');
+      setSearchParams({
+        location: city || location.state?.searchParams?.location || '',
+        destinationCode: urlSearchParams.get('destCode') || location.state?.searchParams?.destinationCode || '',
+        checkIn: checkin,
+        checkOut: urlSearchParams.get('checkout') || '',
+        rooms: decodeRoomsFromUrl(urlSearchParams.get('rooms')),
+        bookForGroup: false
+      });
+    } else if (location.state?.searchParams) {
       setSearchParams(location.state.searchParams);
     } else {
       // Default search params fallback: Check-in tomorrow, 1 night, 2 adults
@@ -1096,7 +1109,7 @@ const HotelDetailPage = () => {
           <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 w-full">
             <div className="relative group">
               <label className="text-[10px] text-gray-400 block mb-1 font-medium transition-colors group-hover:text-white">
-                City, Property Name Or Location
+                City or Location
               </label>
               <input
                 type="text"
@@ -1667,8 +1680,8 @@ const HotelDetailPage = () => {
                   allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
                   src={`https://maps.google.com/maps?q=${hotelData.latitude && hotelData.longitude
-                      ? `${hotelData.latitude},${hotelData.longitude}`
-                      : encodeURIComponent(hotelData.name + ' ' + (hotelData.address || hotelData.city || ''))
+                    ? `${hotelData.latitude},${hotelData.longitude}`
+                    : encodeURIComponent(hotelData.name + ' ' + (hotelData.address || hotelData.city || ''))
                     }&hl=en&z=15&output=embed`}
                 ></iframe>
               </div>
