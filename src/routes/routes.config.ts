@@ -41,6 +41,7 @@ export const ROUTES = {
   SETTINGS: '/settings',
   CONTACT_US: '/contact-us',
   ABOUT_US: '/about-us',
+   WALLET: '/wallet',
 
   // Error routes
   NOT_FOUND: '/404',
