@@ -114,11 +114,9 @@ const HotelReviewBooking = () => {
   });
 
   const [adminMarkup] = useState(2000); // Fixed admin markup
-  const [agentCommission, setAgentCommission] = useState(0); // Editable agent commission
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [additionalDiscount, setAdditionalDiscount] = useState(0);
-  const [markupActive, setMarkupActive] = useState(true);
 
   // Traveler details
   const [title, setTitle] = useState('Mr.');
@@ -238,8 +236,8 @@ const HotelReviewBooking = () => {
     Number(baseFare) +
     Number(taxesFees) +
     Number(adminMarkup) +
-    Number(agentCommission) +
-    (markupActive ? Number(additionalMarkup) : -Number(additionalDiscount)) -
+    Number(additionalMarkup) -
+    Number(additionalDiscount) -
     Number(commissionTDS) -
     totalDiscount;
 
@@ -453,7 +451,7 @@ const HotelReviewBooking = () => {
 
         commitPayload.RoomSelection = commitPayload.RoomSelection.map((roomParams: any, idx: number) => {
           const preCheckRoom = preCheckData?.rooms?.[idx] || preCheckData?.RoomSelection?.[idx];
-          
+
           const newRateKey =
             preCheckRoom?.rates?.[0]?.rateKey ||
             preCheckRoom?.RoomSelectionKey ||
@@ -536,12 +534,10 @@ const HotelReviewBooking = () => {
                 baseFare,
                 taxesFees,
                 adminMarkup,
-                agentCommission,
                 additionalMarkup,
                 additionalDiscount,
                 totalDiscount,
-                totalAmount,
-                markupActive
+                totalAmount
               },
               selectedRequests,
               specialRequests,
@@ -589,7 +585,7 @@ const HotelReviewBooking = () => {
       }
     } finally {
       setIsBooking(false);
-      }
+    }
   };
 
   if (!hotelData || !selectedRoom) return null;
@@ -1331,40 +1327,41 @@ const HotelReviewBooking = () => {
                       <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString()}</span>
                     </div>
 
+
+                  </div>
+
+                  {/* Inclusive Price Note */}
+
+                  <div className="mt-4 pt-4 border-t border-gray-50 space-y-3">
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Agent Commission</span>
+                      <span className="text-gray-500 font-medium">Markup</span>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
                         <input
                           type="number"
-                          value={agentCommission}
-                          onChange={(e) => setAgentCommission(Number(e.target.value) || 0)}
+                          min="0"
+                          value={additionalMarkup === 0 ? '' : additionalMarkup}
+                          onChange={(e) => setAdditionalMarkup(Math.max(0, Number(e.target.value) || 0))}
+                          className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 font-medium">Discount (%)</span>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={additionalDiscount === 0 ? '' : additionalDiscount}
+                          onChange={(e) => setAdditionalDiscount(Math.max(0, Number(e.target.value) || 0))}
                           className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
                           placeholder="0"
                         />
                       </div>
                     </div>
                   </div>
-
-                  {/* Inclusive Price Note */}
-                  <div className="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50 flex gap-2">
-                    <div className="bg-blue-600 p-1 rounded-full shrink-0 h-fit mt-0.5">
-                      <svg className="w-2 h-2 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <p className="text-[10px] text-blue-800 font-medium leading-relaxed">
-                        Rates itemized above are finalized for booking.
-                      </p>
-                      {taxesFees > 0 && (
-                        <p className="text-[10px] text-orange-600 font-bold leading-relaxed italic">
-                          * Taxes &amp; fees of INR {taxesFees.toLocaleString()} are not included in the displayed room rate. They will be collected securely on the HOTEL.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
                   {/* Total Payable */}
                   <div className="pt-6">
                     <div className="bg-blue-600 rounded-[20px] p-5 shadow-lg shadow-blue-100 flex items-center justify-between group hover:scale-[1.02] transition-transform cursor-pointer">
@@ -1381,36 +1378,8 @@ const HotelReviewBooking = () => {
                   </div>
                 </div>
 
-                {/* Additional Markup/Discount (Restored for functionality) */}
-                <div className="mt-4 pt-4 border-t border-gray-50">
-                  <div className="flex gap-2 mb-3">
-                    <button
-                      onClick={() => setMarkupActive(true)}
-                      className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all uppercase ${markupActive ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-400'}`}
-                    >
-                      Markup
-                    </button>
-                    <button
-                      onClick={() => setMarkupActive(false)}
-                      className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all uppercase ${!markupActive ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-400'}`}
-                    >
-                      Discount
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      value={markupActive ? additionalMarkup : additionalDiscount}
-                      onChange={(e) => {
-                        const val = Number(e.target.value) || 0;
-                        if (markupActive) setAdditionalMarkup(Math.max(0, val));
-                        else setAdditionalDiscount(Math.max(0, val));
-                      }}
-                      className="w-full px-3 py-1.5 text-center border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none"
-                      placeholder="Extra Amount"
-                    />
-                  </div>
-                </div>
+                {/* Additional Markup and Discount */}
+
 
                 {/* Payment Options */}
                 <div className="mb-6">
@@ -1419,8 +1388,8 @@ const HotelReviewBooking = () => {
                   </h4>
                   <div className="space-y-2 text-[11px]">
                     {[
-                      { id: 'razorpay', label: 'Razorpay', desc: 'Pay securely via Cards, UPI, NetBanking' },
-                      { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via B2B Wallet' },
+                      { id: 'razorpay', label: 'Payment Gateway', desc: 'Book your stay securely via Cards, UPI, NetBanking' },
+                      { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via Wallet' },
                     ].map((option) => (
                       <label
                         key={option.id}

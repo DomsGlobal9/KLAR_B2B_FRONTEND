@@ -145,7 +145,7 @@ const HotelSearchPage = () => {
       console.log('Sending Search Request:', apiParams);
       const response = await searchHotels(apiParams);
       console.log('Received Search Response:', response);
-      
+
       if (page === 1) {
         setAllHotels(response.hotels);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
@@ -157,12 +157,12 @@ const HotelSearchPage = () => {
             const parsed = JSON.parse(storedResults);
             parsed.hotels = [...parsed.hotels, ...response.hotels];
             sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
-          } catch (e) {}
+          } catch (e) { }
         }
       }
-      
+
       setTotalHotels(response.total || response.hotels.length);
-      
+
       // Reset filters on new search only if page 1
       if (page === 1) {
         setActiveFilters({
@@ -210,7 +210,7 @@ const HotelSearchPage = () => {
       if (activeFilters.mealTypes.length > 0) {
         const hotelMealTypes = getHotelMealTypes(hotel);
         if (hotelMealTypes.length === 0) return false;
-        
+
         const hasMatch = hotelMealTypes.some(t => activeFilters.mealTypes.includes(t));
         if (!hasMatch) return false;
       }
@@ -256,62 +256,80 @@ const HotelSearchPage = () => {
 
       <div className="min-h-screen bg-gray-50 pb-10">
         {/* Search Header */}
-        <div className="bg-[#1e1e6e] text-white p-4 py-6">
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 items-end">
-            <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
-              <div className="relative z-[60]">
-                <label className="text-[10px] text-gray-300 block mb-1">
-                  City, Property Name Or Location
-                </label>
+        <div className="bg-[#1e1e6e] px-4 py-8 sticky top-0 z-[60] shadow-md border-b border-[#2a2a8a]">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 md:gap-4 items-end pb-2">
+
+            {/* Destination */}
+            <div className="relative w-full md:w-[32%] flex flex-col cursor-pointer group">
+              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
+                City Or Location
+              </label>
+              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
                 <DestinationAutocomplete
                   value={searchParams?.location || ''}
                   onChange={(loc, code) => setSearchParams(prev => prev ? { ...prev, location: loc, destinationCode: code } : null)}
                   placeholder="Select Location"
-                  className="w-full bg-transparent !border-0 !border-b !border-gray-400 pb-2 text-sm font-medium focus:outline-none text-white pl-8 !rounded-none focus:!ring-0"
+                  className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none focus:!ring-0 pl-8 p-0 placeholder-[#8a8acb] truncate"
                 />
               </div>
-              <div className="relative">
-                <label className="text-[10px] text-gray-300 block mb-1">Check In</label>
-                <div className="flex justify-between items-center border-b border-gray-400 pb-2">
-                  <input
-                    type="date"
-                    value={searchParams?.checkIn || ''}
-                    min={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkIn: e.target.value } : null)}
-                    className="w-full bg-transparent text-white text-sm font-medium focus:outline-none appearance-none [&::-webkit-calendar-picker-indicator]:invert cursor-pointer"
-                  />
-                </div>
-              </div>
-              <div className="relative">
-                <label className="text-[10px] text-gray-300 block mb-1">Check Out</label>
-                <div className="flex justify-between items-center border-b border-gray-400 pb-2">
-                  <input
-                    type="date"
-                    value={searchParams?.checkOut || ''}
-                    min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkOut: e.target.value } : null)}
-                    className="w-full bg-transparent text-white text-sm font-medium focus:outline-none appearance-none [&::-webkit-calendar-picker-indicator]:invert cursor-pointer"
-                  />
-                </div>
-              </div>
-              <div className="relative z-50">
-                <label className="text-[10px] text-gray-300 block mb-1">Rooms &amp; Guests</label>
-                <div className="border-b border-gray-400">
-                  <RoomGuestSelector
-                    rooms={searchParams?.rooms || []}
-                    onChange={(rooms) => setSearchParams(prev => prev ? { ...prev, rooms } : null)}
-                    className="!border-none !bg-transparent text-white text-sm font-medium focus:!ring-0 !p-0 !pb-2 !pl-8 !rounded-none w-full w-full"
-                  />
-                </div>
+            </div>
+
+            {/* Check In */}
+            <div className="relative w-full md:w-[18%] flex flex-col cursor-pointer group">
+              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
+                Check In
+              </label>
+              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
+                <input
+                  type="date"
+                  value={searchParams?.checkIn || ''}
+                  min={new Date().toISOString().split('T')[0]}
+                  onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkIn: e.target.value } : null)}
+                  className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none appearance-none cursor-pointer p-0 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-70"
+                />
               </div>
             </div>
-            <button
-              onClick={() => handleSearch(1)}
-              disabled={isLoading}
-              className="bg-white text-[#1e1e6e] px-8 py-2 rounded font-bold uppercase text-sm hover:bg-gray-100 transition-colors w-full md:w-auto overflow-hidden relative"
-            >
-              {isLoading ? 'Searching...' : 'Search'}
-            </button>
+
+            {/* Check Out */}
+            <div className="relative w-full md:w-[18%] flex flex-col cursor-pointer group">
+              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
+                Check Out
+              </label>
+              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
+                <input
+                  type="date"
+                  value={searchParams?.checkOut || ''}
+                  min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
+                  onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkOut: e.target.value } : null)}
+                  className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none appearance-none cursor-pointer p-0 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-70"
+                />
+              </div>
+            </div>
+
+            {/* Rooms & Guests */}
+            <div className="relative w-full md:w-[20%] flex flex-col cursor-pointer group">
+              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
+                Rooms &amp; Guests
+              </label>
+              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors flex items-center">
+                <RoomGuestSelector
+                  rooms={searchParams?.rooms || []}
+                  onChange={(rooms) => setSearchParams(prev => prev ? { ...prev, rooms } : null)}
+                  className="!border-none !bg-transparent text-[15px] font-bold !text-white focus:!ring-0 !pl-8 !p-0 w-full h-full"
+                />
+              </div>
+            </div>
+
+            {/* Search Button inline right */}
+            <div className="w-full md:w-[12%] md:pl-4 mb-[2px]">
+              <button
+                onClick={() => handleSearch(1)}
+                disabled={isLoading}
+                className="w-full h-[38px] bg-white text-[#1e1e6e] rounded font-bold text-[13px] hover:bg-gray-100 transition-all disabled:opacity-75 disabled:cursor-not-allowed uppercase tracking-wide"
+              >
+                {isLoading ? 'Searching...' : 'Search'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -327,17 +345,17 @@ const HotelSearchPage = () => {
 
           <div className="flex flex-col md:flex-row gap-6">
             {/* Sidebar */}
-            <div className="w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300 z-10 pb-4">
+            <div className="w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
 
 
-              <HotelFilters 
-                hotels={allHotels} 
-                isLoading={isLoading} 
-                filteredHotels={filteredHotels} 
-                onFilterChange={setActiveFilters} 
+              <HotelFilters
+                hotels={allHotels}
+                isLoading={isLoading}
+                filteredHotels={filteredHotels}
+                onFilterChange={setActiveFilters}
               />
 
-              <button 
+              <button
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="w-full mt-4 bg-white border border-blue-200 text-blue-500 font-bold py-3 rounded shadow-sm uppercase text-sm flex justify-center items-center hover:bg-blue-50"
               >
@@ -360,16 +378,16 @@ const HotelSearchPage = () => {
                 </div>
                 {!isLoading && (
                   <div className="flex items-center gap-2">
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm outline-none focus:border-blue-500 cursor-pointer"
-                  >
-                    <option value="price_asc">Sort By : Price ( Low to High )</option>
-                    <option value="price_desc">Sort By : Price ( High to Low )</option>
-                    <option value="rating_desc">Sort By : Rating ( High to Low )</option>
-                    <option value="rating_asc">Sort By : Rating ( Low to High )</option>
-                  </select>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm outline-none focus:border-blue-500 cursor-pointer"
+                    >
+                      <option value="price_asc">Sort By : Price ( Low to High )</option>
+                      <option value="price_desc">Sort By : Price ( High to Low )</option>
+                      <option value="rating_desc">Sort By : Rating ( High to Low )</option>
+                      <option value="rating_asc">Sort By : Rating ( Low to High )</option>
+                    </select>
                   </div>
                 )}
               </div>
@@ -407,7 +425,7 @@ const HotelSearchPage = () => {
 /** Scan all possible sources for meal types in a hotel */
 const getHotelMealTypes = (hotel: Hotel): string[] => {
   const types = new Set<string>();
-  
+
   if (Array.isArray(hotel.hotelBoards) && hotel.hotelBoards.length > 0) {
     hotel.hotelBoards.forEach(b => {
       if (typeof b === 'string' && b.trim()) {
