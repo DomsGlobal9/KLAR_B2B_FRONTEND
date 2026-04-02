@@ -1,8 +1,9 @@
+// MultiFareRuleCard.tsx – production-safe version
 import { useState } from 'react';
 import {
-    X, Clock, Calendar, DollarSign,
-    AlertCircle, Check, Info, Shield, Edit3,
-    Ban, ArrowRight, Package, Armchair,
+    X, Clock,
+    AlertCircle, Check, Info, Shield,
+    Ban, ArrowRight, Armchair,
     CalendarX, Clock4, RefreshCw, XCircle
 } from 'lucide-react';
 
@@ -15,8 +16,8 @@ interface MultiFareRuleCardProps {
     currency?: string;
     onSelect: () => void;
     onCancel: () => void;
-    fromLocation?: { code: string; city: string } | undefined;
-    toLocation?: { code: string; city: string } | undefined;
+    fromLocation?: { code: string; city: string };
+    toLocation?: { code: string; city: string };
     selectedFareId?: string;
 }
 
@@ -42,11 +43,6 @@ export default function MultiFareRuleCard({
     toLocation,
     selectedFareId,
 }: MultiFareRuleCardProps) {
-
-    console.log("!!!!!!!!!!!!!!!!!!", { fromLocation, toLocation });
-    console.log("@@@@@@@@@@@@@@@@@@", selectedFareId);
-
-
     const [activeTab, setActiveTab] = useState<'cancellation' | 'dateChange' | 'noShow' | 'seat'>('cancellation');
 
     if (!isOpen) return null;
@@ -56,232 +52,131 @@ export default function MultiFareRuleCard({
     const fareRules = ruleData.fareRules?.[0]?.structuredRules;
     const summary = ruleData.summary?.summaries?.[0];
 
-    /**
-     * Format currency
-     */
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-IN', {
+    const formatCurrency = (amount: number) =>
+        new Intl.NumberFormat('en-IN', {
             style: 'currency',
-            currency: currency,
+            currency,
             minimumFractionDigits: 0,
             maximumFractionDigits: 0,
         }).format(amount);
-    };
 
-    /**
-     * Format time window (convert hours to readable format)
-     */
     const formatTimeWindow = (st: string, et: string) => {
         const start = parseInt(st);
         const end = parseInt(et);
-
-        if (start === 0 && end === 5) return "Within 5 hours of departure";
-        if (start === 5 && end === 74) return "5 hours to 74 hours before departure";
-        if (start === 74 && end === 8760) return "More than 74 hours before departure";
-        if (start === 0 && end === 8760) return "Anytime";
-
-        return `${start} - ${end} hours before departure`;
+        if (start === 0 && end === 5) return 'Within 5 hours of departure';
+        if (start === 5 && end === 74) return '5 to 74 hours before departure';
+        if (start === 74 && end === 8760) return 'More than 74 hours before departure';
+        if (start === 0 && end === 8760) return 'Anytime';
+        return `${start}–${end} hours before departure`;
     };
 
-    /**
-     * Get tax description from code
-     */
     const getTaxDescription = (code: string): string => {
         const taxMap: Record<string, string> = {
-            'CCF': 'TripJack Cancellation Fee',
-            'CCFT': 'TripJack Cancellation Fee Tax',
-            'ACF': 'Airline Cancellation Fee',
-            'ACFT': 'Airline Cancellation Fee Tax',
-            'ARF': 'Airline Reschedule Fee',
-            'ARFT': 'Airline Reschedule Fee Tax',
-            'CRF': 'Carrier Reschedule Fee',
-            'CRFT': 'Carrier Reschedule Fee Tax',
-            'BF': 'Base Fare',
-            'TAF': 'Taxes And Fees',
-            'TF': 'Total Fare',
-            'MF': 'Management Fee',
-            'MFT': 'Management Fee Tax',
-            'OT': 'Other Tax',
-            'YQ': 'Fuel Surcharge',
-            'WO': 'Airport Tax',
-            'PSF': 'Passenger Service Fee',
-            'WC': 'Airport Arrival Tax',
-            'YM': 'Development Fee'
+            CCF: 'Platform Cancellation Fee',
+            CCFT: 'Platform Cancellation Fee Tax',
+            ACF: 'Airline Cancellation Fee',
+            ACFT: 'Airline Cancellation Fee Tax',
+            ARF: 'Airline Reschedule Fee',
+            ARFT: 'Airline Reschedule Fee Tax',
+            CRF: 'Carrier Reschedule Fee',
+            CRFT: 'Carrier Reschedule Fee Tax',
+            BF: 'Base Fare',
+            TAF: 'Taxes & Fees',
+            TF: 'Total Fare',
+            MF: 'Management Fee',
+            YQ: 'Fuel Surcharge',
+            WO: 'Airport Tax',
+            PSF: 'Passenger Service Fee',
         };
-        return taxMap[code] || code;
+        return taxMap[code] ?? code;
     };
 
-    // Render Cancellation Rules
+    // ── Tab renderers ──────────────────────────────────────────────────────
     const renderCancellationRules = () => {
         const cancellation = fareRules?.cancellation;
-        if (!cancellation) return <p className="text-gray-500">No cancellation rules available</p>;
+        if (!cancellation)
+            return <EmptyState message="No cancellation rules available" />;
 
         return (
-            <div className="space-y-4">
-                {/* Summary Card */}
+            <div className="space-y-3">
                 {summary && (
-                    <div className="bg-red-50 border border-red-100 rounded-lg p-3">
-                        <div className="flex items-center gap-2 text-red-700 mb-1">
-                            <Ban className="w-4 h-4" />
-                            <span className="font-medium">Cancellation Summary</span>
-                        </div>
-                        <p className="text-sm">
-                            Cancellation Fee: {formatCurrency(summary.cancellationFee)} + {formatCurrency(summary.cancellationAdditionalFee)} additional fee
+                    <SummaryBanner color="red" icon={<Ban className="w-4 h-4 text-red-600" />} title="Cancellation Summary">
+                        <p className="text-sm text-gray-700">
+                            Fee: {formatCurrency(summary.cancellationFee ?? 0)} + {formatCurrency(summary.cancellationAdditionalFee ?? 0)} additional
                         </p>
-                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.cancellationTimeWindow}</p>
-                    </div>
+                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.cancellationTimeWindow}</p>
+                    </SummaryBanner>
                 )}
-
-                {/* Time Windows */}
-                {cancellation.timeWindows?.map((window: TimeWindow, index: number) => (
-                    <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Clock className="w-4 h-4 text-gray-500" />
-                            <span className="text-sm font-medium text-gray-700">
-                                {formatTimeWindow(window.st, window.et)}
-                            </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="bg-gray-50 p-2 rounded">
-                                <p className="text-xs text-gray-500">Airline Fee</p>
-                                <p className="font-semibold">{formatCurrency(window.amount || 0)}</p>
-                            </div>
-                            <div className="bg-gray-50 p-2 rounded">
-                                <p className="text-xs text-gray-500">Additional Fee</p>
-                                <p className="font-semibold">{formatCurrency(window.additionalFee || 0)}</p>
-                            </div>
-                        </div>
-
-                        {/* Fee Breakdown */}
-                        {window.fcs && Object.entries(window.fcs).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
-                            <div className="mt-3 pt-2 border-t border-gray-100">
-                                <p className="text-xs font-medium text-gray-600 mb-2">Fee Breakdown</p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {Object.entries(window.fcs).map(([code, amount]: [string, any]) => (
-                                        amount && Number(amount) > 0 && (
-                                            <div key={code} className="text-xs">
-                                                <span className="text-gray-500">{getTaxDescription(code)}:</span>
-                                                <span className="font-medium ml-1">{formatCurrency(amount)}</span>
-                                            </div>
-                                        )
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {window.policyInfo && (
-                            <p className="text-xs text-gray-500 mt-2 italic">{window.policyInfo}</p>
-                        )}
-                    </div>
+                {cancellation.timeWindows?.map((w: TimeWindow, i: number) => (
+                    <FeeWindow
+                        key={i}
+                        window={w}
+                        formatCurrency={formatCurrency}
+                        formatTimeWindow={formatTimeWindow}
+                        getTaxDescription={getTaxDescription}
+                        icon={<Clock className="w-4 h-4 text-red-400" />}
+                    />
                 ))}
             </div>
         );
     };
 
-    // Render Date Change Rules
     const renderDateChangeRules = () => {
         const dateChange = fareRules?.dateChange;
-        if (!dateChange) return <p className="text-gray-500">No date change rules available</p>;
+        if (!dateChange)
+            return <EmptyState message="No date change rules available" />;
 
         return (
-            <div className="space-y-4">
-                {/* Summary Card */}
+            <div className="space-y-3">
                 {summary && (
-                    <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-                        <div className="flex items-center gap-2 text-blue-700 mb-1">
-                            <CalendarX className="w-4 h-4" />
-                            <span className="font-medium">Date Change Summary</span>
-                        </div>
-                        <p className="text-sm">
-                            Date Change Fee: {formatCurrency(summary.dateChangeFee)} + {formatCurrency(summary.dateChangeAdditionalFee)} additional fee
+                    <SummaryBanner color="blue" icon={<CalendarX className="w-4 h-4 text-blue-600" />} title="Date Change Summary">
+                        <p className="text-sm text-gray-700">
+                            Fee: {formatCurrency(summary.dateChangeFee ?? 0)} + {formatCurrency(summary.dateChangeAdditionalFee ?? 0)} additional
                         </p>
-                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.dateChangeTimeWindow}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.dateChangeTimeWindow}</p>
                         {summary.dateChangePolicy && (
-                            <p className="text-xs text-blue-600 mt-1">{summary.dateChangePolicy}</p>
+                            <p className="text-xs text-blue-600 mt-1 font-medium">{summary.dateChangePolicy}</p>
                         )}
-                    </div>
+                    </SummaryBanner>
                 )}
-
-                {/* Time Windows */}
-                {dateChange.timeWindows?.map((window: TimeWindow, index: number) => (
-                    <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Clock4 className="w-4 h-4 text-gray-500" />
-                            <span className="text-sm font-medium text-gray-700">
-                                {formatTimeWindow(window.st, window.et)}
-                            </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="bg-gray-50 p-2 rounded">
-                                <p className="text-xs text-gray-500">Airline Fee</p>
-                                <p className="font-semibold">{formatCurrency(window.amount || 0)}</p>
-                            </div>
-                            <div className="bg-gray-50 p-2 rounded">
-                                <p className="text-xs text-gray-500">Additional Fee</p>
-                                <p className="font-semibold">{formatCurrency(window.additionalFee || 0)}</p>
-                            </div>
-                        </div>
-
-                        {/* Fee Breakdown */}
-                        {window.fcs && Object.entries(window.fcs).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
-                            <div className="mt-3 pt-2 border-t border-gray-100">
-                                <p className="text-xs font-medium text-gray-600 mb-2">Fee Breakdown</p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {Object.entries(window.fcs).map(([code, amount]: [string, any]) => (
-                                        amount && Number(amount) > 0 && (
-                                            <div key={code} className="text-xs">
-                                                <span className="text-gray-500">{getTaxDescription(code)}:</span>
-                                                <span className="font-medium ml-1">{formatCurrency(amount)}</span>
-                                            </div>
-                                        )
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {window.policyInfo && (
-                            <p className="text-xs text-gray-500 mt-2 italic">{window.policyInfo}</p>
-                        )}
-                    </div>
+                {dateChange.timeWindows?.map((w: TimeWindow, i: number) => (
+                    <FeeWindow
+                        key={i}
+                        window={w}
+                        formatCurrency={formatCurrency}
+                        formatTimeWindow={formatTimeWindow}
+                        getTaxDescription={getTaxDescription}
+                        icon={<Clock4 className="w-4 h-4 text-blue-400" />}
+                    />
                 ))}
             </div>
         );
     };
 
-    // Render No Show Rules
     const renderNoShowRules = () => {
         const noShow = fareRules?.noShow;
-        if (!noShow) return <p className="text-gray-500">No show rules available</p>;
+        if (!noShow)
+            return <EmptyState message="No show rules not available" />;
 
         return (
-            <div className="space-y-4">
-                {/* Summary Card */}
+            <div className="space-y-3">
                 {summary && (
-                    <div className="bg-orange-50 border border-orange-100 rounded-lg p-3">
-                        <div className="flex items-center gap-2 text-orange-700 mb-1">
-                            <AlertCircle className="w-4 h-4" />
-                            <span className="font-medium">No Show Policy</span>
-                        </div>
-                        <p className="text-sm">{summary.noShowPolicy}</p>
-                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.noShowTimeWindow}</p>
-                    </div>
+                    <SummaryBanner color="orange" icon={<AlertCircle className="w-4 h-4 text-orange-600" />} title="No Show Policy">
+                        <p className="text-sm text-gray-700">{summary.noShowPolicy}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.noShowTimeWindow}</p>
+                    </SummaryBanner>
                 )}
-
-                {/* Time Windows */}
-                {noShow.timeWindows?.map((window: TimeWindow, index: number) => (
-                    <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Clock className="w-4 h-4 text-gray-500" />
+                {noShow.timeWindows?.map((w: TimeWindow, i: number) => (
+                    <div key={i} className="border border-amber-100 rounded-xl p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Clock className="w-4 h-4 text-amber-500" />
                             <span className="text-sm font-medium text-gray-700">
-                                {formatTimeWindow(window.st, window.et)}
+                                {formatTimeWindow(w.st, w.et)}
                             </span>
                         </div>
-
-                        {window.policyInfo && (
-                            <div className="bg-amber-50 border border-amber-100 rounded p-3">
-                                <p className="text-sm text-amber-800">{window.policyInfo}</p>
+                        {w.policyInfo && (
+                            <div className="bg-amber-50 border border-amber-100 rounded-lg p-3">
+                                <p className="text-sm text-amber-800">{w.policyInfo}</p>
                             </div>
                         )}
                     </div>
@@ -290,24 +185,23 @@ export default function MultiFareRuleCard({
         );
     };
 
-    // Render Seat Charges
     const renderSeatCharges = () => {
         const seatCharges = fareRules?.seatCharges;
-        if (!seatCharges || seatCharges.length === 0) return <p className="text-gray-500">No seat charge information available</p>;
+        if (!seatCharges || seatCharges.length === 0)
+            return <EmptyState message="No seat charge information available" />;
 
         return (
-            <div className="space-y-4">
-                {seatCharges.map((charge: TimeWindow, index: number) => (
-                    <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Armchair className="w-4 h-4 text-gray-500" />
+            <div className="space-y-3">
+                {seatCharges.map((charge: TimeWindow, i: number) => (
+                    <div key={i} className="border border-purple-100 rounded-xl p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Armchair className="w-4 h-4 text-purple-500" />
                             <span className="text-sm font-medium text-gray-700">
                                 {formatTimeWindow(charge.st, charge.et)}
                             </span>
                         </div>
-
                         {charge.policyInfo && (
-                            <div className="bg-purple-50 border border-purple-100 rounded p-3">
+                            <div className="bg-purple-50 border border-purple-100 rounded-lg p-3">
                                 <p className="text-sm text-purple-800">{charge.policyInfo}</p>
                             </div>
                         )}
@@ -317,37 +211,45 @@ export default function MultiFareRuleCard({
         );
     };
 
+    const tabs = [
+        { key: 'cancellation', label: 'Cancellation', icon: <Ban className="w-3 h-3" />, active: 'bg-red-100 text-red-700' },
+        { key: 'dateChange', label: 'Date Change', icon: <CalendarX className="w-3 h-3" />, active: 'bg-blue-100 text-blue-700' },
+        { key: 'noShow', label: 'No Show', icon: <AlertCircle className="w-3 h-3" />, active: 'bg-orange-100 text-orange-700' },
+        { key: 'seat', label: 'Seat', icon: <Armchair className="w-3 h-3" />, active: 'bg-purple-100 text-purple-700' },
+    ] as const;
+
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
-                {/* Header */}
-                <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4">
-                    <div className="flex items-center justify-between">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+
+                {/* ── Header ────────────────────────────────────────────── */}
+                <div className="bg-white/95 backdrop-blur-sm border-b border-gray-100 px-6 py-4 rounded-t-2xl">
+                    <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
-                            <RefreshCw className="w-5 h-5 text-blue-600" />
-                            <h2 className="text-xl font-bold text-gray-900">
+                            <RefreshCw className="w-4 h-4 text-blue-600" />
+                            <h2 className="text-lg font-bold text-gray-900">
                                 {fareType} Fare Rules
                             </h2>
                         </div>
                         <button
                             onClick={onClose}
-                            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="w-4 h-4 text-gray-600" />
                         </button>
                     </div>
 
-                    {/* Route Summary */}
+                    {/* Route strip */}
                     {fromLocation && toLocation && (
-                        <div className="mt-2 flex items-center gap-2 text-xs bg-gray-50 p-2 rounded-lg">
-                            <Shield className="w-3 h-3 text-gray-500" />
-                            <span className="font-medium">{fromLocation.city}</span>
+                        <div className="flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-3">
+                            <Shield className="w-3 h-3 text-gray-400" />
+                            <span className="font-semibold text-gray-800">{fromLocation.city}</span>
                             <span className="text-gray-400">({fromLocation.code})</span>
-                            <ArrowRight className="w-2 h-2 text-gray-400" />
-                            <span className="font-medium">{toLocation.city}</span>
+                            <ArrowRight className="w-3 h-3 text-gray-400" />
+                            <span className="font-semibold text-gray-800">{toLocation.city}</span>
                             <span className="text-gray-400">({toLocation.code})</span>
                             {summary?.route && (
-                                <span className="ml-1 text-xs bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">
+                                <span className="ml-1 bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">
                                     {summary.route}
                                 </span>
                             )}
@@ -355,163 +257,201 @@ export default function MultiFareRuleCard({
                     )}
 
                     {/* Tabs */}
-                    <div className="flex gap-2 mt-4">
-                        <button
-                            onClick={() => setActiveTab('cancellation')}
-                            className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'cancellation'
-                                    ? 'bg-red-100 text-red-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }
-                            `}
-                        >
-                            <Ban className="w-3 h-3" />
-                            Cancellation
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('dateChange')}
-                            className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'dateChange'
-                                    ? 'bg-blue-100 text-blue-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }
-                            `}
-                        >
-                            <CalendarX className="w-3 h-3" />
-                            Date Change
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('noShow')}
-                            className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'noShow'
-                                    ? 'bg-orange-100 text-orange-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }
-                            `}
-                        >
-                            <AlertCircle className="w-3 h-3" />
-                            No Show
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('seat')}
-                            className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'seat'
-                                    ? 'bg-purple-100 text-purple-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }
-                            `}
-                        >
-                            <Armchair className="w-3 h-3" />
-                            Seat
-                        </button>
+                    <div className="flex gap-1.5 flex-wrap">
+                        {tabs.map(({ key, label, icon, active }) => (
+                            <button
+                                key={key}
+                                onClick={() => setActiveTab(key)}
+                                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key
+                                        ? active
+                                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                    }`}
+                            >
+                                {icon}
+                                {label}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
-                {/* Content */}
-                <div className="overflow-y-auto p-6" style={{ maxHeight: 'calc(80vh - 200px)' }}>
-                    {/* Refundable Status */}
+                {/* ── Scrollable Content ─────────────────────────────────── */}
+                <div className="flex-1 overflow-y-auto px-6 py-5">
+                    {/* Refundable status */}
                     {summary && (
-                        <div className={`mb-4 p-3 rounded-lg ${summary.isRefundable ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-                            <div className="flex items-center gap-2">
-                                {summary.isRefundable ? (
-                                    <>
-                                        <Check className="w-4 h-4 text-green-600" />
-                                        <span className="text-sm font-medium text-green-700">Refundable Fare</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <XCircle className="w-4 h-4 text-red-600" />
-                                        <span className="text-sm font-medium text-red-700">Non-Refundable Fare</span>
-                                    </>
-                                )}
-                            </div>
+                        <div className={`mb-4 p-3 rounded-xl border flex items-center gap-2 ${summary.isRefundable
+                                ? 'bg-green-50 border-green-200'
+                                : 'bg-red-50 border-red-200'
+                            }`}>
+                            {summary.isRefundable ? (
+                                <>
+                                    <Check className="w-4 h-4 text-green-600" />
+                                    <span className="text-sm font-semibold text-green-800">Refundable Fare</span>
+                                </>
+                            ) : (
+                                <>
+                                    <XCircle className="w-4 h-4 text-red-600" />
+                                    <span className="text-sm font-semibold text-red-800">Non-Refundable Fare</span>
+                                </>
+                            )}
                         </div>
                     )}
 
-                    {/* Tab Content */}
                     {activeTab === 'cancellation' && renderCancellationRules()}
                     {activeTab === 'dateChange' && renderDateChangeRules()}
                     {activeTab === 'noShow' && renderNoShowRules()}
                     {activeTab === 'seat' && renderSeatCharges()}
                 </div>
 
-                {/* Fare Amount Summary (if provided) */}
+                {/* ── Total fare strip ──────────────────────────────────── */}
                 {totalFare && totalFare > 0 && (
-                    <div className="px-6 py-2 bg-blue-50 border-t border-blue-100">
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm font-medium text-blue-800">Total Fare:</span>
-                            <span className="text-lg font-bold text-blue-600">{formatCurrency(totalFare)}</span>
-                        </div>
+                    <div className="px-6 py-2 bg-blue-50 border-t border-blue-100 flex items-center justify-between">
+                        <span className="text-sm font-medium text-blue-800">Total Fare</span>
+                        <span className="text-lg font-bold text-blue-600">{formatCurrency(totalFare)}</span>
                     </div>
                 )}
 
-                {/* Footer with Actions */}
-                <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-2">
-                    <div className="flex items-center justify-end gap-3">
-                        {/* <button
-                            onClick={() => {
-                                onCancel();
-                                onClose();
-                            }}
-                            className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                        >
-                            Cancel1234
-                        </button> */}
-                        {/* Footer with Actions */}
-                        <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-2">
-                            <div className="flex items-center justify-end gap-3">
-                                <button
-                                    onClick={() => {
-                                        onCancel();
-                                        onClose();
-                                    }}
-                                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                
+                {/* ── Footer ────────────────────────────────────────────── */}
+                <div className="border-t border-gray-100 px-6 py-3 flex items-center justify-end gap-3">
+                    <button
+                        onClick={() => { onCancel(); onClose(); }}
+                        className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors text-sm"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={() => {
+                            const newSelection = {
+                                fromLocation,
+                                toLocation,
+                                selectedFareId,
+                                fareType,
+                                totalFare,
+                                currency,
+                            };
 
-                                <button
-                                    onClick={() => {
-                                        const newSelection = {
-                                            fromLocation,
-                                            toLocation,
-                                            selectedFareId,
-                                            fareType,
-                                            totalFare,
-                                            currency
-                                        };
+                            const raw = sessionStorage.getItem('selectedMultiCityFares');
+                            let selections: any[] = raw ? JSON.parse(raw) : [];
 
-                                        const existingSelections = sessionStorage.getItem('selectedMultiCityFares');
-                                        let selections = [];
+                            if (fromLocation && toLocation) {
+                                selections = selections.filter((s: any) =>
+                                    !(s.fromLocation?.code === fromLocation.code && s.toLocation?.code === toLocation.code)
+                                );
+                            }
 
-                                        if (existingSelections) {
-                                            selections = JSON.parse(existingSelections);
-                                        }
+                            selections.push(newSelection);
+                            sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
+                            window.dispatchEvent(new Event('selectedFaresUpdated'));
 
-                                        selections.push(newSelection);
-                                        sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
-
-                                        
-                                        window.dispatchEvent(new Event('selectedFaresUpdated'));
-
-                                        console.log("All Selected Fares:", selections);
-                                        onSelect();
-                                        onClose();
-                                    }}
-                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
-                                >
-                                    Select This Fare
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                            onSelect();
+                            onClose();
+                        }}
+                        className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md shadow-blue-200 hover:shadow-lg text-sm"
+                    >
+                        Select This Fare
+                    </button>
                 </div>
             </div>
+        </div>
+    );
+}
+
+// ── Small helpers ──────────────────────────────────────────────────────────
+function EmptyState({ message }: { message: string }) {
+    return (
+        <div className="flex items-center gap-2 text-gray-400 text-sm py-4">
+            <Info className="w-4 h-4" />
+            {message}
+        </div>
+    );
+}
+
+function SummaryBanner({
+    color,
+    icon,
+    title,
+    children,
+}: {
+    color: 'red' | 'blue' | 'orange';
+    icon: React.ReactNode;
+    title: string;
+    children: React.ReactNode;
+}) {
+    const palette: Record<string, string> = {
+        red: 'bg-red-50 border-red-100',
+        blue: 'bg-blue-50 border-blue-100',
+        orange: 'bg-orange-50 border-orange-100',
+    };
+    const titleColor: Record<string, string> = {
+        red: 'text-red-800', blue: 'text-blue-800', orange: 'text-orange-800',
+    };
+
+    return (
+        <div className={`border rounded-xl p-3.5 ${palette[color]}`}>
+            <div className={`flex items-center gap-2 font-semibold text-sm mb-2 ${titleColor[color]}`}>
+                {icon}
+                {title}
+            </div>
+            {children}
+        </div>
+    );
+}
+
+function FeeWindow({
+    window: w,
+    formatCurrency,
+    formatTimeWindow,
+    getTaxDescription,
+    icon,
+}: {
+    window: TimeWindow;
+    formatCurrency: (n: number) => string;
+    formatTimeWindow: (st: string, et: string) => string;
+    getTaxDescription: (code: string) => string;
+    icon: React.ReactNode;
+}) {
+    const hasBreakdown =
+        w.fcs &&
+        Object.entries(w.fcs).some(([, v]) => v && Number(v) > 0);
+
+    return (
+        <div className="border border-gray-100 rounded-xl p-4 hover:shadow-sm transition-shadow">
+            <div className="flex items-center gap-2 mb-3">
+                {icon}
+                <span className="text-sm font-medium text-gray-700">
+                    {formatTimeWindow(w.st, w.et)}
+                </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+                <div className="bg-gray-50 rounded-lg p-2.5">
+                    <p className="text-[10px] text-gray-400 uppercase tracking-wide">Airline Fee</p>
+                    <p className="font-semibold text-sm mt-0.5">{formatCurrency(w.amount ?? 0)}</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-2.5">
+                    <p className="text-[10px] text-gray-400 uppercase tracking-wide">Additional Fee</p>
+                    <p className="font-semibold text-sm mt-0.5">{formatCurrency(w.additionalFee ?? 0)}</p>
+                </div>
+            </div>
+
+            {hasBreakdown && (
+                <div className="mt-3 pt-2.5 border-t border-gray-100">
+                    <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Fee Breakdown</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                        {Object.entries(w.fcs!).map(([code, amount]: [string, any]) =>
+                            amount && Number(amount) > 0 ? (
+                                <div key={code} className="text-xs flex justify-between">
+                                    <span className="text-gray-500">{getTaxDescription(code)}</span>
+                                    <span className="font-medium ml-2">{formatCurrency(Number(amount))}</span>
+                                </div>
+                            ) : null
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {w.policyInfo && (
+                <p className="text-xs text-gray-400 mt-2 italic">{w.policyInfo}</p>
+            )}
         </div>
     );
 }

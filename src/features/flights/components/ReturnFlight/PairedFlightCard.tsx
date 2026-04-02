@@ -1,4 +1,4 @@
-import { Plane, ChevronDown, ArrowRight, ArrowLeft, Luggage, Wifi, Coffee, Briefcase } from 'lucide-react';
+import { Plane, ArrowRight, ArrowLeft, Luggage, Wifi, Coffee, Briefcase } from 'lucide-react';
 import { Flight, LocationInfo, SearchParams } from '../../types/types.returnFlight';
 import { formatDateForDisplay } from '../../utils/utils';
 
@@ -62,51 +62,51 @@ export default function PairedFlightCard({
 
     const FlightRow = ({ flight, type }: { flight: Flight; type: 'departure' | 'return' }) => {
         const isReturn = type === 'return';
-        const accentColor = isReturn ? '#16a34a' : '#3b82f6';
-        const iconBg = isReturn ? '#f0fdf4' : '#eff6ff';
+        const accentColor = isReturn ? 'text-green-600' : 'text-blue-600';
+        const iconBg = isReturn ? 'bg-green-50' : 'bg-blue-50';
 
         return (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="flex items-center justify-between">
 
                 {/* Airline */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 140 }}>
-                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <Plane size={14} color={accentColor} style={{ transform: isReturn ? 'rotate(180deg)' : 'none' }} />
+                <div className="flex items-center gap-2 min-w-[140px]">
+                    <div className={`w-8 h-8 rounded-full ${iconBg} flex items-center justify-center flex-shrink-0`}>
+                        <Plane size={14} className={accentColor} style={{ transform: isReturn ? 'rotate(180deg)' : 'none' }} />
                     </div>
                     <div>
-                        <div style={{ fontSize: 12.5, fontWeight: 700, color: '#111827' }}>{flight.airline}</div>
-                        <div style={{ fontSize: 10.5, color: '#9ca3af' }}>{flight.flightNumber} · {flight.class}</div>
+                        <div className="text-xs font-bold text-gray-900">{flight.airline}</div>
+                        <div className="text-[10.5px] text-gray-400">{flight.flightNumber} · {flight.class}</div>
                     </div>
                 </div>
 
                 {/* Departure time */}
-                <div style={{ textAlign: 'center', minWidth: 84 }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', lineHeight: 1 }}>{formatTime(flight.departure.time)}</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginTop: 2 }}>{flight.departure.airport}</div>
-                    <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 1 }}>{formatDate(flight.departure.date)}</div>
+                <div className="text-center min-w-[84px]">
+                    <div className="text-lg font-extrabold text-gray-900 leading-none">{formatTime(flight.departure.time)}</div>
+                    <div className="text-xs font-bold text-gray-700 mt-0.5">{flight.departure.airport}</div>
+                    <div className="text-[10px] text-gray-400 mt-px">{formatDate(flight.departure.date)}</div>
                     {flight.departure.terminal && (
-                        <div style={{ fontSize: 10, color: '#c4c9d4', marginTop: 1 }}>T-{flight.departure.terminal}</div>
+                        <div className="text-[10px] text-gray-300 mt-px">T-{flight.departure.terminal}</div>
                     )}
                 </div>
 
                 {/* Duration / stops */}
-                <div style={{ textAlign: 'center', minWidth: 90, padding: '0 8px' }}>
-                    <div style={{ fontSize: 10.5, color: '#9ca3af', marginBottom: 5 }}>{formatDuration(flight.duration)}</div>
-                    <div style={{ position: 'relative', height: 2, background: '#e5e7eb', margin: '0 auto', width: '80%' }}>
-                        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 8, height: 8, borderRadius: '50%', background: flight.stops === 0 ? '#22c55e' : '#f59e0b', border: '2px solid #fff', boxShadow: `0 0 0 1.5px ${flight.stops === 0 ? '#22c55e' : '#f59e0b'}` }} />
+                <div className="text-center min-w-[90px] px-2">
+                    <div className="text-[10.5px] text-gray-400 mb-1">{formatDuration(flight.duration)}</div>
+                    <div className="relative h-0.5 bg-gray-200 mx-auto w-4/5">
+                        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full border-2 border-white shadow-[0_0_0_1.5px_${flight.stops === 0 ? '#22c55e' : '#f59e0b'}] ${flight.stops === 0 ? 'bg-green-500' : 'bg-amber-500'}`} />
                     </div>
-                    <div style={{ fontSize: 10, fontWeight: 600, marginTop: 4, color: flight.stops === 0 ? '#22c55e' : '#f59e0b' }}>
+                    <div className={`text-[10px] font-semibold mt-1 ${flight.stops === 0 ? 'text-green-500' : 'text-amber-500'}`}>
                         {getStopsText(flight.stops)}
                     </div>
                 </div>
 
                 {/* Arrival time */}
-                <div style={{ textAlign: 'center', minWidth: 84 }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', lineHeight: 1 }}>{formatTime(flight.arrival.time)}</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginTop: 2 }}>{flight.arrival.airport}</div>
-                    <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 1 }}>{formatDate(flight.arrival.date)}</div>
+                <div className="text-center min-w-[84px]">
+                    <div className="text-lg font-extrabold text-gray-900 leading-none">{formatTime(flight.arrival.time)}</div>
+                    <div className="text-xs font-bold text-gray-700 mt-0.5">{flight.arrival.airport}</div>
+                    <div className="text-[10px] text-gray-400 mt-px">{formatDate(flight.arrival.date)}</div>
                     {flight.arrival.terminal && (
-                        <div style={{ fontSize: 10, color: '#c4c9d4', marginTop: 1 }}>T-{flight.arrival.terminal}</div>
+                        <div className="text-[10px] text-gray-300 mt-px">T-{flight.arrival.terminal}</div>
                     )}
                 </div>
 
@@ -115,52 +115,61 @@ export default function PairedFlightCard({
     };
 
     return (
-        <div style={{ background: '#fff', borderRadius: 16, border: isSelected ? '2px solid #3b82f6' : '1.5px solid #e5e7eb', boxShadow: isSelected ? '0 8px 30px rgba(59,130,246,0.13)' : '0 1px 6px rgba(0,0,0,0.06)', overflow: 'hidden', transition: 'all 0.18s ease', fontFamily: "'DM Sans', sans-serif" }}>
+        <div className={`bg-gray-50 rounded-2xl overflow-hidden transition-all duration-200 ease-in-out font-['DM_Sans'] ${
+            isSelected 
+                ? 'border-2 border-blue-500 shadow-[0_8px_30px_rgba(59,130,246,0.13)]' 
+                : 'border border-gray-200 shadow-[0_1px_6px_rgba(0,0,0,0.06)]'
+        }`}>
             <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');`}</style>
 
             {/* Selected top stripe */}
-            <div style={{ height: 4, background: isSelected ? 'linear-gradient(90deg,#3b82f6,#60a5fa)' : 'transparent' }} />
+            <div className={`h-1 ${isSelected ? 'bg-gradient-to-r from-blue-500 to-blue-400' : 'bg-transparent'}`} />
 
             {/* Route header */}
-            <div style={{ background: '#f9fafb', borderBottom: '1px solid #f3f4f6', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5 }}>
-                <span style={{ fontWeight: 700, color: '#111827' }}>{fromLocation.city}</span>
-                <span style={{ color: '#9ca3af' }}>({fromLocation.code})</span>
-                <ArrowRight size={12} color="#9ca3af" />
-                <span style={{ fontWeight: 700, color: '#111827' }}>{toLocation.city}</span>
-                <span style={{ color: '#9ca3af' }}>({toLocation.code})</span>
-                <span style={{ fontSize: 11, fontWeight: 600, background: '#eff6ff', color: '#3b82f6', border: '1px solid #bfdbfe', borderRadius: 20, padding: '2px 9px' }}>
+            <div className="bg-gray-50 border-b border-gray-100 px-5 py-2.5 flex items-center gap-2 flex-wrap text-xs">
+                <span className="font-bold text-gray-900">{fromLocation.city}</span>
+                {/* <span className="text-gray-400">({fromLocation.code})</span> */}
+                <ArrowRight size={12} className="text-gray-400" />
+                <span className="font-bold text-gray-900">{toLocation.city}</span>
+                {/* <span className="text-gray-400">({toLocation.code})</span> */}
+                <span className="text-lg font-semibold text-black rounded-full px-1 py-0.5">
                     {formatDateForDisplay(activeSearchParams.departure)}
                 </span>
 
-                <span style={{ width: 1, height: 18, background: '#e5e7eb', margin: '0 4px' }} />
+                <span className="w-px h-[15px] bg-gray-200 mx-1" />
 
-                <span style={{ fontWeight: 700, color: '#111827' }}>{toLocation.city}</span>
-                <span style={{ color: '#9ca3af' }}>({toLocation.code})</span>
-                <ArrowRight size={12} color="#9ca3af" />
-                <span style={{ fontWeight: 700, color: '#111827' }}>{fromLocation.city}</span>
-                <span style={{ color: '#9ca3af' }}>({fromLocation.code})</span>
-                <span style={{ fontSize: 11, fontWeight: 600, background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: 20, padding: '2px 9px' }}>
+                <span className="font-bold text-gray-900">{toLocation.city}</span>
+                {/* <span className="text-gray-400">({toLocation.code})</span> */}
+                <ArrowRight size={12} className="text-gray-400" />
+                <span className="font-bold text-gray-900">{fromLocation.city}</span>
+                {/* <span className="text-gray-400">({fromLocation.code})</span> */}
+                <span className="text-lg font-semibold text-black  rounded-full py-0.5">
                     {formatDateForDisplay(activeSearchParams.returnDate)}
+                </span>
+
+                <span>
+                    {/* console.log(flight) */}
+                    {  }
                 </span>
             </div>
 
             {/* Flight rows */}
-            <div style={{ padding: '8px 20px' }}>
+            <div className="px-5 py-2">
 
                 {/* Departure section */}
-                <div style={{ borderLeft: '3px solid #3b82f6', paddingLeft: 14,}}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: '#1d4ed8', background: '#eff6ff', borderRadius: 20, padding: '2px 9px', marginBottom: 10 }}>
+                <div className="border-l-3 border-blue-600 pl-3.5">
+                    <div className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wide text-blue-700 bg-blue-50 rounded-full px-2.5 py-0.5 mb-2.5">
                         <ArrowRight size={10} /> Departure
                     </div>
                     <FlightRow flight={departureFlight} type="departure" />
                 </div>
 
                 {/* Dashed divider */}
-                <div style={{ borderTop: '1px dashed #f3f4f6' }} />
+                <div className="border-t border-dashed border-gray-100" />
 
                 {/* Return section */}
-                <div style={{ borderLeft: '3px solid #16a34a', paddingLeft: 14 }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: '#15803d', background: '#f0fdf4', borderRadius: 20, padding: '2px 9px', marginBottom: 10 }}>
+                <div className="border-l-3 border-green-600 pl-3.5">
+                    <div className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wide text-green-700 bg-green-50 rounded-full px-2.5 py-0.5 mb-2.5">
                         <ArrowLeft size={10} /> Return
                     </div>
                     <FlightRow flight={returnFlight} type="return" />
@@ -169,67 +178,66 @@ export default function PairedFlightCard({
             </div>
 
             {/* Amenities bar */}
-            <div style={{ background: '#f9fafb', borderTop: '1px solid #f3f4f6', padding: '10px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <div className="bg-gray-50 border-t border-gray-100 px-5 py-2.5 flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-4 flex-wrap">
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#374151' }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: departureFlight.isRefundable ? '#22c55e' : '#ef4444', flexShrink: 0, display: 'inline-block' }} />
-                        {departureFlight.isRefundable ? 'Refundable' : 'Non-refundable'}
-                    </div>
 
                     {departureFlight.baggage?.checkin && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#374151' }}>
-                            <Luggage size={14} color="#9ca3af" />
+                        <div className="flex items-center gap-1.5 text-xs text-gray-700">
+                            <Luggage size={14} className="text-gray-400" />
                             {departureFlight.baggage.checkin}
                         </div>
                     )}
 
                     {departureFlight.baggage?.cabin && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#374151' }}>
-                            <Briefcase size={14} color="#9ca3af" />
+                        <div className="flex items-center gap-1.5 text-xs text-gray-700">
+                            <Briefcase size={14} className="text-gray-400" />
                             Cabin: {departureFlight.baggage.cabin}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 6 }}>
-                        <Wifi size={14} color="#d1d5db" />
-                        <Coffee size={14} color="#d1d5db" />
+                    <div className="flex gap-1.5">
+                        <Wifi size={14} className="text-gray-300" />
+                        <Coffee size={14} className="text-gray-300" />
                     </div>
                 </div>
 
                 {(departureFlight.fareOptions || returnFlight.fareOptions) && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: '#3b82f6' }}>
+                    <div className="flex items-center gap-1 text-[11.5px] text-blue-600">
                         <span>Multiple fare options available</span>
-                        <span style={{ color: '#93c5fd' }}>·</span>
-                        <span style={{ fontWeight: 600 }}>Click select to view</span>
+                        <span className="text-blue-300">·</span>
+                        <span className="font-semibold">Click select to view</span>
                     </div>
                 )}
             </div>
 
             {/* Footer */}
-            <div style={{ borderTop: '1px solid #f3f4f6', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div className="border-t border-gray-100 px-5 py-3.5 flex items-center justify-between flex-wrap gap-2.5">
                 <div>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                        <span style={{ fontSize: 26, fontWeight: 800, color: '#111827', letterSpacing: '-0.5px' }}>
+                    <div className="flex items-baseline gap-1.5">
+                        <span className="text-2xl font-extrabold text-gray-900 tracking-tight">
                             {currency || '₹'} {totalFare?.toLocaleString()}
                         </span>
-                        <span style={{ fontSize: 12, color: '#9ca3af' }}>per adult</span>
+                        <span className="text-xs text-gray-400">per adult</span>
                     </div>
-                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>Total for round trip</div>
+                    <div className="text-[11px] text-gray-400 mt-0.5">Total for round trip</div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 10 }}>
+                <div className="flex gap-2.5">
                     <button
                         onClick={() => onViewDetails(departureFlight)}
-                        style={{ padding: '9px 18px', fontSize: 13, fontWeight: 600, color: '#3b82f6', background: '#fff', border: '1.5px solid #e5e7eb', borderRadius: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
+                        className="px-4 py-2 text-sm font-semibold text-blue-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all flex items-center gap-1.5"
                     >
                         Details
-                         {/* <ChevronDown size={14} /> */}
                     </button>
 
                     <button
                         onClick={isSelected ? onDeselect : onSelect}
-                        style={{ padding: '9px 28px', fontSize: 13.5, fontWeight: 700, color: '#fff', border: 'none', borderRadius: 10, cursor: 'pointer', background: isSelected ? '#111827' : 'linear-gradient(135deg,#ef4444,#dc2626)', boxShadow: isSelected ? 'none' : '0 4px 14px rgba(239,68,68,0.28)', transition: 'all 0.15s', minWidth: 100 }}
+                        className={`px-7 py-2 text-sm font-bold text-white border-none rounded-lg transition-all min-w-[100px] focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                            isSelected 
+                                ? 'bg-gray-900 hover:bg-gray-800 focus:ring-gray-900' 
+                                : 'bg-gradient-to-r from-red-500 to-red-600 shadow-[0_4px_14px_rgba(239,68,68,0.28)] hover:shadow-[0_6px_18px_rgba(239,68,68,0.35)] focus:ring-red-500'
+                        }`}
                     >
                         {isSelected ? 'Selected' : 'Select'}
                     </button>

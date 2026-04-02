@@ -56,7 +56,7 @@ const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
             ))}
           </div>
 
-          <div className="flex items-center gap-4">
+          {/* <div className="flex items-center gap-4">
             {isAuthenticated ? (
               <ProfileDropdown onLogout={onLogout} />
             ) : (
@@ -77,7 +77,7 @@ const LandingNavbar: React.FC<LandingNavbarProps> = ({ onLogout }) => {
                 {showProfileDropdown && <ProfileDropdown onLogout={onLogout ?? logout} />}
               </div>
             )}
-          </div>
+          </div> */}
         </div>
       </div>
     </nav>
