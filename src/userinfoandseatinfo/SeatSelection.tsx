@@ -132,7 +132,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [makedPrice, setMakedPrice] = useState(0);
   const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
   const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
-const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
 
