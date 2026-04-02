@@ -1083,7 +1083,7 @@ const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: st
     // The amount sent in Book Request should be Gross Fare (TF from AirReviewResponse)
     
     // OPTION 1: Use totalFare which already includes ALL taxes
-    const baseTotalWithTaxes = priceData?.data?.totalPrice?.totalFare || 0;
+    // const baseTotalWithTaxes = priceData?.data?.totalPrice?.totalFare || 0;
     
     // OPTION 2: If you have breakdown, verify but DON'T add taxes again
     const breakdown = priceData?.data?.totalPrice?.breakdown || {};
@@ -1092,7 +1092,7 @@ const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: st
     
     // Log for debugging - these taxes are already INCLUDED in baseTotalWithTaxes
     console.log('=== TAX VERIFICATION ===', {
-      baseTotalWithTaxes,
+      // baseTotalWithTaxes,
       serviceTax,
       otherTax,
       note: 'These taxes are already included in baseTotalWithTaxes - DO NOT add them again'
@@ -1161,31 +1161,31 @@ const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: st
       });
     });
 
-    const addonsTotal = seatTotal + mealTotal + baggageTotal;
+   const addonsTotal = seatTotal + mealTotal + baggageTotal;
+console.log("=== ADD-ONS FOR DISPLAY ONLY ===");
+console.log("Seat Total (display):", seatTotal);
+console.log("Meal Total (display):", mealTotal);
+console.log("Baggage Total (display):", baggageTotal);
+console.log("Total Add-ons (display):", addonsTotal);
 
-    // ========== CORRECT TOTAL CALCULATION ==========
-    // IMPORTANT: baseTotalWithTaxes already includes ALL taxes
-    // DO NOT add serviceTax or otherTax again!
-    const finalTotalWithoutMarkup = baseTotalWithTaxes + addonsTotal;
-    
-    // Round to 2 decimal places to avoid floating point issues
-    const roundedTotal = Math.round(finalTotalWithoutMarkup * 100) / 100;
-    const roundedMarkup = Math.round((makedPrice || 0) * 100) / 100;
-    const finalTotalWithMarkup = roundedTotal + roundedMarkup;
+// ========== CORRECT AMOUNT FOR TRIPJACK API ==========
+// IMPORTANT: Only send BASE FARE + MARKUP
+// Tripjack automatically adds SSR prices when you send the SSR codes
 
-    console.log('=== CORRECT PRICE BREAKDOWN ===', {
-      baseTotalWithTaxes: baseTotalWithTaxes,
-      addonsTotal: {
-        seatTotal,
-        mealTotal,
-        baggageTotal,
-        total: addonsTotal
-      },
-      finalTotalWithoutMarkup: roundedTotal,
-      markup: roundedMarkup,
-      finalTotalWithMarkup: finalTotalWithMarkup,
-      note: 'Taxes are already included in baseTotalWithTaxes - not added again'
-    });
+const baseTotalWithTaxes = priceData?.data?.totalPrice?.totalFare || 0;
+const roundedMarkup = Math.round((makedPrice || 0) * 100) / 100;
+const amountToCharge = Math.round((baseTotalWithTaxes + roundedMarkup) * 100) / 100;
+
+console.log('=== CORRECT AMOUNT FOR BOOKING API ===', {
+  baseTotalWithTaxes: baseTotalWithTaxes,
+  markup: roundedMarkup,
+  amountToCharge: amountToCharge,
+  note: 'DO NOT add seat/meal/baggage prices - they are sent as SSR codes'
+});
+
+// For display purposes only (not sent to API)
+const finalTotalWithMarkup = amountToCharge;  // Same as amountToCharge
+const roundedTotal = baseTotalWithTaxes;  // For reference only
 
     // Build travelers array
     const travelers = buildTravelersArray(
@@ -1205,7 +1205,7 @@ const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: st
       : (travelerInfo?.phone || '');
 
     // ========== USE THE SAME AMOUNT FOR ALL API CALLS ==========
-    const amountToCharge = finalTotalWithMarkup;
+    // const amountToCharge = finalTotalWithMarkup;
 
     // Booking Payload for createInstantBooking
     const bookingPayload = {
@@ -1241,66 +1241,72 @@ const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: st
     sessionStorage.setItem('bookingResponse', JSON.stringify(response));
 
     // Get booking details with the SAME amount
-    try {
-      const priceId = priceData?.data?.priceId || priceData?.data?.priceIds?.[0] || '';
-      
-      const bookingDetailsPayload = {
-        bookingId,
-        status: "CONFIRMED",
-        paymentInfos: [{
-          amount: amountToCharge,  // SAME amount
-          priceId: priceId
-        }],
-        markupPrice: roundedMarkup,
-        travellerInfo: travelers.map((t: any) => ({
-          ti: t.title,
-          fN: t.firstName,
-          lN: t.lastName,
-          pt: t.type?.toUpperCase(),
-          dob: t.dateOfBirth,
-          pNat: t.pnat || "IN",
-          pNum: t.pnum || "",
-          eD: t.ed || "",
-          pid: t.pid || "",
-          di: t.di || "",
-          ssrBaggageInfos: t.ssrSelections?.baggage?.map((b: any) => ({
-            key: b.segmentId,
-            code: b.code
-          })) || [],
-          ssrMealInfos: t.ssrSelections?.meal?.map((m: any) => ({
-            key: m.segmentId,
-            code: m.code
-          })) || [],
-          ssrSeatInfos: t.ssrSelections?.seat?.map((s: any) => ({
-            key: s.segmentId,
-            code: s.code
-          })) || []
-        })),
-        deliveryInfo: {
-          emails: [contactDetails.email || travelerInfo?.email || ""],
-          contacts: [deliveryPhone]
-        },
-        contactInfo: {
-          emails: [contactDetails.email || travelerInfo?.email || ""],
-          contacts: [deliveryPhone]
-        },
-        ...(travelerInfo?.gst && {
-          gstInfo: {
-            gstNumber: travelerInfo.gst.number,
-            registeredName: travelerInfo.gst.registeredName,
-            email: travelerInfo.gst.email,
-            mobile: travelerInfo.gst.phone,
-            address: travelerInfo.gst.address
-          }
-        })
+    // Get booking details with the SAME amount
+try {
+  const priceId = priceData?.data?.priceId || priceData?.data?.priceIds?.[0] || '';
+  
+  const bookingDetailsPayload = {
+    bookingId,
+    status: "CONFIRMED",
+    paymentInfos: [{
+      amount: amountToCharge,
+      priceId: priceId
+    }],
+    markupPrice: roundedMarkup,
+    travellerInfo: travelers.map((t: any) => {
+      // Build the traveller info object
+      const traveller: any = {
+        ti: t.title,
+        fN: t.firstName,
+        lN: t.lastName,
+        pt: t.type?.toUpperCase(),
+        dob: t.dateOfBirth,
+        pNat: t.pnat || "IN",
+        pNum: t.pnum || "",
+        eD: t.ed || "",
+        pid: t.pid || "",
+        di: t.di || ""
       };
+      
+      // Add SSR arrays if they exist
+      if (t.srsBaggageInfos && t.srsBaggageInfos.length > 0) {
+        traveller.srsBaggageInfos = t.srsBaggageInfos;
+      }
+      if (t.srsMealInfos && t.srsMealInfos.length > 0) {
+        traveller.srsMealInfos = t.srsMealInfos;
+      }
+      if (t.srsSeatInfos && t.srsSeatInfos.length > 0) {
+        traveller.srsSeatInfos = t.srsSeatInfos;
+      }
+      
+      return traveller;
+    }),
+    deliveryInfo: {
+      emails: [contactDetails.email || travelerInfo?.email || ""],
+      contacts: [deliveryPhone]
+    },
+    contactInfo: {
+      emails: [contactDetails.email || travelerInfo?.email || ""],
+      contacts: [deliveryPhone],
+      ecn: travelerInfo?.emergencyContact?.name || travelerInfo?.emergencyContactName || ""
+    },
+    ...(travelerInfo?.gst && {
+      gstInfo: {
+        gstNumber: travelerInfo.gst.number,
+        registeredName: travelerInfo.gst.registeredName,
+        email: travelerInfo.gst.email,
+        mobile: travelerInfo.gst.phone,
+        address: travelerInfo.gst.address
+      }
+    })
+  };
 
-      await getBookingDetails(bookingDetailsPayload);
-      console.log('✅ getBookingDetails successful');
-    } catch (err) {
-      console.warn("getBookingDetails failed, continuing anyway", err);
-    }
-
+  console.log('Booking Details Payload:', JSON.stringify(bookingDetailsPayload, null, 2));
+  await getBookingDetails(bookingDetailsPayload);
+  console.log('✅ getBookingDetails successful');
+} catch (err) {
+  console.warn("getBookingDetails failed, continuing anyway", err);
+}
     // Navigate to confirmation
     if (onContinue) {
       onContinue();
@@ -1340,144 +1346,151 @@ const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: st
 
   // Helper function to build travelers array with CORRECT SSR structure
   const buildTravelersArray = (
-    travelerInfo: any,
-    selectedSeatPrices: Array<{ seatId: string, price: number, segmentId?: string, seatNumber?: string }>,
-    mealOptions: MealPricing[],
-    baggageOptions: BaggagePricing[],
-    travelerCount: number,
-    selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } },
-    selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
-    selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
-  ): any[] => {
-    const travelers: any[] = [];
+  travelerInfo: any,
+  selectedSeatPrices: Array<{ seatId: string, price: number, segmentId?: string, seatNumber?: string }>,
+  mealOptions: MealPricing[],
+  baggageOptions: BaggagePricing[],
+  travelerCount: number,
+  selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } },
+  selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
+  selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
+): any[] => {
+  const travelers: any[] = [];
 
-    const createTraveler = (baseData: any, travelerIndex: number) => {
-      const ssrSelections: {
-        seat?: Array<{ segmentId: string; code: string }>;
-        meal?: Array<{ segmentId: string; code: string }>;
-        baggage?: Array<{ segmentId: string; code: string }>;
-      } = {};
+  const createTraveler = (baseData: any, travelerIndex: number) => {
+    // Create separate arrays for each SSR type
+    const srsSeatInfos: Array<{ key: string; code: string }> = [];
+    const srsMealInfos: Array<{ key: string; code: string }> = [];
+    const srsBaggageInfos: Array<{ key: string; code: string }> = [];
 
-      // ==================== SEATS ====================
-      if (selectedSeatsPerTravelerPerSegment[travelerIndex]) {
-        const travelerSeats = selectedSeatsPerTravelerPerSegment[travelerIndex];
+    console.log(`Building traveler ${travelerIndex + 1}:`, {
+      hasSeats: !!selectedSeatsPerTravelerPerSegment[travelerIndex],
+      hasMeals: !!selectedMealsPerTravelerPerSegment[travelerIndex],
+      hasBaggage: !!selectedBaggagePerTravelerPerSegment[travelerIndex]
+    });
 
-        Object.entries(travelerSeats).forEach(([segmentId, seatId]) => {
-          if (seatId) {
-            ssrSelections.seat = ssrSelections.seat || [];
-            ssrSelections.seat.push({
-              segmentId: segmentId,
-              code: seatId
-            });
-          }
-        });
-      }
+    // ==================== SEATS ====================
+    if (selectedSeatsPerTravelerPerSegment[travelerIndex]) {
+      const travelerSeats = selectedSeatsPerTravelerPerSegment[travelerIndex];
+      Object.entries(travelerSeats).forEach(([segmentId, seatId]) => {
+        if (seatId) {
+          srsSeatInfos.push({
+            key: segmentId,
+            code: seatId
+          });
+          console.log(`  - Seat: ${seatId} on segment ${segmentId}`);
+        }
+      });
+    }
 
-      // ==================== MEALS ====================
-      if (selectedMealsPerTravelerPerSegment[travelerIndex]) {
-        const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[travelerIndex];
-
-        Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
-          Object.entries(meals).forEach(([mealId, quantity]) => {
-            // Find actual meal code from mealOptions (more reliable)
+    // ==================== MEALS ====================
+    if (selectedMealsPerTravelerPerSegment[travelerIndex]) {
+      const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[travelerIndex];
+      Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
+        Object.entries(meals).forEach(([mealId, quantity]) => {
+          if (quantity > 0) {
             const meal = mealOptions.find(m => m.id === mealId);
             const mealCode = meal?.code || mealId;
-
             for (let i = 0; i < quantity; i++) {
-              ssrSelections.meal = ssrSelections.meal || [];
-              ssrSelections.meal.push({
-                segmentId: segmentId,
+              srsMealInfos.push({
+                key: segmentId,
                 code: mealCode
               });
             }
-          });
+            console.log(`  - Meal: ${mealCode} (x${quantity}) on segment ${segmentId}`);
+          }
         });
-      }
-
-      // Inside buildTravelersArray function, replace the baggage section:
-
-      // ==================== BAGGAGE ====================
-      // Tripjack API Logic:
-      // - One-way direct: 1 segment, baggage applied to that segment
-      // - One-way with stops (connecting): Multiple segments in same journey, 
-      //   baggage code applied to first segment and applies to all connecting segments
-      // - Round trip: 2 journeys (onward + return), each with its own segments
-      // - Multi-city: 2+ independent segments, each can have different baggage
-
-      if (selectedBaggagePerTravelerPerSegment[travelerIndex]) {
-        const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[travelerIndex];
-
-        Object.entries(travelerBaggageBySegment).forEach(([segmentId, baggageItems]) => {
-          Object.entries(baggageItems).forEach(([baggageId, quantity]) => {
-            const bag = baggageOptions.find(b => b.id === baggageId);
-            const bagCode = bag?.code || baggageId;
-
-            for (let i = 0; i < quantity; i++) {
-              ssrSelections.baggage = ssrSelections.baggage || [];
-              ssrSelections.baggage.push({
-                segmentId: segmentId,  // Tripjack uses segment ID to map baggage to specific flight leg
-                code: bagCode          // The SSR code from the API response
-              });
-            }
-          });
-        });
-      }
-
-      return {
-        type: baseData.type || 'adult',
-        title: baseData.title || 'Mr',
-        firstName: baseData.firstName || '',
-        lastName: baseData.lastName || '',
-        dateOfBirth: baseData.dateOfBirth || '',
-        pnum: baseData.pnum || '',
-        ed: baseData.ed || '',
-        pnat: baseData.pnat || baseData.nationality || 'IN',
-        pid: baseData.pid || '',
-        di: baseData.di || '',
-        ...(Object.keys(ssrSelections).length > 0 && { ssrSelections })
-      };
-    };
-
-    // Build travelers from travelerInfo
-    if (travelerInfo?.travelers && Array.isArray(travelerInfo.travelers)) {
-      travelerInfo.travelers.forEach((t: any, index: number) => {
-        travelers.push(createTraveler(t, index));
       });
-    } else {
-      // Fallback: adults + children from count
-      const adults = parseInt(travelerInfo?.travelers?.adults) || 0;
-      const children = parseInt(travelerInfo?.travelers?.children) || 0;
-      let index = 0;
-
-      for (let i = 0; i < adults; i++) {
-        travelers.push(createTraveler({
-          type: 'adult',
-          title: travelerInfo[`adultsTitle${i + 1}`] || 'Mr',
-          firstName: travelerInfo[`adultsFirstName${i + 1}`] || '',
-          lastName: travelerInfo[`adultsLastName${i + 1}`] || '',
-          dateOfBirth: travelerInfo[`adultsDob${i + 1}`] || '',
-          pnum: travelerInfo[`adultsPnum${i + 1}`] || '',
-          ed: travelerInfo[`adultsEd${i + 1}`] || '',
-          pnat: travelerInfo[`adultsNationality${i + 1}`] || 'IN',
-        }, index++));
-      }
-
-      for (let i = 0; i < children; i++) {
-        travelers.push(createTraveler({
-          type: 'child',
-          title: travelerInfo[`childrenTitle${i + 1}`] || 'Master',
-          firstName: travelerInfo[`childrenFirstName${i + 1}`] || '',
-          lastName: travelerInfo[`childrenLastName${i + 1}`] || '',
-          dateOfBirth: travelerInfo[`childrenDob${i + 1}`] || '',
-          pnum: travelerInfo[`childrenPnum${i + 1}`] || '',
-          ed: travelerInfo[`childrenEd${i + 1}`] || '',
-          pnat: travelerInfo[`childrenNationality${i + 1}`] || 'IN',
-        }, index++));
-      }
     }
 
-    return travelers;
+    // ==================== BAGGAGE ====================
+    if (selectedBaggagePerTravelerPerSegment[travelerIndex]) {
+      const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[travelerIndex];
+      Object.entries(travelerBaggageBySegment).forEach(([segmentId, baggageItems]) => {
+        Object.entries(baggageItems).forEach(([baggageId, quantity]) => {
+          if (quantity > 0) {
+            const bag = baggageOptions.find(b => b.id === baggageId);
+            const bagCode = bag?.code || baggageId;
+            for (let i = 0; i < quantity; i++) {
+              srsBaggageInfos.push({
+                key: segmentId,
+                code: bagCode
+              });
+            }
+            console.log(`  - Baggage: ${bagCode} (x${quantity}) on segment ${segmentId}`);
+          }
+        });
+      });
+    }
+
+    // Build the traveler object - NO nested ssrSelections!
+    const traveler = {
+      type: baseData.type || 'adult',
+      title: baseData.title || 'Mr',
+      firstName: baseData.firstName || '',
+      lastName: baseData.lastName || '',
+      dateOfBirth: baseData.dateOfBirth || '',
+      pnum: baseData.pnum || '',
+      ed: baseData.ed || '',
+      pnat: baseData.pnat || baseData.nationality || 'IN',
+      pid: baseData.pid || '',
+      di: baseData.di || ''
+    };
+
+    // Add SSR arrays only if they have items
+    if (srsSeatInfos.length > 0) {
+      traveler['srsSeatInfos'] = srsSeatInfos;
+    }
+    if (srsMealInfos.length > 0) {
+      traveler['srsMealInfos'] = srsMealInfos;
+    }
+    if (srsBaggageInfos.length > 0) {
+      traveler['srsBaggageInfos'] = srsBaggageInfos;
+    }
+
+    return traveler;
   };
+
+  // Build travelers from travelerInfo
+  if (travelerInfo?.travelers && Array.isArray(travelerInfo.travelers)) {
+    travelerInfo.travelers.forEach((t: any, index: number) => {
+      travelers.push(createTraveler(t, index));
+    });
+  } else {
+    const adults = parseInt(travelerInfo?.travelers?.adults) || 0;
+    const children = parseInt(travelerInfo?.travelers?.children) || 0;
+    let index = 0;
+
+    for (let i = 0; i < adults; i++) {
+      travelers.push(createTraveler({
+        type: 'adult',
+        title: travelerInfo[`adultsTitle${i + 1}`] || 'Mr',
+        firstName: travelerInfo[`adultsFirstName${i + 1}`] || '',
+        lastName: travelerInfo[`adultsLastName${i + 1}`] || '',
+        dateOfBirth: travelerInfo[`adultsDob${i + 1}`] || '',
+        pnum: travelerInfo[`adultsPnum${i + 1}`] || '',
+        ed: travelerInfo[`adultsEd${i + 1}`] || '',
+        pnat: travelerInfo[`adultsNationality${i + 1}`] || 'IN',
+      }, index++));
+    }
+
+    for (let i = 0; i < children; i++) {
+      travelers.push(createTraveler({
+        type: 'child',
+        title: travelerInfo[`childrenTitle${i + 1}`] || 'Master',
+        firstName: travelerInfo[`childrenFirstName${i + 1}`] || '',
+        lastName: travelerInfo[`childrenLastName${i + 1}`] || '',
+        dateOfBirth: travelerInfo[`childrenDob${i + 1}`] || '',
+        pnum: travelerInfo[`childrenPnum${i + 1}`] || '',
+        ed: travelerInfo[`childrenEd${i + 1}`] || '',
+        pnat: travelerInfo[`childrenNationality${i + 1}`] || 'IN',
+      }, index++));
+    }
+  }
+
+  console.log('Built travelers:', JSON.stringify(travelers, null, 2));
+  return travelers;
+};
 
   const getFlightInfoBySegmentId = (segmentId: string): { flightNumber: string; departure: string; arrival: string } | null => {
     try {
