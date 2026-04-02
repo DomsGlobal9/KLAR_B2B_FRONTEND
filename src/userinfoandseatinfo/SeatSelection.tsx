@@ -1549,7 +1549,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
               <nav className="flex gap-6">
                 <button
                   onClick={() => {
-                    navigate('/flights');
+                    navigate('/dashboard');
                     setActiveMainTab('flights');
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
@@ -1562,7 +1562,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 </button>
                 <button
                   onClick={() => {
-                    navigate('/hotels');
+                    navigate('/dashboard');
                     setActiveMainTab('hotels');
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
@@ -1575,7 +1575,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 </button>
                 <button
                   onClick={() => {
-                    navigate('/visa');
+                    navigate('/dashboard');
                     setActiveMainTab('visa');
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
@@ -1588,7 +1588,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 </button>
                 <button
                   onClick={() => {
-                    navigate('/insurance');
+                    navigate('/dashboard');
                     setActiveMainTab('insurance');
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
