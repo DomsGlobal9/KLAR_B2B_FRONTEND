@@ -132,7 +132,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
   const [makedPrice, setMakedPrice] = useState(0);
   const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
   const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
-
+const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
 
@@ -1406,7 +1406,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                   {errorBanner}
                 </div>
                 <button
-                  onClick={() => setErrorBanner(null)}
+                  onClick={() => errorBanner(null)}
                   className="p-1 hover:bg-red-100 rounded-full transition-colors flex-shrink-0"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
