@@ -1113,77 +1113,24 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
 
       const bookingId = seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
 
-      const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + (item.price || 0), 0);
+      const seatTotal = calculateSeatTotal(selectedSeatPrices);
+      const mealResult = calculateMealTotal(selectedMealsPerTravelerPerSegment, priceData);
+      const baggageResult = calculateBaggageTotal(selectedBaggagePerTravelerPerSegment, priceData);
 
-      let mealTotal = 0;
-      let totalMealItems = 0;
-      Object.values(selectedMealsPerTravelerPerSegment).forEach((travelerSelections) => {
-        Object.entries(travelerSelections || {}).forEach(([segmentId, segmentMeals]) => {
-          Object.entries(segmentMeals || {}).forEach(([mealId, quantity]) => {
-            if (quantity <= 0) return;
-            totalMealItems += quantity;
-            let pricePerItem = 0;
+      const addonsTotal = seatTotal + mealResult.total + baggageResult.total;
 
-            const flights = priceData?.data?.flights || [];
-            for (const flight of flights) {
-              const fareOptions = flight?.fareOptions?.[0];
-              if (!fareOptions?.meals) continue;
-              const segmentMealsData = fareOptions.meals[segmentId] || [];
-              const match = mealId.match(/meal_.*_(\d+)$/);
-              if (match && match[1]) {
-                const idx = parseInt(match[1]);
-                if (segmentMealsData[idx]) {
-                  pricePerItem = segmentMealsData[idx].amount || 0;
-                  break;
-                }
-              }
-            }
-            mealTotal += pricePerItem * quantity;
-          });
-        });
-      });
-
-      let baggageTotal = 0;
-      let totalBaggageItems = 0;
-      Object.values(selectedBaggagePerTravelerPerSegment).forEach((travelerSelections) => {
-        Object.entries(travelerSelections || {}).forEach(([segmentId, segmentBaggage]) => {
-          Object.entries(segmentBaggage || {}).forEach(([baggageId, quantity]) => {
-            if (quantity <= 0) return;
-            totalBaggageItems += quantity;
-            let pricePerItem = 0;
-
-            const flights = priceData?.data?.flights || [];
-            for (const flight of flights) {
-              const fareOptions = flight?.fareOptions?.[0];
-              if (!fareOptions?.baggageOptions) continue;
-              const segmentBaggageData = fareOptions.baggageOptions[segmentId] || [];
-              const match = baggageId.match(/baggage_.*_(\d+)$/);
-              if (match && match[1]) {
-                const idx = parseInt(match[1]);
-                if (segmentBaggageData[idx]) {
-                  pricePerItem = segmentBaggageData[idx].amount || 0;
-                  break;
-                }
-              }
-            }
-            baggageTotal += pricePerItem * quantity;
-          });
-        });
-      });
-
-      const addonsTotal = seatTotal + mealTotal + baggageTotal;
       console.log("=== ADD-ONS TOTAL ===");
       console.log("Seat Total:", seatTotal);
-      console.log("Meal Total:", mealTotal);
-      console.log("Baggage Total:", baggageTotal);
+      console.log("Meal Total:", mealResult.total, `(${mealResult.itemCount} items)`);
+      console.log("Baggage Total:", baggageResult.total, `(${baggageResult.itemCount} items)`);
       console.log("Total Add-ons:", addonsTotal);
 
-      const baseTotalWithTaxes = priceData?.data?.totalPrice?.totalFare || 0;
+      const totalBaseFare = calculateTotalBaseFare(priceData);
       const roundedMarkup = Math.round((makedPrice || 0) * 100) / 100;
-      const amountToCharge = Math.round((baseTotalWithTaxes + roundedMarkup + addonsTotal) * 100) / 100;
+      const amountToCharge = Math.round((totalBaseFare + roundedMarkup + addonsTotal) * 100) / 100;
 
       console.log('=== AMOUNT FOR BOOKING API ===', {
-        baseTotalWithTaxes: baseTotalWithTaxes,
+        totalBaseFare: totalBaseFare,
         addonsTotal: addonsTotal,
         markup: roundedMarkup,
         amountToCharge: amountToCharge
@@ -1249,7 +1196,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
           }],
           markupPrice: roundedMarkup,
           travellerInfo: travelers.map((t: any) => {
-
             const traveller: any = {
               ti: t.title,
               fN: t.firstName,
@@ -1352,7 +1298,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
     const travelers: any[] = [];
 
     const createTraveler = (baseData: any, travelerIndex: number) => {
-      // Create separate arrays for each SSR type
       const ssrSeatInfos: Array<{ key: string; code: string }> = [];
       const ssrMealInfos: Array<{ key: string; code: string }> = [];
       const ssrBaggageInfos: Array<{ key: string; code: string }> = [];
@@ -1363,7 +1308,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         hasBaggage: !!selectedBaggagePerTravelerPerSegment[travelerIndex]
       });
 
-      // ==================== SEATS ====================
       if (selectedSeatsPerTravelerPerSegment[travelerIndex]) {
         const travelerSeats = selectedSeatsPerTravelerPerSegment[travelerIndex];
         Object.entries(travelerSeats).forEach(([segmentId, seatId]) => {
@@ -1377,15 +1321,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         });
       }
 
-      // ==================== MEALS ====================
       if (selectedMealsPerTravelerPerSegment[travelerIndex]) {
         const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[travelerIndex];
         Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
           Object.entries(meals).forEach(([mealId, quantity]) => {
             if (quantity > 0) {
               let mealCode = mealId;
-
-              // Find the actual meal code from mealOptions
               const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
               for (const flight of flights) {
                 const mealOptionsData = flight.fareOptions?.[0]?.meals;
@@ -1400,7 +1341,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                   }
                 }
               }
-
               for (let i = 0; i < quantity; i++) {
                 ssrMealInfos.push({
                   key: segmentId,
@@ -1413,16 +1353,32 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         });
       }
 
-      // ==================== BAGGAGE ====================
       if (selectedBaggagePerTravelerPerSegment[travelerIndex]) {
         const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[travelerIndex];
-        const segmentIds = Object.keys(travelerBaggageBySegment);
-        const isConnectingFlight = segmentIds.length > 1;
 
-        Object.entries(travelerBaggageBySegment).forEach(([segmentId, baggageItems], idx) => {
-          // For connecting flights, only send baggage on the first segment
-          if (isConnectingFlight && idx > 0) {
-            console.log(`  - Skipping baggage on segment ${segmentId} (connecting flight)`);
+        const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+
+        const segmentToJourney: { [segmentId: string]: number } = {};
+        let currentJourney = 0;
+        let previousDate = '';
+
+        flights.forEach((flight: any) => {
+          const segmentId = flight.segmentId;
+          const departureDate = flight.departure?.date;
+          if (previousDate && departureDate !== previousDate) {
+            currentJourney++;
+          }
+          segmentToJourney[segmentId] = currentJourney;
+          previousDate = departureDate;
+        });
+
+        const baggageAddedForJourney: { [journey: number]: boolean } = {};
+
+        Object.entries(travelerBaggageBySegment).forEach(([segmentId, baggageItems]) => {
+          const journeyIndex = segmentToJourney[segmentId];
+
+          if (baggageAddedForJourney[journeyIndex]) {
+            console.log(`  - Skipping baggage on segment ${segmentId} (already added for journey ${journeyIndex})`);
             return;
           }
 
@@ -1430,8 +1386,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
             if (quantity > 0) {
               let bagCode = baggageId;
 
-              // Find the actual baggage code from the baggageOptions
-              const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
               for (const flight of flights) {
                 const baggageOptionsData = flight.fareOptions?.[0]?.baggageOptions;
                 if (baggageOptionsData && baggageOptionsData[segmentId]) {
@@ -1453,12 +1407,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
                 });
               }
               console.log(`  - Baggage: ${bagCode} (x${quantity}) on segment ${segmentId}`);
+              baggageAddedForJourney[journeyIndex] = true;
             }
           });
         });
       }
 
-      // Build the traveler object - NO nested ssrSelections!
       const traveler = {
         type: baseData.type || 'adult',
         title: baseData.title || 'Mr',
@@ -1472,7 +1426,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
         di: baseData.di || ''
       };
 
-      // Add SSR arrays only if they have items
       if (ssrSeatInfos.length > 0) {
         traveler['ssrSeatInfos'] = ssrSeatInfos;
       }
@@ -1486,7 +1439,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData, booking
       return traveler;
     };
 
-    // Build travelers from travelerInfo
     if (travelerInfo?.travelers && Array.isArray(travelerInfo.travelers)) {
       travelerInfo.travelers.forEach((t: any, index: number) => {
         travelers.push(createTraveler(t, index));
