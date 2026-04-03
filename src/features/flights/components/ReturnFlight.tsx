@@ -1,6 +1,6 @@
 import React from 'react';
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, ArrowUpCircle, Plane, Loader2 } from 'lucide-react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { ArrowLeft, Plane, Loader2 } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
@@ -49,8 +49,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [fareModalType, setFareModalType] = useState<'departure' | 'return'>('departure');
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [displayLimit, setDisplayLimit] = useState(10);
+  const observerRef = useRef<HTMLDivElement | null>(null);
    const [filters, setFilters] = useState({
       refundable: false,
       nonRefundable: false,
@@ -260,9 +260,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         searchQuery: {
           cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
           paxInfo: {
-            ADULT: travelerDetails.adults || 1,
-            CHILD: travelerDetails.children || 0,
-            INFANT: travelerDetails.infants || 0
+            ADULT: travelerDetails.adults.toString(),
+            CHILD: travelerDetails.children.toString(),
+            INFANT: travelerDetails.infants.toString()
           },
           routeInfos: [
             {
@@ -276,23 +276,20 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               travelDate: initialReturnDate,
             },
           ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
         },
-        page: currentPage,
-        limit: itemsPerPage,
       };
 
       fetchFlights(payload);
     }
-  }, [fetchFlights, currentPage, itemsPerPage]);
+  }, [fetchFlights]);
 
   useEffect(() => {
     if (departureFlights.length > 0 && !selectedDepartureFlight) {
-      setSelectedDepartureFlight(departureFlights[0]);
+      setSelectedDepartureFlight(departureFlights[0] || null);
     }
     // Automatically select the first return flight if available
     if (returnFlights.length > 0 && !selectedReturnFlight) {
-      setSelectedReturnFlight(returnFlights[0]);
+      setSelectedReturnFlight(returnFlights[0] || null);
     }
   }, [departureFlights, returnFlights]);
 
@@ -311,23 +308,23 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
     setSelectedDepartureFlight(null);
     setSelectedReturnFlight(null);
-    setCurrentPage(1); // Reset to page 1 on new search
-
-    // Add page/limit to payload
-    fetchFlights({ ...payload, page: 1, limit: itemsPerPage });
+    // Trigger fetch
+    fetchFlights({ ...payload });
   };
 
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= Math.ceil(totalFlights / itemsPerPage)) {
-      setCurrentPage(newPage);
-      // useEffect will trigger fetch
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && pairedFlights.length > displayLimit) {
+        setDisplayLimit((prev) => prev + 10);
+      }
+    }, { threshold: 0.1 });
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
     }
-  };
 
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setItemsPerPage(parseInt(e.target.value));
-    setCurrentPage(1);
-  };
+    return () => observer.disconnect();
+  }, [pairedFlights.length, displayLimit]);
 
   const handleBookNow = () => {
     // Find the paired flight data
@@ -414,15 +411,13 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     airIndia: false,
     indigo: false,
     indigoAlt: false,
-    // Add any other filter fields you have
+  
   });
 
-  // Re-apply filters after reset
-  // applyFiltersAndSort(true);   // true = skip page reset
+  
 };
 
   const totalPrice = (selectedDepartureFlight?.price || 0) + (selectedReturnFlight?.price || 0);
-  const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
 
   return (
     <div className="min-h-screen bg-gray-50 pt-20">
@@ -458,20 +453,24 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         onSelectDate={handleDateSelect}
       />
 {/*  main content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<div className='flex justify-center' >
 
-<ReturnFilters 
+  <ReturnFilters 
   filters={filters} 
   setFilters={setFilters} 
   onReset={resetFilters} 
 />
+
+<div className="max-w-12xl w-245">
+
+
 
         {activeSearchParams.returnDate && (
           <div className="space-y-6">
 
             {/* Paired Flights Display */}
             <div className="space-y-4">
-              {pairedFlights.map((pair) => (
+              {pairedFlights.slice(0, displayLimit).map((pair) => (
                 <PairedFlightCard
                   key={pair.combinationId}
                   departureFlight={pair.departure}
@@ -551,7 +550,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
                   fromLocation={fromLocation}
                   toLocation={toLocation}
-                  activeSearchParams={activeSearchParams}
+                  activeSearchParams={{
+                    ...activeSearchParams,
+                    returnDate: activeSearchParams.returnDate || ''
+                  }}
                 />
               ))}
             </div>
@@ -589,90 +591,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             )}
 
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-4 py-4 bg-white rounded-lg shadow-sm">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-600">Items per page:</span>
-                  <select
-                    value={itemsPerPage}
-                    onChange={handleItemsPerPageChange}
-                    className="border rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="10">10</option>
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                  </select>
-                </div>
-
-                <div className="text-sm text-gray-600">
-                  Page <span className="font-bold">{currentPage}</span> of{' '}
-                  <span className="font-bold">{totalPages}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handlePageChange(1)}
-                    disabled={currentPage === 1}
-                    className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="First Page"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Previous Page"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNum;
-                      if (totalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (currentPage <= 3) {
-                        pageNum = i + 1;
-                      } else if (currentPage >= totalPages - 2) {
-                        pageNum = totalPages - 4 + i;
-                      } else {
-                        pageNum = currentPage - 2 + i;
-                      }
-
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => handlePageChange(pageNum)}
-                          className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${currentPage === pageNum
-                            ? 'bg-blue-600 text-white shadow-md'
-                            : 'hover:bg-gray-100 text-gray-700'
-                            }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Next Page"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => handlePageChange(totalPages)}
-                    disabled={currentPage === totalPages}
-                    className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Last Page"
-                  >
-                    <ArrowUpCircle className="w-4 h-4 rotate-90" />
-                  </button>
-                </div>
+            {/* Observer for Infinite Scroll */}
+            {pairedFlights.length > displayLimit && (
+              <div ref={observerRef} className="py-4 flex justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
               </div>
             )}
           </div>
@@ -728,6 +650,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         )}
 
       </div>
+</div>
+      
     </div>
   );
 }

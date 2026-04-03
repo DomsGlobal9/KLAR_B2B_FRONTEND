@@ -7,7 +7,7 @@ import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
 import DateSelector from './Common/DateSelector';
-import PaginationControls from './OneWayFlights/PaginationControls';
+
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import OneWayFilters from './FlightsFilterBar/OneWayFilters';
 
@@ -46,8 +46,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   });
   const [flights, setFlights] = useState<FlightData[]>([]);
   const [filteredFlights, setFilteredFlights] = useState<FlightData[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [displayLimit, setDisplayLimit] = useState(10);
+  const observerRef = useRef<HTMLDivElement | null>(null);
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [selectedFlight, setSelectedFlight] = useState<FlightData | null>(null);
@@ -179,9 +179,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     setSelectedDate(firstRoute.travelDate);
     const payloadWithPagination = {
-      ...payload,
-      page: currentPage,
-      limit: itemsPerPage,
+      ...payload
     };
 
     fetchFlights(payloadWithPagination);
@@ -319,7 +317,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     if (!skipPageReset) {
-      setCurrentPage(1);
+      setDisplayLimit(10);
     }
   };
 
@@ -350,43 +348,21 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     return dates;
   };
 
-  // Calculate total pages based on metadata from API
-  const totalPages = Math.ceil((searchMetadata.totalFlights || 0) / itemsPerPage);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-
-      if (searchParams && lastSearchPayload) {
-        const payload = {
-          ...lastSearchPayload,
-          page: newPage,
-          limit: itemsPerPage,
-        };
-        fetchFlights(payload);
-        scrollToTop();
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && filteredFlights.length > displayLimit) {
+        setDisplayLimit((prev) => prev + 10);
       }
-    }
-  };
+    }, { threshold: 0.1 });
 
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newLimit = parseInt(e.target.value);
-    setItemsPerPage(newLimit);
-    setCurrentPage(1);
-
-    if (searchParams && lastSearchPayload) {
-      const payload = {
-        ...lastSearchPayload,
-        page: 1,
-        limit: newLimit,
-      };
-      fetchFlights(payload);
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
     }
-  };
+
+    return () => observer.disconnect();
+  }, [filteredFlights.length, displayLimit]);
 
   /* New state for storing the payload */
 
@@ -478,16 +454,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               </div>
             ) : (
               <>
-                <OneWayFlightList flights={filteredFlights} />
+                <OneWayFlightList flights={filteredFlights.slice(0, displayLimit)} />
 
-                {/*  Pagination */}
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={handleItemsPerPageChange}
-                />
+                {/* Observer for Infinite Scroll */}
+                {filteredFlights.length > displayLimit && (
+                  <div ref={observerRef} className="py-4 flex justify-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                  </div>
+                )}
               </>
             )}
           </div>

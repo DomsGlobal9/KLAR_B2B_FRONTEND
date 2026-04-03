@@ -9,8 +9,8 @@ interface ReturnFiltersProps {
 
 export default function ReturnFilters({ filters, setFilters, onReset }: ReturnFiltersProps) {
   return (
-    <div className="w-72 flex-shrink-0">
-      <div className="sticky top-24 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-10">
+    <div className="w-72">
+      <div className="sticky top-24 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-10 over">
 
         <div className="flex justify-between items-center">
           <h3 className="font-semibold text-xl">Filters</h3>

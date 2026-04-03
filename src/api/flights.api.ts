@@ -19,13 +19,14 @@ export const searchFlights = async (params: any) => {
 
   latestPayload = params;
 
-  const page = params.page || 1;
-  const limit = params.limit || 10;
+  // const page = params.page || 1;
+  // const limit = params.limit || 10;
 
   const payload = formatFlightSearchPayload(params);
 
-  const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
+  // const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
 
+const response = await flightsAPI.post(`/api/flights/search`, payload);
 
 
   return response.data;
