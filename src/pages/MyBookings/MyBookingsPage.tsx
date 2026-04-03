@@ -94,61 +94,84 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
   };
 
   const handleConfirmCancellation = async () => {
-    if (isCancelling) return;
+  if (isCancelling) return;
 
-    setIsCancelling(true);
-    setCancellationError(null);
+  setIsCancelling(true);
+  setCancellationError(null);
 
-    try {
-      const bookingId = booking?.order?.bookingId || booking?.bookingId;
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+  try {
+    const bookingId = booking?.order?.bookingId || booking?.bookingId;
+    console.log('=== CANCELLATION DEBUG ===');
+    console.log('1. Booking ID:', bookingId);
+    
+    const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+    const tripInfos = itemInfos?.tripInfos || [];
+    const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+    
+    console.log('2. Item Infos:', itemInfos);
+    console.log('3. Trip Infos:', tripInfos);
+    console.log('4. Traveller Infos:', travellerInfos);
 
-      const trips = [];
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            const firstSegment = trip.sI[0];
-            const lastSegment = trip.sI[trip.sI.length - 1];
-            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
+    const trips = [];
+    if (tripInfos.length > 0) {
+      tripInfos.forEach((trip: any) => {
+        if (trip.sI && trip.sI.length > 0) {
+          const firstSegment = trip.sI[0];
+          const lastSegment = trip.sI[trip.sI.length - 1];
+          const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
 
-            trips.push({
-              src: firstSegment.da.code,
-              dest: lastSegment.aa.code,
-              departureDate: pureDate,
-              travellers: travellerInfos.map((t: any) => ({
-                fn: t.fN || '',
-                ln: t.lN || ''
-              }))
-            });
-          }
-        });
-      }
-
-      const cancellationRequestData: any = {
-        bookingId: bookingId,
-        remarks: cancellationRemarks || "Customer requested cancellation"
-      };
-
-      if (trips.length > 0) {
-        cancellationRequestData.trips = trips;
-      }
-
-      await confirmCancellation (bookingId, cancellationRequestData);
-
-      setShowCancellationCharges(false);
-      onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
-      alert('Booking cancelled successfully!');
-      onClose();
-    } catch (error: any) {
-      console.error('Error cancelling booking:', error);
-      setCancellationError(error.response?.data?.message || 'Failed to cancel booking');
-      // Don't close the modal on error, show error in the charges modal
-    } finally {
-      setIsCancelling(false);
+          trips.push({
+            src: firstSegment.da.code,
+            dest: lastSegment.aa.code,
+            departureDate: pureDate,
+            travellers: travellerInfos.map((t: any) => ({
+              fn: t.fN || '',
+              ln: t.lN || ''
+            }))
+          });
+        }
+      });
     }
-  };
+
+    const cancellationRequestData: any = {
+      bookingId: bookingId,
+      remarks: cancellationRemarks || "Customer requested cancellation"
+    };
+
+    if (trips.length > 0) {
+      cancellationRequestData.trips = trips;
+    }
+
+    console.log('5. Final Request Data:', JSON.stringify(cancellationRequestData, null, 2));
+    
+    const response = await confirmCancellation(bookingId, cancellationRequestData);
+    console.log('6. API Response:', response);
+
+    setShowCancellationCharges(false);
+    onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
+    alert('Booking cancelled successfully!');
+    onClose();
+  } catch (error: any) {
+    console.error('=== CANCELLATION ERROR ===');
+    console.error('Full error object:', error);
+    console.error('Error response:', error.response);
+    console.error('Error data:', error.response?.data);
+    console.error('Error status:', error.response?.status);
+    console.error('Error message:', error.message);
+    
+    // Show more specific error message
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error ||
+                        error.response?.data?.errors?.join(', ') ||
+                        error.message || 
+                        'Failed to cancel booking';
+    
+    setCancellationError(errorMessage);
+    alert(`Cancellation failed: ${errorMessage}`); // This will show the real error
+  } finally {
+    setIsCancelling(false);
+  }
+};
 
   const order = booking?.order || booking;
   const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
@@ -378,6 +401,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
           isLoading={isCancelling}
           error={cancellationError}
           remarks={cancellationRemarks}
+          bookingId={booking?.order?.bookingId || booking?.bookingId}
         />
       )}
     </div>
