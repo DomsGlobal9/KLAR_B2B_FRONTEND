@@ -430,3 +430,23 @@ export const getFlightSegmentDetails = async (segmentId: string, payload: any) =
   const response = await flightsAPI.post(`/flights/segment/${segmentId.split(',')[0]}`, payload);
   return response.data;
 };
+
+export const bookingService = {
+// Recent Bookings
+    getRecentBookings: async (limit = 5) => {
+        const response = await flightsAPI.get(`api/booking/recent?limit=${limit}`);
+        return response.data;
+    },
+
+    // Booking Stats (Today's bookings, Monthly Revenue, etc.)
+    getBookingStats: async () => {
+        const response = await flightsAPI.get('api/flights/my-booking/stats');
+        return response.data;
+    },
+
+    // All User Bookings (if needed later)
+    getUserBookings: async (page = 1, limit = 10) => {
+        const response = await flightsAPI.get(`api/flights/my-booking/user?page=${page}&limit=${limit}`);
+        return response.data;
+    }
+};

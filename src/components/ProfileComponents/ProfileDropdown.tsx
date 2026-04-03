@@ -75,9 +75,9 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
   ];
 
     return (
-        <div className="absolute top-16 right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+        <div className="absolute w-60 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             {/* User Header */}
-            <div className="p-5 border-b border-gray-100 bg-gray-50/50">
+            <div className="p-2 border-b border-gray-100 bg-gray-50/50">
                 <h3 className="text-lg font-bold text-gray-900">
                     {getUserDisplayName()}
                 </h3>
@@ -85,7 +85,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
             </div>
 
       {/* Menu Items */}
-      <div className="py-2">
+      <div>
         {menuItems.map((item) => (
           <Link
             key={item.name}

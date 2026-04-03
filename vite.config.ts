@@ -17,6 +17,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/api/b2b': {
+        target: 'http://localhost:5010', // your backend
+        changeOrigin: true,
+      },
       // Hotel search service — port 5012
       '/api/search': {
         target: 'http://localhost:5012',

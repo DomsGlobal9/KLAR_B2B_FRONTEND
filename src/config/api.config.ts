@@ -19,6 +19,13 @@ export const API_ENDPOINTS = {
     VERIFY_EMAIL: '/api/booking/auth/verify-email',
   },
 
+ MARKUP: {
+  GET_ALL: '/api/markup/my-markup',
+  BULK_UPDATE: '/api/markup/bulk-update',
+  DELETE: (serviceType: string) => `/api/markup/${serviceType}`,
+  MONTHLY_REVENUE: '/api/markup/monthly-revenue',
+},
+
   // Flights
   FLIGHTS: {
     SEARCH: '/api/search/flights/search',
