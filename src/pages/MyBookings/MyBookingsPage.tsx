@@ -293,7 +293,9 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             <div className="bg-gray-50 p-3 rounded-lg">
               <p className="text-xs text-gray-500">Status</p>
               <p className={`font-semibold capitalize ${getStatusColor(order?.status || booking?.status)}`}>
-                {order?.status || booking?.status || 'Unknown'}
+               {typeof (order?.status || booking?.status) === 'string'
+  ? (order?.status || booking?.status)
+  : 'Unknown'}
               </p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
