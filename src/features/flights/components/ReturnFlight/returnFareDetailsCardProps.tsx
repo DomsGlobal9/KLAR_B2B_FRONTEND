@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, ArrowRight, ArrowLeft, AlertCircle, Check } from 'lucide-react';
+import { useState } from 'react';
+import { X, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react';
 import { checkPriceAvailability } from '@/api/flights.api';
 import { getFareRule } from '@/api/flights.api';
 import FareRuleCard from './returnFareRuleCardProp';
@@ -25,7 +25,6 @@ export default function ReturnFareDetailsCard({
     returnFlight,
     totalFare,
     currency = 'INR',
-    onConfirm,
     fromLocation,
     toLocation,
     travelDates
@@ -36,6 +35,8 @@ export default function ReturnFareDetailsCard({
     const [showFareRuleCard, setShowFareRuleCard] = useState(false);
     const [selectedFareRuleData, setSelectedFareRuleData] = useState<any>(null);
     const [selectedFareType, setSelectedFareType] = useState<string>('');
+    const [isFareLoading, setIsFareLoading] = useState(false);
+    const [isConfirmLoading, setIsConfirmLoading] = useState(false);
     const navigate = useNavigate();
 
     if (!isOpen) return null;
@@ -110,18 +111,23 @@ export default function ReturnFareDetailsCard({
 
     const handleFareSelect = async (flightType: 'departure' | 'return', fareId: string) => {
         console.log('Fare ID clicked:', fareId);
-        console.log('Flight Type:', flightType);
+
+        setIsFareLoading(true);
+
         try {
             const fareRuleResponse = await getFareRule(fareId);
-            console.log('Fare rule fetched for ID:', fareId);
-            console.log('Fare rule response:', fareRuleResponse);
+
             setSelectedFareRuleData({ ...fareRuleResponse, fareId });
             setSelectedFareType(flightType === 'departure' ? 'Departure' : 'Return');
             setShowFareRuleCard(true);
+
             if (flightType === 'departure') setDepartureFareRule(fareRuleResponse);
             else setReturnFareRule(fareRuleResponse);
+
         } catch (error) {
-            console.error(`Failed to fetch fare rule for ${flightType} with ID ${fareId}:`, error);
+            console.error(`Failed to fetch fare rule:`, error);
+        } finally {
+            setIsFareLoading(false);
         }
     };
 
@@ -140,6 +146,7 @@ export default function ReturnFareDetailsCard({
 
     const handleConfirm = async () => {
         if (selectedDepartureFare && selectedReturnFare) {
+            setIsConfirmLoading(true);
             try {
                 const priceIds = [selectedDepartureFare, selectedReturnFare];
                 const priceAvailabilityResponse = await checkPriceAvailability(priceIds);
@@ -166,13 +173,15 @@ export default function ReturnFareDetailsCard({
                     timestamp: new Date().toISOString()
                 };
                 sessionStorage.setItem('roundTripBookingData', JSON.stringify(bookingData));
-                onClose();
+                // onClose();
                 navigate('/booking/traveller-info', {
                     state: { departureFareId: selectedDepartureFare, returnFareId: selectedReturnFare, priceAvailability: priceAvailabilityResponse?.data }
                 });
             } catch (error: any) {
                 console.error('Failed to check price availability:', error);
                 alert(error.response?.data?.message || error.message || 'Failed to check fare availability. Please try again.');
+            } finally {
+                setIsConfirmLoading(false);
             }
         }
     };
@@ -180,14 +189,14 @@ export default function ReturnFareDetailsCard({
     // ─── Badge config per fareIdentifier ───────────────────────────────
     const getBadgeStyle = (fareIdentifier: string) => {
         switch (fareIdentifier) {
-            case 'ECO VALUE':      return { bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' };
-            case 'ECO CLASSIC':    return { bg: '#f0fdf4', border: '#86efac', color: '#15803d' };
-            case 'PUBLISHED':      return { bg: '#faf5ff', border: '#d8b4fe', color: '#7e22ce' };
+            case 'ECO VALUE': return { bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' };
+            case 'ECO CLASSIC': return { bg: '#f0fdf4', border: '#86efac', color: '#15803d' };
+            case 'PUBLISHED': return { bg: '#faf5ff', border: '#d8b4fe', color: '#7e22ce' };
             case 'SPECIAL_RETURN': return { bg: '#fff7ed', border: '#fdba74', color: '#c2410c' };
-            case 'UPFRONT':        return { bg: '#fdf4ff', border: '#e879f9', color: '#86198f' };
-            case 'SME':            return { bg: '#f0fdf4', border: '#4ade80', color: '#166534' };
-            case 'FLEXI_PLUS':     return { bg: '#fff7ed', border: '#fb923c', color: '#9a3412' };
-            default:               return { bg: '#f3f4f6', border: '#d1d5db', color: '#374151' };
+            case 'UPFRONT': return { bg: '#fdf4ff', border: '#e879f9', color: '#86198f' };
+            case 'SME': return { bg: '#f0fdf4', border: '#4ade80', color: '#166534' };
+            case 'FLEXI_PLUS': return { bg: '#fff7ed', border: '#fb923c', color: '#9a3412' };
+            default: return { bg: '#f3f4f6', border: '#d1d5db', color: '#374151' };
         }
     };
 
@@ -353,6 +362,31 @@ export default function ReturnFareDetailsCard({
 
     return (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
+
+
+            {isFareLoading && (
+                <div style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'rgba(255,255,255,0.7)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000
+                }}>
+                    <div style={{
+                        padding: '14px 22px',
+                        background: '#fff',
+                        borderRadius: 10,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                        fontSize: 14,
+                        fontWeight: 600
+                    }}>
+                        Loading fare details...
+                    </div>
+                </div>
+            )}
+
             <div style={{ background: '#fff', borderRadius: 18, boxShadow: '0 24px 64px rgba(0,0,0,0.18)', maxWidth: 980, width: '100%', maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily: "'DM Sans', sans-serif" }}>
                 <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');`}</style>
 
@@ -460,17 +494,22 @@ export default function ReturnFareDetailsCard({
                         </button>
                         <button
                             onClick={handleConfirm}
-                            disabled={!selectedDepartureFare || !selectedReturnFare}
+                            disabled={!selectedDepartureFare || !selectedReturnFare || isConfirmLoading}
                             style={{
-                                padding: '10px 28px', border: 'none', borderRadius: 10,
-                                fontSize: 13.5, fontWeight: 700, cursor: selectedDepartureFare && selectedReturnFare ? 'pointer' : 'not-allowed',
-                                background: selectedDepartureFare && selectedReturnFare ? 'linear-gradient(135deg,#3b82f6,#1d4ed8)' : '#e5e7eb',
-                                color: selectedDepartureFare && selectedReturnFare ? '#fff' : '#9ca3af',
-                                boxShadow: selectedDepartureFare && selectedReturnFare ? '0 4px 14px rgba(59,130,246,0.28)' : 'none',
-                                transition: 'all 0.15s'
+                                padding: '10px 28px',
+                                border: 'none',
+                                borderRadius: 10,
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                cursor: selectedDepartureFare && selectedReturnFare && !isConfirmLoading ? 'pointer' : 'not-allowed',
+                                background: selectedDepartureFare && selectedReturnFare
+                                    ? 'linear-gradient(135deg,#3b82f6,#1d4ed8)'
+                                    : '#e5e7eb',
+                                color: '#fff',
+                                opacity: isConfirmLoading ? 0.7 : 1
                             }}
                         >
-                            Continue to Book
+                            {isConfirmLoading ? 'Checking...' : 'Continue to Book'}
                         </button>
                     </div>
                 </div>

@@ -1,4 +1,4 @@
-import { Plane, ChevronDown, ArrowRight, ArrowLeft, Luggage, Wifi, Coffee, Briefcase } from 'lucide-react';
+import { Plane, ArrowRight, ArrowLeft, Luggage, Wifi, Coffee, Briefcase } from 'lucide-react';
 import { Flight, LocationInfo, SearchParams } from '../../types/types.returnFlight';
 import { formatDateForDisplay } from '../../utils/utils';
 
