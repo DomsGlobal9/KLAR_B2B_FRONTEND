@@ -213,9 +213,11 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
           {tripInfos.length > 0 && tripInfos.map((trip: any, tripIndex: number) => (
             <div key={tripIndex} className="mb-6">
-              <h4 className="font-semibold text-gray-900 mb-3">Flight {tripIndex + 1}</h4>
+              <h4 className="font-semibold text-gray-900 mb-3">Journey - {tripIndex + 1}</h4>
               {trip.sI && trip.sI.map((segment: any, segIndex: number) => (
+                
                 <div key={segIndex} className="bg-blue-50 p-4 rounded-lg mb-3">
+                  
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-lg">{segment.fD?.aI?.code} {segment.fD?.fN}</span>

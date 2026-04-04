@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
-  timeout: 20000,
+  // timeout: 20000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -365,6 +365,7 @@ export const getCancellationCharges = async (
   }
 ) => {
   try {
+    console.log("The cancellation data we get", JSON.stringify(cancellationData, null, 2));
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
       {

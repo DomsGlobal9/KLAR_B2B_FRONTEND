@@ -63,8 +63,8 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   const responseData = cancellationData?.data || cancellationData;
 
   console.log('Cancellation Data received:', cancellationData);
-console.log('Response Data extracted:', responseData);
-console.log('Trips extracted:', responseData?.trips);
+  console.log('Response Data extracted:', responseData);
+  console.log('Trips extracted:', responseData?.trips);
 
   // Extract booking details
   const bookingId = responseData?.bookingId ||
@@ -149,15 +149,13 @@ console.log('Trips extracted:', responseData?.trips);
     setInternalError(null);
 
     try {
-      // Prepare the cancellation data for API call
       const bookingIdToCancel = bookingId || responseData?.bookingId || cancellationData?.bookingId;
 
       if (!bookingIdToCancel) {
         throw new Error('Booking ID is missing');
       }
 
-      // Extract traveller information from bookingDetails
-      const travellers = [];
+      const travellers: any = [];
       if (bookingDetails) {
         const itemInfos = bookingDetails?.itemInfos?.AIR || bookingDetails?.itemInfos;
         const travellerInfos = itemInfos?.travellerInfos || bookingDetails?.travellerInfo || [];
@@ -168,15 +166,13 @@ console.log('Trips extracted:', responseData?.trips);
         })));
       }
 
-      // Prepare trips data for cancellation API
       const tripsData = trips.map((trip: any) => ({
         src: trip.src,
         dest: trip.dest,
         departureDate: trip.departureDate ? new Date(trip.departureDate).toISOString().split('T')[0] : '',
-        travellers: travellers.length > 0 ? travellers : [] // Use actual traveller data if available
+        travellers: travellers.length > 0 ? travellers : []
       }));
 
-      // Call the confirm cancellation API
       const cancellationResponse = await confirmCancellation(bookingIdToCancel, {
         bookingId: bookingIdToCancel,
         remarks: remarks,
@@ -185,18 +181,27 @@ console.log('Trips extracted:', responseData?.trips);
 
       console.log("Cancellation successful:", cancellationResponse);
 
-      // If the parent provided onConfirmCancel, call it for additional handling
       if (onConfirmCancel) {
         await onConfirmCancel();
       }
 
-      // The modal will be closed by the parent after successful cancellation
-      // Optionally, you can call onClose here if needed
-      // onClose();
-
     } catch (err: any) {
       console.error('Error during cancellation:', err);
-      setInternalError(err.response?.data?.message || err.message || 'Failed to cancel booking. Please try again.');
+
+      const errorStatus = err.response?.status;
+      const errorData = err.response?.data;
+      const errorMessage = errorData?.message || errorData?.error || err.message || '';
+
+      console.log('Error status:', errorStatus);
+      console.log('Error data:', errorData);
+
+      if (errorStatus === 400 && (errorMessage.toLowerCase().includes('pending') || errorData?.status === 'PENDING')) {
+        setInternalError('Your cancellation request has been submitted and is pending processing. You will receive a confirmation once processed.');
+      } else if (errorStatus === 400) {
+        setInternalError(errorMessage || 'Your cancellation request has been submitted and is pending processing. You will receive a confirmation once processed.');
+      } else {
+        setInternalError(errorMessage || 'Failed to cancel booking. Please try again.');
+      }
     } finally {
       setIsCancelling(false);
     }
@@ -489,8 +494,8 @@ console.log('Trips extracted:', responseData?.trips);
                   onClick={handleConfirmCancellation}
                   disabled={!confirmed || isCancelling}
                   className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors ${!confirmed || isCancelling
-                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                      : 'bg-red-600 text-white hover:bg-red-700'
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-red-600 text-white hover:bg-red-700'
                     }`}
                 >
                   {isCancelling ? 'Processing...' : 'Confirm Cancellation'}

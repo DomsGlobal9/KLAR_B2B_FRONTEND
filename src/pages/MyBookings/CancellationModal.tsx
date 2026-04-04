@@ -76,7 +76,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       const tripInfos = itemInfos?.tripInfos || [];
       const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
-      // Filter selected travellers
       const selectedTravellerInfos = travellerInfos.filter((traveller: Traveller, index: number) => {
         const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
         return selectedTravellers.includes(travellerId);
@@ -103,24 +102,27 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         });
       }
 
+      const sortedTrips = trips.sort((a, b) => a.departureDate.localeCompare(b.departureDate));
+
       const cancellationData: any = {
         bookingId: bookingId,
         remarks: remarks.trim(),
-        selectedTravellers: selectedTravellers // Add this to pass selected travellers info
+        selectedTravellers: selectedTravellers
       };
 
-      if (trips.length > 0) {
-        cancellationData.trips = trips;
+      if (sortedTrips.length > 0) {
+        cancellationData.trips = sortedTrips;
       }
+
+      console.log('📅 Sorted trips by date:', sortedTrips.map(t => `${t.src}→${t.dest} on ${t.departureDate}`).join(' | '));
 
       const response = await getCancellationCharges(bookingId, cancellationData);
       console.log("Cancellation charges API response:", response);
 
-      // Pass the charges data and remarks to parent
       onProceed({
         charges: response?.data || response,
         remarks: remarks.trim(),
-        selectedTravellers: selectedTravellers // Pass selected travellers to parent
+        selectedTravellers: selectedTravellers
       });
 
     } catch (err: any) {
