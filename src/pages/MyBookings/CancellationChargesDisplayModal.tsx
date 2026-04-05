@@ -44,6 +44,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   isLoading: externalLoading = false,
   error: externalError = null,
   remarks: externalRemarks = '',
+  bookingId: propBookingId,
 }) => {
   const [confirmed, setConfirmed] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -142,6 +143,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   // Check if booking is eligible for cancellation
   const isEligibleForCancellation = cancellationFee !== undefined && cancellationData !== null;
 
+  // ✅ KEEP THIS SIMPLER VERSION
   const handleConfirmCancellation = async () => {
     if (!confirmed || isCancelling) return;
 
@@ -149,42 +151,10 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     setInternalError(null);
 
     try {
-      const bookingIdToCancel = bookingId || responseData?.bookingId || cancellationData?.bookingId;
-
-      if (!bookingIdToCancel) {
-        throw new Error('Booking ID is missing');
-      }
-
-      const travellers: any = [];
-      if (bookingDetails) {
-        const itemInfos = bookingDetails?.itemInfos?.AIR || bookingDetails?.itemInfos;
-        const travellerInfos = itemInfos?.travellerInfos || bookingDetails?.travellerInfo || [];
-
-        travellers.push(...travellerInfos.map((traveller: any) => ({
-          fn: traveller.fN || traveller.firstName || '',
-          ln: traveller.lN || traveller.lastName || ''
-        })));
-      }
-
-      const tripsData = trips.map((trip: any) => ({
-        src: trip.src,
-        dest: trip.dest,
-        departureDate: trip.departureDate ? new Date(trip.departureDate).toISOString().split('T')[0] : '',
-        travellers: travellers.length > 0 ? travellers : []
-      }));
-
-      const cancellationResponse = await confirmCancellation(bookingIdToCancel, {
-        bookingId: bookingIdToCancel,
-        remarks: remarks,
-        trips: tripsData
-      });
-
-      console.log("Cancellation successful:", cancellationResponse);
-
+      // Just call the parent's handler - it will make the API call
       if (onConfirmCancel) {
         await onConfirmCancel();
       }
-
     } catch (err: any) {
       console.error('Error during cancellation:', err);
 

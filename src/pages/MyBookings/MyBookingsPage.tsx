@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getMyFlightBookings, getTripJackBooking, confirmCancellation  } from '../../api/flights.api';
+import { getMyFlightBookings, getTripJackBooking, confirmCancellation } from '../../api/flights.api';
 import CancellationModal from './CancellationModal';
 import CancellationChargesDisplayModal from './CancellationChargesDisplayModal';
 
 const getStatusColor = (status: any) => {
   // Handle non-string status values
   const statusString = typeof status === 'string' ? status : '';
-  
+
   const colors = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
@@ -101,9 +101,16 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
     try {
       const bookingId = booking?.order?.bookingId || booking?.bookingId;
+      console.log('=== CANCELLATION DEBUG ===');
+      console.log('1. Booking ID:', bookingId);
+
       const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
       const tripInfos = itemInfos?.tripInfos || [];
       const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+
+      console.log('2. Item Infos:', itemInfos);
+      console.log('3. Trip Infos:', tripInfos);
+      console.log('4. Traveller Infos:', travellerInfos);
 
       const trips = [];
       if (tripInfos.length > 0) {
@@ -135,16 +142,32 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         cancellationRequestData.trips = trips;
       }
 
-      await confirmCancellation (bookingId, cancellationRequestData);
+      console.log('5. Final Request Data:', JSON.stringify(cancellationRequestData, null, 2));
+
+      const response = await confirmCancellation(bookingId, cancellationRequestData);
+      console.log('6. API Response:', response);
 
       setShowCancellationCharges(false);
       onCancelSuccess(booking?.order?.bookingId || booking?.bookingId);
       alert('Booking cancelled successfully!');
       onClose();
     } catch (error: any) {
-      console.error('Error cancelling booking:', error);
-      setCancellationError(error.response?.data?.message || 'Failed to cancel booking');
-      // Don't close the modal on error, show error in the charges modal
+      console.error('=== CANCELLATION ERROR ===');
+      console.error('Full error object:', error);
+      console.error('Error response:', error.response);
+      console.error('Error data:', error.response?.data);
+      console.error('Error status:', error.response?.status);
+      console.error('Error message:', error.message);
+
+      // Show more specific error message
+      const errorMessage = error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.response?.data?.errors?.join(', ') ||
+        error.message ||
+        'Failed to cancel booking';
+
+      setCancellationError(errorMessage);
+      alert(`Cancellation failed: ${errorMessage}`); // This will show the real error
     } finally {
       setIsCancelling(false);
     }
@@ -213,11 +236,9 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
           {tripInfos.length > 0 && tripInfos.map((trip: any, tripIndex: number) => (
             <div key={tripIndex} className="mb-6">
-              <h4 className="font-semibold text-gray-900 mb-3">Journey - {tripIndex + 1}</h4>
+              <h4 className="font-semibold text-gray-900 mb-3">Flight {tripIndex + 1}</h4>
               {trip.sI && trip.sI.map((segment: any, segIndex: number) => (
-                
                 <div key={segIndex} className="bg-blue-50 p-4 rounded-lg mb-3">
-                  
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-lg">{segment.fD?.aI?.code} {segment.fD?.fN}</span>
@@ -272,7 +293,10 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             <div className="bg-gray-50 p-3 rounded-lg">
               <p className="text-xs text-gray-500">Status</p>
               <p className={`font-semibold capitalize ${getStatusColor(order?.status || booking?.status)}`}>
-                {order?.status || booking?.status || 'Unknown'}
+                {/* {order?.status || booking?.status || 'Unknown'} */}
+                {typeof (order?.status || booking?.status) === 'string'
+                  ? (order?.status || booking?.status)
+                  : 'Unknown'}
               </p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
@@ -380,6 +404,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
           isLoading={isCancelling}
           error={cancellationError}
           remarks={cancellationRemarks}
+          bookingId={booking?.order?.bookingId || booking?.bookingId}
         />
       )}
     </div>
