@@ -57,7 +57,14 @@ export default function MealSelectionComponent({
 
     // Get meal options from sessionStorage
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-    const currentSegmentMealOptions = priceData?.data?.flights?.[0]?.fareOptions?.[0]?.meals?.[currentSegmentIdForMeals] || [];
+    const currentSegmentMealOptions = (() => {
+        const flights = priceData?.data?.flights || [];
+        for (const flight of flights) {
+            const meals = flight?.fareOptions?.[0]?.meals?.[currentSegmentIdForMeals];
+            if (meals && meals.length > 0) return meals;
+        }
+        return [];
+    })();
     const isMealAvailableFromAPI = currentSegmentMealOptions.length > 0;
 
     if (!isMealAvailableFromAPI) {

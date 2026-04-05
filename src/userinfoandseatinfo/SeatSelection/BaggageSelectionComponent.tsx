@@ -72,8 +72,14 @@ export default function BaggageSelectionComponent({
   // Get baggage options from sessionStorage
   const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
   const allFlights = priceData?.data?.flights || [];
-  const currentSegmentBaggageOptions = priceData?.data?.flights?.find((f: any) => f.segmentId === currentSegmentIdForBaggage)
-    ?.fareOptions?.[0]?.baggageOptions?.[currentSegmentIdForBaggage] || [];
+  const currentSegmentBaggageOptions = (() => {
+    const flights = priceData?.data?.flights || [];
+    for (const flight of flights) {
+      const baggage = flight?.fareOptions?.[0]?.baggageOptions?.[currentSegmentIdForBaggage];
+      if (baggage && baggage.length > 0) return baggage;
+    }
+    return [];
+  })();
 
   const isBaggageAvailableFromAPI = currentSegmentBaggageOptions.length > 0;
   const isRoundTrip = allFlights.length === 2 &&

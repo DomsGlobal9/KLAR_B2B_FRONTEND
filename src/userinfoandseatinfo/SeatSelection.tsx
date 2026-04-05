@@ -100,6 +100,22 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
   const [timeLeft, setTimeLeft] = useState(10 * 60);
 
   useEffect(() => {
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+    const flights: any[] = priceData?.data?.flights || [];
+    if (flights.length === 0) return;
+
+    const segmentIds = flights.map((f: any) => f.segmentId).filter(Boolean);
+    if (segmentIds.length === 0) return;
+
+    setCurrentSegmentIdForMeals(segmentIds[0]);
+    setCurrentSegmentIdForBaggage(segmentIds[0]);
+
+    // Seed availableSegments so baggage/meal segment switchers work
+    // even if seat map API failed
+    setAvailableSegments(prev => (prev.length === 0 ? segmentIds : prev));
+  }, []);
+
+  useEffect(() => {
     const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
     if (storedTravelerInfo) {
       try {
@@ -519,7 +535,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
   const processSeatMapData = (apiResponse: any) => {
     try {
 
-      
+
       if (!apiResponse?.data?.flights || !Array.isArray(apiResponse.data.flights)) {
         console.error('Invalid seat map data structure:', apiResponse);
         return;
