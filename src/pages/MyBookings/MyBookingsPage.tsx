@@ -410,6 +410,8 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
   );
 };
 
+// Update the BookingCard component - replace the entire BookingCard component with this:
+
 const BookingCard = ({ booking, onViewDetails }) => {
   const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
   const passengerNames = getPassengerNames(travellerInfos);
@@ -423,10 +425,10 @@ const BookingCard = ({ booking, onViewDetails }) => {
     totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any }) => sum + (p.amount || 0), 0) || 0;
   }
 
-  // UPDATED: Safely get status string
+  // Safely get status string
   const status = typeof (booking?.order?.status || booking?.status) === 'string'
-    ? (booking?.order?.status || booking?.status)?.toLowerCase()
-    : 'unknown';
+    ? (booking?.order?.status || booking?.status)
+    : 'Unknown';
 
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
@@ -441,10 +443,9 @@ const BookingCard = ({ booking, onViewDetails }) => {
           <span className="text-gray-800">Flight</span>
         </div>
         <div className="absolute top-3 right-3">
-          {/* UPDATED: Display status safely */}
-          {/* <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
-            {typeof status === 'string' ? status : 'Unknown'}
-          </span> */}
+          <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
+            {status}
+          </span>
         </div>
       </div>
 
