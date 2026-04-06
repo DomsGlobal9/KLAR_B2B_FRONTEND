@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ArrowLeft, ArrowUpCircle, Plane, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpCircle, Plane, Loader2, ChevronDown, X } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
@@ -62,6 +62,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [selectedDate, setSelectedDate] = useState(activeSearchParams.departure);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [mobileActiveTab, setMobileActiveTab] = useState<'departure' | 'return'>('departure');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingTriggerRef = useRef<HTMLDivElement | null>(null);
@@ -143,7 +145,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         const returnList: any[] = [];
 
         response.data.flights.forEach((combinedFlight: any) => {
-          // Create departure flight object
           const departureFlight = {
             id: combinedFlight.onward.flightId,
             airline: combinedFlight.onward.airline.name,
@@ -173,7 +174,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             fareOptions: combinedFlight.onward.fareOptions,
           };
 
-          // Create return flight object
           const returnFlight = {
             id: combinedFlight.return.flightId,
             airline: combinedFlight.return.airline.name,
@@ -229,7 +229,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         const total = response.data.totalFlights || 0;
         setTotalFlights(total);
         
-        // Check if there are more flights to load
         const currentTotal = resetData ? departureList.length : departurePairedFlights.length + departureList.length;
         setHasMore(currentTotal < total);
       } else {
@@ -249,7 +248,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }
   }, [departurePairedFlights.length]);
 
-  // Setup intersection observer for infinite scrolling
   useEffect(() => {
     if (observerRef.current) {
       observerRef.current.disconnect();
@@ -407,55 +405,109 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-20">
-      <div>
+    <div className="min-h-screen bg-gray-50 pt-16 md:pt-20">
+      {/* Header Section */}
+      <div className="sticky top-0 z-40 bg-white shadow-sm md:shadow-none">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 text-white mb-4">
+          <div className="flex items-center gap-3 md:gap-4 py-3 md:py-4">
             <button
               onClick={onBack}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+              className="p-1.5 md:p-2 hover:bg-gray-100 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-6 h-6 text-blue-700" />
+              <ArrowLeft className="w-5 h-5 md:w-6 md:h-6 text-blue-700" />
             </button>
-            <h1 className="text-2xl font-bold text-blue-700">Search Results</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-blue-700">Search Results</h1>
           </div>
-          <CommonSearchBar
-            onSearch={handleSearch}
-            isLoading={isFetching}
-            initialParams={{
-              tripType: 'return',
-              from: activeSearchParams.from,
-              to: activeSearchParams.to,
-              departureDate: activeSearchParams.departure,
-              returnDate: activeSearchParams.returnDate,
-              cabinClass: 'ECONOMY',
-            }}
+          
+          <div className="pb-3 md:pb-4">
+            <CommonSearchBar
+              onSearch={handleSearch}
+              isLoading={isFetching}
+              initialParams={{
+                tripType: 'return',
+                from: activeSearchParams.from,
+                to: activeSearchParams.to,
+                departureDate: activeSearchParams.departure,
+                returnDate: activeSearchParams.returnDate,
+                cabinClass: 'ECONOMY',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Date Selector */}
+      <div className="sticky top-[72px] md:top-[88px] z-30 bg-gray-50 py-3 md:py-4 border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <DateSelector
+            dates={getDatesWithPrices()}
+            selectedDate={selectedDate}
+            onSelectDate={handleDateSelect}
           />
         </div>
       </div>
 
-      <DateSelector
-        dates={getDatesWithPrices()}
-        selectedDate={selectedDate}
-        onSelectDate={handleDateSelect}
-      />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
         {activeSearchParams.returnDate && (
           <>
-            {/* Two Column Layout for Departure and Return Flights */}
-            <div className="flex gap-6">
-              {/* Departure Flights Section - Left Side */}
-              <div className="flex-1 min-w-0">
-                <div className="sticky top-24">
-                  <div className="flex items-center gap-3 mb-4">
+            {/* Mobile Tab Navigation */}
+            <div className="md:hidden mb-4">
+              <div className="flex gap-2 bg-white rounded-lg p-1 shadow-sm">
+                <button
+                  onClick={() => setMobileActiveTab('departure')}
+                  className={`flex-1 py-2.5 px-4 rounded-md font-medium transition-all ${
+                    mobileActiveTab === 'departure'
+                      ? 'bg-blue-600 text-white shadow-md'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  Departure
+                  <span className="ml-1 text-xs">
+                    ({departurePairedFlights.length})
+                  </span>
+                </button>
+                <button
+                  onClick={() => setMobileActiveTab('return')}
+                  className={`flex-1 py-2.5 px-4 rounded-md font-medium transition-all ${
+                    mobileActiveTab === 'return'
+                      ? 'bg-green-600 text-white shadow-md'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  Return
+                  <span className="ml-1 text-xs">
+                    ({returnPairedFlights.length})
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Two Column Layout for Desktop, Tab Layout for Mobile */}
+            <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+              {/* Departure Flights Section */}
+              <div className={`${mobileActiveTab === 'departure' ? 'block' : 'hidden md:block'} flex-1 min-w-0`}>
+                <div className="md:sticky md:top-28">
+                  {/* Desktop Header */}
+                  <div className="hidden md:flex items-center gap-3 mb-4">
                     <div className="w-1 h-8 bg-blue-600 rounded-full"></div>
                     <h2 className="text-xl font-bold text-gray-900">Departure Flights</h2>
                     <span className="text-sm text-gray-500">
                       ({departurePairedFlights.length} flights)
                     </span>
                   </div>
-                  <div className="space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto pr-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                  
+                  {/* Mobile Header */}
+                  <div className="md:hidden flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-6 bg-blue-600 rounded-full"></div>
+                      <h2 className="text-lg font-bold text-gray-900">Departure Flights</h2>
+                    </div>
+                    <span className="text-xs text-gray-500">
+                      {departurePairedFlights.length} flights
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 md:space-y-4 max-h-[calc(100vh-250px)] md:max-h-[calc(100vh-200px)] overflow-y-auto scrollbar-hide">
                     {departurePairedFlights.map((flightData, index) => (
                       <SingleFlightCard
                         key={`departure-${flightData.combinationId}-${index}`}
@@ -474,7 +526,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                             setIsFetching(true);
                             const departureDetails = await getFlightDetailsBySegmentId(segmentId);
                             
-                            // Find corresponding return flight with same combinationId
                             const correspondingReturnFlight = returnPairedFlights.find(
                               r => r.combinationId === flightData.combinationId
                             );
@@ -532,17 +583,30 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 </div>
               </div>
 
-              {/* Return Flights Section - Right Side */}
-              <div className="flex-1 min-w-0">
-                <div className="sticky top-24">
-                  <div className="flex items-center gap-3 mb-4">
+              {/* Return Flights Section */}
+              <div className={`${mobileActiveTab === 'return' ? 'block' : 'hidden md:block'} flex-1 min-w-0`}>
+                <div className="md:sticky md:top-28">
+                  {/* Desktop Header */}
+                  <div className="hidden md:flex items-center gap-3 mb-4">
                     <div className="w-1 h-8 bg-green-600 rounded-full"></div>
                     <h2 className="text-xl font-bold text-gray-900">Return Flights</h2>
                     <span className="text-sm text-gray-500">
                       ({returnPairedFlights.length} flights)
                     </span>
                   </div>
-                  <div className="space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto pr-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                  
+                  {/* Mobile Header */}
+                  <div className="md:hidden flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-6 bg-green-600 rounded-full"></div>
+                      <h2 className="text-lg font-bold text-gray-900">Return Flights</h2>
+                    </div>
+                    <span className="text-xs text-gray-500">
+                      {returnPairedFlights.length} flights
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 md:space-y-4 max-h-[calc(100vh-250px)] md:max-h-[calc(100vh-200px)] overflow-y-auto scrollbar-hide">
                     {returnPairedFlights.map((flightData, index) => (
                       <SingleFlightCard
                         key={`return-${flightData.combinationId}-${index}`}
@@ -561,7 +625,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                             setIsFetching(true);
                             const returnDetails = await getFlightDetailsBySegmentId(segmentId);
                             
-                            // Find corresponding departure flight with same combinationId
                             const correspondingDepartureFlight = departurePairedFlights.find(
                               d => d.combinationId === flightData.combinationId
                             );
@@ -624,31 +687,31 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             <div ref={loadingTriggerRef} className="h-10 flex items-center justify-center mt-4">
               {isLoadingMore && (
                 <div className="flex items-center gap-2 text-gray-500">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Loading more flights...</span>
+                  <Loader2 className="w-4 h-4 md:w-5 md:h-5 animate-spin" />
+                  <span className="text-sm md:text-base">Loading more flights...</span>
                 </div>
               )}
               {!hasMore && departurePairedFlights.length > 0 && (
-                <div className="text-center text-gray-400 text-sm py-4">
+                <div className="text-center text-gray-400 text-xs md:text-sm py-4">
                   You've reached the end of the results
                 </div>
               )}
             </div>
 
-            {/* Book Now Button - Only show when both flights are selected */}
+            {/* Book Now Button - Responsive Bottom Bar */}
             {selectedDepartureFlight && selectedReturnFlight && (
-              <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-50">
-                <div className="max-w-7xl mx-auto flex items-center justify-between">
-                  <div>
-                    <div className="text-sm text-gray-600">Total Price</div>
-                    <div className="text-2xl font-bold text-gray-900">
+              <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-3 md:p-4 z-50 animate-slide-up">
+                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-center sm:text-left">
+                    <div className="text-xs md:text-sm text-gray-600">Total Price</div>
+                    <div className="text-xl md:text-2xl font-bold text-gray-900">
                       {selectedDepartureFlight.currency || '₹'} {(selectedDepartureFlight.price + selectedReturnFlight.price).toLocaleString()}
                     </div>
-                    <div className="text-xs text-gray-500">for round trip</div>
+                    <div className="text-[10px] md:text-xs text-gray-500">for round trip</div>
                   </div>
                   <button
                     onClick={handleBookNow}
-                    className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-lg"
+                    className="w-full sm:w-auto px-6 md:px-8 py-2.5 md:py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-lg active:scale-95 transform"
                   >
                     Book Now
                   </button>
@@ -656,19 +719,24 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             )}
 
+            {/* Add padding bottom when book now button is visible */}
+            {selectedDepartureFlight && selectedReturnFlight && (
+              <div className="h-24 md:h-28"></div>
+            )}
+
             {/* Initial Loading State */}
             {isFetching && departurePairedFlights.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100 mt-6">
-                <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Searching for the best fares</h3>
-                <p className="text-gray-500">Comparing hundreds of flights to find you the best deals...</p>
+              <div className="flex flex-col items-center justify-center py-12 md:py-20 bg-white rounded-xl shadow-sm border border-gray-100 mt-6">
+                <Loader2 className="w-10 h-10 md:w-12 md:h-12 text-blue-600 animate-spin mb-3 md:mb-4" />
+                <h3 className="text-lg md:text-xl font-bold text-gray-900 mb-2">Searching for the best fares</h3>
+                <p className="text-sm md:text-base text-gray-500 text-center px-4">Comparing hundreds of flights to find you the best deals...</p>
               </div>
             )}
 
             {/* Error State */}
             {fetchError && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-3">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="mb-6 p-3 md:p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2 md:gap-3">
+                <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -676,21 +744,22 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                <span>{fetchError}</span>
+                <span className="text-sm md:text-base">{fetchError}</span>
               </div>
             )}
 
             {/* No Results State */}
             {!isFetching && !fetchError && departurePairedFlights.length === 0 && returnPairedFlights.length === 0 && (
-              <div className="p-12 text-center bg-white rounded-lg border border-gray-200 mt-6">
-                <Plane className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-600 font-medium text-lg">No flights found</p>
-                <p className="text-gray-400 text-sm mt-1">Try adjusting your search criteria</p>
+              <div className="p-8 md:p-12 text-center bg-white rounded-lg border border-gray-200 mt-6">
+                <Plane className="w-12 h-12 md:w-16 md:h-16 text-gray-300 mx-auto mb-3 md:mb-4" />
+                <p className="text-gray-600 font-medium text-base md:text-lg">No flights found</p>
+                <p className="text-gray-400 text-xs md:text-sm mt-1">Try adjusting your search criteria</p>
               </div>
             )}
           </>
         )}
 
+        {/* Modals */}
         {showFareOptionsModal && modalFlight && (
           <FareOptionsModal
             modalFlight={modalFlight}
@@ -718,7 +787,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           />
         )}
 
-        {/* Return Fare Selection Modal */}
         {showReturnFareModal && returnFareModalData && (
           <ReturnFareDetailsCard
             isOpen={showReturnFareModal}
@@ -739,6 +807,33 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           />
         )}
       </div>
+
+      {/* Hide Scrollbar Styles */}
+      <style jsx global>{`
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .scrollbar-hide {
+          -ms-overflow-style: none;  /* IE and Edge */
+          scrollbar-width: none;  /* Firefox */
+        }
+        
+        @keyframes slide-up {
+          from {
+            transform: translateY(100%);
+          }
+          to {
+            transform: translateY(0);
+          }
+        }
+        
+        .animate-slide-up {
+          animation: slide-up 0.3s ease-out;
+        }
+      `}</style>
     </div>
   );
 }
