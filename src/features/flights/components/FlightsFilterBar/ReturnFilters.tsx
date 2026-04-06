@@ -1,96 +1,295 @@
-// src/features/flights/components/Common/ReturnFilters.tsx
-import React from 'react';
+import React, { useState, useMemo } from 'react';
+import { X } from 'lucide-react';
 
 interface ReturnFiltersProps {
-  filters: any;
-  setFilters: (filters: any) => void;
+  filters: {
+    refundable: boolean;
+    nonRefundable: boolean;
+    holdAvailable: boolean;
+    nonStop: boolean;
+    oneStop: boolean;
+    twoPlus: boolean;
+    priceMin: number;
+    priceMax: number;
+    arrivalBefore6: boolean;
+    arrival6to12: boolean;
+    arrival12to6: boolean;
+    arrivalAfter6: boolean;
+    airIndia: boolean;
+    indigo: boolean;
+    indigoAlt: boolean;
+  };
+  priceSummaries?: Record<string, number>;
+  setFilters: React.Dispatch<React.SetStateAction<any>>;
   onReset: () => void;
 }
 
-export default function ReturnFilters({ filters, setFilters, onReset }: ReturnFiltersProps) {
+export default function ReturnFilters({ filters, setFilters, onReset, priceSummaries }: ReturnFiltersProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const updateFilter = (key: string, value: any) => {
+    setFilters((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const removeFilter = (key: string) => {
+    if (key === 'priceRange') {
+      setFilters((prev: any) => ({ ...prev, priceMin: 0, priceMax: 100000 }));
+    } else {
+      updateFilter(key, false);
+    }
+  };
+
+  const appliedFilters = useMemo(() => {
+    const list: { label: string; key: string }[] = [];
+    if (filters.nonStop) list.push({ label: 'NON STOP', key: 'nonStop' });
+    if (filters.oneStop) list.push({ label: '1 STOP', key: 'oneStop' });
+    if (filters.twoPlus) list.push({ label: '2+ STOPS', key: 'twoPlus' });
+    if (filters.refundable) list.push({ label: 'REFUNDABLE', key: 'refundable' });
+    if (filters.nonRefundable) list.push({ label: 'NON-REFUNDABLE', key: 'nonRefundable' });
+    if (filters.airIndia) list.push({ label: 'AIR INDIA', key: 'airIndia' });
+    if (filters.indigo) list.push({ label: 'INDIGO', key: 'indigo' });
+    if (filters.arrivalBefore6) list.push({ label: 'BEFORE 6 AM', key: 'arrivalBefore6' });
+    if (filters.arrival6to12) list.push({ label: '6 AM - 12 PM', key: 'arrival6to12' });
+    if (filters.arrival12to6) list.push({ label: '12 PM - 6 PM', key: 'arrival12to6' });
+    if (filters.arrivalAfter6) list.push({ label: 'AFTER 6 PM', key: 'arrivalAfter6' });
+
+    if (filters.priceMin > 0 || filters.priceMax < 100000) {
+      list.push({
+        label: `₹ ${filters.priceMin.toLocaleString()} - ₹ ${filters.priceMax.toLocaleString()}`,
+        key: 'priceRange',
+      });
+    }
+
+    return list;
+  }, [filters]);
+
+  const popularFiltersList = [
+    { label: 'Non Stop', key: 'nonStop' },
+    { label: 'Refundable Fares', key: 'refundable' },
+    { label: '1 Stop', key: 'oneStop' },
+    { label: 'Air India', key: 'airIndia' },
+    { label: 'IndiGo', key: 'indigo' },
+    { label: 'Afternoon Arrival', key: 'arrival12to6' },
+  ];
+
+  const visiblePopularFilters = isExpanded ? popularFiltersList : popularFiltersList.slice(0, 4);
+
   return (
     <div className="w-72">
-      <div className="sticky top-24 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-10 over">
-
-        <div className="flex justify-between items-center">
-          <h3 className="font-semibold text-xl">Filters</h3>
-          <button onClick={onReset} className="text-blue-600 text-sm">Reset</button>
-        </div>
-
-        {/* Onward Journey */}
-        <div>
-          <h4 className="font-semibold text-lg mb-5 border-b pb-2">Onward Journey</h4>
-          
-          <div className="mb-6">
-            <h5 className="font-medium mb-3">Stops From Hyderabad</h5>
-            <div className="space-y-3">
-              <label className="flex justify-between">
-                <div className="flex items-center gap-3">
-                  <input type="checkbox" className="w-5 h-5 accent-blue-600" defaultChecked />
-                  <span>Non Stop</span>
-                </div>
-                <span>₹7,972</span>
-              </label>
-              <label className="flex justify-between">
-                <div className="flex items-center gap-3">
-                  <input type="checkbox" className="w-5 h-5 accent-blue-600" />
-                  <span>1 Stop</span>
-                </div>
-                <span>₹8,708</span>
-              </label>
+      <div className="sticky top-24 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
+        {/* Applied Filters Section */}
+        {appliedFilters.length > 0 && (
+          <div className="space-y-3 pb-6 border-b border-gray-100">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-lg text-gray-900">Applied Filters</h3>
+              <button
+                onClick={onReset}
+                className="text-blue-600 text-xs font-semibold hover:underline tracking-tight uppercase"
+              >
+                CLEAR ALL
+              </button>
             </div>
-          </div>
-
-          <div>
-            <h5 className="font-medium mb-4">Departure From Hyderabad</h5>
-            <div className="grid grid-cols-3 gap-3">
-              {['6 AM to 12 PM', '12 PM to 6 PM', 'After 6 PM'].map((t, i) => (
-                <div key={i} className="border rounded-xl p-3 text-center text-sm hover:border-blue-500 cursor-pointer">
-                  ☀️<br />{t}
+            <div className="flex flex-wrap gap-2 mt-2">
+              {appliedFilters.map((filter) => (
+                <div
+                  key={filter.key}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-black border border-black rounded-full text-[11px] font-bold text-white group transition-all hover:bg-gray-800"
+                >
+                  <span className="uppercase tracking-wide">{filter.label}</span>
+                  <button
+                    onClick={() => removeFilter(filter.key)}
+                    className="p-0.5 hover:bg-white/20 rounded-full transition-colors"
+                  >
+                    <X className="w-3 h-3 text-white" />
+                  </button>
                 </div>
               ))}
             </div>
           </div>
+        )}
+
+        {/* Popular Filters Section */}
+        <div className="space-y-4">
+          <h3 className="font-bold text-lg text-gray-900">Popular Filters</h3>
+          <div className="space-y-3">
+            {visiblePopularFilters.map((item) => (
+              <label key={item.key} className="flex items-center justify-between cursor-pointer group">
+                <div className="flex items-center gap-3">
+                  <div className="relative flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={(filters as any)[item.key]}
+                      onChange={(e) => updateFilter(item.key, e.target.checked)}
+                      className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                    />
+                  </div>
+                  <span className="text-[15px] text-gray-700 group-hover:text-gray-900 transition-colors">
+                    {item.label}
+                  </span>
+                </div>
+                {(() => {
+                  const p = priceSummaries?.[item.key];
+                  if (p && p > 0) {
+                    return (
+                      <span className="text-[13px] text-gray-500 tabular-nums">
+                        ₹ {p.toLocaleString()}
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
+              </label>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="text-blue-600 text-sm font-semibold hover:text-blue-700 transition-colors pt-1"
+          >
+            {isExpanded ? (
+              'Show less'
+            ) : (
+              <span className="flex items-center gap-1">+ {popularFiltersList.length - 4} more</span>
+            )}
+          </button>
         </div>
 
-        {/* Return Journey */}
-        <div>
-          <h4 className="font-semibold text-lg mb-5 border-b pb-2">Return Journey</h4>
-          
-          <div className="mb-6">
-            <h5 className="font-medium mb-3">Stops From Coimbatore</h5>
-            <div className="space-y-3">
-              <label className="flex justify-between">
-                <div className="flex items-center gap-3">
-                  <input type="checkbox" className="w-5 h-5 accent-blue-600" defaultChecked />
-                  <span>Non Stop</span>
-                </div>
-                <span>₹7,736</span>
-              </label>
-              <label className="flex justify-between">
-                <div className="flex items-center gap-3">
-                  <input type="checkbox" className="w-5 h-5 accent-blue-600" />
-                  <span>1 Stop</span>
-                </div>
-                <span>₹9,915</span>
-              </label>
+        {/* --- Keep existing sections below, but styled more cleanly --- */}
+
+        {/* Refund Type */}
+        <div className="pt-2">
+          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Refundability</h4>
+          <div className="space-y-3">
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.refundable}
+                onChange={(e) => updateFilter('refundable', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">Refundable</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.nonRefundable}
+                onChange={(e) => updateFilter('nonRefundable', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">Non-refundable</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Stops */}
+        <div className="pt-2">
+          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Stops</h4>
+          <div className="space-y-3">
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.nonStop}
+                onChange={(e) => updateFilter('nonStop', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">Non-stop</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.oneStop}
+                onChange={(e) => updateFilter('oneStop', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">1 stop</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.twoPlus}
+                onChange={(e) => updateFilter('twoPlus', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">2+ stops</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Price Range */}
+        <div className="pt-2">
+          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Price Range</h4>
+          <div className="flex gap-2 items-center">
+            <div className="relative flex-1">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs text-[10px]">₹</span>
+              <input
+                type="number"
+                placeholder="Min"
+                value={filters.priceMin || ''}
+                onChange={(e) => updateFilter('priceMin', Number(e.target.value) || 0)}
+                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 outline-none"
+              />
+            </div>
+            <span className="text-gray-300">−</span>
+            <div className="relative flex-1">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs text-[10px]">₹</span>
+              <input
+                type="number"
+                placeholder="Max"
+                value={filters.priceMax || ''}
+                onChange={(e) => updateFilter('priceMax', Number(e.target.value) || 100000)}
+                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 outline-none"
+              />
             </div>
           </div>
         </div>
 
-        {/* Airlines (Common) */}
-        <div>
-          <h4 className="font-medium mb-4">Airlines</h4>
-          <div className="space-y-3 text-sm">
-            {['Air India', 'Air India Express', 'IndiGo', 'Star Air'].map((name, i) => (
-              <label key={i} className="flex justify-between cursor-pointer">
-                <div className="flex items-center gap-3">
-                  <input type="checkbox" className="w-5 h-5 accent-blue-600" />
-                  <span>{name}</span>
-                </div>
-                <span className="text-gray-500">₹{Math.floor(Math.random() * 10000) + 7000}</span>
+        {/* Arrival Time */}
+        <div className="pt-2">
+          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Arrival Time</h4>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Before 6 AM', key: 'arrivalBefore6' },
+              { label: '6 AM – 12 PM', key: 'arrival6to12' },
+              { label: '12 PM – 6 PM', key: 'arrival12to6' },
+              { label: 'After 6 PM', key: 'arrivalAfter6' },
+            ].map((time) => (
+              <label key={time.key} className="flex flex-col gap-1.5 p-2 border border-gray-100 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={(filters as any)[time.key]}
+                  onChange={(e) => updateFilter(time.key, e.target.checked)}
+                  className="hidden"
+                />
+                <span className={`text-[11px] font-bold text-center ${(filters as any)[time.key] ? 'text-blue-600' : 'text-gray-600'}`}>
+                  {time.label}
+                </span>
               </label>
             ))}
+          </div>
+        </div>
+
+        {/* Airlines */}
+        <div className="pt-2">
+          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Airlines</h4>
+          <div className="space-y-3">
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.airIndia}
+                onChange={(e) => updateFilter('airIndia', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">Air India (AI)</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.indigo}
+                onChange={(e) => updateFilter('indigo', e.target.checked)}
+                className="w-5 h-5 rounded border-gray-300 accent-blue-600"
+              />
+              <span className="text-[15px] text-gray-700 group-hover:text-gray-900">IndiGo (6E)</span>
+            </label>
           </div>
         </div>
       </div>

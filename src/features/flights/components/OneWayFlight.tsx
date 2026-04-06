@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -10,6 +10,7 @@ import DateSelector from './Common/DateSelector';
 
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import OneWayFilters from './FlightsFilterBar/OneWayFilters';
+import FlightLoader from './Common/FlightLoader';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -40,12 +41,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     arrival6to12: false,
     arrivalAfter6: false,
     arrival12to6: false,
-    airIndia: false,
-    indigo: false,
-    indigoAlt: false,
+    departure6to12: false,
+    departure12to6: false,
+    departureAfter6: false,
+    airlines: [] as string[],
   });
   const [flights, setFlights] = useState<FlightData[]>([]);
-  const [filteredFlights, setFilteredFlights] = useState<FlightData[]>([]);
   const [displayLimit, setDisplayLimit] = useState(10);
   const observerRef = useRef<HTMLDivElement | null>(null);
 
@@ -83,9 +84,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         searchQuery: {
           cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
           paxInfo: {
-            ADULT: travelerDetails.adults.toString(),
-            CHILD: travelerDetails.children.toString(),
-            INFANT: travelerDetails.infants.toString()
+            ADULT: travelerDetails.adults,
+            CHILD: travelerDetails.children,
+            INFANT: travelerDetails.infants
           },
           routeInfos: [
             {
@@ -119,29 +120,25 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         const flightsData = response.data.flights || [];
 
         if (flightsData.length > 0) {
-          setFlights(flightsData);
-          setFilteredFlights(flightsData);
-        } else {
+          setFlights(prev => (payload.cursor ? [...prev, ...flightsData] : flightsData));
+        } else if (!payload.cursor) {
           setFlights([]);
-          setFilteredFlights([]);
         }
 
         setSearchMetadata({
           searchParams: response.data.searchParams,
           searchType: response.data.searchType,
-          totalFlights: response.data.totalFlights || flightsData.length,
+          totalFlights: response.data.totalFlights || (flightsData.length + (payload.cursor ? flights.length : 0)),
           routeCount: response.data.routeCount || 1,
         });
       } else {
         setFetchError('No flights found for the selected route');
-        setFlights([]);
-        setFilteredFlights([]);
+        if (!payload.cursor) setFlights([]);
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
       setFetchError('An error occurred while searching for flights');
-      setFlights([]);
-      setFilteredFlights([]);
+      if (!payload.cursor) setFlights([]);
     } finally {
       setIsFetching(false);
     }
@@ -185,19 +182,117 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     fetchFlights(payloadWithPagination);
   };
 
+  /**
+   * Effect to trigger a fresh search when the primary sort changes
+   * This ensures we get the global 'cheapest' or 'quickest' from the backend.
+   */
   useEffect(() => {
-    if (flights.length > 0) {
-      applyFiltersAndSort(true);
-    }
-  }, [sortBy, earliestSort, filters]);
+    if (lastSearchPayload) {
+      const sortMap: Record<string, string> = {
+        cheapest: 'CHEAPEST',
+        quickest: 'QUICKEST',
+        earliest: earliestSort === 'departure' ? 'EARLY_DEPARTURE' : 'EARLY_ARRIVAL'
+      };
 
-  const applyFiltersAndSort = (skipPageReset = false) => {
+      const updatedPayload = {
+        ...lastSearchPayload,
+        searchQuery: {
+          ...lastSearchPayload.searchQuery,
+          sort: sortMap[sortBy] || 'CHEAPEST'
+        },
+        cursor: undefined // Reset cursor for fresh sort
+      };
+
+      fetchFlights(updatedPayload);
+    }
+  }, [sortBy, earliestSort]);
+
+  const dynamicFilters = useMemo(() => {
+    let minPrice: number | null = null;
+    let maxPrice: number | null = null;
+    const airlinesPrice: Record<string, number> = {};
+    const stopsPrice: Record<string, number> = {
+      '0': 0,
+      '1': 0,
+      '2+': 0,
+    };
+    const departurePrice: Record<string, number> = {
+      '6to12': 0,
+      '12to6': 0,
+      'after6': 0,
+    };
+
+    flights.forEach((f) => {
+      if (!f.fareOptions || f.fareOptions.length === 0) return;
+      
+      const cheapest = Math.min(...f.fareOptions.map(fare => fare.totalFare));
+
+      // Min/Max overall
+      if (minPrice === null || cheapest < minPrice) minPrice = cheapest;
+      if (maxPrice === null || cheapest > maxPrice) maxPrice = cheapest;
+
+      // Per Airline
+      if (f.airline?.name) {
+        const airlineName = f.airline.name;
+        if (!airlinesPrice[airlineName] || cheapest < airlinesPrice[airlineName]) {
+          airlinesPrice[airlineName] = cheapest;
+        }
+      }
+
+      // Per Stop
+      const stopKey = f.stops === 0 ? '0' : f.stops === 1 ? '1' : '2+';
+      if (!stopsPrice[stopKey] || cheapest < stopsPrice[stopKey]) {
+        stopsPrice[stopKey] = cheapest;
+      }
+
+      const departure = f.departure;
+      if (departure && typeof departure.time === 'string') {
+        const timeStr: string = departure.time;
+        const parts = timeStr.split(':');
+        if (parts.length > 0 && parts[0]) {
+          const hour = parseInt(parts[0]);
+          if (!isNaN(hour)) {
+            let depKey = '';
+            if (hour >= 6 && hour < 12) depKey = '6to12';
+            else if (hour >= 12 && hour < 18) depKey = '12to6';
+            else if (hour >= 18) depKey = 'after6';
+
+            if (depKey && (!departurePrice[depKey] || cheapest < departurePrice[depKey])) {
+              departurePrice[depKey] = cheapest;
+            }
+          }
+        }
+      }
+    });
+
+    return {
+      minPrice: minPrice ?? 0,
+      maxPrice: maxPrice ?? 100000,
+      airlines: airlinesPrice,
+      stops: stopsPrice,
+      departure: departurePrice
+    };
+  }, [flights]);
+
+  const filteredFlights = useMemo(() => {
     if (!flights || flights.length === 0) {
-      setFilteredFlights([]);
-      return;
+      return [];
     }
 
     let filtered = [...flights];
+
+    // Same-day travel filter: hide past flights
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const isToday = selectedDate === todayStr;
+
+    if (isToday) {
+      filtered = filtered.filter((f) => {
+        if (!f.departure || !f.departure.date || !f.departure.time) return true;
+        const departureDateTime = new Date(`${f.departure.date}T${f.departure.time}`);
+        return departureDateTime > now;
+      });
+    }
 
     if (filters.refundable) {
       filtered = filtered.filter((f) => f.refundable);
@@ -216,7 +311,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
 
     filtered = filtered.filter((f) => {
-      const cheapestFare = f.fareOptions?.reduce(
+      if (!f.fareOptions || f.fareOptions.length === 0) return false;
+      const cheapestFare = f.fareOptions.reduce(
         (min, fare) => (fare.totalFare < min.totalFare ? fare : min),
         f.fareOptions[0],
       );
@@ -233,7 +329,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       filters.arrival12to6
     ) {
       filtered = filtered.filter((f) => {
-        if (!f.arrival?.date || !f.arrival?.time) return false;
+        if (!f.arrival || !f.arrival.date || !f.arrival.time) return false;
 
         const arrivalDateTime = `${f.arrival.date}T${f.arrival.time}`;
         const arrivalHour = new Date(arrivalDateTime).getHours();
@@ -245,18 +341,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         return false;
       });
     }
+    
+    if (filters.airlines && filters.airlines.length > 0) {
+      filtered = filtered.filter(f => f.airline?.name && filters.airlines.includes(f.airline.name));
+    }
 
     if (sortBy === 'cheapest') {
       filtered.sort((a, b) => {
-        // Handle potentially undefined fareOptions
-        if (
-          !a.fareOptions ||
-          !b.fareOptions ||
-          a.fareOptions.length === 0 ||
-          b.fareOptions.length === 0
-        ) {
-          return 0;
-        }
+        if (!a.fareOptions || !b.fareOptions || a.fareOptions.length === 0 || b.fareOptions.length === 0) return 0;
         const aPrice = Math.min(...a.fareOptions.map((f) => f.totalFare));
         const bPrice = Math.min(...b.fareOptions.map((f) => f.totalFare));
         return aPrice - bPrice;
@@ -265,61 +357,35 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       filtered.sort((a, b) => {
         const parseDuration = (duration: string): number => {
           if (!duration) return 0;
-
           const hours = duration.match(/(\d+)h/);
           const minutes = duration.match(/(\d+)m/);
-
           let totalMinutes = 0;
           if (hours) totalMinutes += parseInt(hours[1]) * 60;
           if (minutes) totalMinutes += parseInt(minutes[1]);
-
-          if (totalMinutes === 0 && !isNaN(parseInt(duration))) {
-            totalMinutes = parseInt(duration);
-          }
-
+          if (totalMinutes === 0 && !isNaN(parseInt(duration))) totalMinutes = parseInt(duration);
           return totalMinutes;
         };
-
-        const aDuration = parseDuration(a.duration);
-        const bDuration = parseDuration(b.duration);
-        return aDuration - bDuration;
+        return parseDuration(a.duration) - parseDuration(b.duration);
       });
     } else if (sortBy === 'earliest') {
       if (earliestSort === 'departure') {
         filtered.sort((a, b) => {
-          if (
-            !a.departure?.date ||
-            !a.departure?.time ||
-            !b.departure?.date ||
-            !b.departure?.time
-          ) {
-            return 0;
-          }
-          const aDateTime = `${a.departure.date}T${a.departure.time}`;
-          const bDateTime = `${b.departure.date}T${b.departure.time}`;
-          return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
+          if (!a.departure?.date || !a.departure?.time || !b.departure?.date || !b.departure?.time) return 0;
+          return new Date(`${a.departure.date}T${a.departure.time}`).getTime() - new Date(`${b.departure.date}T${b.departure.time}`).getTime();
         });
       } else {
         filtered.sort((a, b) => {
-          if (!a.arrival?.date || !a.arrival?.time || !b.arrival?.date || !b.arrival?.time) {
-            return 0;
-          }
-          const aDateTime = `${a.arrival.date}T${a.arrival.time}`;
-          const bDateTime = `${b.arrival.date}T${b.arrival.time}`;
-          return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
+          if (!a.arrival?.date || !a.arrival?.time || !b.arrival?.date || !b.arrival?.time) return 0;
+          return new Date(`${a.arrival.date}T${a.arrival.time}`).getTime() - new Date(`${b.arrival.date}T${b.arrival.time}`).getTime();
         });
       }
     }
 
-    setFilteredFlights((prev) => {
-      if (prev.length !== filtered.length) return filtered;
-      return filtered;
-    });
+    // Reset pagination to 10 when filters change functionally
+    setDisplayLimit(prev => Math.max(10, prev)); // Safely limits to minimum 10 without infinite loop since we don't depend on displayLimit
 
-    if (!skipPageReset) {
-      setDisplayLimit(10);
-    }
-  };
+    return filtered;
+  }, [flights, filters, sortBy, earliestSort]);
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -374,28 +440,25 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   // filters
   const resetFilters = () => {
-  setFilters({
-    refundable: false,
-    nonRefundable: false,
-    holdAvailable: false,
-    nonStop: false,
-    oneStop: false,
-    twoPlus: false,
-    priceMin: 0,
-    priceMax: 100000,
-    arrivalBefore6: false,
-    arrival6to12: false,
-    arrivalAfter6: false,
-    arrival12to6: false,
-    airIndia: false,
-    indigo: false,
-    indigoAlt: false,
-    // Add any other filter fields you have
-  });
-
-  // Re-apply filters after reset
-  applyFiltersAndSort(true);   // true = skip page reset
-};
+    setFilters({
+      refundable: false,
+      nonRefundable: false,
+      holdAvailable: false,
+      nonStop: false,
+      oneStop: false,
+      twoPlus: false,
+      priceMin: 0,
+      priceMax: 100000,
+      arrivalBefore6: false,
+      arrival6to12: false,
+      arrivalAfter6: false,
+      arrival12to6: false,
+      departure6to12: false,
+      departure12to6: false,
+      departureAfter6: false,
+      airlines: [],
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -434,38 +497,50 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       />
 
       {/* Main Content */}
-      <div className="max-w-2xl mx-auto px-4 py-2">
-        <div className="flex gap-4">
-          {/* Left Sidebar - Filters */}
-          <div className="flex gap-6">
+      <div className=" flex justify-center mx-auto px-4 py-2">
+        <div className="flex gap-2">
+          {/* Filter Sidebar & Flight Results */}
+          <div className="flex gap-4 w-full">
             <OneWayFilters
               filters={filters}
               setFilters={setFilters}
               onReset={resetFilters}
+              dynamicParams={dynamicFilters}
             />
-            
-         
 
-          {/* Flight Results */}
-          <div className="flex-1">
-            {isFetching ? (
-              <div className="flex justify-center items-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-              </div>
-            ) : (
-              <>
-                <OneWayFlightList flights={filteredFlights.slice(0, displayLimit)} />
-
-                {/* Observer for Infinite Scroll */}
-                {filteredFlights.length > displayLimit && (
-                  <div ref={observerRef} className="py-4 flex justify-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                  </div>
-                )}
-              </>
-            )}
+            {/* Flight Results */}
+            <div className="flex-1">
+              {(isFetching && flights.length === 0) ? (
+                <FlightLoader />
+              ) : (
+                <>
+                  <OneWayFlightList 
+                    flights={filteredFlights.slice(0, displayLimit)} 
+                    sortBy={sortBy}
+                    setSortBy={setSortBy}
+                    earliestSort={earliestSort}
+                    setEarliestSort={setEarliestSort}
+                  />
+                  
+                  {/* Infinite Scroll Loader */}
+                  {(isFetching && flights.length > 0) && (
+                    <div className="py-6 flex flex-col items-center justify-center bg-gray-50 rounded-xl border border-dashed border-gray-200 mt-4">
+                      <div className="flex gap-1 mb-2">
+                        <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
+                        <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce delay-150"></div>
+                        <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce delay-300"></div>
+                      </div>
+                      <p className="text-sm font-medium text-gray-500">Fetching more flights...</p>
+                    </div>
+                  )}
+                  
+                  {filteredFlights.length > displayLimit && (
+                    <div ref={observerRef} className="h-10" />
+                  )}
+                </>
+              )}
+            </div>
           </div>
-           </div>
         </div>
       </div>
 

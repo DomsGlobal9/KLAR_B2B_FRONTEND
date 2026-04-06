@@ -19,14 +19,23 @@ export const searchFlights = async (params: any) => {
 
   latestPayload = params;
 
-  // const page = params.page || 1;
-  // const limit = params.limit || 10;
+  const page = params.page || 1;
+   const cursor = params.cursor || null;
+  const limit = params.limit || 20;
 
   const payload = formatFlightSearchPayload(params);
 
-  // const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
+  const primary = params.primary || 'CHEAPEST';
+  const secondary = params.secondary || 'NONE';
 
-const response = await flightsAPI.post(`/api/flights/search`, payload);
+  const url = `/api/flights/search?limit=${limit}${
+    cursor ? `&cursor=${cursor}` : ''
+  }&primary=${primary}&secondary=${secondary}`;
+
+const response = await flightsAPI.post(url, payload);
+
+// const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
+// const response = await flightsAPI.post(`/api/flights/search`, payload);
 
 
   return response.data;
