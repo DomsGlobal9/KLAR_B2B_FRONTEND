@@ -519,7 +519,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
   const processSeatMapData = (apiResponse: any) => {
     try {
 
-      
+
       if (!apiResponse?.data?.flights || !Array.isArray(apiResponse.data.flights)) {
         console.error('Invalid seat map data structure:', apiResponse);
         return;
@@ -1110,10 +1110,17 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold text-blue-600">Klar</h1>
+              {/* KLAR Logo - Clickable */}
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="text-2xl font-bold text-blue-600 hover:text-blue-700 transition-colors"
+              >
+                Klar
+              </button>
               <nav className="flex gap-6">
+                {/* Flights Tab - Clickable */}
                 <button
-                  onClick={() => setActiveMainTab('flights')}
+                  onClick={() => navigate('/dashboard')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-gray-600 hover:bg-gray-50'
@@ -1122,8 +1129,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <Plane className="w-4 h-4" />
                   <span className="text-sm font-medium">Flights</span>
                 </button>
+
+                {/* Hotels Tab - Clickable */}
                 <button
-                  onClick={() => setActiveMainTab('hotels')}
+                  onClick={() => navigate('/dashboard')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-gray-600 hover:bg-gray-50'
@@ -1132,8 +1141,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <Hotel className="w-4 h-4" />
                   <span className="text-sm font-medium">Hotels</span>
                 </button>
+
+                {/* Visa Tab - Clickable */}
                 <button
-                  onClick={() => setActiveMainTab('visa')}
+                  onClick={() => navigate('/dashboard')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-gray-600 hover:bg-gray-50'
@@ -1142,8 +1153,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <FileText className="w-4 h-4" />
                   <span className="text-sm font-medium">Visa</span>
                 </button>
+
+                {/* Insurance Tab - Clickable */}
                 <button
-                  onClick={() => setActiveMainTab('insurance')}
+                  onClick={() => navigate('/dashboard')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-gray-600 hover:bg-gray-50'
