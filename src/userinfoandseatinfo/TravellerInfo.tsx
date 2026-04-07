@@ -1019,7 +1019,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
                 {/* Airline Logo and Info */}
                 <div className="flex sm:block items-center gap-3 w-full sm:w-auto">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-500 hover:bg-red-600 rounded-lg flex items-center justify-center">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#234977] rounded-lg flex items-center justify-center">
                     <span className="text-white font-bold text-sm sm:text-lg">
                       {flightDetails.airline.substring(0, 2).toUpperCase()}
                     </span>
@@ -1093,7 +1093,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
                 return (
                   <div key={index} className="bg-white rounded-lg border border-gray-200">
-                    <div className="bg-red-500 text-white px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
+                    <div className="bg-[#234977] text-white px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
                       {getTravelerTypeLabel(
                         traveler.type,
                         travelers.slice(0, index).filter(t => t.type === traveler.type).length
