@@ -150,14 +150,14 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   }, [timeLeft]);
 
   const Loader = () => (
-  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div className="bg-white rounded-lg p-6 flex flex-col items-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mb-4"></div>
-      <p className="text-gray-700 font-medium">Processing your booking...</p>
-      <p className="text-sm text-gray-500 mt-1">Please wait while we secure your seats</p>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 flex flex-col items-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mb-4"></div>
+        <p className="text-gray-700 font-medium">Processing your booking...</p>
+        <p className="text-sm text-gray-500 mt-1">Please wait while we secure your seats</p>
+      </div>
     </div>
-  </div>
-);
+  );
 
   // Helper function to get date ranges based on traveler type
   const getDateRangeForType = (type: 'adult' | 'child' | 'infant'): DateRange => {
@@ -575,7 +575,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     const updatedTravelers = [...travelers];
 
     if (field === 'title') {
-      value = value.replace(/\./g, ''); 
+      value = value.replace(/\./g, '');
     }
 
     updatedTravelers[index] = { ...updatedTravelers[index], [field]: value };
@@ -732,7 +732,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       return;
     }
 
-     setIsLoading(true);
+    setIsLoading(true);
 
     try {
       const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
@@ -879,8 +879,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.removeItem('bookingTimer');
       sessionStorage.removeItem('timerStartTime');
 
-       // Small delay to ensure all data is stored before navigation
-    await new Promise(resolve => setTimeout(resolve, 500));
+      // Small delay to ensure all data is stored before navigation
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       if (onContinue) {
         onContinue();
@@ -920,8 +920,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   return (
     <div className="min-h-screen bg-gray-50">
-        {/* Loader */}
-    {isLoading && <Loader />}
+      {/* Loader */}
+      {isLoading && <Loader />}
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
@@ -1614,7 +1614,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                     </button>
                     <button
                       onClick={handleContinue}
-                      className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
+                      className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-[#234977] hover:bg-[#1a3a5c] text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
                     >
                       Continue
                     </button>
