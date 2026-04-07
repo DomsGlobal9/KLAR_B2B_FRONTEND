@@ -1117,53 +1117,57 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                 className="cursor-pointer hover:opacity-80 transition-opacity"
               >
                 <img
-                  src= {Logo}
+                  src={Logo}
                   alt="Klar Logo"
-                  className="h-12 w-auto" 
+                  className="h-12 w-auto"
                 />
               </div>
-              <nav className="flex gap-6">
-                <button
-                  onClick={() => navigate('/')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Plane className="w-4 h-4" />
-                  <span className="text-sm font-medium">Flights</span>
-                </button>
-                <button
-                  onClick={() => navigate('/')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Hotel className="w-4 h-4" />
-                  <span className="text-sm font-medium">Hotels</span>
-                </button>
-                <button
-                  onClick={() => navigate('/')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span className="text-sm font-medium">Visa</span>
-                </button>
-                <button
-                  onClick={() => navigate('/')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Shield className="w-4 h-4" />
-                  <span className="text-sm font-medium">Insurance</span>
-                </button>
-              </nav>
+
+              {/* Capsule Container for Navigation */}
+              <div className="bg-gray-100 rounded-full p-1">
+                <nav className="flex gap-1">
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'flights'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Plane className="w-4 h-4" />
+                    <span className="text-sm font-medium">Flights</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'hotels'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Hotel className="w-4 h-4" />
+                    <span className="text-sm font-medium">Hotels</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'visa'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span className="text-sm font-medium">Visa</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'insurance'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span className="text-sm font-medium">Insurance</span>
+                  </button>
+                </nav>
+              </div>
             </div>
             <button
               onClick={() => navigate('/')}
