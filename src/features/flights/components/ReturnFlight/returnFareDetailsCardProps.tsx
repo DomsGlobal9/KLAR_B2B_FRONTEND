@@ -1,20 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   X,
-  CreditCard,
-  Briefcase,
-  Coffee,
-  Check,
-  Plane,
-  Clock,
-  ChevronDown,
-  ChevronUp,
   AlertCircle,
   ArrowRight,
   ArrowLeft
 } from 'lucide-react';
-import { checkPriceAvailability } from '@/api/flights.api';
-import { getFareRule } from '@/api/flights.api';
+import { checkPriceAvailability, getFareRule } from '@/api/flights.api';
 import FareRuleCard from './returnFareRuleCardProp';
 import { useNavigate } from 'react-router-dom';
 
@@ -29,6 +20,8 @@ interface ReturnFareDetailsCardProps {
     fromLocation?: { code: string; city: string };
     toLocation?: { code: string; city: string };
     travelDates?: { departure: string; return: string };
+    initialDepartureFareId?: string;
+    initialReturnFareId?: string;
 }
 
 export default function ReturnFareDetailsCard({
@@ -41,15 +34,16 @@ export default function ReturnFareDetailsCard({
     onConfirm,
     fromLocation,
     toLocation,
-    travelDates
+    travelDates,
+    initialDepartureFareId,
+    initialReturnFareId
 }: ReturnFareDetailsCardProps) {
-    const [selectedDepartureFare, setSelectedDepartureFare] = useState<string | null>(null);
-    const [selectedReturnFare, setSelectedReturnFare] = useState<string | null>(null);
+    const [selectedDepartureFare, setSelectedDepartureFare] = useState<string | null>(initialDepartureFareId || null);
+    const [selectedReturnFare, setSelectedReturnFare] = useState<string | null>(initialReturnFareId || null);
     const [activeFlightTab, setActiveFlightTab] = useState<'departure' | 'return'>('departure');
     const [showFareRuleCard, setShowFareRuleCard] = useState(false);
     const [selectedFareRuleData, setSelectedFareRuleData] = useState<any>(null);
     const [selectedFareType, setSelectedFareType] = useState<string>('');
-    const [showFilters, setShowFilters] = useState(false);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
     const [isVerifyingPrice, setIsVerifyingPrice] = useState(false);
     const navigate = useNavigate();
@@ -62,10 +56,6 @@ export default function ReturnFareDetailsCard({
     const departureFareOptions = departureData.fareOptions || [];
     const returnFareOptions = returnData.fareOptions || [];
 
-    const [departureFareRule, setDepartureFareRule] = useState<any>(null);
-    const [returnFareRule, setReturnFareRule] = useState<any>(null);
-
-    // ── All original logic untouched ─────────────────────────────────
     const formatDuration = (minutes: number) => {
         if (!minutes) return 'N/A';
         const hours = Math.floor(minutes / 60);
@@ -89,9 +79,14 @@ export default function ReturnFareDetailsCard({
             return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', weekday: 'short' });
         }
         if (dateString.includes('/')) {
-            const [day, month, year] = dateString.split('/');
-            const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-            return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', weekday: 'short' });
+            const parts = dateString.split('/');
+            if (parts.length === 3) {
+              const day = parseInt(parts[0]);
+              const month = parseInt(parts[1]);
+              const year = parseInt(parts[2]);
+              const date = new Date(year, month - 1, day);
+              return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', weekday: 'short' });
+            }
         }
         return dateString;
     };
@@ -123,17 +118,11 @@ export default function ReturnFareDetailsCard({
     };
 
     const handleFareSelect = async (flightType: 'departure' | 'return', fareId: string) => {
-        console.log('Fare ID clicked:', fareId);
-        console.log('Flight Type:', flightType);
         try {
             const fareRuleResponse = await getFareRule(fareId);
-            console.log('Fare rule fetched for ID:', fareId);
-            console.log('Fare rule response:', fareRuleResponse);
             setSelectedFareRuleData({ ...fareRuleResponse, fareId });
             setSelectedFareType(flightType === 'departure' ? 'Departure' : 'Return');
             setShowFareRuleCard(true);
-            if (flightType === 'departure') setDepartureFareRule(fareRuleResponse);
-            else setReturnFareRule(fareRuleResponse);
         } catch (error) {
             console.error(`Failed to fetch fare rule for ${flightType} with ID ${fareId}:`, error);
         }
@@ -164,6 +153,10 @@ export default function ReturnFareDetailsCard({
                     setIsVerifyingPrice(false);
                     return;
                 }
+                
+                // Call the onConfirm callback
+                onConfirm(selectedDepartureFare, selectedReturnFare);
+                
                 sessionStorage.setItem('selectedDepartureFareId', selectedDepartureFare);
                 sessionStorage.setItem('selectedReturnFareId', selectedReturnFare);
                 sessionStorage.setItem('departureFlightData', JSON.stringify(departureFlight));
@@ -195,9 +188,7 @@ export default function ReturnFareDetailsCard({
             }
         }
     };
-    // ─────────────────────────────────────────────────────────────────
 
-    // Color styles to cycle through for fare cards
     const fareStyles: { card: string; gradient: string; badge: string; body: string }[] = [
         {
             card: 'border border-blue-100 hover:border-blue-300 hover:shadow-md',
@@ -243,7 +234,6 @@ export default function ReturnFareDetailsCard({
         return (fareStyles[index % fareStyles.length] || fareStyles[0]) as { card: string; gradient: string; badge: string; body: string };
     };
 
-    // SVG check/cross icons
     const GreenCheck = () => (
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5">
             <circle cx="8" cy="8" r="8" fill="#22c55e" fillOpacity="0.15" />
@@ -268,7 +258,6 @@ export default function ReturnFareDetailsCard({
         <p className="text-[10px] font-bold text-gray-800 uppercase tracking-wide mt-3 mb-1.5">{label}</p>
     );
 
-    // ── Fare card ─────────────────────────────────────────────────────
     const FareCard = ({ fareOption, flightType, index }: { fareOption: any; flightType: 'departure' | 'return', index: number }) => {
         const selectedFare = flightType === 'departure' ? selectedDepartureFare : selectedReturnFare;
         const isSelected = selectedFare === fareOption.id;
@@ -281,14 +270,11 @@ export default function ReturnFareDetailsCard({
                 onClick={() => handleFareSelect(flightType, fareOption.id)}
                 className={`flex-none w-64 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 ${card}`}
             >
-                {/* Gradient background header */}
                 <div className={`${gradient} px-4 pt-4 pb-3`}>
-                    {/* Selected stripe */}
                     {isSelected && (
                         <div className="h-1 w-full bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full mb-3 -mx-4 -mt-4 px-0" style={{ marginLeft: '-16px', marginRight: '-16px', marginTop: '-16px', width: 'calc(100% + 32px)' }} />
                     )}
 
-                    {/* Price + check */}
                     <div className="flex items-start justify-between mb-1">
                         <div>
                             <p className="text-2xl font-bold text-gray-900 leading-none tracking-tight">
@@ -307,7 +293,6 @@ export default function ReturnFareDetailsCard({
                         )}
                     </div>
 
-                    {/* Fare name + seats */}
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
                         <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${badge}`}>
                             {fareOption.fareIdentifier || 'STANDARD'}
@@ -318,7 +303,6 @@ export default function ReturnFareDetailsCard({
                     </div>
                 </div>
 
-                {/* White body */}
                 <div className={`${body} px-4 pb-3 pt-1`}>
                     <SectionLabel label="Baggage" />
                     <FeatureRow ok label={`${details.baggage?.cB || 'N/A'} Cabin Baggage`} />
@@ -349,7 +333,6 @@ export default function ReturnFareDetailsCard({
         );
     };
 
-    // ── Flight summary strip ──────────────────────────────────────────
     const FlightStrip = ({ flightData, type }: { flightData: any; type: 'departure' | 'return' }) => {
         const seg0 = flightData.segments?.[0];
         const segLast = flightData.segments?.[flightData.segments.length - 1];
@@ -401,8 +384,6 @@ export default function ReturnFareDetailsCard({
     return (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-
-                {/* ── Header ───────────────────────────────────────────── */}
                 <div className="px-6 pt-5 pb-0 border-b border-gray-100">
                     <div className="flex items-start justify-between mb-4">
                         <div>
@@ -414,7 +395,6 @@ export default function ReturnFareDetailsCard({
                         </button>
                     </div>
 
-                    {/* Route strip */}
                     {fromLocation && toLocation && (
                         <div className="flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 mb-4 text-xs">
                             <span className="font-bold text-gray-900">{fromLocation.city}</span>
@@ -441,7 +421,6 @@ export default function ReturnFareDetailsCard({
                         </div>
                     )}
 
-                    {/* Tabs */}
                     <div className="flex">
                         {(['departure', 'return'] as const).map(tab => {
                             const isActive = activeFlightTab === tab;
@@ -470,8 +449,13 @@ export default function ReturnFareDetailsCard({
                     </div>
                 </div>
 
-                {/* ── Scrollable content ────────────────────────────────── */}
                 <div className="overflow-y-auto flex-1 px-6 py-5">
+                    {errorBanner && (
+                      <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+                        <AlertCircle size={16} />
+                        {errorBanner}
+                      </div>
+                    )}
                     {activeFlightTab === 'departure' && (
                         <>
                             <FlightStrip flightData={departureData} type="departure" />
@@ -500,7 +484,6 @@ export default function ReturnFareDetailsCard({
                     )}
                 </div>
 
-                {/* ── Footer ───────────────────────────────────────────── */}
                 <div className="border-t border-gray-100 px-6 py-4 flex items-center justify-between flex-wrap gap-3">
                     <div>
                         <p className="text-xs text-gray-500 mb-1">Total for round trip</p>
@@ -526,43 +509,38 @@ export default function ReturnFareDetailsCard({
                         </button>
                         <button
                             onClick={handleConfirm}
-                            disabled={!bothSelected}
-                            className={`px-7 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                            disabled={!bothSelected || isVerifyingPrice}
+                            className={`px-7 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                                 bothSelected
                                     ? 'bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md shadow-blue-200 hover:from-blue-600 hover:to-blue-800'
                                     : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                             }`}
                         >
-                            Continue to Book
+                            {isVerifyingPrice && (
+                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            )}
+                            {isVerifyingPrice ? 'Verifying...' : 'Continue to Book'}
                         </button>
                     </div>
                 </div>
             </div>
 
-            {/* Fare Rule Card — logic untouched */}
             {showFareRuleCard && selectedFareRuleData && (
                 <FareRuleCard
                     isOpen={showFareRuleCard}
-                    onClose={() => { console.log('Fare rule card closed without selection'); setShowFareRuleCard(false); }}
+                    onClose={() => setShowFareRuleCard(false)}
                     fareRuleData={selectedFareRuleData}
                     onSelect={() => {
-                        console.log('Fare selected and confirmed');
                         const fareId = selectedFareRuleData.fareId || selectedFareRuleData.id;
-                        console.log('Selected Fare ID:', fareId);
-                        console.log('Fare Type:', selectedFareType);
-                        console.log('Active Flight Tab:', activeFlightTab);
                         if (selectedFareType === 'Departure' || activeFlightTab === 'departure') {
-                            if (fareId) { console.log('Setting departure fare ID:', fareId); setSelectedDepartureFare(fareId); }
+                            if (fareId) setSelectedDepartureFare(fareId);
                         }
                         if (selectedFareType === 'Return' || activeFlightTab === 'return') {
-                            if (fareId) { console.log('Setting return fare ID:', fareId); setSelectedReturnFare(fareId); }
+                            if (fareId) setSelectedReturnFare(fareId);
                         }
                         setShowFareRuleCard(false);
                     }}
                     onCancel={() => {
-                        console.log('Fare selection cancelled');
-                        if (selectedFareType === 'Departure' || activeFlightTab === 'departure') { console.log('Clearing departure fare rule data'); setDepartureFareRule(null); }
-                        if (selectedFareType === 'Return' || activeFlightTab === 'return') { console.log('Clearing return fare rule data'); setReturnFareRule(null); }
                         setShowFareRuleCard(false);
                     }}
                     fareType={selectedFareType}

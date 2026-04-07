@@ -13,6 +13,12 @@ const flightsAPI = axios.create({
 
 let latestPayload: any = null;
 
+export const setLatestPayload = (payload: any) => {
+  latestPayload = payload;
+};
+
+export const getLatestPayload = () => latestPayload;
+
 
 
 export const searchFlights = async (params: any) => {
@@ -20,7 +26,6 @@ export const searchFlights = async (params: any) => {
   latestPayload = params;
 
   const page = params.page || 1;
-   const cursor = params.cursor || null;
   const limit = params.limit || 20;
 
   const payload = formatFlightSearchPayload(params);
@@ -28,9 +33,7 @@ export const searchFlights = async (params: any) => {
   const primary = params.primary || 'CHEAPEST';
   const secondary = params.secondary || 'NONE';
 
-  const url = `/api/flights/search?limit=${limit}${
-    cursor ? `&cursor=${cursor}` : ''
-  }&primary=${primary}&secondary=${secondary}`;
+  const url = `/api/flights/search?page=${page}&limit=${limit}&primary=${primary}&secondary=${secondary}`;
 
 const response = await flightsAPI.post(url, payload);
 

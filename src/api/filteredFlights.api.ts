@@ -1,5 +1,6 @@
 
 import axios, { AxiosResponse } from 'axios';
+import { setLatestPayload } from './flights.api';
 
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
@@ -33,7 +34,7 @@ export interface FilterOptions {
   indigo?: boolean | undefined;
   indigoAlt?: boolean | undefined;
   // Pagination
-  cursor?: string | null;
+  page?: number | undefined;
   limit?: number | undefined;
 }
 
@@ -81,12 +82,15 @@ function buildFilterQuery(filters: FilterOptions): string {
 
   // Airlines
   if (filters.airIndia) params.append('airline', 'AI');
-  if (filters.indigo) params.append('airline', '6E');
+  if (filters.indigo) {
+    params.append('airline', '6E');
+    params.append('airline', 'IGO');
+  }
   if (filters.indigoAlt) params.append('airline', 'IGO');
 
   // Pagination
-  if (filters.cursor) params.append('cursor', filters.cursor);
-  if (filters.limit) params.append('limit', filters.limit.toString());
+  if (filters.page) params.set('page', filters.page.toString());
+  if (filters.limit) params.set('limit', filters.limit.toString());
 
   return params.toString();
 }
@@ -104,5 +108,6 @@ export async function searchFlightsWithFilters(
   const queryString = buildFilterQuery(filters);
   const url = `/api/flights/search${queryString ? `?${queryString}` : ''}`;
 
+  setLatestPayload(searchPayload.searchQuery);
   return flightsAPI.post(url, searchPayload);
 }

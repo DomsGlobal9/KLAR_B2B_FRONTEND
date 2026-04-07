@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -10,6 +10,7 @@ import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import DateSelector from './Common/DateSelector';
 import MultiCityFilters from './FlightsFilterBar/MultiCityFilters';
+import { searchFlightsWithFilters } from '../../../api/filteredFlights.api';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -51,10 +52,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [selectedFareClass, setSelectedFareClass] = useState('economy');
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [totalFlights, setTotalFlights] = useState(0);
+  // Pagination State (Leg-specific)
+  const [legPagination, setLegPagination] = useState<Map<number, { page: number, hasMore: boolean }>>(new Map());
+  const LIMIT = 20;
   const [selectedDate, setSelectedDate] = useState('');
 
   useEffect(() => {
@@ -186,35 +186,61 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     };
   }, [loadStoredFares]);
 
-  const loadFlights = useCallback(async (payload: any) => {
-
+  const loadFlights = useCallback(async (payload: any, activeFilters?: any, targetPage = 1, _specificLegIndex?: number) => {
     setIsLoading(true);
-    setLegFlights(new Map());
     try {
-
       console.log("The multicity search payload we get", payload);
-      const response = await searchFlights(payload);
+      
+      const searchParams = {
+        ...payload,
+        searchQuery: { ...payload.searchQuery, searchType: 'MULTICITY' },
+        page: targetPage,
+        limit: LIMIT
+      };
 
+      let response;
+      if (activeFilters && Object.values(activeFilters).some(v => v === true || (typeof v === 'number' && v !== 0 && v !== 100000))) {
+        const apiResponse = await searchFlightsWithFilters(searchParams, activeFilters);
+        response = apiResponse.data;
+      } else {
+        response = await searchFlights(searchParams);
+      }
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
         const legs = response.data.flights;
-        const newLegFlights = new Map<number, FlightOption[]>();
+        const paginationMetadata = response.data.pagination;
 
-        legs.forEach((leg: any, index: number) => {
-          const legIndex = leg.legNumber ? leg.legNumber - 1 : index;
-          const flightOptions = leg.flights || [];
-          newLegFlights.set(legIndex, flightOptions);
+        setLegFlights(prevMap => {
+          const newMap = new Map(prevMap);
+          legs.forEach((leg: any, index: number) => {
+            const legIndex = leg.legNumber ? leg.legNumber - 1 : index;
+            const flightOptions = leg.flights || [];
+            
+            if (targetPage > 1) {
+              const existing = newMap.get(legIndex) || [];
+              newMap.set(legIndex, [...existing, ...flightOptions]);
+            } else {
+              newMap.set(legIndex, flightOptions);
+            }
+          });
+          return newMap;
         });
 
-        setLegFlights(newLegFlights);
-        setTotalFlights(response.data.totalFlights || legs.length);
-      } else {
-        setLegFlights(new Map());
-      setTotalFlights(0);
+        // Update leg-specific pagination
+        setLegPagination(prevMap => {
+          const newMap = new Map(prevMap);
+          legs.forEach((leg: any, index: number) => {
+            const legIndex = leg.legNumber ? leg.legNumber - 1 : index;
+            newMap.set(legIndex, {
+              page: targetPage,
+              hasMore: paginationMetadata ? paginationMetadata.hasNextPage : leg.flights?.length === LIMIT
+            });
+          });
+          return newMap;
+        });
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
-      setLegFlights(new Map());
     } finally {
       setIsLoading(false);
     }
@@ -237,9 +263,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           searchQuery: {
             cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
             paxInfo: {
-              ADULT: travelerDetails.adults.toString(),
-              CHILD: travelerDetails.children.toString(),
-              INFANT: travelerDetails.infants.toString()
+              ADULT: travelerDetails.adults,
+              CHILD: travelerDetails.children,
+              INFANT: travelerDetails.infants
             },
             routeInfos: parsedParams.segments.map((s: any) => ({
               fromCityOrAirport: { code: parseLocation(s.from).code },
@@ -256,14 +282,16 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   useEffect(() => {
     if (searchPayload) {
-      loadFlights({
-        ...searchPayload,
-        searchQuery: { ...searchPayload.searchQuery, searchType: 'MULTICITY' },
-        page: currentPage,
-        limit: itemsPerPage,
-      });
+      loadFlights(searchPayload, filters, 1);
     }
-  }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
+  }, [searchPayload, loadFlights, filters]);
+
+  const loadMoreForLeg = useCallback(() => {
+    const currentLegPag = legPagination.get(currentSegment);
+    if (!isLoading && currentLegPag?.hasMore && searchPayload) {
+      loadFlights(searchPayload, filters, currentLegPag.page + 1, currentSegment);
+    }
+  }, [isLoading, legPagination, currentSegment, searchPayload, filters, loadFlights]);
 
   const handleSearch = async (payload: any) => {
     const sq = payload.searchQuery;
@@ -276,7 +304,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setSegments(newSegments);
     setCurrentSegment(0);
     setSelectedFlights(new Map());
-    setCurrentPage(1);
+    setLegFlights(new Map());
+    setLegPagination(new Map());
 
     const adults = parseInt(sq.paxInfo.ADULT) || 1;
     const children = parseInt(sq.paxInfo.CHILD) || 0;
@@ -300,18 +329,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     );
 
     setSearchPayload(payload);
-  };
-
-  const handlePageChange = (newPage: number) => {
-    const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  };
-
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setItemsPerPage(parseInt(e.target.value));
-    setCurrentPage(1);
   };
 
   const handleSelectFlight = async (flight: FlightOption) => {
@@ -469,7 +486,64 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     onBookNow?.();
   };
 
-  const currentFlights = legFlights.get(currentSegment) || [];
+  const priceSummaries = useMemo(() => {
+    const flights = legFlights.get(currentSegment) || [];
+    const airlines: Record<string, number> = {};
+    const stops: Record<string, number> = {};
+
+    flights.forEach(f => {
+      if (!f.fareOptions || f.fareOptions.length === 0) return;
+      const price = Math.min(...f.fareOptions.map(fare => fare.totalFare));
+      const airlineName = f.airline?.name;
+      const stopCount = f.stops;
+
+      if (airlineName) {
+        if (!airlines[airlineName] || price < airlines[airlineName]) airlines[airlineName] = price;
+      }
+
+      const stopKey = stopCount === 0 ? 'NON_STOP' : stopCount === 1 ? 'ONE_STOP' : 'TWO_PLUS_STOPS';
+      if (!stops[stopKey] || price < stops[stopKey]) stops[stopKey] = price;
+    });
+
+    return { airlines, stops };
+  }, [legFlights, currentSegment]);
+
+  const filteredFlights = useMemo(() => {
+    const flights = legFlights.get(currentSegment) || [];
+    if (flights.length === 0) return [];
+
+    let filtered = [...flights];
+
+    if (filters.refundable) filtered = filtered.filter(f => f.fareOptions?.some(fare => fare.refundable));
+    if (filters.nonRefundable) filtered = filtered.filter(f => f.fareOptions?.every(fare => !fare.refundable));
+    if (filters.nonStop) filtered = filtered.filter(f => f.stops === 0);
+    if (filters.oneStop) filtered = filtered.filter(f => f.stops === 1);
+    if (filters.twoPlus) filtered = filtered.filter(f => f.stops >= 2);
+
+    filtered = filtered.filter(f => {
+      if (!f.fareOptions || f.fareOptions.length === 0) return false;
+      const minPrice = Math.min(...f.fareOptions.map(fare => fare.totalFare));
+      return minPrice >= filters.priceMin && minPrice <= filters.priceMax;
+    });
+
+    if (filters.arrivalBefore6 || filters.arrival6to12 || filters.arrival12to6 || filters.arrivalAfter6) {
+      filtered = filtered.filter(f => {
+        if (!f.arrival?.time) return false;
+        const timeStr = f.arrival.time;
+        const hour = parseInt(timeStr.split(':')[0]);
+        if (filters.arrivalBefore6 && hour < 6) return true;
+        if (filters.arrival6to12 && hour >= 6 && hour < 12) return true;
+        if (filters.arrival12to6 && hour >= 12 && hour < 18) return true;
+        if (filters.arrivalAfter6 && hour >= 18) return true;
+        return false;
+      });
+    }
+
+    if (filters.airIndia) filtered = filtered.filter(f => f.airline?.code === 'AI');
+    if (filters.indigo) filtered = filtered.filter(f => f.airline?.code === '6E' || f.airline?.code === 'IGO');
+
+    return filtered;
+  }, [legFlights, currentSegment, filters]);
 
   //  filters 
   const resetFilters = () => {
@@ -491,13 +565,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     indigoAlt: false,
     });
 
-    // Optionally refresh current segment flights
+    // Trigger refresh
     if (searchPayload) {
-      loadFlights({
-        ...searchPayload,
-        page: 1,
-        limit: itemsPerPage,
-      });
+      setLegFlights(new Map());
+      setLegPagination(new Map());
+      loadFlights(searchPayload, filters, 1);
     }
   };
 
@@ -553,8 +625,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             filters={filters}
             setFilters={setFilters}
             onReset={resetFilters}
+            priceSummaries={priceSummaries}
           />
-          <div>
+          <div className="flex-1">
             {/* Sticky Bottom Summary Bar */}
             <SelectedFlightsBottomBar
               segments={segments}
@@ -566,17 +639,14 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             />
             <FlightList
               currentSegment={currentSegment}
-              flights={currentFlights}
+              flights={filteredFlights}
               isLoading={isLoading}
               selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
               onSelectFlight={handleSelectFlight}
               onViewDetails={handleViewDetails}
               getFlightPrice={getFlightPrice}
-              currentPage={currentPage}
-              itemsPerPage={itemsPerPage}
-              totalFlights={totalFlights}
-              onPageChange={handlePageChange}
-              onItemsPerPageChange={handleItemsPerPageChange}
+              onLoadMore={loadMoreForLeg}
+              hasMore={legPagination.get(currentSegment)?.hasMore || false}
             />
           </div>
 

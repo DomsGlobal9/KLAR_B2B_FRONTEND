@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { X } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 
 interface ReturnFiltersProps {
   filters: {
@@ -25,15 +25,25 @@ interface ReturnFiltersProps {
 }
 
 export default function ReturnFilters({ filters, setFilters, onReset, priceSummaries }: ReturnFiltersProps) {
+  const [localFilters, setLocalFilters] = useState(filters);
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Sync with prop when reset from parent
+  React.useEffect(() => {
+    setLocalFilters(filters);
+  }, [filters]);
+
   const updateFilter = (key: string, value: any) => {
-    setFilters((prev: any) => ({ ...prev, [key]: value }));
+    setLocalFilters((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const handleApply = () => {
+    setFilters(localFilters);
   };
 
   const removeFilter = (key: string) => {
     if (key === 'priceRange') {
-      setFilters((prev: any) => ({ ...prev, priceMin: 0, priceMax: 100000 }));
+      setLocalFilters((prev: any) => ({ ...prev, priceMin: 0, priceMax: 100000 }));
     } else {
       updateFilter(key, false);
     }
@@ -118,7 +128,7 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
                   <div className="relative flex items-center">
                     <input
                       type="checkbox"
-                      checked={(filters as any)[item.key]}
+                      checked={(localFilters as any)[item.key]}
                       onChange={(e) => updateFilter(item.key, e.target.checked)}
                       className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
                     />
@@ -154,16 +164,14 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
           </button>
         </div>
 
-        {/* --- Keep existing sections below, but styled more cleanly --- */}
-
         {/* Refund Type */}
-        <div className="pt-2">
-          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Refundability</h4>
+        <div className="pt-2 border-t border-gray-100">
+          <h4 className="font-bold text-xs text-gray-400 uppercase tracking-widest mb-4">Refundability</h4>
           <div className="space-y-3">
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.refundable}
+                checked={localFilters.refundable}
                 onChange={(e) => updateFilter('refundable', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
@@ -172,7 +180,7 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.nonRefundable}
+                checked={localFilters.nonRefundable}
                 onChange={(e) => updateFilter('nonRefundable', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
@@ -182,13 +190,13 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
         </div>
 
         {/* Stops */}
-        <div className="pt-2">
-          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Stops</h4>
+        <div className="pt-2 border-t border-gray-100">
+          <h4 className="font-bold text-xs text-gray-400 uppercase tracking-widest mb-4">Stops</h4>
           <div className="space-y-3">
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.nonStop}
+                checked={localFilters.nonStop}
                 onChange={(e) => updateFilter('nonStop', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
@@ -197,7 +205,7 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.oneStop}
+                checked={localFilters.oneStop}
                 onChange={(e) => updateFilter('oneStop', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
@@ -206,7 +214,7 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.twoPlus}
+                checked={localFilters.twoPlus}
                 onChange={(e) => updateFilter('twoPlus', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
@@ -216,52 +224,60 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
         </div>
 
         {/* Price Range */}
-        <div className="pt-2">
-          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Price Range</h4>
+        <div className="pt-2 border-t border-gray-100">
+          <h4 className="font-bold text-xs text-gray-400 uppercase tracking-widest mb-4">Price Range</h4>
           <div className="flex gap-2 items-center">
             <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs text-[10px]">₹</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">₹</span>
               <input
                 type="number"
                 placeholder="Min"
-                value={filters.priceMin || ''}
+                value={localFilters.priceMin || ''}
                 onChange={(e) => updateFilter('priceMin', Number(e.target.value) || 0)}
-                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 outline-none"
+                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
               />
             </div>
             <span className="text-gray-300">−</span>
             <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs text-[10px]">₹</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">₹</span>
               <input
                 type="number"
                 placeholder="Max"
-                value={filters.priceMax || ''}
+                value={localFilters.priceMax || ''}
                 onChange={(e) => updateFilter('priceMax', Number(e.target.value) || 100000)}
-                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 outline-none"
+                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
               />
             </div>
           </div>
         </div>
 
         {/* Arrival Time */}
-        <div className="pt-2">
-          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Arrival Time</h4>
-          <div className="grid grid-cols-2 gap-3">
+        <div className="pt-2 border-t border-gray-100">
+          <h4 className="font-bold text-xs text-gray-400 uppercase tracking-widest mb-4">Arrival Time</h4>
+          <div className="grid grid-cols-2 gap-2">
             {[
-              { label: 'Before 6 AM', key: 'arrivalBefore6' },
-              { label: '6 AM – 12 PM', key: 'arrival6to12' },
-              { label: '12 PM – 6 PM', key: 'arrival12to6' },
-              { label: 'After 6 PM', key: 'arrivalAfter6' },
+              { label: 'Morning', sub: 'Before 6 AM', key: 'arrivalBefore6' },
+              { label: 'Mid-day', sub: '6 AM – 12 PM', key: 'arrival6to12' },
+              { label: 'Afternoon', sub: '12 PM – 6 PM', key: 'arrival12to6' },
+              { label: 'Night', sub: 'After 6 PM', key: 'arrivalAfter6' },
             ].map((time) => (
-              <label key={time.key} className="flex flex-col gap-1.5 p-2 border border-gray-100 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+              <label 
+                key={time.key} 
+                className={`flex flex-col items-center justify-center p-3 border rounded-xl cursor-pointer transition-all hover:bg-gray-50 active:scale-95 ${
+                  (localFilters as any)[time.key] ? 'bg-blue-50 border-blue-600 ring-1 ring-blue-600' : 'border-gray-100'
+                }`}
+              >
                 <input
                   type="checkbox"
-                  checked={(filters as any)[time.key]}
+                  checked={(localFilters as any)[time.key]}
                   onChange={(e) => updateFilter(time.key, e.target.checked)}
                   className="hidden"
                 />
-                <span className={`text-[11px] font-bold text-center ${(filters as any)[time.key] ? 'text-blue-600' : 'text-gray-600'}`}>
+                <span className={`text-[12px] font-bold ${(localFilters as any)[time.key] ? 'text-blue-700' : 'text-gray-900'}`}>
                   {time.label}
+                </span>
+                <span className="text-[9px] text-gray-500 uppercase tracking-tighter">
+                  {time.sub}
                 </span>
               </label>
             ))}
@@ -269,13 +285,13 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
         </div>
 
         {/* Airlines */}
-        <div className="pt-2">
-          <h4 className="font-bold text-sm text-gray-400 uppercase tracking-wider mb-4">Airlines</h4>
+        <div className="pt-2 border-t border-gray-100">
+          <h4 className="font-bold text-xs text-gray-400 uppercase tracking-widest mb-4">Airlines</h4>
           <div className="space-y-3">
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.airIndia}
+                checked={localFilters.airIndia}
                 onChange={(e) => updateFilter('airIndia', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
@@ -284,13 +300,24 @@ export default function ReturnFilters({ filters, setFilters, onReset, priceSumma
             <label className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.indigo}
+                checked={localFilters.indigo}
                 onChange={(e) => updateFilter('indigo', e.target.checked)}
                 className="w-5 h-5 rounded border-gray-300 accent-blue-600"
               />
               <span className="text-[15px] text-gray-700 group-hover:text-gray-900">IndiGo (6E)</span>
             </label>
           </div>
+        </div>
+
+        {/* Apply Filters Button */}
+        <div className="pt-4 mt-6 border-t border-gray-100">
+          <button
+            onClick={handleApply}
+            className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-100 transition-all active:scale-[0.98] flex items-center justify-center gap-2 group"
+          >
+            <span>Apply Filters</span>
+            <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+          </button>
         </div>
       </div>
     </div>

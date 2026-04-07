@@ -1,17 +1,33 @@
 import { useState } from 'react';
+import { Virtuoso } from 'react-virtuoso';
 import { FlightData } from '../../types/types.oneWayFlight';
 import OneWayFlightCard from './OnewayFlightcard';
 
 interface OneWayFlightListProps {
   flights: FlightData[];
+  onLoadMore: () => void;
+  hasMore: boolean;
+  isFetching: boolean;
+  sortBy: string;
+  setSortBy: (sort: string) => void;
+  earliestSort: string;
+  setEarliestSort: (sort: string) => void;
 }
 
-export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
-  
+export default function OneWayFlightList({ 
+  flights, 
+  onLoadMore, 
+  hasMore, 
+  isFetching,
+  sortBy,
+  setSortBy,
+  earliestSort,
+  setEarliestSort
+}: OneWayFlightListProps) {
   
   const [expandedFlightId, setExpandedFlightId] = useState<string | null>(null);
 
-  if (!flights || flights.length === 0) {
+  if (!flights || (flights.length === 0 && !isFetching)) {
     return (
       <div className="bg-white rounded-lg shadow-md p-8 text-center">
         <div className="text-gray-500 mb-4">
@@ -37,40 +53,42 @@ export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
     );
   }
 
-  /**
-   * Toggle expanded flight
-   */
   const toggleExpand = (flightId: string) => {
     setExpandedFlightId(expandedFlightId === flightId ? null : flightId);
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header with count and sort */}
-      {/* <div className="flex justify-between items-center mb-4">
-        <p className="text-sm text-gray-600">
-          Showing <span className="font-semibold">{flights.length}</span> flights
-        </p>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">Sort by:</span>
-          <select className="text-sm border rounded-md px-2 py-1">
-            <option>Cheapest</option>
-            <option>Quickest</option>
-            <option>Earliest</option>
-          </select>
-        </div>
-      </div> */}
-
-      {/* Flight Cards */}
-      {flights.map((flight, index) => (
-        <OneWayFlightCard
-          key={flight.flightId ?? index}
-          flight={flight}
-          isExpanded={expandedFlightId === flight.flightId}
-          onToggleExpand={toggleExpand}
-        />
-      ))}
-      
+    <div className="h-full flex flex-col">
+      <Virtuoso
+        useWindowScroll
+        data={flights}
+        endReached={onLoadMore}
+        itemContent={(index, flight) => (
+          <div className="pb-4">
+            <OneWayFlightCard
+              key={flight.flightId ?? index}
+              flight={flight}
+              isExpanded={expandedFlightId === flight.flightId}
+              onToggleExpand={toggleExpand}
+            />
+          </div>
+        )}
+        components={{
+          Footer: () => {
+            if (!hasMore) return <div className="py-8 text-center text-gray-400 text-sm">No more flights to show</div>;
+            return (
+              <div className="py-6 flex flex-col items-center justify-center">
+                <div className="flex gap-1 mb-2">
+                  <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce delay-150"></div>
+                  <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce delay-300"></div>
+                </div>
+                <p className="text-sm font-medium text-gray-500">Fetching more flights...</p>
+              </div>
+            );
+          }
+        }}
+      />
     </div>
   );
-}
+}
