@@ -24,6 +24,7 @@ import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
 import BaggageSelectionComponent from './SeatSelection/BaggageSelectionComponent';
 import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
 import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
+import Logo from './SeatSelection/Logo.png';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -1110,19 +1111,23 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-8">
-              {/* Klar logo - clickable */}
-              <h1
+              {/* Logo - clickable */}
+              <div
                 onClick={() => navigate('/')}
-                className="text-2xl font-bold text-blue-600 cursor-pointer hover:text-blue-700 transition-colors"
+                className="cursor-pointer hover:opacity-80 transition-opacity"
               >
-                Klar
-              </h1>
+                <img
+                  src= {Logo}
+                  alt="Klar Logo"
+                  className="h-12 w-auto" 
+                />
+              </div>
               <nav className="flex gap-6">
                 <button
                   onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Plane className="w-4 h-4" />
@@ -1131,8 +1136,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                 <button
                   onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Hotel className="w-4 h-4" />
@@ -1141,8 +1146,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                 <button
                   onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <FileText className="w-4 h-4" />
@@ -1151,8 +1156,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                 <button
                   onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Shield className="w-4 h-4" />
