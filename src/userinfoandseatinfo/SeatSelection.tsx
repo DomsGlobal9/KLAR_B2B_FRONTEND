@@ -1110,7 +1110,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-8">
+            <div className="flex items-center gap-60">
               {/* Logo - clickable */}
               <div
                 onClick={() => navigate('/')}
@@ -1129,8 +1129,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <button
                     onClick={() => navigate('/')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'flights'
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-gray-600 hover:bg-gray-200'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
                       }`}
                   >
                     <Plane className="w-4 h-4" />
@@ -1139,8 +1139,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <button
                     onClick={() => navigate('/')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'hotels'
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-gray-600 hover:bg-gray-200'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
                       }`}
                   >
                     <Hotel className="w-4 h-4" />
@@ -1149,8 +1149,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <button
                     onClick={() => navigate('/')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'visa'
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-gray-600 hover:bg-gray-200'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
                       }`}
                   >
                     <FileText className="w-4 h-4" />
@@ -1159,8 +1159,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <button
                     onClick={() => navigate('/')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'insurance'
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-gray-600 hover:bg-gray-200'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
                       }`}
                   >
                     <Shield className="w-4 h-4" />
