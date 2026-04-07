@@ -241,9 +241,22 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
     return defaultUserDetails;
   };
 
+  const getStoredTravelersInfo = () => {
+    try {
+      const travelers = sessionStorage.getItem('currentTravelers');
+      if (travelers) {
+        return JSON.parse(travelers);
+      }
+    } catch (error) {
+      console.error('Error reading travelers info:', error);
+    }
+    return null;
+  };
+
   const flight = propFlightDetails || getStoredFlightDetails();
   const prices = propPriceDetails || getStoredPriceDetails();
   const user = propUserDetails || getStoredUserDetails();
+  const travelers = getStoredTravelersInfo();
 
   const totalAmount = prices.basePrice + prices.seatMealExtra + prices.insurance + 
                       prices.ticketsNotes + prices.markup + prices.commission;
@@ -301,6 +314,45 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
       navigate(-1);
     }
   };
+
+  // Helper function to get traveler type label
+  const getTravelerTypeLabel = (type: string, index: number, typeCount: { [key: string]: number }) => {
+    if (type === 'adult') return `Adult ${typeCount.adult} (12yrs+)`;
+    if (type === 'child') return `Child ${typeCount.child} (2-11yrs)`;
+    return `Infant ${typeCount.infant} (0-23 months)`;
+  };
+
+  // Group travelers by type for display
+  const getGroupedTravelers = () => {
+    if (!travelers || !Array.isArray(travelers)) return [];
+    
+    const grouped: { [key: string]: any[] } = { adult: [], child: [], infant: [] };
+    travelers.forEach((traveler: any) => {
+      if (traveler.type === 'adult') grouped.adult.push(traveler);
+      else if (traveler.type === 'child') grouped.child.push(traveler);
+      else if (traveler.type === 'infant') grouped.infant.push(traveler);
+    });
+    
+    const result: { type: string; traveler: any; displayIndex: number }[] = [];
+    let adultCount = 0, childCount = 0, infantCount = 0;
+    
+    travelers.forEach((traveler: any, idx: number) => {
+      if (traveler.type === 'adult') {
+        adultCount++;
+        result.push({ type: 'adult', traveler, displayIndex: adultCount });
+      } else if (traveler.type === 'child') {
+        childCount++;
+        result.push({ type: 'child', traveler, displayIndex: childCount });
+      } else if (traveler.type === 'infant') {
+        infantCount++;
+        result.push({ type: 'infant', traveler, displayIndex: infantCount });
+      }
+    });
+    
+    return result;
+  };
+
+  const groupedTravelers = getGroupedTravelers();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -432,7 +484,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
         <div className="flex flex-col lg:flex-row gap-6">
-          {/* Left Column - Flight Details & Price */}
+          {/* Left Column - Flight Details & User Information */}
           <div className="flex-1 max-w-3xl ml-44">
             <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Payment Method</h2>
 
@@ -508,75 +560,84 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
               </div>
             </div>
 
-            {/* Price Breakdown Card */}
+            {/* User Information Section - Now on Left Side */}
             <div className="bg-white rounded-lg border border-gray-200 mb-4">
               <div className="bg-gray-100 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
-                Price Information
+                User Information
               </div>
               <div className="p-4 sm:p-6">
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-600 text-sm">Price</span>
-                    <span className="font-semibold text-gray-800">INR {prices.basePrice.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-600 text-sm">Seat / Meal / Extra Baggage</span>
-                    <span className="font-semibold text-gray-800">INR {prices.seatMealExtra.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-600 text-sm">Insurance</span>
-                    <span className="font-semibold text-gray-800">INR {prices.insurance.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-600 text-sm">Tickets & Notes</span>
-                    <span className="font-semibold text-gray-800">INR {prices.ticketsNotes.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-600 text-sm">Markup</span>
-                    <span className="font-semibold text-gray-800">INR {prices.markup.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-600 text-sm">Commission</span>
-                    <span className="font-semibold text-gray-800">INR {prices.commission.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between py-3 mt-2 bg-orange-50 rounded-lg px-3 -mx-1">
-                    <span className="font-bold text-gray-800">Total Amount</span>
-                    <span className="font-bold text-orange-600">INR {totalAmount.toFixed(2)}</span>
+                {/* Contact Details */}
+                <div className="mb-4 pb-4 border-b border-gray-100">
+                  <h4 className="text-sm font-semibold text-gray-700 mb-3">Contact Details</h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-400">Email</div>
+                        <div className="text-gray-700 font-medium">{user.email}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-400">Contact No</div>
+                        <div className="text-gray-700 font-medium">{user.contactNo}</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Contact Information */}
-            <div className="bg-white rounded-lg border border-gray-200 mb-4">
-              <div className="bg-gray-100 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
-                Contact Information
-              </div>
-              <div className="p-4 sm:p-6">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-                      <svg className="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-400">Email</div>
-                      <div className="text-gray-700 font-medium">{user.email}</div>
+                {/* Traveler Details */}
+                {travelers && travelers.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 mb-3">Traveler Details</h4>
+                    <div className="space-y-4">
+                      {groupedTravelers.map((item, idx) => (
+                        <div key={idx} className="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                          <div className="text-xs font-medium text-[#234977] mb-2">
+                            {getTravelerTypeLabel(item.type, item.displayIndex, { adult: 0, child: 0, infant: 0 })}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <span className="text-gray-500">Name:</span>
+                              <span className="ml-1 text-gray-700 font-medium">
+                                {item.traveler.title} {item.traveler.firstName} {item.traveler.lastName}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Gender:</span>
+                              <span className="ml-1 text-gray-700 capitalize">{item.traveler.gender}</span>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Date of Birth:</span>
+                              <span className="ml-1 text-gray-700">{item.traveler.dateOfBirth}</span>
+                            </div>
+                            {item.traveler.aadharNumber && (
+                              <div>
+                                <span className="text-gray-500">Aadhar:</span>
+                                <span className="ml-1 text-gray-700">{item.traveler.aadharNumber}</span>
+                              </div>
+                            )}
+                            {item.traveler.passportNumber && (
+                              <div>
+                                <span className="text-gray-500">Passport:</span>
+                                <span className="ml-1 text-gray-700">{item.traveler.passportNumber}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                      <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-400">Contact No</div>
-                      <div className="text-gray-700 font-medium">{user.contactNo}</div>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -597,8 +658,48 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
             </div>
           </div>
 
-          {/* Right Column - Payment Options */}
+          {/* Right Column - Price Information & Payment Options */}
           <div className="w-full lg:w-96">
+            {/* Price Information Card - Now above Payment Options */}
+            <div className="bg-white rounded-lg border border-gray-200 mb-4">
+              <div className="bg-gray-100 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
+                Price Information
+              </div>
+              <div className="p-4 sm:p-5">
+                <div className="space-y-2">
+                  <div className="flex justify-between py-1.5 border-b border-gray-100">
+                    <span className="text-gray-600 text-sm">Price</span>
+                    <span className="font-semibold text-gray-800">INR {prices.basePrice.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-gray-100">
+                    <span className="text-gray-600 text-sm">Seat / Meal / Extra Baggage</span>
+                    <span className="font-semibold text-gray-800">INR {prices.seatMealExtra.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-gray-100">
+                    <span className="text-gray-600 text-sm">Insurance</span>
+                    <span className="font-semibold text-gray-800">INR {prices.insurance.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-gray-100">
+                    <span className="text-gray-600 text-sm">Tickets & Notes</span>
+                    <span className="font-semibold text-gray-800">INR {prices.ticketsNotes.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-gray-100">
+                    <span className="text-gray-600 text-sm">Markup</span>
+                    <span className="font-semibold text-gray-800">INR {prices.markup.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-gray-100">
+                    <span className="text-gray-600 text-sm">Commission</span>
+                    <span className="font-semibold text-gray-800">INR {prices.commission.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between py-2 mt-1 bg-orange-50 rounded-lg px-2">
+                    <span className="font-bold text-gray-800">Total Amount</span>
+                    <span className="font-bold text-orange-600">INR {totalAmount.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Options Card */}
             <div className="bg-white rounded-lg border border-gray-200 sticky top-24">
               <div className="bg-[#234977] text-white px-4 sm:px-6 py-3 font-medium text-sm">
                 Payment Options
@@ -636,21 +737,6 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
                       </div>
                     </button>
                   ))}
-                </div>
-
-                {/* Total Amount Summary */}
-                <div className="mt-5 pt-4 border-t border-gray-200">
-                  <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg p-3 text-white">
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <div className="text-xs opacity-90">Total to Pay</div>
-                        <div className="text-xl font-bold">INR {totalAmount.toFixed(2)}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xs opacity-75">Including all taxes</div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Action Buttons */}
