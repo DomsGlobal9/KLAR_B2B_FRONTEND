@@ -1110,43 +1110,49 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold text-blue-600">Klar</h1>
+              {/* Klar logo - clickable */}
+              <h1
+                onClick={() => navigate('/')}
+                className="text-2xl font-bold text-blue-600 cursor-pointer hover:text-blue-700 transition-colors"
+              >
+                Klar
+              </h1>
               <nav className="flex gap-6">
                 <button
-                  onClick={() => setActiveMainTab('flights')}
+                  onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Plane className="w-4 h-4" />
                   <span className="text-sm font-medium">Flights</span>
                 </button>
                 <button
-                  onClick={() => setActiveMainTab('hotels')}
+                  onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Hotel className="w-4 h-4" />
                   <span className="text-sm font-medium">Hotels</span>
                 </button>
                 <button
-                  onClick={() => setActiveMainTab('visa')}
+                  onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <FileText className="w-4 h-4" />
                   <span className="text-sm font-medium">Visa</span>
                 </button>
                 <button
-                  onClick={() => setActiveMainTab('insurance')}
+                  onClick={() => navigate('/')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Shield className="w-4 h-4" />
@@ -1154,7 +1160,10 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                 </button>
               </nav>
             </div>
-            <button className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
+            <button
+              onClick={() => navigate('/')}
+              className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-gray-700 transition-colors"
+            >
               <User className="w-5 h-5 text-white" />
             </button>
           </div>
