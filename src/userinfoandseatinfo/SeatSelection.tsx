@@ -519,7 +519,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
   const processSeatMapData = (apiResponse: any) => {
     try {
 
-      
+
       if (!apiResponse?.data?.flights || !Array.isArray(apiResponse.data.flights)) {
         console.error('Invalid seat map data structure:', apiResponse);
         return;
@@ -1383,11 +1383,11 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <span className="text-sm text-gray-700">Available</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-blue-500 rounded opacity-60"></div>
+                  <div className="w-6 h-6 bg-gray-400 rounded"></div>
                   <span className="text-sm text-gray-700">Booked</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-gray-400 rounded opacity-60"></div>
+                  <div className="w-6 h-6 bg-blue-500 rounded opacity-60"></div>
                   <span className="text-sm text-gray-700">Blocked</span>
                 </div>
                 <div className="flex items-center gap-3">
