@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -11,6 +11,7 @@ import DateSelector from './Common/DateSelector';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import OneWayFilters from './FlightsFilterBar/OneWayFilters';
 import FlightLoader from './Common/FlightLoader';
+import ErrorState from './Common/ErrorState';
 import { searchFlightsWithFilters } from '../../../api/filteredFlights.api';
 
 interface OneWayFlightProps {
@@ -123,15 +124,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         limit: LIMIT
       };
 
-      let response;
-      if (activeFilters && Object.values(activeFilters).some(v => v === true || (typeof v === 'number' && v !== 0 && v !== 100000) || (Array.isArray(v) && v.length > 0))) {
-        // Use server-side filtering
-        const apiResponse = await searchFlightsWithFilters(payload, { ...activeFilters, ...paginationParams });
-        response = apiResponse.data;
-      } else {
-        // Regular search
-        response = await searchFlights({ ...payload, ...paginationParams });
-      }
+      // Regular search
+      const response = await searchFlights({ ...payload, ...paginationParams });
 
       if (response && response.success === true) {
         // Robust mapping for both searchFlights and searchFlightsWithFilters
@@ -232,18 +226,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         cursor: undefined // Reset cursor for fresh sort
       };
 
-      fetchFlights(updatedPayload, filters, 1);
+      fetchFlights(updatedPayload, undefined, 1);
     }
   }, [sortBy, earliestSort]);
 
-  /**
-   * Effect to trigger search when filters change
-   */
-  useEffect(() => {
-    if (lastSearchPayload && initialFetchDone.current) {
-      fetchFlights(lastSearchPayload, filters, 1);
-    }
-  }, [filters]);
 
   const priceSummaries = useMemo(() => {
     const airlines: Record<string, number> = {};
@@ -292,6 +278,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     if (filters.nonRefundable) {
       filtered = filtered.filter((f) => !f.refundable);
     }
+    if (filters.holdAvailable) {
+      // Assuming hold available is a property on flight or fareOptions
+      filtered = filtered.filter((f) => f.holdAvailable || f.fareOptions?.some(fo => fo.holdAvailable));
+    }
     if (filters.nonStop) {
       filtered = filtered.filter((f) => f.stops === 0);
     }
@@ -304,11 +294,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     filtered = filtered.filter((f) => {
       if (!f.fareOptions || f.fareOptions.length === 0) return false;
-      const cheapestFare = f.fareOptions.length > 0 
-        ? f.fareOptions.reduce(
-            (min, fare) => (fare.totalFare < min.totalFare ? fare : min)
-          )
-        : null;
+      const cheapestFare = f.fareOptions.reduce(
+        (min, fare) => (fare.totalFare < min.totalFare ? fare : min)
+      );
 
       return cheapestFare
         ? cheapestFare.totalFare >= filters.priceMin && cheapestFare.totalFare <= filters.priceMax
@@ -322,15 +310,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       filters.arrival12to6
     ) {
       filtered = filtered.filter((f) => {
-        if (!f.arrival || !f.arrival.date || !f.arrival.time) return false;
+        if (!f.arrival?.time) return false;
+        const hour = parseInt(f.arrival.time.split(':')[0]);
 
-        const arrivalDateTime = `${f.arrival.date}T${f.arrival.time}`;
-        const arrivalHour = new Date(arrivalDateTime).getHours();
-
-        if (filters.arrivalBefore6 && arrivalHour < 6) return true;
-        if (filters.arrival6to12 && arrivalHour >= 6 && arrivalHour < 12) return true;
-        if (filters.arrival12to6 && arrivalHour >= 12 && arrivalHour < 18) return true;
-        if (filters.arrivalAfter6 && arrivalHour >= 18) return true;
+        if (filters.arrivalBefore6 && hour < 6) return true;
+        if (filters.arrival6to12 && hour >= 6 && hour < 12) return true;
+        if (filters.arrival12to6 && hour >= 12 && hour < 18) return true;
+        if (filters.arrivalAfter6 && hour >= 18) return true;
         return false;
       });
     }
@@ -338,9 +324,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     if (filters.airIndia || filters.indigo || filters.indigoAlt) {
       filtered = filtered.filter(f => {
         const name = f.airline?.name?.toLowerCase() || '';
-        if (filters.airIndia && name.includes('air india')) return true;
-        if (filters.indigo && name.includes('indigo')) return true;
-        if (filters.indigoAlt && name.includes('indigo')) return true;
+        const code = f.airline?.code?.toUpperCase() || '';
+        
+        if (filters.airIndia && (name.includes('air india') || code === 'AI')) return true;
+        if (filters.indigo && (name.includes('indigo') || code === '6E' || code === 'IGO')) return true;
+        if (filters.indigoAlt && (name.includes('indigo') || code === '6E' || code === 'IGO')) return true;
         return false;
       });
     }
@@ -486,23 +474,42 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
             {/* Flight Results */}
             <div className="flex-1">
-              {(isFetching && flights.length === 0) ? (
+              {isFetching && flights.length === 0 ? (
                 <FlightLoader />
+              ) : fetchError ? (
+                <ErrorState 
+                  message={fetchError} 
+                  onRetry={() => {
+                    if (lastSearchPayload) {
+                      fetchFlights(lastSearchPayload, filters, 1);
+                    }
+                  }}
+                  onModifySearch={() => {
+                    const searchModalBtn = document.querySelector('[data-testid="modify-search-btn"]') as HTMLButtonElement;
+                    if (searchModalBtn) searchModalBtn.click();
+                    else window.location.reload();
+                  }}
+                />
+              ) : !isFetching && filteredFlights.length === 0 ? (
+                <ErrorState 
+                  type="no-results"
+                  message="We couldn't find any flights matching your filters or selection. Try broadening your search criteria."
+                  onModifySearch={() => {
+                    resetFilters();
+                  }}
+                  title="No Flights Matched"
+                />
               ) : (
-                <>
-                  <OneWayFlightList 
-                    flights={filteredFlights} 
-                    sortBy={sortBy}
-                    setSortBy={setSortBy}
-                    earliestSort={earliestSort}
-                    setEarliestSort={setEarliestSort}
-                    onLoadMore={loadMoreFlights}
-                    hasMore={hasMore}
-                    isFetching={isFetching}
-                  />
-                  
-                  {/* Virtualization will handle the end of list detection */}
-                </>
+                <OneWayFlightList 
+                  flights={filteredFlights} 
+                  sortBy={sortBy}
+                  setSortBy={setSortBy}
+                  earliestSort={earliestSort}
+                  setEarliestSort={setEarliestSort}
+                  onLoadMore={loadMoreFlights}
+                  hasMore={hasMore}
+                  isFetching={isFetching}
+                />
               )}
             </div>
           </div>

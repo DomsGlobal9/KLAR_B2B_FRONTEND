@@ -46,7 +46,7 @@ export default function DashboardSearchCard({
 }: DashboardSearchCardProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [tripType, setTripType] = useState('return');
+  const [tripType, setTripType] = useState('one-way');
   const [fromLocation, setFromLocation] = useState('');
   const [toLocation, setToLocation] = useState('');
   const [departureDate, setDepartureDate] = useState('');
@@ -328,15 +328,6 @@ export default function DashboardSearchCard({
             <>
               <div className="flex gap-4">
                 <button
-                  onClick={() => setTripType('return')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${tripType === 'return'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  Return
-                </button>
-                <button
                   onClick={() => setTripType('one-way')}
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${tripType === 'one-way'
                     ? 'bg-blue-600 text-white'
@@ -344,6 +335,15 @@ export default function DashboardSearchCard({
                     }`}
                 >
                   One Way
+                </button>
+                     <button
+                  onClick={() => setTripType('return')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${tripType === 'return'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                >
+                  Return
                 </button>
                 <button
                   onClick={() => setTripType('multi-city')}

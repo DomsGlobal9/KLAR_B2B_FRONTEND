@@ -11,6 +11,8 @@ import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import DateSelector from './Common/DateSelector';
 import MultiCityFilters from './FlightsFilterBar/MultiCityFilters';
 import { searchFlightsWithFilters } from '../../../api/filteredFlights.api';
+import FlightLoader from './Common/FlightLoader';
+import ErrorState from './Common/ErrorState';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -198,13 +200,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         limit: LIMIT
       };
 
-      let response;
-      if (activeFilters && Object.values(activeFilters).some(v => v === true || (typeof v === 'number' && v !== 0 && v !== 100000))) {
-        const apiResponse = await searchFlightsWithFilters(searchParams, activeFilters);
-        response = apiResponse.data;
-      } else {
-        response = await searchFlights(searchParams);
-      }
+      const response = await searchFlights(searchParams);
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
         const legs = response.data.flights;
@@ -282,9 +278,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   useEffect(() => {
     if (searchPayload) {
-      loadFlights(searchPayload, filters, 1);
+      loadFlights(searchPayload, undefined, 1);
     }
-  }, [searchPayload, loadFlights, filters]);
+  }, [searchPayload, loadFlights]);
 
   const loadMoreForLeg = useCallback(() => {
     const currentLegPag = legPagination.get(currentSegment);
@@ -516,6 +512,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
     if (filters.refundable) filtered = filtered.filter(f => f.fareOptions?.some(fare => fare.refundable));
     if (filters.nonRefundable) filtered = filtered.filter(f => f.fareOptions?.every(fare => !fare.refundable));
+    if (filters.holdAvailable) filtered = filtered.filter(f => f.fareOptions?.some(fare => fare.holdAvailable));
     if (filters.nonStop) filtered = filtered.filter(f => f.stops === 0);
     if (filters.oneStop) filtered = filtered.filter(f => f.stops === 1);
     if (filters.twoPlus) filtered = filtered.filter(f => f.stops >= 2);
@@ -539,8 +536,16 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       });
     }
 
-    if (filters.airIndia) filtered = filtered.filter(f => f.airline?.code === 'AI');
-    if (filters.indigo) filtered = filtered.filter(f => f.airline?.code === '6E' || f.airline?.code === 'IGO');
+    if (filters.airIndia || filters.indigo || filters.indigoAlt) {
+      filtered = filtered.filter(f => {
+        const name = f.airline?.name?.toLowerCase() || '';
+        const code = f.airline?.code?.toUpperCase() || '';
+        if (filters.airIndia && (name.includes('air india') || code === 'AI')) return true;
+        if (filters.indigo && (name.includes('indigo') || code === '6E' || code === 'IGO')) return true;
+        if (filters.indigoAlt && (name.includes('indigo') || code === '6E' || code === 'IGO')) return true;
+        return false;
+      });
+    }
 
     return filtered;
   }, [legFlights, currentSegment, filters]);
@@ -648,6 +653,23 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               onLoadMore={loadMoreForLeg}
               hasMore={legPagination.get(currentSegment)?.hasMore || false}
             />
+            {isLoading && legFlights.get(currentSegment)?.length === 0 && (
+              <div className="mt-8">
+                <FlightLoader />
+              </div>
+            )}
+            {!isLoading && legFlights.get(currentSegment)?.length === 0 && (
+              <div className="mt-8">
+                <ErrorState 
+                  type="no-results"
+                  message="No flights found for this leg with current filters. Try adjusting your dates or filters."
+                  onModifySearch={() => resetFilters()}
+                />
+              </div>
+            )}
+            {/* legFlights.get(currentSegment) exists and has items, but legPagination shows hasMore, then FlightList handles loading more? 
+                Actually FlightList has isLoading prop which it might use for loading more indicator.
+            */}
           </div>
 
 
