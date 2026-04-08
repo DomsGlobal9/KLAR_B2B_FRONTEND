@@ -99,13 +99,13 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         >
                           <div 
                             className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
-                            onClick={() => console.log("clicked")}
+                            onClick={() => navigate('/settings')}
                           >
                             <User size={18} className="text-white" />
                           </div>
                           <div
-                            // onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                            onClick={() => navigate("/agent-dashboard") }
+                            onClick={() => navigate('/agent-dashboard')}
+                            className="cursor-pointer"
                           >
                             <Menu className="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" />
                           </div>

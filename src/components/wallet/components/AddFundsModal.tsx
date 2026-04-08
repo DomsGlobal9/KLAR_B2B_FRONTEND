@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Landmark, CreditCard, Smartphone, Globe, Loader2, Check, AlertCircle, Download, Printer, Mail, Share2, Send, Copy, QrCode, FileText, Image, MessageSquare, Info, Plus } from 'lucide-react';
-import CreditCardForm from '../../../../../../../wallet/KLAR_B2B_FRONTEND/src/features/bookings/components/CreditCardForm';
+import CreditCardForm from '../../../features/bookings/components/CreditCardForm';
 
 interface AddFundsModalProps {
     isOpen: boolean;

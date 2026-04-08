@@ -1,7 +1,7 @@
 // src/pages/AgentDashboard.tsx
 import React, { useEffect, useState } from 'react';
-import { Wallet, Calendar, TrendingUp, Clock, Plane, Search, FileText } from 'lucide-react';
-import dashboardAPI from '@/api/dashboard.api';
+import { Wallet, Calendar, TrendingUp, Search, Plane, FileText } from 'lucide-react';
+import { walletService } from '@/api/wallet.api';
 import StatCard from '@/components/DashboardComponents/AgentDashboard/StatCard';
 import QuickActionButton from '@/components/DashboardComponents/AgentDashboard/QuickActionButton';
 import RecentBookings from '@/components/DashboardComponents/AgentDashboard/RecentBookings';
@@ -9,6 +9,8 @@ import WalletActivity from '@/components/DashboardComponents/AgentDashboard/Wall
 import MarkupSection from '@/components/DashboardComponents/AgentDashboard/MarkupSection';
 
 
+
+import { useNavigate } from 'react-router-dom';
 
 interface DashboardStats {
   walletBalance: number;
@@ -18,6 +20,7 @@ interface DashboardStats {
 }
 
 const AgentDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats>({
     walletBalance: 0,
     todaysBookings: 0,
@@ -30,13 +33,14 @@ const AgentDashboard: React.FC = () => {
   const fetchDashboardStats = async () => {
     try {
       setLoading(true);
-      const response = await dashboardAPI.get('/api/dashboard/stats', {
-        params: { userId: "your_user_id_here" }   // Replace with actual userId later
-      });
-
-      setStats(response.data.data);
+      // Fetch real wallet balance from MongoDB via auth-service
+      const wallet = await walletService.getWallet();
+      setStats(prev => ({
+        ...prev,
+        walletBalance: wallet.balance ?? 0,
+      }));
     } catch (error) {
-      console.error("Failed to fetch dashboard stats:", error);
+      console.error("Failed to fetch wallet balance:", error);
     } finally {
       setLoading(false);
     }
@@ -68,6 +72,7 @@ const AgentDashboard: React.FC = () => {
             value={`₹${stats.walletBalance.toLocaleString('en-IN')}`}
             subtitle="Available"
             color="green"
+            onClick={() => navigate('/wallet')}
           />
           <StatCard 
             icon={<Calendar className="w-6 h-6" />}

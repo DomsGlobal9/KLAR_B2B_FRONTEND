@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Plus,
     ArrowUpRight,
@@ -7,13 +7,15 @@ import {
     Download,
     RefreshCcw,
     Building2,
-    ArrowDownLeft
+    ArrowDownLeft,
+    Loader2
 } from 'lucide-react';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import Footer from '../../components/layout/Footer';
 import AddFundsModal from '../../components/wallet/components/AddFundsModal';
 import WithdrawMoneyModal from '../../components/wallet/components/WithdrawMoneyModal';
 import CardManagementModal from '../../components/wallet/components/CardManagementModal';
+import { walletService } from '../../api/wallet.api';
 
 const initialTransactions = [
     {
@@ -52,12 +54,30 @@ const initialTransactions = [
 ];
 
 const WalletPage: React.FC = () => {
-    const [balance, setBalance] = useState<number>(124592);
+    const [balance, setBalance] = useState<number>(0);
+    const [isBalanceLoading, setIsBalanceLoading] = useState(true);
     const [transactions, setTransactions] = useState(initialTransactions);
     const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
     const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
     const [isCardManagementOpen, setIsCardManagementOpen] = useState(false);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('net-banking');
+
+    // Fetch real wallet balance from MongoDB via auth-service
+    useEffect(() => {
+        const fetchWalletBalance = async () => {
+            try {
+                setIsBalanceLoading(true);
+                const wallet = await walletService.getWallet();
+                setBalance(wallet.balance ?? 0);
+            } catch (error) {
+                console.error('Failed to fetch wallet balance:', error);
+                setBalance(0);
+            } finally {
+                setIsBalanceLoading(false);
+            }
+        };
+        fetchWalletBalance();
+    }, []);
 
     const getCurrentDateTime = () => {
         const now = new Date();
@@ -71,21 +91,35 @@ const WalletPage: React.FC = () => {
         return now.toLocaleString('en-US', options).replace(',', '');
     };
 
-    const handleAddFundsProceed = (amount: number) => {
-        const newTransaction = {
-            id: Date.now(),
-            type: 'Wallet Top-up',
-            icon: ArrowDownLeft,
-            iconBg: 'bg-green-50',
-            iconColor: 'text-green-500',
-            date: getCurrentDateTime(),
-            status: 'Success',
-            amount: `+ ₹ ${amount.toLocaleString()}`,
-            amountColor: 'text-green-600'
-        };
-        setBalance(prev => prev + amount);
-        setTransactions(prev => [newTransaction, ...prev]);
-        setIsAddFundsOpen(false);
+    const handleAddFundsProceed = async (amount: number) => {
+        try {
+            const res = await walletService.creditWallet({
+                amount,
+                type: "TOP_UP",
+                paymentMethod: selectedPaymentMethod === "hdfc" ? "HDFC_BANK" : "NET_BANKING",
+                referenceType: "WEB_TOPUP",
+                referenceId: `TXN${Date.now()}`
+            });
+
+            const newTransaction = {
+                id: Date.now(),
+                type: 'Wallet Top-up',
+                icon: ArrowDownLeft,
+                iconBg: 'bg-green-50',
+                iconColor: 'text-green-500',
+                date: getCurrentDateTime(),
+                status: 'Success',
+                amount: `+ ₹ ${amount.toLocaleString()}`,
+                amountColor: 'text-green-600'
+            };
+            
+            setBalance(res.data?.newBalance ?? (balance + amount));
+            setTransactions(prev => [newTransaction, ...prev]);
+            setIsAddFundsOpen(false);
+        } catch (error) {
+            console.error("Failed to add funds via API:", error);
+            alert("Failed to add funds. Please try again.");
+        }
     };
 
     const handleWithdrawContinue = (amount: number) => {
@@ -125,7 +159,11 @@ const WalletPage: React.FC = () => {
                         <div>
                             <p className="text-white/80 text-lg font-medium mb-2">Total Balance</p>
                             <div className="flex items-baseline gap-2">
-                                <span className="text-white text-6xl font-black">₹ {balance.toLocaleString()}</span>
+                                {isBalanceLoading ? (
+                                    <Loader2 className="text-white animate-spin" size={40} />
+                                ) : (
+                                    <span className="text-white text-6xl font-black">₹ {balance.toLocaleString('en-IN')}</span>
+                                )}
                             </div>
                             <div className="flex items-center gap-2 mt-4 bg-white/10 w-fit px-4 py-1.5 rounded-full border border-white/10">
                                 <CheckCircle2 size={16} className="text-white" />

@@ -85,22 +85,43 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
         </div>
 
         {/* Right Action Pill */}
-
         <div
-          className="flex items-center gap-2 p-1.5 pr-3 bg-gray-50 border border-gray-200 rounded-full cursor-pointer hover:bg-white hover:shadow-md transition-all duration-300 group"
-          onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+          ref={dropdownRef}
+          className="relative flex items-center gap-2 p-1.5 pr-3 bg-gray-50 border border-gray-200 rounded-full hover:bg-white hover:shadow-md transition-all duration-300 group"
         >
-          <div className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors">
-            <User size={18} className="text-white" />
+          {/* Profile Icon -> Goes to Settings */}
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowProfileDropdown(false);
+            }}
+            className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
+          >
+            <Link to="/settings" onClick={(e) => e.stopPropagation()}>
+              <User size={18} className="text-white" />
+            </Link>
           </div>
-          <Menu className="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" />
-        </div>
 
-        {showProfileDropdown && (
-          <div className="absolute right-0 top-full mt-4 w-64 animate-in fade-in slide-in-from-top-2 duration-300">
-            <ProfileDropdown />
+          {/* Hamburger Menu -> Toggles Dropdown */}
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowProfileDropdown(!showProfileDropdown);
+            }}
+            className="cursor-pointer"
+          >
+            <Menu className="w-5 h-5 text-gray-400 hover:text-gray-900 transition-colors" />
           </div>
-        )}
+
+          {showProfileDropdown && (
+            <div 
+              onClick={(e) => e.stopPropagation()} 
+              className="absolute right-0 top-full mt-4 w-64 animate-in fade-in slide-in-from-top-2 duration-300 cursor-default"
+            >
+              <ProfileDropdown />
+            </div>
+          )}
+        </div>
       </div>
 
 

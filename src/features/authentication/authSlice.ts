@@ -43,12 +43,13 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     logout: (state) => {
-      
       state.user = null;
       state.token = null;
       state.loginResult = null;
       state.isSuccess = false;
       state.isError = false;
+      // Clear token from localStorage so interceptor stops sending it
+      localStorage.removeItem('token');
     },
     clearLoginResult: (state) => {
       state.loginResult = null;
@@ -74,12 +75,15 @@ const authSlice = createSlice({
         
         const responseData = action.payload;
         
+        // thunk returns response.data from b2bLoginUser which already extracts `.data`
+        // so responseData = { token: string, user: {...} }  (B2BAuthResponse.data)
         const userData = responseData?.user;
-        const tokenData = responseData?.user?.token;
-        
+        const tokenData = responseData?.token || responseData?.user?.token;
         
         if (tokenData) {
           state.token = tokenData;
+          // Sync to localStorage so the axios interceptor can read it
+          localStorage.setItem('token', tokenData);
         }
         state.user = userData || null;
         state.loginResult = responseData;

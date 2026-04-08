@@ -7,6 +7,7 @@ interface StatCardProps {
   subtitle?: string;
   color?: 'green' | 'blue' | 'emerald' | 'amber' | 'red' | 'purple';
   trend?: string; // e.g., "+12%" or "-3%"
+  onClick?: () => void;
 }
 
 const StatCard: React.FC<StatCardProps> = ({
@@ -16,6 +17,7 @@ const StatCard: React.FC<StatCardProps> = ({
   subtitle,
   color = 'green',
   trend,
+  onClick,
 }) => {
   // Color mapping
   const colorClasses = {
@@ -30,7 +32,10 @@ const StatCard: React.FC<StatCardProps> = ({
   const selectedColor = colorClasses[color] || colorClasses.green;
 
   return (
-    <div className="bg-white rounded-2xl shadow p-6 hover:shadow-md transition-shadow duration-200">
+    <div 
+      className={`bg-white rounded-2xl shadow p-6 hover:shadow-md transition-shadow duration-200 ${onClick ? 'cursor-pointer hover:bg-gray-50' : ''}`}
+      onClick={onClick}
+    >
       <div className="flex items-start justify-between">
         <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${selectedColor}`}>
           {icon}
