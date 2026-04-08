@@ -61,6 +61,10 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [showPaymentLinkModal, setShowPaymentLinkModal] = useState(false);
+  const [sendMethod, setSendMethod] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [emailAddress, setEmailAddress] = useState('');
 
   // Steps for progress bar
   const steps = [
@@ -258,8 +262,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   const user = propUserDetails || getStoredUserDetails();
   const travelers = getStoredTravelersInfo();
 
-  const totalAmount = prices.basePrice + prices.seatMealExtra + prices.insurance + 
-                      prices.ticketsNotes + prices.markup + prices.commission;
+  const totalAmount = prices.basePrice + prices.seatMealExtra + prices.insurance +
+    prices.ticketsNotes + prices.markup + prices.commission;
 
   const paymentOptions = [
     { id: 'wallet', name: 'Wallet', icon: '💰', description: 'USD' },
@@ -279,10 +283,25 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
 
   const handlePaymentSelect = (methodId: string) => {
     setSelectedPaymentMethod(methodId);
-    if (methodId !== 'payment_link') {
+    if (methodId === 'payment_link') {
+      setShowPaymentLinkModal(true);
+    } else {
       setShowPaymentModal(true);
     }
     onPaymentSelect?.(methodId);
+  };
+
+  const handleSendPaymentLink = () => {
+    // Here you would integrate with your actual API to send the payment link
+    console.log('Sending payment link via:', sendMethod);
+    console.log('To:', sendMethod === 'whatsapp' ? phoneNumber : emailAddress);
+
+    // Close modal after sending
+    setShowPaymentLinkModal(false);
+
+    // Show success message
+    setPaymentSuccess(true);
+    setTimeout(() => setPaymentSuccess(false), 3000);
   };
 
   const handleConfirmPayment = () => {
@@ -290,11 +309,11 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
     setTimeout(() => {
       setShowPaymentModal(false);
       setPaymentSuccess(true);
-      
+
       // Clear timer-related data on successful payment
       sessionStorage.removeItem('bookingTimer');
       sessionStorage.removeItem('timerStartTime');
-      
+
       // Navigate to booking confirmation after success
       setTimeout(() => {
         setPaymentSuccess(false);
@@ -325,17 +344,17 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   // Group travelers by type for display
   const getGroupedTravelers = () => {
     if (!travelers || !Array.isArray(travelers)) return [];
-    
+
     const grouped: { [key: string]: any[] } = { adult: [], child: [], infant: [] };
     travelers.forEach((traveler: any) => {
       if (traveler.type === 'adult') grouped.adult.push(traveler);
       else if (traveler.type === 'child') grouped.child.push(traveler);
       else if (traveler.type === 'infant') grouped.infant.push(traveler);
     });
-    
+
     const result: { type: string; traveler: any; displayIndex: number }[] = [];
     let adultCount = 0, childCount = 0, infantCount = 0;
-    
+
     travelers.forEach((traveler: any, idx: number) => {
       if (traveler.type === 'adult') {
         adultCount++;
@@ -348,7 +367,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
         result.push({ type: 'infant', traveler, displayIndex: infantCount });
       }
     });
-    
+
     return result;
   };
 
@@ -437,29 +456,26 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
               <React.Fragment key={step.id}>
                 <div className="flex flex-col items-center min-w-[60px] sm:min-w-0">
                   <div
-                    className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-semibold ${
-                      step.id < currentStep
-                        ? 'bg-orange-500 text-white'
-                        : step.id === currentStep
+                    className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-semibold ${step.id < currentStep
+                      ? 'bg-orange-500 text-white'
+                      : step.id === currentStep
                         ? 'bg-orange-500 text-white'
                         : 'bg-gray-200 text-gray-500'
-                    }`}
+                      }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-[10px] sm:text-xs mt-1 sm:mt-2 text-center max-w-[80px] sm:max-w-[100px] ${
-                      step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
-                    }`}
+                    className={`text-[10px] sm:text-xs mt-1 sm:mt-2 text-center max-w-[80px] sm:max-w-[100px] ${step.id === currentStep ? 'text-gray-900 font-medium' : 'text-gray-500'
+                      }`}
                   >
                     {step.name}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-0.5 mx-1 sm:mx-4 mb-3 sm:mb-5 ${
-                      step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
-                    }`}
+                    className={`flex-1 h-0.5 mx-1 sm:mx-4 mb-3 sm:mb-5 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                      }`}
                   />
                 )}
               </React.Fragment>
@@ -638,8 +654,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
             {/* Disclaimer */}
             <div className="bg-amber-50 rounded-lg p-3 border border-amber-200">
               <p className="text-xs text-amber-700 leading-relaxed">
-                ⚠️ In case the transaction amount exceeds your budget and funds are deducted from your account and / or credit, 
-                the actual booking amount will be provided to the customer account within 7 working days. However, if you have 
+                ⚠️ In case the transaction amount exceeds your budget and funds are deducted from your account and / or credit,
+                the actual booking amount will be provided to the customer account within 7 working days. However, if you have
                 a higher spending pattern than usual, please contact us for further assistance.
               </p>
             </div>
@@ -691,18 +707,17 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
               <div className="bg-[#234977] text-white px-4 sm:px-6 py-3 font-medium text-sm">
                 Payment Options
               </div>
-              
+
               <div className="p-4 sm:p-5">
                 <div className="space-y-3">
                   {paymentOptions.map((option) => (
                     <button
                       key={option.id}
                       onClick={() => handlePaymentSelect(option.id)}
-                      className={`w-full text-left p-3 rounded-lg border transition-all duration-200 ${
-                        selectedPaymentMethod === option.id
-                          ? 'border-orange-500 bg-orange-50'
-                          : 'border-gray-200 hover:border-orange-300 hover:bg-gray-50'
-                      }`}
+                      className={`w-full text-left p-3 rounded-lg border transition-all duration-200 ${selectedPaymentMethod === option.id
+                        ? 'border-orange-500 bg-orange-50'
+                        : 'border-gray-200 hover:border-orange-300 hover:bg-gray-50'
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="text-xl">{option.icon}</div>
@@ -710,11 +725,10 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
                           <div className="font-semibold text-gray-800 text-sm">{option.name}</div>
                           <div className="text-xs text-gray-400">{option.description}</div>
                         </div>
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                          selectedPaymentMethod === option.id
-                            ? 'border-orange-500 bg-orange-500'
-                            : 'border-gray-300'
-                        }`}>
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedPaymentMethod === option.id
+                          ? 'border-orange-500 bg-orange-500'
+                          : 'border-gray-300'
+                          }`}>
                           {selectedPaymentMethod === option.id && (
                             <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -795,6 +809,139 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
           <span>Payment Successful! Booking Confirmed.</span>
+        </div>
+      )}
+      {/* Payment Link Modal */}
+      {showPaymentLinkModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl transform transition-all">
+            {/* Modal Header */}
+            <div className="border-b border-gray-200 px-6 py-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-gray-800">Send Payment Link</h3>
+                <button
+                  onClick={() => setShowPaymentLinkModal(false)}
+                  className="text-gray-400 hover:text-gray-600 transition"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6">
+              {/* Traveller Details Section */}
+              <div className="mb-6">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">Traveller Details</h4>
+
+                {/* Adult Section */}
+                <div className="mb-4">
+                  <div className="text-xs font-medium text-orange-600 mb-2">Adult</div>
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <span className="text-gray-500">Name:</span>
+                      <span className="ml-2 text-gray-800 font-medium">
+                        {travelers && travelers[0] ? `${travelers[0].title || 'Mr'} ${travelers[0].firstName || 'Dasdskjd'} ${travelers[0].lastName || 'Hasgdjag'}` : 'Mr Dasdskjd Hasgdjag'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Phone Number:</span>
+                      <span className="ml-2 text-gray-800">+91 {travelers && travelers[0]?.phoneNumber || '98765 43210'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Other Information */}
+                <div>
+                  <div className="text-xs font-medium text-gray-600 mb-2">Other Information</div>
+                  <div className="text-sm">
+                    <span className="text-gray-500">E - mail:</span>
+                    <span className="ml-2 text-gray-800">{user.email}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-gray-200 my-4"></div>
+
+              {/* Send Payment Link Section */}
+              <div className="mb-6">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">Send Payment Link</h4>
+                <p className="text-xs text-gray-500 mb-4">Share the payment link with the client via WhatsApp or Email.</p>
+
+                {/* Method Selection Buttons */}
+                <div className="flex gap-3 mb-4">
+                  <button
+                    onClick={() => setSendMethod('whatsapp')}
+                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border transition-all ${sendMethod === 'whatsapp'
+                        ? 'border-green-500 bg-green-50 text-green-700'
+                        : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                      }`}
+                  >
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12.032 2.001c-5.514 0-9.997 4.478-9.999 9.992-.001 1.768.467 3.488 1.355 5.004L2 22.001l5.218-1.344c1.465.806 3.113 1.231 4.797 1.231h.004c5.514 0 9.998-4.478 9.999-9.993 0-5.514-4.479-9.994-9.986-9.994zm4.883 12.546c-.269.759-1.368 1.393-2.199 1.556-.583.114-1.346.144-2.021-.055-.31-.092-.637-.207-.944-.351-.389-.184-.783-.406-1.147-.656-.818-.564-1.515-1.324-2.018-2.166-.436-.727-.747-1.519-.891-2.355-.07-.405-.048-.821.062-1.217.056-.202.156-.391.288-.555.269-.334.615-.586.985-.785.258-.139.531-.224.807-.294.32-.081.651-.101.971-.031.221.047.434.125.629.233.444.246.807.592 1.072.996.187.284.317.6.379.933.042.225.022.461-.043.682-.09.303-.264.578-.439.847-.134.206-.286.399-.392.622-.067.141-.089.307-.039.454.094.281.267.533.457.77.282.352.633.636 1.034.847.393.206.821.328 1.262.359.192.014.384.006.575-.018.325-.042.642-.139.93-.301.187-.105.356-.238.51-.389.213-.208.386-.45.515-.719.082-.172.12-.364.107-.553-.007-.107-.034-.213-.066-.316-.086-.276-.207-.541-.347-.797-.079-.146-.176-.283-.28-.41-.098-.12-.199-.237-.289-.364-.129-.182-.214-.393-.218-.619-.004-.196.051-.39.135-.568.091-.194.213-.372.356-.534.144-.162.307-.305.484-.424.178-.12.367-.217.564-.284.205-.069.419-.103.633-.099.211.003.421.034.625.09.209.057.411.138.6.242.188.104.362.231.517.378.311.294.556.643.722 1.035.126.297.193.615.197.938.003.179-.014.357-.05.532z" />
+                    </svg>
+                    <span>WhatsApp</span>
+                  </button>
+                  <button
+                    onClick={() => setSendMethod('email')}
+                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border transition-all ${sendMethod === 'email'
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                      }`}
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span>Email</span>
+                  </button>
+                </div>
+
+                {/* Input Field based on selected method */}
+                {sendMethod === 'whatsapp' ? (
+                  <div className="mb-4">
+                    <label className="block text-xs font-medium text-gray-700 mb-2">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                    />
+                  </div>
+                ) : (
+                  <div className="mb-4">
+                    <label className="block text-xs font-medium text-gray-700 mb-2">Email Address</label>
+                    <input
+                      type="email"
+                      value={emailAddress}
+                      onChange={(e) => setEmailAddress(e.target.value)}
+                      placeholder="client@example.com"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    />
+                  </div>
+                )}
+
+                {/* Send Button */}
+                <button
+                  onClick={handleSendPaymentLink}
+                  className={`w-full py-2 rounded-lg font-medium transition ${sendMethod === 'whatsapp'
+                      ? 'bg-green-600 hover:bg-green-700 text-white'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                >
+                  Send via {sendMethod === 'whatsapp' ? 'WhatsApp' : 'Email'}
+                </button>
+              </div>
+
+              {/* Contact No Line */}
+              <div className="text-center text-xs text-gray-400 mb-4">
+                Contact No 91 996688009
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
