@@ -644,7 +644,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
             {/* Address Note */}
             <div className="bg-blue-50 rounded-lg p-3 border border-blue-100 mb-4">
               <p className="text-xs text-blue-700">
-                📍 {flight.airline} is located at the airport of {flight.airline}.
+                📍 {flight.airline} is located at the airport.
               </p>
             </div>
 
