@@ -292,14 +292,11 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   };
 
   const handleSendPaymentLink = () => {
-    // Here you would integrate with your actual API to send the payment link
+    
     console.log('Sending payment link via:', sendMethod);
     console.log('To:', sendMethod === 'whatsapp' ? phoneNumber : emailAddress);
-
-    // Close modal after sending
     setShowPaymentLinkModal(false);
 
-    // Show success message
     setPaymentSuccess(true);
     setTimeout(() => setPaymentSuccess(false), 3000);
   };
