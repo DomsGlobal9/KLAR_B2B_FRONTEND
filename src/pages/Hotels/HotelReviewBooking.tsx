@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   FaStar,
   FaChevronDown,
@@ -15,9 +15,14 @@ import {
   precheckBooking,
   commitBooking,
 } from '@/features/hotels/services/hotelBookingService';
+import {
+  precheckTJ,
+  commitTJ
+} from '@/features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
 import { Country, State, City } from 'country-state-city';
 import { formatRateComments, calculateNights } from '@/utils/hotelUtils';
+import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
 
 const loadRazorpay = () => {
   return new Promise((resolve) => {
@@ -46,7 +51,20 @@ const convertToINR = (amount: number, currency: string = 'INR'): number => {
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { hotelData, searchParams, selectedRoom, selectedRooms: selectedRoomsState } = location.state || {};
+  const [searchParamsUrl] = useSearchParams();
+  const {
+    hotelData: stateHotelData,
+    searchParams: stateSearchParams,
+    selectedRoom: stateSelectedRoom,
+    selectedRooms: selectedRoomsState
+  } = (location.state as any) || {};
+
+  // --- HYDRATION FROM URL FALLBACK ---
+  const [hotelData, setHotelData] = useState<any>(stateHotelData);
+  const [searchParams, setSearchParams] = useState<any>(stateSearchParams);
+  const [selectedRoom, setSelectedRoom] = useState<any>(stateSelectedRoom);
+  const [isHydrating, setIsHydrating] = useState(!stateHotelData && !!searchParamsUrl.get('hotelId'));
+  // --- END HYDRATION ---
 
   // Support both multi-room (selectedRooms[]) and single-room (selectedRoom) flows
   const roomsToBook: any[] = (selectedRoomsState && selectedRoomsState.length > 0)
@@ -68,6 +86,17 @@ const HotelReviewBooking = () => {
   const [isLoadingRequests, setIsLoadingRequests] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
+
+  if (isHydrating) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-500 font-medium text-sm">Recovering your booking session...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Initial price state from selected rooms (summed)
   const [baseFare] = useState(() => {
@@ -155,23 +184,50 @@ const HotelReviewBooking = () => {
   useEffect(() => {
     console.log('--- ENTERING BOOKING REVIEW FLOW ---');
     console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom });
+    console.log('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
+    console.log('Dynamic Comments initial:', dynamicRateComments);
+    console.log('Hotel Description:', hotelData?.description?.substring(0, 50) + '...');
 
     if (!hotelData || roomsToBook.length === 0) {
-      console.warn('Missing critical booking data, redirecting back...');
-      navigate('/hotels/search');
+      if (!isHydrating) {
+        console.warn('Missing critical booking data, redirecting back...');
+        navigate('/hotels/search');
+      }
       return;
     }
 
+    console.log('[DEBUG] Timings received:', {
+      hotelCheckIn: hotelData.checkInTime,
+      hotelCheckOut: hotelData.checkOutTime,
+      roomCheckIn: selectedRoom?.checkInTime,
+      roomCheckOut: selectedRoom?.checkOutTime
+    });
+
     fetchSpecialRequests();
   }, []);
+
+  // Sync rate comments and description if they arrive via hydration or state updates
+  useEffect(() => {
+    if (!dynamicRateComments) {
+      const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
+      const fromRooms = selectedRoomsState?.find((r: any) => r?.rateComments || r?.RateComments);
+      const fromRoomsComments = fromRooms?.rateComments || fromRooms?.RateComments;
+      const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
+      const result = fromRoom || fromRoomsComments || fromHotel || '';
+      if (result) {
+        console.log('[DEBUG] Syncing rateComments:', result);
+        setDynamicRateComments(result);
+      }
+    }
+  }, [selectedRoom, selectedRoomsState, hotelData, dynamicRateComments]);
 
   const fetchSpecialRequests = async () => {
     setIsLoadingRequests(true);
     try {
       const requests = await getSpecialRequests();
       setSpecialRequests(requests);
-    } catch (error) {
-      console.error('Failed to fetch special requests');
+    } catch (error: any) {
+      console.error('Failed to fetch special requests:', error.message);
     } finally {
       setIsLoadingRequests(false);
     }
@@ -219,10 +275,38 @@ const HotelReviewBooking = () => {
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  const formatHotelTime = (timeStr: string | null | undefined) => {
+    if (!timeStr) return null;
+    const clean = timeStr.trim();
+    if (/^\d{1,2}:\d{2}$/.test(clean)) {
+      const [h, m] = clean.split(':');
+      if (h) {
+        const hour = parseInt(h);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const h12 = hour % 12 || 12;
+        return `${h12}:${m || '00'} ${ampm}`;
+      }
+    }
+    return clean;
+  };
+
   const formatCancellationDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    const datePart = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+
+    // Check if there is actual time information (not just 00:00:00)
+    if (date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0) {
+      return datePart;
+    }
+
+    const timePart = date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+
+    return `${datePart}, ${timePart}`;
   };
 
   const totalDiscount = roomsToBook.reduce((sum, room) => {
@@ -240,6 +324,111 @@ const HotelReviewBooking = () => {
     Number(additionalDiscount) -
     Number(commissionTDS) -
     totalDiscount;
+
+  useEffect(() => {
+    const hydrate = async () => {
+      if (!isHydrating) return;
+      const hotelId = searchParamsUrl.get('hotelId');
+      const checkIn = searchParamsUrl.get('checkIn');
+      const checkOut = searchParamsUrl.get('checkOut');
+      const optionId = searchParamsUrl.get('optionId');
+      const reviewHash = searchParamsUrl.get('reviewHash');
+      const correlationId = searchParamsUrl.get('correlationId');
+      const hid = searchParamsUrl.get('hid');
+      const adults = parseInt(searchParamsUrl.get('adults') || '2');
+      const children = parseInt(searchParamsUrl.get('children') || '0');
+
+      if (!hotelId || !checkIn || !checkOut) {
+        setIsHydrating(false);
+        return;
+      }
+
+      try {
+        const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+        const cachedHotel = recentHotels.find((h: any) => h.id === hotelId);
+        if (cachedHotel) {
+          setHotelData(cachedHotel.hotel);
+          setSearchParams(cachedHotel.searchParams || {
+            location: cachedHotel.location,
+            checkIn, checkOut,
+            rooms: [{ Adults: adults, Children: children, childrenAges: [] }]
+          });
+        } else {
+          setHotelData({ id: hotelId, name: 'Loading...', images: [], address: '' });
+          setSearchParams({
+            location: '', checkIn, checkOut,
+            rooms: [{ Adults: adults, Children: children, childrenAges: [] }]
+          });
+        }
+
+        const hotelIdStr = hotelId as string;
+        const productsResponse: any = await getHotelProducts(hotelIdStr, {
+          PropertyCode: hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr,
+          checkin: checkIn as string,
+          checkout: checkOut as string,
+          Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }]
+        } as any);
+
+        const products = productsResponse?.body?.products || productsResponse?.results || [];
+        
+        // Flatten products to find the specific rate if needed (similar to HotelDetailPage logic)
+        const flattenedRooms: any[] = [];
+        products.forEach((room: any) => {
+          const rates = Array.isArray(room.rate) ? room.rate : (room.rates ? (Array.isArray(room.rates) ? room.rates : [room.rates]) : []);
+          if (rates.length > 0) {
+            rates.forEach((rate: any) => {
+              flattenedRooms.push({
+                ...room,
+                rateKey: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
+                optionId: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
+                reviewHash: rate.reviewHash || productsResponse.body?.reviewHash || '',
+                correlationId: rate.correlationId || productsResponse.body?.correlationId || '',
+                hid: rate.hid || productsResponse.body?.hid || '',
+                price: rate.price || rate.net || rate.rate || 0,
+                boardName: rate.boardName || room.boardName || '',
+                adults: rate.adults || adults,
+                children: rate.children || children,
+              });
+            });
+          } else {
+            flattenedRooms.push({
+              ...room,
+              rateKey: room.rateKey || room.optionId || room.RoomSelectionKey || '',
+              optionId: room.optionId || room.RoomSelectionKey || room.rateKey || '',
+              reviewHash: room.reviewHash || productsResponse.body?.reviewHash || '',
+              correlationId: room.correlationId || productsResponse.body?.correlationId || '',
+              hid: room.hid || productsResponse.body?.hid || '',
+            });
+          }
+        });
+
+        const foundRoom = flattenedRooms.find((p: any) => p.optionId === optionId || p.rateKey === optionId);
+        const resolvedRoom = foundRoom || (flattenedRooms.length > 0 ? flattenedRooms[0] : null);
+
+        if (resolvedRoom) {
+          // If hydrated from URL, ensure metadata from URL is used if API response is missing it
+          const finalRoom = {
+            ...resolvedRoom,
+            reviewHash: resolvedRoom.reviewHash || reviewHash || '',
+            correlationId: resolvedRoom.correlationId || correlationId || '',
+            hid: resolvedRoom.hid || hid || ''
+          };
+          
+          console.log('[HYDRATE] Found room with metadata:', {
+            reviewHash: finalRoom.reviewHash,
+            correlationId: finalRoom.correlationId,
+            hid: finalRoom.hid
+          });
+          setSelectedRoom(finalRoom);
+        }
+      } catch (err) {
+        console.error('Failed to hydrate review page:', err);
+      } finally {
+        setIsHydrating(false);
+      }
+    };
+    hydrate();
+  }, [isHydrating, searchParamsUrl]);
 
   const handleContinueBooking = async () => {
     // Validation
@@ -271,7 +460,7 @@ const HotelReviewBooking = () => {
       };
 
       const bookingPayload: any = {
-        ResStatus: 1,
+        ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
         DemandBookingId: demandBookingId,
         TimeStamp: timestamp,
         ReservationDate: timestamp,
@@ -282,9 +471,9 @@ const HotelReviewBooking = () => {
         GuaranteeType: 'Guarantee',
         checkin: searchParams?.checkIn || searchParams?.checkin || '',
         checkout: searchParams?.checkOut || searchParams?.checkout || '',
-        propertyID: hotelData.id || hotelData.propertyID,
-        PropertyCode: hotelData.propertyCode,
-        BrandCode: hotelData.brandCode,
+        propertyID: hotelData.id || hotelData.propertyID || hotelData.propertyId || '',
+        PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
+        BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
         EchoToken: `klar-${Date.now()}`,
         BookingRate: Number(
           roomsToBook.reduce((s, r) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0).toFixed(2)
@@ -312,9 +501,12 @@ const HotelReviewBooking = () => {
             NumberOfRooms: 1,
             NumberOfAdults: searchRoom?.Adults || room.adults || 1,
             NumberOfChild: childCount,
+            // Only include allocationDetails if it's truthy to avoid schema errors
+            ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
             RoomSelectionKey: roomRateKey,
-            RoomRate: Number(Number(room.price || room.totalPrice || room.RoomRate || 0).toFixed(2)),
-            BoardName: room.boardName || '',
+            // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
+            RoomRate: Number((Number(room.price || room.totalPrice || room.RoomRate || 0) / Math.max(nights, 1)).toFixed(2)),
+            BoardName: room.boardName || hotelData.boardName || '',
             Guest: [
               {
                 FirstName: cleanFirstName,
@@ -340,18 +532,69 @@ const HotelReviewBooking = () => {
           };
         }),
         ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
+        // TripJack specific fields (for backend provider)
+        ...(hotelData?.id?.startsWith('TJ:') && {
+          optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || roomsToBook[0]?.RoomSelectionKey || '',
+          reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
+          correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
+          hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
+        }),
       };
+
+      if (hotelData?.id?.startsWith('TJ:')) {
+        console.log('--- TRIPJACK DEBUG ---');
+        console.log('roomsToBook[0] metadata:', {
+          reviewHash: roomsToBook[0]?.reviewHash,
+          correlationId: roomsToBook[0]?.correlationId,
+          hid: roomsToBook[0]?.hid,
+          rateKey: roomsToBook[0]?.rateKey,
+        });
+        console.log('--- END TRIPJACK DEBUG ---');
+      }
 
       console.log('--- START BOOKING FLOW ---');
       console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
       console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
 
-      // Validate required fields before sending
-      if (!bookingPayload.checkin || !bookingPayload.checkout) {
-        throw new Error('Check-in or Check-out date is missing in search params.');
+      let precheckResponse: any;
+
+      if (hotelData?.id?.startsWith('TJ:')) {
+        // --- TRIPJACK V3 FLOW ---
+        console.log('--- [TJ-DEBUG] RoomsToBook[0] Content ---', {
+          optionId: roomsToBook[0]?.optionId,
+          rateKey: roomsToBook[0]?.rateKey,
+          reviewHash: roomsToBook[0]?.reviewHash,
+          correlationId: roomsToBook[0]?.correlationId,
+          hid: roomsToBook[0]?.hid,
+          allKeys: Object.keys(roomsToBook[0] || {})
+        });
+
+        const tjPrecheckPayload = {
+          propertyId: hotelData.id,
+          optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || '',
+          reviewHash: roomsToBook[0]?.reviewHash || '',
+          correlationId: roomsToBook[0]?.correlationId || '',
+          hid: roomsToBook[0]?.hid || '',
+        };
+        
+        console.log('Phase 1 (TJ): Precheck Request Payload:', JSON.stringify(tjPrecheckPayload, null, 2));
+        try {
+          precheckResponse = await precheckTJ(tjPrecheckPayload);
+          console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
+        } catch (err: any) {
+          console.error('Phase 1 (TJ): Precheck Request FAILED', {
+            status: err.response?.status,
+            data: err.response?.data,
+            message: err.message
+          });
+          throw err;
+        }
+      } else {
+        // --- RATEGAIN FLOW ---
+        console.log('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
+        precheckResponse = await precheckBooking(bookingPayload);
       }
 
-      const precheckResponse = await precheckBooking(bookingPayload);
       console.log('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));
 
       if (
@@ -422,17 +665,14 @@ const HotelReviewBooking = () => {
 
         console.log('Phase 2: Commit');
 
-        // Extract fresh data from Precheck response (v1.5.3 structure)
-        const preCheckData = precheckResponse.body?.preCheckResponse || precheckResponse.body;
-        const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate;
+        const preCheckData = hotelData?.id?.startsWith('TJ:') 
+          ? precheckResponse.body 
+          : (precheckResponse.body?.preCheckResponse || precheckResponse.body);
 
-        // Comprehensive rateComments extraction
-        const freshComments =
-          preCheckData?.rateComments ||
-          preCheckData?.RateComments ||
-          preCheckData?.RoomSelection?.[0]?.Comment ||
-          preCheckData?.RoomSelection?.[0]?.RateComments ||
-          preCheckData?.rooms?.[0]?.rates?.[0]?.rateComments;
+        const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate || preCheckData?.totalnet;
+        const freshSellingRate = preCheckData?.sellingRate || preCheckData?.SellingRate || preCheckData?.sellingrate;
+        const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
+        const freshComments = preCheckData?.rateComments || preCheckData?.RateComments || selectedRoom?.rateComments || '';
 
         if (freshComments) {
           console.log('Capture fresh Tariff Notes from Precheck:', freshComments);
@@ -444,6 +684,12 @@ const HotelReviewBooking = () => {
           ...bookingPayload,
           // Mandatory: BookingRate must exactly match the totalNet from precheck for Commit
           ...(freshTotalNet && { BookingRate: Number(Number(freshTotalNet).toFixed(2)) }),
+          // v1.5.3: Sync sellingRate if returned by precheck (ensures rate parity)
+          ...(freshSellingRate && { 
+            sellingRate: Number(Number(freshSellingRate).toFixed(2)),
+            SellingRate: Number(Number(freshSellingRate).toFixed(2)) 
+          }),
+          ...(precheckBookingId && { bookingId: precheckBookingId }), // TripJack requirement
           hotelName: hotelData.name,
           hotelImage: hotelData.images?.[0] || '',
           roomName: roomsToBook[0]?.title || 'Standard Room'
@@ -482,7 +728,64 @@ const HotelReviewBooking = () => {
         }
 
         console.log('Final Commit Payload:', JSON.stringify(commitPayload, null, 2));
-        const commitResponse = await commitBooking(commitPayload);
+        
+        let commitResponse: any;
+        if (hotelData?.id?.startsWith('TJ:')) {
+          // --- TRIPJACK V3 COMMIT ---
+          const tjBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
+          
+          const tjCommitPayload = {
+            bookingId: tjBookingId,
+            type: "HOTEL",
+            roomTravellerInfo: roomsToBook.map((_, roomIdx) => {
+              const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
+              const adults = searchRoom?.Adults || 1;
+              const children = searchRoom?.Children || 0;
+              
+              const travellerInfo = [];
+              
+              // 1. Add Adults
+              for (let i = 0; i < adults; i++) {
+                const isPrimary = (roomIdx === 0 && i === 0);
+                const cleanFN = isPrimary ? firstName : `${firstName}${i + 1}`;
+                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `A${i + 1}` : '');
+                
+                travellerInfo.push({
+                  fN: cleanFN.replace(/[^a-zA-Z]/g, ''),
+                  lN: cleanLN.replace(/[^a-zA-Z]/g, ''),
+                  ti: isPrimary ? title.replace(/\./g, '') : "Mr", // Mr, Mrs, Ms, Miss
+                  pt: "ADULT"
+                });
+              }
+              
+              // 2. Add Children
+              for (let i = 0; i < children; i++) {
+                const cleanFN = `${firstName}Child${i + 1}`;
+                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + `C${i + 1}`;
+                
+                travellerInfo.push({
+                  fN: cleanFN.replace(/[^a-zA-Z]/g, ''),
+                  lN: cleanLN.replace(/[^a-zA-Z]/g, ''),
+                  ti: "Master", // Master/Miss
+                  pt: "CHILD"
+                });
+              }
+              
+              return { travellerInfo };
+            }),
+            deliveryInfo: {
+              emails: [email],
+              contacts: [mobile],
+              code: ["+91"]
+            },
+            paymentInfos: selectedPayment === 'razorpay' ? [{ amount: totalAmount }] : []
+          };
+          console.log('Phase 2 (TJ): Commit Request:', JSON.stringify(tjCommitPayload, null, 2));
+          commitResponse = await commitTJ(tjCommitPayload);
+        } else {
+          // --- RATEGAIN COMMIT ---
+          commitResponse = await commitBooking(commitPayload);
+        }
 
         if (commitResponse.status === 'success' || commitResponse.statusCode === 200) {
           console.log('--- BOOKING FLOW COMPLETE ---');
@@ -514,7 +817,8 @@ const HotelReviewBooking = () => {
             roomLevelComments?.rateComments || roomLevelComments?.RateComments || '';
           console.log('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
 
-          navigate('/hotels/booking-confirmed', {
+          const bId = commitData?.ReservationId || commitData?.bookingId || commitData?.ConfirmationNumber;
+          navigate(`/hotels/booking-confirmed?bookingId=${bId}`, {
             state: {
               ...hotelData,
               rateComments: finalComments, // top-level explicit field as extra fallback
@@ -652,12 +956,16 @@ const HotelReviewBooking = () => {
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                    <p className="text-xs text-gray-500">{selectedRoom.checkInTime || 'After 2:00 PM'}</p>
+                    <p className="text-xs text-gray-500">
+                      {formatHotelTime(selectedRoom.checkInTime || hotelData.checkInTime) || 'After 2:00 PM'}
+                    </p>
                   </div>
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                    <p className="text-xs text-gray-500">{selectedRoom.checkOutTime || 'Before 11:00 AM'}</p>
+                    <p className="text-xs text-gray-500">
+                      {formatHotelTime(selectedRoom.checkOutTime || hotelData.checkOutTime) || 'Before 11:00 AM'}
+                    </p>
                   </div>
                 </div>
 
@@ -674,9 +982,6 @@ const HotelReviewBooking = () => {
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-900">1x {room.title}</p>
                           <div className="flex flex-wrap gap-2 mt-2">
-                            <span className="text-[10px] px-2 py-1 bg-purple-50 text-purple-600 rounded border border-purple-100 font-bold uppercase">
-                              {hotelData.hotelSegment || 'Standard Segment'}
-                            </span>
                             {room.amenities && room.amenities.length > 0 ? (
                               room.amenities.slice(0, 3).map((amt: string, i: number) => (
                                 <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
@@ -710,28 +1015,6 @@ const HotelReviewBooking = () => {
                   ))}
                 </div>
 
-                {/* Cancellation Policies — show from first room */}
-                {roomsToBook[0]?.cancellationPolicies && roomsToBook[0].cancellationPolicies.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-gray-100">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Detailed Cancellation Windows</p>
-                    <div className="space-y-2">
-                      {roomsToBook[0].cancellationPolicies.map((policy: any, idx: number) => (
-                        <div key={idx} className="flex justify-between items-center text-[11px] p-2 bg-gray-50 rounded border border-gray-100">
-                          <div>
-                            {policy.from && <p className="font-bold text-gray-700">From: {formatCancellationDate(policy.from)}</p>}
-                            {policy.toDate && <p className="text-gray-500">To: {formatCancellationDate(policy.toDate)}</p>}
-                          </div>
-                          <div className="text-right">
-                            <p className="font-bold text-red-600">{policy.amount} {policy.currency || ''}</p>
-                            <span className={`text-[9px] px-1 rounded font-bold ${policy.cancelRestricted ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-                              {policy.cancelRestricted ? 'Restricted' : 'Flexible'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 {/* Special Offers — show from first room */}
                 {roomsToBook[0]?.offers && roomsToBook[0].offers.length > 0 && (
@@ -779,74 +1062,76 @@ const HotelReviewBooking = () => {
               )}
 
               {/* Special Requests */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                <button
-                  onClick={() => setSpecialRequestsOpen(!specialRequestsOpen)}
-                  className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50 border-b border-gray-200"
-                >
-                  <h3 className="font-semibold text-gray-900 text-sm">Special Requests</h3>
-                  {specialRequestsOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
-                </button>
-                {specialRequestsOpen && (
-                  <div className="p-5">
-                    {isLoadingRequests ? (
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
-                        <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
-                        Loading options...
-                      </div>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                          {specialRequests.map((req) => (
-                            <label
-                              key={req.code}
-                              className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
-                                ? 'bg-blue-50 border-blue-300'
-                                : 'hover:bg-gray-50 border-gray-100'
-                                }`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="hidden"
-                                checked={selectedRequests.includes(req.code)}
-                                onChange={() => handleRequestToggle(req.code)}
-                              />
-                              {selectedRequests.includes(req.code) ? (
-                                <FaCheckCircle className="text-blue-600" size={14} />
-                              ) : (
-                                <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
-                              )}
-                              <span className="text-xs text-gray-700 font-medium">
-                                {req.specialrequest || req.name}
-                              </span>
+              {specialRequests.length > 0 && (
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  <button
+                    onClick={() => setSpecialRequestsOpen(!specialRequestsOpen)}
+                    className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50 border-b border-gray-200"
+                  >
+                    <h3 className="font-semibold text-gray-900 text-sm">Special Requests</h3>
+                    {specialRequestsOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+                  </button>
+                  {specialRequestsOpen && (
+                    <div className="p-5">
+                      {isLoadingRequests ? (
+                        <div className="flex items-center gap-2 text-xs text-gray-500">
+                          <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
+                          Loading options...
+                        </div>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                            {specialRequests.map((req) => (
+                              <label
+                                key={req.code}
+                                className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
+                                  ? 'bg-blue-50 border-blue-300'
+                                  : 'hover:bg-gray-50 border-gray-100'
+                                  }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="hidden"
+                                  checked={selectedRequests.includes(req.code)}
+                                  onChange={() => handleRequestToggle(req.code)}
+                                />
+                                {selectedRequests.includes(req.code) ? (
+                                  <FaCheckCircle className="text-blue-600" size={14} />
+                                ) : (
+                                  <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
+                                )}
+                                <span className="text-xs text-gray-700 font-medium">
+                                  {req.specialrequest || req.name}
+                                </span>
+                              </label>
+                            ))}
+                            {specialRequests.length === 0 && (
+                              <p className="col-span-full text-xs text-gray-500">
+                                No special requests available for this property.
+                              </p>
+                            )}
+                          </div>
+                          <div className="mt-4 pt-4 border-t border-gray-100">
+                            <label className="text-xs font-semibold text-gray-900 block mb-2">
+                              Other Request (Optional)
                             </label>
-                          ))}
-                          {specialRequests.length === 0 && (
-                            <p className="col-span-full text-xs text-gray-500">
-                              No special requests available for this property.
-                            </p>
-                          )}
-                        </div>
-                        <div className="mt-4 pt-4 border-t border-gray-100">
-                          <label className="text-xs font-semibold text-gray-900 block mb-2">
-                            Other Request (Optional)
-                          </label>
-                          <textarea
-                            value={customRemark}
-                            onChange={(e) => setCustomRemark(e.target.value)}
-                            placeholder="Any other specific requirements?"
-                            className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 outline-none resize-none"
-                            rows={2}
-                          />
-                        </div>
-                      </>
-                    )}
-                    <p className="mt-3 text-[10px] text-gray-400 italic">
-                      * Subject to availability at the time of check-in.
-                    </p>
-                  </div>
-                )}
-              </div>
+                            <textarea
+                              value={customRemark}
+                              onChange={(e) => setCustomRemark(e.target.value)}
+                              placeholder="Any other specific requirements?"
+                              className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 outline-none resize-none"
+                              rows={2}
+                            />
+                          </div>
+                        </>
+                      )}
+                      <p className="mt-3 text-[10px] text-gray-400 italic">
+                        * Subject to availability at the time of check-in.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Instruction Information */}
               <div className="bg-white rounded-lg shadow-sm border border-gray-200">
@@ -881,6 +1166,9 @@ const HotelReviewBooking = () => {
                   </div>
                 )}
               </div>
+
+
+
 
               {/* Booking Policy */}
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
@@ -936,21 +1224,25 @@ const HotelReviewBooking = () => {
                         </p>
                       </div>
                     </div>
-                    <div className="pt-4 border-t border-gray-100">
+                    {/* <div className="pt-4 border-t border-gray-100">
                       <p className="font-bold text-gray-900 mb-3">Standard Policies:</p>
                       <ul className="space-y-2 text-[13px] text-gray-600">
                         <li className="flex items-center gap-3">
                           <span className="w-1.5 h-1.5 bg-gray-300 rounded-full"></span>
                           <span className="min-w-[110px]">Check-in time:</span>
-                          <span className="font-bold text-gray-900">{selectedRoom?.checkInTime || 'After 2:00 PM'}</span>
+                          <span className="font-bold text-gray-900">
+                            {formatHotelTime(selectedRoom?.checkInTime || hotelData?.checkInTime) || 'After 2:00 PM'}
+                          </span>
                         </li>
                         <li className="flex items-center gap-3">
                           <span className="w-1.5 h-1.5 bg-gray-300 rounded-full"></span>
                           <span className="min-w-[110px]">Check-out time:</span>
-                          <span className="font-bold text-gray-900">{selectedRoom?.checkOutTime || 'Before 11:00 AM'}</span>
+                          <span className="font-bold text-gray-900">
+                            {formatHotelTime(selectedRoom?.checkOutTime || hotelData?.checkOutTime) || 'Before 11:00 AM'}
+                          </span>
                         </li>
                       </ul>
-                    </div>
+                    </div> */}
                   </div>
                 )}
               </div>

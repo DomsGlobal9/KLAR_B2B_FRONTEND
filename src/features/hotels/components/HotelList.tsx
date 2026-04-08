@@ -39,6 +39,7 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     rateComments: hotel.rateComments ?? null,
     hotelBoards: hotel.hotelBoards || [],
     hotelSegments: hotel.hotelSegments || [],
+    source: hotel.source,
   };
 };
 

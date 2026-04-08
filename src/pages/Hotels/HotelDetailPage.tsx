@@ -7,16 +7,36 @@ import {
   FaChevronRight,
   FaCheckCircle,
 } from 'react-icons/fa';
+import {
+  Utensils,
+  Bell,
+  Wifi,
+  Waves,
+  Dumbbell,
+  Wine,
+  Car,
+  Sparkles,
+  Briefcase,
+  Snowflake,
+  Tv,
+  Shirt,
+  Bus,
+  Coffee,
+  CheckCircle2,
+  X,
+} from 'lucide-react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
 import Footer from '../../components/layout/Footer';
 import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl } from '../../utils/hotelUtils';
+import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 interface RoomCardProps {
   title: string;
   price: string | number;
   netPrice: number;
   image: string;
+  images?: string[];
   features: string[];
   oldPrice?: string | number;
   savePercent?: string;
@@ -38,6 +58,10 @@ interface RoomCardProps {
   onSelect?: (roomData: any) => void;
   roomIndex?: number;
   variant?: 'featured' | 'grid';
+  // TripJack Support
+  reviewHash?: string;
+  correlationId?: string;
+  hid?: string;
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({
@@ -45,6 +69,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   price,
   netPrice,
   image,
+  images = [],
   features,
   oldPrice,
   savePercent,
@@ -64,8 +89,30 @@ const RoomCard: React.FC<RoomCardProps> = ({
   onSelect,
   roomIndex = 0,
   variant = 'grid',
+  // TripJack Support
+  reviewHash,
+  correlationId,
+  hid,
 }) => {
   const navigate = useNavigate();
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const allImages = React.useMemo(() => {
+    if (images && images.length > 0) return images;
+    if (image) return [image];
+    return [];
+  }, [image, images]);
+
+  const maxImages = Math.min(allImages.length, 5);
+
+  useEffect(() => {
+    if (!isHovered || maxImages <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % maxImages);
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [isHovered, maxImages]);
 
   const nights = React.useMemo(() => {
     return calculateNights(searchParams?.checkIn, searchParams?.checkOut);
@@ -147,6 +194,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
     discountAmountInINR: convertToINR(Number(offers?.reduce((sum: number, o: any) => sum + Math.abs(parseFloat(o.value || o.amount || '0') || 0), 0) || 0), hotelData?.currency || 'INR'),
     taxesAmountInINR,
     roomIndex,
+    // TripJack metadata
+    reviewHash: reviewHash || '',
+    correlationId: correlationId || '',
+    hid: hid || '',
   });
 
   const handleSelect = () => {
@@ -154,7 +205,29 @@ const RoomCard: React.FC<RoomCardProps> = ({
     if (onSelect) {
       onSelect(roomData);
     } else {
-      navigate('/hotels/review-booking', {
+      const searchParamsUrl = new URLSearchParams();
+      // Required for hydration if state is missing
+      searchParamsUrl.set('hotelId', hotelData?.id || '');
+      searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
+      searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
+      searchParamsUrl.set('optionId', rateKey || roomData.rateKey || '');
+      searchParamsUrl.set('adults', (searchParams?.rooms?.[0]?.Adults || 2).toString());
+      searchParamsUrl.set('children', (searchParams?.rooms?.[0]?.Children || 0).toString());
+      if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
+      
+      // Inject TJ metadata into URL for session recovery/hydration
+      if (hotelData?.id?.startsWith('TJ:')) {
+        const reviewHash = roomData.reviewHash || '';
+        const correlationId = roomData.correlationId || '';
+        const hid = roomData.hid || '';
+        if (reviewHash) searchParamsUrl.set('reviewHash', reviewHash);
+        if (correlationId) searchParamsUrl.set('correlationId', correlationId);
+        if (hid) searchParamsUrl.set('hid', hid);
+      }
+
+      console.log('[DEBUG] Navigating to review with URL:', `/hotels/review-booking?${searchParamsUrl.toString()}`);
+
+      navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
         state: {
           hotelData,
           searchParams,
@@ -174,14 +247,32 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <h3 className="text-xl font-medium text-gray-800 mb-2">{title || 'Room Type'}</h3>
             <p className="text-sm text-gray-500">Fits {adults} Adult - {children} Child</p>
           </div>
-          {/* 
-          <div className="flex flex-wrap gap-4 mb-4">
-            {features.slice(0, 4).map((f: string, i: number) => (
-              <div key={i} className="flex items-center gap-2 text-xs text-gray-600">
-                <FaCheckCircle size={12} className="text-green-500" /> <span>{f}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-6">
+            {features.length > 0 ? features.slice(0, 6).map((feature: string, idx: number) => {
+              const f = String(feature);
+              const isCancellation = f.includes('Cancellation') || f.includes('Refundable');
+              const isMeal = f.includes('Breakfast') || f.includes('Board') || f.includes('Meal') || f.includes('Inclusive') || f.includes('Only');
+              const isUrgent = f.includes('left!');
+
+              return (
+                <div key={idx} className={`flex items-center gap-2.5 text-[12px] font-medium ${isUrgent ? 'text-red-600 animate-pulse' :
+                    isCancellation ? 'text-blue-700' :
+                      isMeal ? 'text-green-700' : 'text-gray-600'
+                  }`}>
+                  {isMeal ? <Utensils size={12} className="shrink-0" /> :
+                    isCancellation ? <FaCheckCircle size={12} className="shrink-0" /> :
+                      isUrgent ? <Bell size={12} className="shrink-0" /> :
+                        <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-blue-100" />}
+                  <span className="line-clamp-1">{f}</span>
+                </div>
+              );
+            }) : (
+              <div className="col-span-full flex items-center gap-2 text-[12px] text-gray-400 italic py-2 px-3 bg-gray-50/50 rounded-lg border border-dashed border-gray-200">
+                <Sparkles size={12} className="shrink-0 text-blue-400" />
+                <span>Standard room amenities included</span>
               </div>
-            ))}
-          </div> */}
+            )}
+          </div>
 
 
 
@@ -245,16 +336,62 @@ const RoomCard: React.FC<RoomCardProps> = ({
   return (
     <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col h-full group transition-all duration-300 hover:shadow-xl hover:border-blue-100 ${isSelected ? 'ring-2 ring-blue-600 border-transparent shadow-blue-100' : ''}`}>
       {/* Image with Info Icon */}
-      <div className="relative h-48 md:h-56 overflow-hidden">
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-        />
-        <div className="absolute top-4 right-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white cursor-pointer hover:bg-white/40 transition-all shadow-sm">
+      <div
+        className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden bg-gray-50 group/room"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {allImages.length > 0 ? (
+          allImages.slice(0, 5).map((imgUrl, idx) => (
+            <img
+              key={idx}
+              src={formatHotelImageUrl(imgUrl)}
+              alt={`${title} - view ${idx + 1}`}
+              className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-in-out ${idx === currentImageIndex ? 'opacity-100 scale-105' : 'opacity-0 scale-100'
+                }`}
+            />
+          ))
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-300">
+            <FaCamera size={32} className="mb-2 opacity-20" />
+            <span className="text-[10px] font-black uppercase tracking-widest opacity-30">No Room Photo</span>
+          </div>
+        )}
+
+        {/* Navigation Arrows */}
+        {allImages.length > 1 && (
+          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
+            <button
+              onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(prev => (prev - 1 + maxImages) % maxImages); }}
+              className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
+            >
+              <FaChevronRight className="rotate-180" size={12} />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(prev => (prev + 1) % maxImages); }}
+              className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
+            >
+              <FaChevronRight size={12} />
+            </button>
+          </div>
+        )}
+
+        {/* Indicators */}
+        {allImages.length > 1 && (
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+            {allImages.slice(0, 5).map((_, idx) => (
+              <div
+                key={idx}
+                className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'
+                  }`}
+              />
+            ))}
+          </div>
+        )}
+
+        <div className="absolute top-4 right-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white cursor-pointer hover:bg-white/40 transition-all shadow-sm z-20">
           <FaCamera size={16} />
         </div>
-
       </div>
 
       <div className="p-5 flex flex-col flex-grow">
@@ -263,41 +400,58 @@ const RoomCard: React.FC<RoomCardProps> = ({
           <p className="text-[11px] text-gray-400 font-medium mt-1 uppercase tracking-wider">{boardName || 'Room Only'}</p>
         </div>
 
-        {/* Features & Policies */}
-        <div className="space-y-2 mb-6 flex-grow">
-          {features.slice(0, 3).map((feature: string, idx: number) => (
-            <div key={idx} className="flex items-center gap-2.5 text-[12px] text-gray-600 font-medium">
-              <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-blue-100" />
-              <span className="line-clamp-1">{feature}</span>
-            </div>
-          ))}
+        <div className="space-y-2 mb-6 flex-grow ">
+          {features.length > 0 ? features.slice(0, 6).map((feature: string, idx: number) => {
+            const f = String(feature);
+            const isCancellation = f.includes('Cancellation') || f.includes('Refundable');
+            const isMeal = f.includes('Breakfast') || f.includes('Board') || f.includes('Meal') || f.includes('Inclusive') || f.includes('Only');
+            const isUrgent = f.includes('left!');
 
-          {/* Offers below cancellation policy */}
-          {(savePercent || (offers && offers.length > 0)) && (
-            <div className="mt-2 pt-2 border-t border-gray-50 flex flex-col gap-1.5">
-              {savePercent && (
-                <div className="self-start bg-[#E81919] text-white text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-tighter">
-                  Save {savePercent}
-                </div>
-              )}
-              {offers && offers.map((offer: any, idx: number) => {
-                const cleanedName = (offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '');
-                const offerValue = offer.amount || offer.value;
-                return (
-                  <div key={idx} className="self-start text-green-600 text-[11px] font-bold flex items-center gap-1.5">
-                    <FaCheckCircle className="text-[10px]" />
-                    <span>{cleanedName}</span>
-                    {offerValue && (
-                      <span className="bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-[10px] ml-1">
-                        {offerValue.toString().includes('-') ? offerValue : `-${offerValue}`}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+            return (
+              <div key={idx} className={`flex items-center gap-2.5 text-[12px] font-medium ${isUrgent ? 'text-red-600 animate-pulse' :
+                  isCancellation ? 'text-blue-700' :
+                    isMeal ? 'text-green-700' : 'text-gray-600'
+                }`}>
+                {isMeal ? <Utensils size={12} className="shrink-0" /> :
+                  isCancellation ? <FaCheckCircle size={12} className="shrink-0" /> :
+                    isUrgent ? <Bell size={12} className="shrink-0" /> :
+                      <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-blue-100" />}
+                <span className="line-clamp-1">{f}</span>
+              </div>
+            );
+          }) : (
+            <div className="flex items-center gap-2 text-[12px] text-gray-400 italic py-2 px-3 bg-gray-50/50 rounded-lg border border-dashed border-gray-200">
+              <Sparkles size={12} className="shrink-0 text-blue-400" />
+              <span>Standard room amenities included</span>
             </div>
           )}
         </div>
+
+        {/* Offers below cancellation policy */}
+        {(savePercent || (offers && offers.length > 0)) && (
+          <div className="mt-2 pt-2 border-t border-gray-50 flex flex-col gap-1.5">
+            {savePercent && (
+              <div className="self-start bg-[#E81919] text-white text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-tighter">
+                Save {savePercent}
+              </div>
+            )}
+            {offers && offers.map((offer: any, idx: number) => {
+              const cleanedName = (offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '');
+              const offerValue = offer.amount || offer.value;
+              return (
+                <div key={idx} className="self-start text-green-600 text-[11px] font-bold flex items-center gap-1.5">
+                  <FaCheckCircle className="text-[10px]" />
+                  <span>{cleanedName}</span>
+                  {offerValue && (
+                    <span className="bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-[10px] ml-1">
+                      {offerValue.toString().includes('-') ? offerValue : `-${offerValue}`}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Pricing Section */}
         <div className="mt-auto pt-4 border-t border-gray-50">
@@ -316,7 +470,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
               </div>
               {nights > 1 && (
                 <span className="text-blue-600 text-[10px] font-bold mt-1">
-                  Total INR {Number(price).toLocaleString()} ({nights} nights)
+                  Total INR {Math.round(Number(price)).toLocaleString()} ({nights} nights)
                 </span>
               )}
             </div>
@@ -412,7 +566,7 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ isOpen, onClose, images, ho
               onClick={() => setSelectedImageIndex(idx)}
             >
               <img
-                src={img}
+                src={formatHotelImageUrl(img)}
                 alt={`${hotelName} - ${idx + 1}`}
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
               />
@@ -444,7 +598,7 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ isOpen, onClose, images, ho
             </button>
 
             <img
-              src={images[selectedImageIndex]}
+              src={formatHotelImageUrl(images[selectedImageIndex])}
               alt="Full View"
               className="max-w-full max-h-[85vh] object-contain shadow-2xl rounded-lg"
             />
@@ -466,24 +620,6 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ isOpen, onClose, images, ho
   );
 };
 
-import {
-  Wifi,
-  Waves,
-  Dumbbell,
-  Utensils,
-  Wine,
-  Car,
-  Sparkles,
-  Briefcase,
-  Snowflake,
-  Tv,
-  Shirt,
-  Bell,
-  Bus,
-  Coffee,
-  CheckCircle2,
-  X,
-} from 'lucide-react';
 
 
 interface FacilitiesModalProps {
@@ -704,6 +840,47 @@ const convertToINR = (amount: number, currency: string = 'INR'): number => {
 };
 
 
+// Helper for rendering rich descriptions (JSON or string)
+const DescriptionRenderer = ({ description }: { description: any }) => {
+  if (!description) return <p className="text-gray-500 italic">data is not there</p>;
+
+  let content = description;
+  if (typeof description === 'string' && (description.trim().startsWith('{') || description.trim().startsWith('['))) {
+    try {
+      content = JSON.parse(description);
+    } catch (e) {
+      // Not valid JSON, keep as string
+    }
+  }
+
+  if (typeof content === 'object' && content !== null) {
+    const entries = Object.entries(content).filter(([_, v]) => v && String(v).trim().length > 0);
+
+    if (entries.length === 0) return <p className="text-gray-500 italic">No description available</p>;
+
+    return (
+      <div className="space-y-8">
+        {entries.map(([key, value]) => {
+          const label = key.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+          return (
+            <div key={key} className="group">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-1.5 h-4 bg-blue-600/20 rounded-full group-hover:bg-blue-600 transition-colors"></div>
+                <h4 className="font-black text-gray-900 uppercase text-[11px] tracking-[0.1em]">{label}</h4>
+              </div>
+              <p className="text-gray-600 text-[14px] leading-[1.8] font-medium pl-3.5 border-l border-gray-100 group-hover:border-blue-100 transition-colors">
+                {String(value)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return <p className="text-gray-700 leading-relaxed text-sm">{String(description)}</p>;
+};
+
 
 const HotelDetailPage = () => {
   const navigate = useNavigate();
@@ -723,6 +900,7 @@ const HotelDetailPage = () => {
   const [selectedRoomType, setSelectedRoomType] = useState('All');
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [sortedImages, setSortedImages] = useState<string[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -752,11 +930,21 @@ const HotelDetailPage = () => {
 
     const totalBookingRate = roomsArray.reduce((sum, r) => sum + Number(r.price || 0), 0);
 
-    navigate('/hotels/review-booking', {
+    const firstRoom = roomsArray[0];
+    const searchParamsUrl = new URLSearchParams();
+    searchParamsUrl.set('hotelId', hotelData.id);
+    searchParamsUrl.set('checkIn', searchParams.checkIn || '');
+    searchParamsUrl.set('checkOut', searchParams.checkOut || '');
+    searchParamsUrl.set('optionId', firstRoom?.optionId || firstRoom?.rateKey || firstRoom?.RoomSelectionKey || '');
+    searchParamsUrl.set('adults', (searchParams.rooms?.[0]?.Adults || 2).toString());
+    searchParamsUrl.set('children', (searchParams.rooms?.[0]?.Children || 0).toString());
+    if (searchParams.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
+
+    navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
       state: {
         hotelData,
         searchParams,
-        selectedRoom: roomsArray[0],   // backward-compat for single-room
+        selectedRoom: firstRoom,   // backward-compat for single-room
         selectedRooms: roomsArray,
         totalBookingRate: Number(totalBookingRate.toFixed(2)),
       },
@@ -764,41 +952,64 @@ const HotelDetailPage = () => {
   };
 
   useEffect(() => {
-    // Reset fetch guard on every location change so different hotels always re-fetch
+    // Reset fetch guard on every hotel ID change (not every location change)
     hasFetchedRef.current = false;
     setSelectedRooms({});
     setRoomProducts([]);
+    
     if (location.state?.hotel) {
       setHotelData(location.state.hotel);
+    } else if (id) {
+      // Direct URL access fallback: initialize skeleton hotelData from ID
+      const isTJ = id.startsWith('TJ:') || /^\d+$/.test(id); 
+      const isRG = id.startsWith('RG:');
+      const normalizedId = isTJ && !id.startsWith('TJ:') ? `TJ:${id}` : id;
+      const propertyCode = isTJ ? normalizedId.replace('TJ:', '') : isRG ? id.replace('RG:', '') : id;
+
+      setHotelData((prev: any) => {
+        // Only set if different to avoid redundant re-renders
+        if (prev?.id === normalizedId) return prev;
+        return {
+          id: normalizedId,
+          propertyCode,
+          brandCode: '',
+          name: 'Loading Hotel Details...',
+          images: [],
+          amenities: [],
+          address: '',
+          city: urlSearchParams.get('city') || '',
+        };
+      });
     }
-    
+
     const checkin = urlSearchParams.get('checkin');
     if (checkin) {
       const city = urlSearchParams.get('city');
-      setSearchParams({
-        location: city || location.state?.searchParams?.location || '',
-        destinationCode: urlSearchParams.get('destCode') || location.state?.searchParams?.destinationCode || '',
-        checkIn: checkin,
-        checkOut: urlSearchParams.get('checkout') || '',
-        rooms: decodeRoomsFromUrl(urlSearchParams.get('rooms')),
-        bookForGroup: false
+      const decodedRooms = decodeRoomsFromUrl(urlSearchParams.get('rooms'));
+      
+      setSearchParams((prev: any) => {
+        // Deep consistency check to avoid redundant state updates
+        const isSame = prev &&
+          prev.checkIn === checkin &&
+          prev.checkOut === urlSearchParams.get('checkout') &&
+          prev.location === (city || location.state?.searchParams?.location || '') &&
+          JSON.stringify(prev.rooms) === JSON.stringify(decodedRooms);
+          
+        if (isSame) return prev;
+
+        return {
+          location: city || location.state?.searchParams?.location || '',
+          destinationCode: urlSearchParams.get('destCode') || location.state?.searchParams?.destinationCode || '',
+          checkIn: checkin,
+          checkOut: urlSearchParams.get('checkout') || '',
+          rooms: decodedRooms,
+          bookForGroup: false
+        };
       });
     } else if (location.state?.searchParams) {
       setSearchParams(location.state.searchParams);
-    } else {
-      // Default search params fallback: Check-in tomorrow, 1 night, 2 adults
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const dayAfter = new Date(tomorrow);
-      dayAfter.setDate(dayAfter.getDate() + 1);
-
-      setSearchParams({
-        checkIn: tomorrow.toISOString().split('T')[0],
-        checkOut: dayAfter.toISOString().split('T')[0],
-        rooms: [{ Adults: 1, Children: 0, childrenAges: [] }],
-      });
     }
-  }, [location]);
+  }, [id, location.search]); // More specific dependencies
 
   // Track recently viewed hotel
   useEffect(() => {
@@ -830,15 +1041,15 @@ const HotelDetailPage = () => {
   }, [hotelData, searchParams, id]);
 
   useEffect(() => {
-    if (hotelData?.propertyCode && hotelData?.brandCode && searchParams && !hasFetchedRef.current) {
+    if (hotelData?.propertyCode && searchParams && !hasFetchedRef.current) {
       hasFetchedRef.current = true;
       fetchRoomProducts();
     }
-  }, [hotelData?.propertyCode, hotelData?.brandCode, searchParams]);
+  }, [hotelData?.propertyCode, searchParams]);
 
   const fetchRoomProducts = async () => {
-    if (!hotelData?.propertyCode || !hotelData?.brandCode || !searchParams) {
-      console.log('Missing required data for fetching rooms');
+    if (!hotelData?.propertyCode || !searchParams) {
+      console.log('Missing required data for fetching rooms (propertyCode or searchParams)');
       return;
     }
 
@@ -853,7 +1064,7 @@ const HotelDetailPage = () => {
         searchParams,
       });
 
-      const response = await getHotelProducts(id!, {
+      const response = await getHotelProducts(hotelData.id, {
         PropertyCode: hotelData.propertyCode,
         BrandCode: hotelData.brandCode,
         checkin: searchParams.checkIn,
@@ -879,10 +1090,14 @@ const HotelDetailPage = () => {
       });
 
       console.log('Room products response:', response);
+      if (response.body) {
+        console.log('🔍 [HotelDetailPage] Detailed Info Body:', JSON.stringify(response.body, null, 2));
+      }
 
       // RESTORE DESCRIPTION AND IMAGES FROM DETAILED RESPONSE
       if (response.body) {
         const detailedInfo = response.body;
+        console.log('[DEBUG] Detailed Info received in frontend:', detailedInfo);
 
         // Extract amenities strictly from hotelFacility
         const baseAmenities: string[] = detailedInfo.hotelFacility
@@ -915,25 +1130,29 @@ const HotelDetailPage = () => {
             }
           });
 
-          return {
+          const updatedData = {
             ...prev,
+            name: detailedInfo.name || detailedInfo.hotelName || prev.name,
+            starRating: detailedInfo.starRating || detailedInfo.rating || prev.starRating || 0,
             description: detailedInfo.description || '',
             latitude: detailedInfo.latitude || prev.latitude,
             longitude: detailedInfo.longitude || prev.longitude,
             images:
-              detailedInfo.images && detailedInfo.images.length > 0
+              Array.isArray(detailedInfo.images) && detailedInfo.images.length > 0
                 ? detailedInfo.images
-                : [],
-            address: detailedInfo.address || '',
+                : (prev.images || []),
+            address: detailedInfo.address || prev.address || '',
             city: detailedInfo.city || prev.city,
             phoneNumber: detailedInfo.phone || prev.phoneNumber,
             amenities: finalAmenities,
-            // Restore review info if available
             reviewScore: detailedInfo.reviewScore || prev.reviewScore || 0,
             rateComments: detailedInfo.rateComments || detailedInfo.RateComments || prev.rateComments || '',
             checkInTime: detailedInfo.checkInTime || detailedInfo.checkinTime || prev.checkInTime || '',
             checkOutTime: detailedInfo.checkOutTime || detailedInfo.checkoutTime || prev.checkOutTime || '',
+            propertyCode: detailedInfo.propertyCode || detailedInfo.PropertyCode || prev.propertyCode || '',
+            brandCode: detailedInfo.brandCode || detailedInfo.BrandCode || prev.brandCode || '',
           };
+          return updatedData;
         });
       }
 
@@ -971,7 +1190,7 @@ const HotelDetailPage = () => {
               // Use rate-specific fields
               rateKey: rate.rateKey || rate.RoomSelectionKey,
               price: (() => {
-                const net = Number(rate.net || rate.rate || rate.totalPrice || 0);
+                const net = Number(rate.price || rate.net || rate.rate || rate.totalPrice || 0);
                 const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
                   const val = parseFloat(offer.value || offer.amount || '0');
                   if (!isNaN(val)) return sum + Math.abs(val);
@@ -979,7 +1198,7 @@ const HotelDetailPage = () => {
                 }, 0);
                 return net + discount;
               })(),
-              netPrice: Number(rate.net || rate.rate || rate.totalPrice || 0),
+              netPrice: Number(rate.netPrice || rate.net || rate.rate || rate.totalPrice || 0),
               // Support multiple tax field names from different provider mappings
               taxes: Number(rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || rate.fees || (rate.totalPrice && rate.net && rate.totalPrice > rate.net ? (rate.totalPrice - rate.net) : 0) || 0),
               // Calculate total inclusive price in INR
@@ -994,7 +1213,7 @@ const HotelDetailPage = () => {
                     taxTotalInINR += convertToINR(Number(t.amount), t.currency || 'INR');
                   });
                 } else {
-                  taxTotalInINR = convertToINR(Number(rate.taxes || 0), currency);
+                  taxTotalInINR = convertToINR(Number(rate.taxes || rate.taxAmount || 0), currency);
                 }
 
                 return Math.round(baseInINR + taxTotalInINR);
@@ -1011,6 +1230,11 @@ const HotelDetailPage = () => {
               offers: rate.offers || room.offers || [],
               taxesInfo: rate.taxesInfo || rate.taxes || room.taxes || null,
               isMandatory: rate.isMandatory || room.isMandatory || false,
+              // TripJack specific metadata
+              reviewHash: rate.reviewHash || response.body?.reviewHash || '',
+              correlationId: rate.correlationId || response.body?.correlationId || '',
+              hid: rate.hid || response.body?.hid || '',
+              allocationDetails: rate.allocationDetails || room.allocationDetails || '',
               // Attach amenities strictly from roomFacility
               amenities: roomAmenities,
               // Extraction of features for display
@@ -1018,6 +1242,7 @@ const HotelDetailPage = () => {
                 hotelBoard: rate.boardName || room.boardName,
                 cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies,
                 allotment: rate.allotment,
+                amenities: roomAmenities,
                 ...rate
               })
             });
@@ -1026,12 +1251,23 @@ const HotelDetailPage = () => {
           // Fallback for rooms without explicit rates array
           flattenedRooms.push({
             ...room,
-            rateKey: room.rateKey || '',
+            rateKey: room.rateKey || room.optionId || room.RoomSelectionKey || '',
+            optionId: room.optionId || room.RoomSelectionKey || room.rateKey || '',
             price: room.price || room.rate || 0,
             roomTypeName: room.name || room.roomTypeName || '',
             allotment: room.allotment,
+            // TripJack fallback metadata
+            reviewHash: room.reviewHash || response.body?.reviewHash || '',
+            correlationId: room.correlationId || response.body?.correlationId || '',
+            hid: room.hid || response.body?.hid || '',
+            allocationDetails: room.allocationDetails || '',
             // Attach amenities strictly from roomFacility
             amenities: roomAmenities,
+            features: extractFeatures({
+              hotelBoard: room.boardName,
+              amenities: roomAmenities,
+              ...room
+            })
           });
         }
       });
@@ -1045,7 +1281,28 @@ const HotelDetailPage = () => {
         return true;
       });
       console.log('Final flattened room products (deduped):', uniqueRooms);
-      setRoomProducts(uniqueRooms);
+
+      // Sort images for each room to ensure best display in cards
+      const sortedRooms = await Promise.all(uniqueRooms.map(async (room) => {
+        if (room.images && room.images.length > 1) {
+          // Format URLs temporarily for dimension probing
+          const formatted = room.images.map(formatHotelImageUrl);
+          const sortedFormatted = await sortHotelImagesByDimensions(formatted, 1.33); // Room cards are ~4:3
+
+          // Map back to original identifiers by finding indices
+          const sortedOriginal = sortedFormatted.map(sf => {
+            const idx = formatted.indexOf(sf);
+            if (idx === -1) {
+              console.warn(`[DEBUG] sortHotelImages: Failed to find formatted URL "${sf}" in formatted array. Index is -1.`);
+            }
+            return room.images[idx] || sf; // Fallback to sf if idx is -1
+          });
+          return { ...room, images: sortedOriginal };
+        }
+        return room;
+      }));
+
+      setRoomProducts(sortedRooms);
     } catch (error: any) {
       console.error('Error fetching room products:', error);
       setRoomsError(error.message || 'Failed to fetch room products');
@@ -1076,7 +1333,20 @@ const HotelDetailPage = () => {
     return `${totalRooms} Room${totalRooms > 1 ? 's' : ''}, ${totalGuests} Guest${totalGuests > 1 ? 's' : ''}`;
   };
 
+  useEffect(() => {
+    if (hotelData?.images && hotelData.images.length > 0) {
+      const formatted = hotelData.images.map(formatHotelImageUrl);
+      // Initial set to avoid empty gallery while loading
+      setSortedImages(formatted);
 
+      // Async sort by dimensions
+      sortHotelImagesByDimensions(formatted).then(newSorted => {
+        setSortedImages(newSorted);
+      });
+    } else {
+      setSortedImages([]);
+    }
+  }, [hotelData?.images]);
 
   if (!hotelData) {
     return (
@@ -1096,8 +1366,6 @@ const HotelDetailPage = () => {
       </div>
     );
   }
-
-  const displayImages = (hotelData.images && hotelData.images.length > 0 ? hotelData.images : []).map(formatHotelImageUrl);
 
 
 
@@ -1251,9 +1519,9 @@ const HotelDetailPage = () => {
                 <div
                   className="rounded-xl overflow-hidden shadow-sm h-full w-full"
                 >
-                  {displayImages[0] ? (
+                  {sortedImages[0] ? (
                     <div className="relative h-full w-full">
-                      <img src={displayImages[0]} alt="Main" className="w-full h-full object-cover block" />
+                      <img src={sortedImages[0]} alt="Main" className="w-full h-full object-cover block" />
                       {hotelData.offers && hotelData.offers.length > 0 && (
                         <div className="absolute top-3 right-3 flex flex-col gap-1.5">
                           {hotelData.offers.map((offer: any, idx: number) => {
@@ -1277,21 +1545,21 @@ const HotelDetailPage = () => {
                 <div className="grid grid-rows-2 gap-[10px] h-full">
                   <div className="rounded-xl overflow-hidden shadow-sm h-full w-full">
                     <img
-                      src={displayImages[1] || displayImages[0]}
+                      src={sortedImages[1] || sortedImages[0]}
                       alt="Secondary"
                       className="w-full h-full object-cover block"
                     />
                   </div>
                   <div className="rounded-xl overflow-hidden shadow-sm relative h-full w-full">
                     <img
-                      src={displayImages[2] || displayImages[0]}
+                      src={sortedImages[2] || sortedImages[0]}
                       alt="Tertiary"
                       className="w-full h-full object-cover block"
                     />
-                    {displayImages.length > 3 && (
+                    {sortedImages.length > 3 && (
                       <div className="absolute bottom-4 right-4 bg-white/90 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-bold text-gray-700 backdrop-blur-sm cursor-pointer shadow-lg hover:bg-white transition-all transform hover:scale-105" onClick={() => setIsGalleryOpen(true)}>
                         <FaCamera size={14} className="text-blue-600" />
-                        <span>{displayImages.length} Photos</span>
+                        <span>{sortedImages.length} Photos</span>
                       </div>
                     )}
                   </div>
@@ -1310,11 +1578,13 @@ const HotelDetailPage = () => {
                       title={featuredRoom.roomTypeName || 'Twin Room'}
                       price={featuredRoom.totalPriceInclusive || featuredRoom.price || 0}
                       netPrice={featuredRoom.price || 0}
-                      image={formatHotelImageUrl(featuredRoom.images?.[0]) || displayImages[0]}
+                      image={formatHotelImageUrl(featuredRoom.images?.[0]) || ''}
+                      images={featuredRoom.images || []}
                       features={extractFeatures({
                         hotelBoard: featuredRoom.boardName,
                         cancellationPolicies: featuredRoom.cancellationPolicies,
                         allotment: featuredRoom.allotment,
+                        amenities: featuredRoom.amenities,
                         ...featuredRoom
                       })}
                       rateKey={featuredRoom.rateKey}
@@ -1329,6 +1599,9 @@ const HotelDetailPage = () => {
                       cancellationPolicies={featuredRoom.cancellationPolicies}
                       offers={featuredRoom.offers || []}
                       variant="featured"
+                      reviewHash={featuredRoom.reviewHash}
+                      correlationId={featuredRoom.correlationId}
+                      hid={featuredRoom.hid}
                     />
                   );
                 }
@@ -1382,8 +1655,8 @@ const HotelDetailPage = () => {
               <div className="w-1 h-8 bg-[#FFC107]"></div>
               <h2 className="text-xl font-bold text-[#FFC107] uppercase tracking-wider">Description</h2>
             </div>
-            <div className="text-gray-700 leading-relaxed text-sm">
-              {hotelData.description || 'data is not there'}
+            <div className="text-gray-700 leading-relaxed text-sm bg-gray-50/50 rounded-2xl p-8 border border-gray-100 shadow-inner">
+              <DescriptionRenderer description={hotelData.description} />
             </div>
           </div>
           <div className="mb-12">
@@ -1562,11 +1835,13 @@ const HotelDetailPage = () => {
                                 title={room.roomTypeName || 'Room'}
                                 price={room.totalPriceInclusive || room.price || 0}
                                 netPrice={room.price || 0}
-                                image={room.images?.[0] || room.image || displayImages[0]}
+                                image={room.images?.[0] || room.image || ''}
+                                images={room.images || []}
                                 features={extractFeatures({
                                   hotelBoard: room.boardName,
                                   cancellationPolicies: room.cancellationPolicies,
                                   allotment: room.allotment,
+                                  amenities: room.amenities,
                                   ...room
                                 })}
                                 rateKey={room.rateKey}
@@ -1587,6 +1862,9 @@ const HotelDetailPage = () => {
                                 onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
                                 roomIndex={slotIdx}
                                 variant="grid"
+                                reviewHash={room.reviewHash}
+                                correlationId={room.correlationId}
+                                hid={room.hid}
                               />
                             ))}
                           </div>
@@ -1623,11 +1901,12 @@ const HotelDetailPage = () => {
                         title={room.roomTypeName || 'Room'}
                         price={room.totalPriceInclusive || room.price || 0}
                         netPrice={room.price || 0}
-                        image={formatHotelImageUrl(room.images?.[0] || room.image) || displayImages[0]}
+                        image={formatHotelImageUrl(room.images?.[0] || room.image) || sortedImages[0] || ''}
                         features={extractFeatures({
                           hotelBoard: room.boardName,
                           cancellationPolicies: room.cancellationPolicies,
                           allotment: room.allotment,
+                          amenities: room.amenities,
                           ...room
                         })}
                         rateKey={room.rateKey}
@@ -1645,6 +1924,9 @@ const HotelDetailPage = () => {
                         taxesInfo={room.taxesInfo || null}
                         isMandatory={room.isMandatory || false}
                         variant="grid"
+                        reviewHash={room.reviewHash}
+                        correlationId={room.correlationId}
+                        hid={room.hid}
                       />
                     ))}
                   </div>
@@ -1697,7 +1979,7 @@ const HotelDetailPage = () => {
       <GalleryModal
         isOpen={isGalleryOpen}
         onClose={() => setIsGalleryOpen(false)}
-        images={displayImages}
+        images={sortedImages}
         hotelName={hotelData.name}
       />
 

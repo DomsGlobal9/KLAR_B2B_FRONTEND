@@ -3,11 +3,13 @@ import { Plane, Building2, Palmtree, FileText, Shield, MapPin, Calendar, Users, 
 import { useNavigate } from 'react-router-dom';
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
+import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
+import { config } from '@/config/env.config';
 import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
-import { encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { encodeRoomsToUrl, saveRecentSearch } from '@/utils/hotelUtils';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -119,12 +121,19 @@ export default function DashboardSearchCard({
   // ── Hotels ───────────────────────────────────────────────────────────────
   const [hotelLocation, setHotelLocation] = useState('');
   const [hotelDestCode, setHotelDestCode] = useState('');
+  const [hotelId, setHotelId] = useState<string | undefined>(undefined);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [bookForGroup] = useState(false);
   const [rooms, setRooms] = useState<RoomOccupancy[]>([
     { numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] },
   ]);
+
+  const handleAutocompleteChange = (loc: string, code: string, hId?: string) => {
+    setHotelLocation(loc);
+    setHotelDestCode(code);
+    setHotelId(hId);
+  };
 
   const handleHotelSearch = () => {
     if (!hotelLocation || !checkIn || !checkOut) return;
@@ -139,10 +148,12 @@ export default function DashboardSearchCard({
     
     // Convert to the format expected by the API service
     const apiParams: any = {
-      destinationCode: hotelDestCode,
+      destination: hotelLocation || hotelDestCode,
       checkin: checkIn,
       checkout: checkOut,
-      Rooms: rooms,
+      rooms: rooms,
+      countryCode: 'IN',
+      currency: 'INR'
     };
 
     sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
@@ -151,8 +162,23 @@ export default function DashboardSearchCard({
     // Eagerly initiate the search in the background
     searchHotels(apiParams).catch(err => console.error('Early search initiation failed:', err));
     
+    // Save to recent searches
+    saveRecentSearch({
+      name: hotelLocation,
+      type: hotelId ? 'hotel' : 'city',
+      checkIn,
+      checkOut,
+      rooms: rooms,
+      destCode: hotelDestCode,
+      hotelId: hotelId
+    });
+
     const roomsStr = encodeRoomsToUrl(rooms);
-    navigate(`/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`, { state: { triggerSearch: true } });
+    const searchUrl = hotelId 
+      ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
+      : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+    
+    navigate(searchUrl, { state: { triggerSearch: true } });
   };
 
   // ── Visa ─────────────────────────────────────────────────────────────────
@@ -205,33 +231,27 @@ export default function DashboardSearchCard({
         {/* ═══════════════ HOTELS ═══════════════ */}
         {activeTab === 'hotels' && (
           <div className="flex-1 mt-5 flex flex-col justify-between">
-            {/* Toggle */}
-            {/* <div className="flex items-center gap-3 text-white text-sm font-medium mb-4">
-              <span>Book for Group</span>
-              <button
-                onClick={() => setBookForGroup(!bookForGroup)}
-                className={`w-10 h-5 rounded-full relative transition-colors ${bookForGroup ? 'bg-blue-500' : 'bg-white/40'
-                  }`}
-              >
-                <div
-                  className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${bookForGroup ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                />
-              </button>
-            </div> */}
-
             {/* Inputs Grid */}
             <div className="space-y-4">
               {/* Top Row Inputs */}
               <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_1.2fr] gap-4">
                 {/* Destination */}
                 <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full">
-                  <DestinationAutocomplete
-                    value={hotelLocation}
-                    onChange={(loc, code) => { setHotelLocation(loc); setHotelDestCode(code); }}
-                    placeholder="Where are you going?"
-                    className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
-                  />
+                  {config.dashboardSearchEnabled ? (
+                    <HotelAutocomplete
+                      value={hotelLocation}
+                      onChange={handleAutocompleteChange}
+                      placeholder="e.g. Goa, Taj Palace"
+                      className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
+                    />
+                  ) : (
+                    <DestinationAutocomplete
+                      value={hotelLocation}
+                      onChange={handleAutocompleteChange}
+                      placeholder="Where are you going?"
+                      className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
+                    />
+                  )}
                 </div>
 
                 {/* Check In */}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import HotelFilters from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
@@ -7,9 +7,12 @@ import { FaChevronRight } from 'react-icons/fa';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { encodeRoomsToUrl, decodeRoomsFromUrl } from '@/utils/hotelUtils';
+import { config } from '@/config/env.config';
+
 const HotelSearchPage = () => {
   const [searchParams, setSearchParams] = useState<{
     location: string;
@@ -18,6 +21,7 @@ const HotelSearchPage = () => {
     checkOut: string;
     rooms: RoomOccupancy[];
     bookForGroup: boolean;
+    hotelId?: string | undefined;
     PropertyId?: string;
     echotoken?: string;
     Currency?: string;
@@ -51,12 +55,28 @@ const HotelSearchPage = () => {
   const navigate = useNavigate();
   const [urlSearchParams, setUrlSearchParams] = useSearchParams();
 
+  // Use a ref to track the last searched parameters and avoid redundant calls
+  const lastSearchKeyRef = useRef<string>('');
+  const isMountedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
+
   useEffect(() => {
     const city = urlSearchParams.get('city');
     const destCode = urlSearchParams.get('destCode');
     const checkin = urlSearchParams.get('checkin');
     const checkout = urlSearchParams.get('checkout');
     const roomsStr = urlSearchParams.get('rooms');
+
+    const searchKey = `${city}-${destCode}-${checkin}-${checkout}-${roomsStr}`;
+    
+    // Avoid redundant calls if the search key hasn't changed
+    if (searchKey === lastSearchKeyRef.current && !location.state?.triggerSearch) {
+      return;
+    }
 
     const storedParams = sessionStorage.getItem('hotelSearchParams');
     const storedResults = sessionStorage.getItem('hotelSearchResults');
@@ -79,7 +99,7 @@ const HotelSearchPage = () => {
       if (storedParams) {
         try {
            const parsed = JSON.parse(storedParams);
-           if (parsed.location === city && parsed.checkIn === checkin && parsed.checkOut === checkout) {
+           if (parsed.location === city && parsed.checkIn === checkin && parsed.checkOut === checkout && JSON.stringify(parsed.rooms) === JSON.stringify(currentParams.rooms)) {
              paramsMatch = true;
            }
         }catch(e){}
@@ -96,13 +116,15 @@ const HotelSearchPage = () => {
         currentParams = JSON.parse(storedParams);
         setSearchParams(currentParams);
         // Sync back to URL keep it shareable
-        setUrlSearchParams({
-          city: currentParams.location || '',
-          destCode: currentParams.destinationCode || '',
-          checkin: currentParams.checkIn || '',
-          checkout: currentParams.checkOut || '',
-          rooms: encodeRoomsToUrl(currentParams.rooms)
-        }, { replace: true });
+        if (isMountedRef.current) {
+          setUrlSearchParams({
+            city: currentParams.location || '',
+            destCode: currentParams.destinationCode || '',
+            checkin: currentParams.checkIn || '',
+            checkout: currentParams.checkOut || '',
+            rooms: encodeRoomsToUrl(currentParams.rooms)
+          }, { replace: true });
+        }
       } catch (error) {
         console.error('Error parsing search params:', error);
       }
@@ -119,32 +141,34 @@ const HotelSearchPage = () => {
     }
 
     if (currentParams && (triggerSearchFromLink || location.state?.triggerSearch || (!storedResults && !triggerSearchFromLink))) {
+      lastSearchKeyRef.current = searchKey;
       handleInitialSearch(currentParams);
       // clear triggerSearch state to avoid loop
       if (location.state?.triggerSearch) {
-        window.history.replaceState({}, document.title)
+        window.history.replaceState({}, document.title);
       }
+    } else if (searchKey !== '----') {
+      lastSearchKeyRef.current = searchKey;
     }
-  }, [location.state, location.search]);
+  }, [location.search, location.state]);
 
   const handleInitialSearch = async (params: any) => {
     setIsLoading(true);
     setCurrentPage(1);
     try {
       const apiParams = {
-        destinationCode: params.destinationCode || 'PAR',
+        destination: params.location || params.destinationCode,
         checkin: params.checkIn,
         checkout: params.checkOut,
-        Rooms: params.rooms.map((room: any) => ({
+        rooms: params.rooms.map((room: any) => ({
           numberOfRoom: room.numberOfRoom || 1,
-          Adults: room.Adults,
-          Children: room.Children,
+          Adults: room.Adults || 2,
+          Children: room.Children || 0,
           childrenAges: room.childrenAges || [],
           paxes: room.paxes || [],
         })),
-        PropertyId: params.PropertyId,
-        echotoken: params.echotoken,
-        Currency: params.Currency,
+        countryCode: 'IN',
+        currency: params.Currency || 'INR',
         pageNo: 1,
       };
 
@@ -161,6 +185,12 @@ const HotelSearchPage = () => {
 
   const handleSearch = async (page = 1) => {
     if (!searchParams) return;
+
+    if (searchParams.hotelId && page === 1) {
+      const roomsStr = encodeRoomsToUrl(searchParams.rooms);
+      navigate(`/hotels/${searchParams.hotelId}?city=${encodeURIComponent(searchParams.location)}&checkin=${searchParams.checkIn}&checkout=${searchParams.checkOut}&rooms=${roomsStr}`);
+      return;
+    }
 
     setIsLoading(true);
     setCurrentPage(page);
@@ -179,19 +209,18 @@ const HotelSearchPage = () => {
 
     try {
       const apiParams = {
-        destinationCode: searchParams.destinationCode || 'PAR',
+        destination: searchParams.location || searchParams.destinationCode,
         checkin: searchParams.checkIn,
         checkout: searchParams.checkOut,
-        Rooms: searchParams.rooms.map((room) => ({
+        rooms: searchParams.rooms.map((room: any) => ({
           numberOfRoom: room.numberOfRoom || 1,
-          Adults: room.Adults,
-          Children: room.Children,
+          Adults: room.Adults || 2,
+          Children: room.Children || 0,
           childrenAges: room.childrenAges || [],
           paxes: room.paxes || [],
         })),
-        PropertyId: searchParams.PropertyId,
-        echotoken: searchParams.echotoken,
-        Currency: searchParams.Currency,
+        countryCode: 'IN',
+        currency: searchParams.Currency || 'INR',
         pageNo: page,
       };
 
@@ -232,6 +261,18 @@ const HotelSearchPage = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleAutocompleteChange = (loc: string, code: string, hId?: string) => {
+    setSearchParams(prev => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        location: loc,
+        destinationCode: code,
+        hotelId: hId
+      };
+    });
   };
 
   // ── Client-side filtering ────────────────────────────────────────────────────
@@ -318,12 +359,21 @@ const HotelSearchPage = () => {
                 City Or Location
               </label>
               <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
-                <DestinationAutocomplete
-                  value={searchParams?.location || ''}
-                  onChange={(loc, code) => setSearchParams(prev => prev ? { ...prev, location: loc, destinationCode: code } : null)}
-                  placeholder="Select Location"
-                  className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none focus:!ring-0 pl-8 p-0 placeholder-[#8a8acb] truncate"
-                />
+                {config.dashboardSearchEnabled ? (
+                  <HotelAutocomplete
+                    value={searchParams?.location || ''}
+                    onChange={handleAutocompleteChange}
+                    placeholder="Select Location"
+                    className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none focus:!ring-0 pl-8 p-0 placeholder-[#8a8acb] truncate"
+                  />
+                ) : (
+                  <DestinationAutocomplete
+                    value={searchParams?.location || ''}
+                    onChange={handleAutocompleteChange}
+                    placeholder="Select Location"
+                    className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none focus:!ring-0 pl-8 p-0 placeholder-[#8a8acb] truncate"
+                  />
+                )}
               </div>
             </div>
 

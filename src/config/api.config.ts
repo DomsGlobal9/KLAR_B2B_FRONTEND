@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
 export const HOTEL_API_ENDPOINTS = {
   DESTINATIONS: '/api/search/destinations',
   SEARCH: '/api/search/hotels/search',
+  SUGGESTIONS: '/api/search/hotels/suggestions',
   PRODUCTS: (id: string) => `/api/search/hotels/${id}/products`,
 };
 

@@ -24,18 +24,22 @@ interface HotelCardProps {
   allotment?: number | null;
   cancellationPolicy?: string | null;
   description?: string | null;
+  source?: "RG" | "TJ" | undefined;
+  isRefundable?: boolean;
   checkInTime?: string | null;
   checkOutTime?: string | null;
   rateComments?: string | null;
   hotelBoards?: string[];
   hotelSegments?: string[];
+  altDeal?: { source: string; price: number };
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
   id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
   price, originalPrice, discount, image, images = [], propertyCode, brandCode,
   city, address, amenities, allotment, cancellationPolicy, description,
-  checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = []
+  checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = [],
+  source, isRefundable, altDeal
 }) => {
   const navigate = useNavigate();
 
@@ -166,7 +170,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
     >
       {/* ── Image ── */}
       <div
-        className="relative md:w-[280px] w-full md:min-h-full min-h-[200px] flex-shrink-0 group/carousel bg-gray-100 overflow-hidden"
+        className="relative md:w-[280px] w-full aspect-[4/3] md:aspect-auto md:min-h-full flex-shrink-0 group/carousel bg-gray-50 overflow-hidden"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -178,7 +182,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 src={formatHotelImageUrl(imgUrl)}
                 alt={`${name} - view ${idx + 1}`}
                 loading={idx === 0 ? "lazy" : "eager"}
-                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out z-10 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'
+                className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'
                   }`}
               />
             ))}
@@ -230,6 +234,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </div>
         )}
 
+        {/* Source Badge on image removed as it's now next to the name */}
+
         {/* Allotment Warning */}
         {allotment && allotment > 0 && allotment <= 3 && (
           <div className="absolute bottom-3 left-3 bg-amber-500 text-white text-[11px] font-bold px-2 py-1 rounded-md flex items-center gap-1">
@@ -259,9 +265,17 @@ const HotelCard: React.FC<HotelCardProps> = ({
             </div>
           )}
 
-          {/* Hotel Name */}
-          <h3 className="text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors">
+          <h3 className="text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2">
             {name}
+            {source && (
+              <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm ${
+                source === 'RG' 
+                  ? 'bg-orange-50 text-orange-600 border-orange-100' 
+                  : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+              }`}>
+                {source === 'RG' ? 'RateGain' : 'TripJack'}
+              </span>
+            )}
           </h3>
 
           {/* Location */}
@@ -296,11 +310,16 @@ const HotelCard: React.FC<HotelCardProps> = ({
           )}
 
           {/* Cancellation Policy */}
-          <div className="mt-auto flex items-start gap-1.5">
+          <div className="mt-auto flex items-center gap-3">
             {cancellationPolicy && (
               <div className={`flex items-center gap-1.5 text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
                 <ShieldCheck size={13} className="flex-shrink-0" />
                 <span>{cancellationPolicy}</span>
+              </div>
+            )}
+            {isRefundable && (
+              <div className="flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-emerald-100 uppercase">
+                Free Cancellation
               </div>
             )}
           </div>
@@ -363,6 +382,20 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 <br />
               </span>
             </div>
+
+            {/* Compare Deals Section */}
+            {altDeal && (
+              <div className="mt-2 w-full bg-indigo-50/50 border border-indigo-100 rounded-xl p-2 flex items-center justify-between">
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-tight">Other Deal</span>
+                  <span className="text-[11px] text-gray-700 font-bold">{altDeal.source === 'RG' ? 'RateGain' : 'TripJack'}</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[14px] font-black text-indigo-700">₹{Math.round(altDeal.price / nights).toLocaleString()}</span>
+                  <span className="text-[9px] text-indigo-400 font-bold ml-1">/ night</span>
+                </div>
+              </div>
+            )}
 
             {/* Book CTA */}
             <button

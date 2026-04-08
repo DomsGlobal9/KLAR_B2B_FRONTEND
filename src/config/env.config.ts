@@ -5,6 +5,7 @@ interface EnvConfig {
   apiTimeout: number;
   environment: 'development' | 'staging' | 'production';
   enableLogging: boolean;
+  dashboardSearchEnabled: boolean;
 }
 
 const getEnvConfig = (): EnvConfig => {
@@ -27,6 +28,7 @@ const getEnvConfig = (): EnvConfig => {
     apiTimeout: Number(env.VITE_API_TIMEOUT) || 30000,
     environment: (env.VITE_ENVIRONMENT as EnvConfig['environment']) || 'development',
     enableLogging: env.VITE_ENABLE_LOGGING === 'true' || env.MODE === 'development',
+    dashboardSearchEnabled: env.VITE_DASHBOARD_SEARCH === 'true',
   };
 };
 
