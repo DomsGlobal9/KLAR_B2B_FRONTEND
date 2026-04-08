@@ -161,12 +161,12 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
 
   // Default price details from the image
   const defaultPriceDetails = {
-    basePrice: 10294.72,
+    basePrice: 0.00,
     seatMealExtra: 0.00,
     insurance: 0.00,
-    ticketsNotes: 1503,
-    markup: 210.67,
-    commission: 1.21
+    ticketsNotes: 0,
+    markup: 0,
+    commission: 0
   };
 
   // Default user details
