@@ -10,6 +10,7 @@ import { ROUTES } from './routes/routes.config';
 import AuthContainer from './features/authentication/AuthContainer';
 import Dashboard from './pages/DashboardPage/DashboardPage';
 import BookingConfirmation from './userinfoandseatinfo/BookingConfirmation';
+import FlightBooking from './components/B2CLandingAndLoginPages/FlightsLandingPage/FlightBooking';
 
 // Loading component
 const PageLoader = () => (
@@ -83,6 +84,7 @@ const App = () => {
               <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
               <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
               <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+              <Route path="/flight-booking" element={<FlightBooking />}></Route>
 
               {/* Booking Routes */}
               <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
@@ -109,6 +111,7 @@ const App = () => {
               <Route path="/tours/search" element={<ToursPage />} />
               <Route path="/packages/:id" element={<PackageDetailPage />} />
               <Route path="/booking-confirmation" element={<BookingConfirmation />} />
+              
             </Route>
 
             {/* Error Routes */}

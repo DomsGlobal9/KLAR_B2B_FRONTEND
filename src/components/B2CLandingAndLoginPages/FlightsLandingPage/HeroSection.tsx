@@ -20,8 +20,14 @@ import {
   RemoveCircleOutline,
 } from "@mui/icons-material";
 import { Link, useNavigate } from "react-router-dom";
-import NavBar from "../../NavBar/NavBar";
-import type { FlightSegment } from "../../../interface";
+import NavBar from "./NavBar";
+
+export interface FlightSegment {
+  from: string;
+  to: string;
+  departureDate: string;
+  returnDate?: string;
+}
 
 const HeroSection = () => {
   const navigate = useNavigate();
