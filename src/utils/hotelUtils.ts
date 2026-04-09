@@ -20,52 +20,8 @@ export const formatRateComments = (comments: string | null | undefined): string[
  */
 export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
   if (!imagePath) return '';
-  
-  // Intercept legacy broken img-proxy URLs from the database
-  if (imagePath.includes('img-proxy-') && imagePath.includes('url=')) {
-    try {
-      const urlParam = new URL(imagePath).searchParams.get('url');
-      if (urlParam) {
-        const cleanPath = urlParam.replace(/^\/+/, '');
-        return `https://photos.hotelbeds.com/giata/${cleanPath}`;
-      }
-    } catch (e) {
-      // Fallback if URL parsing fails
-    }
-  }
-
-  // If it already has an http/https prefix or data URI, return as-is
-  // BUT: Intercept broken Expedia/TravelAPI URLs returned by TripJack Pricing API
-  if (imagePath.startsWith('http') || imagePath.startsWith('data:')) {
-    if (imagePath.includes('travelapi.com') && /_[zbs]\.jpg/i.test(imagePath)) {
-      const filename = imagePath.split('/').pop() || '';
-      const redirectedUrl = `https://pms.tripjack.com/pms/Images/${filename}`;
-      console.log(`[FORENSIC] formatHotelImageUrl: Redirecting TravelAPI to TJ: "${imagePath}" -> "${redirectedUrl}"`);
-      return redirectedUrl;
-    }
-    return imagePath;
-  }
-  // Remove leading slash if present to avoid double slashes
-  const cleanPath = imagePath.replace(/^\/+/, '');
-  
-  // TripJack (TJ) v3 static images often have suffixes or look like GUIDs
-  // Pattern 1: Suffixes like _z.jpg, _b.jpg, _s.jpg
-  // Pattern 2: Complex filenames like w2871h1921x9y0-a1f20c78_z.jpg
-  // Pattern 3: Short hex-like filenames without _hb_ (Hotelbeds)
-  const isTJ = /_[zbs]\.jpg$/i.test(cleanPath) || 
-               (cleanPath.includes('w') && cleanPath.includes('h') && cleanPath.includes('x')) ||
-               (!cleanPath.includes('_hb_') && cleanPath.length < 50);
-  
-  if (isTJ) {
-    const tjUrl = `https://pms.tripjack.com/pms/Images/${cleanPath}`;
-    // Add forensic logging to see where this is being called from
-    console.log(`[DEBUG] formatHotelImageUrl: Detected TJ, Path: "${cleanPath}", Result: ${tjUrl}`);
-    return tjUrl;
-  }
-  
-  const hbUrl = `https://photos.hotelbeds.com/giata/${cleanPath}`;
-  console.log(`[DEBUG] formatHotelImageUrl: Final Result: ${hbUrl}`);
-  return hbUrl;
+  // Returning the direct URL from the API as per request
+  return imagePath;
 };
 /**
  * Calculates the number of nights between two dates.
