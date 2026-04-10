@@ -2,13 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
-// import DashboardSearchCard from '../../components/DashboardComponents/DashboardSerachCard';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { Menu, User } from 'lucide-react';
 // import ProfileDropdown2 from '../../components/ProfileComponents/profiledropdown2';
 import { useNavigate } from 'react-router-dom';
+import ProfileDropdown from '../../components/ProfileComponents/ProfileDropdown';
 import DashboardSearchCard from '@/components/DashboardComponents/DashboardSerachCard';
-// import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -29,10 +28,26 @@ interface DashboardProps {
 export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('flights');
   const { user } = useAuth();
-  // const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userIconRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowProfileDropdown(false);
+      }
+    };
+
+    if (showProfileDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showProfileDropdown]);
 
   useEffect(() => {
     if (user) {
@@ -67,7 +82,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
           <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" />
 
           <div className="relative z-10">
-            <nav className="bg-transparent backdrop-blur-sm">
+            <nav className="relative z-50 bg-transparent backdrop-blur-sm">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-20">
                   <div className="flex items-center gap-12">
@@ -100,23 +115,23 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         >
                           <div 
                             className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
-                            onClick={() => console.log("clicked")}
+                            onClick={() => navigate('/settings')}
                           >
                             <User size={18} className="text-white" />
                           </div>
                           <div
-                            // onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                            onClick={() => navigate("/agent-dashboard") }
+                            onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                            className="cursor-pointer"
                           >
                             <Menu className="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" />
                           </div>
                         </div>
 
-                        {/* {showProfileDropdown && (
+                        {showProfileDropdown && (
                           <div className="absolute right-0 top-full mt-2 w-72 z-50">
                             <ProfileDropdown onLogout={onLogout} />
                           </div>
-                        )} */}
+                        )}
                       </div>
                     ) : (
                       <button

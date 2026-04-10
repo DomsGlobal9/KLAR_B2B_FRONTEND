@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Plus,
     ArrowUpRight,
@@ -7,103 +7,94 @@ import {
     Download,
     RefreshCcw,
     Building2,
-    ArrowDownLeft
+    ArrowDownLeft,
+    Loader2
 } from 'lucide-react';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import Footer from '../../components/layout/Footer';
 import AddFundsModal from '../../components/wallet/components/AddFundsModal';
 import WithdrawMoneyModal from '../../components/wallet/components/WithdrawMoneyModal';
 import CardManagementModal from '../../components/wallet/components/CardManagementModal';
+import { useAppDispatch, useAppSelector } from '../../app/hooks';
+import { walletService } from '../../api/wallet.api';
+import { fetchWalletData, fetchTransactionHistory, debitWallet } from '../../features/wallet/walletSlice';
+import { formatDate } from '@/utils/date.utils';
 
-const initialTransactions = [
-    {
-        id: 1,
-        type: 'Flight Booking #2938',
-        icon: ArrowUpRight,
-        iconBg: 'bg-gray-50',
-        iconColor: 'text-gray-400',
-        date: 'Jan 12, 10:23 AM',
-        status: 'Success',
-        amount: '- ₹ 15,100',
-        amountColor: 'text-gray-900'
-    },
-    {
-        id: 2,
-        type: 'Wallet Top-up',
-        icon: ArrowDownLeft,
-        iconBg: 'bg-green-50',
-        iconColor: 'text-green-500',
-        date: 'Jan 11, 04:00 PM',
-        status: 'Success',
-        amount: '+ ₹ 50,000',
-        amountColor: 'text-green-600'
-    },
-    {
-        id: 3,
-        type: 'Hotel Refund',
-        icon: ArrowDownLeft,
-        iconBg: 'bg-green-50',
-        iconColor: 'text-green-500',
-        date: 'Dec 12, 09:30 AM',
-        status: 'Success',
-        amount: '+ ₹ 4,200',
-        amountColor: 'text-green-600'
-    }
-];
+
 
 const WalletPage: React.FC = () => {
-    const [balance, setBalance] = useState<number>(124592);
-    const [transactions, setTransactions] = useState(initialTransactions);
+    const dispatch = useAppDispatch();
+    const { balance, transactions, isBalanceLoading } = useAppSelector(state => ({
+        balance: state.wallet.balance,
+        transactions: state.wallet.transactions,
+        isBalanceLoading: state.wallet.loading
+    }));
+
     const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
     const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
     const [isCardManagementOpen, setIsCardManagementOpen] = useState(false);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('net-banking');
 
-    const getCurrentDateTime = () => {
-        const now = new Date();
-        const options: Intl.DateTimeFormatOptions = {
-            month: 'short',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true
-        };
-        return now.toLocaleString('en-US', options).replace(',', '');
+    useEffect(() => {
+        dispatch(fetchWalletData());
+        dispatch(fetchTransactionHistory());
+    }, [dispatch]);
+
+
+
+    const handleAddFundsProceed = async (amount: number) => {
+        try {
+            // Call backend to credit wallet in MongoDB
+            await walletService.creditWallet({
+                amount,
+                type: "TOP_UP",
+                paymentMethod: selectedPaymentMethod === "hdfc" ? "HDFC_BANK" : "NET_BANKING",
+                referenceType: "WEB_TOPUP",
+                referenceId: `TXN${Date.now()}`,
+                description: "Wallet Top-up from Wallet Page"
+            });
+            
+            // Re-fetch everything to ensure sync across all components
+            await dispatch(fetchWalletData()).unwrap();
+            await dispatch(fetchTransactionHistory()).unwrap();
+            
+            setIsAddFundsOpen(false);
+        } catch (error) {
+            console.error("Failed to add funds via API:", error);
+            alert("Failed to add funds. Please try again.");
+        }
     };
 
-    const handleAddFundsProceed = (amount: number) => {
-        const newTransaction = {
-            id: Date.now(),
-            type: 'Wallet Top-up',
-            icon: ArrowDownLeft,
-            iconBg: 'bg-green-50',
-            iconColor: 'text-green-500',
-            date: getCurrentDateTime(),
-            status: 'Success',
-            amount: `+ ₹ ${amount.toLocaleString()}`,
-            amountColor: 'text-green-600'
-        };
-        setBalance(prev => prev + amount);
-        setTransactions(prev => [newTransaction, ...prev]);
-        setIsAddFundsOpen(false);
-    };
+    const [withdrawalStatus, setWithdrawalStatus] = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
+    const [withdrawalError, setWithdrawalError] = useState<string | null>(null);
+    const [lastTransaction, setLastTransaction] = useState<any>(null);
 
-    const handleWithdrawContinue = (amount: number) => {
-        if (balance >= amount) {
-            const newTransaction = {
-                id: Date.now(),
-                type: 'Wallet Withdrawal',
-                icon: ArrowUpRight,
-                iconBg: 'bg-gray-50',
-                iconColor: 'text-gray-400',
-                date: getCurrentDateTime(),
-                status: 'Success',
-                amount: `- ₹ ${amount.toLocaleString()}`,
-                amountColor: 'text-gray-900'
-            };
-            setBalance(prev => prev - amount);
-            setTransactions(prev => [newTransaction, ...prev]);
-            setIsWithdrawOpen(false);
+    const handleWithdrawContinue = async (amount: number, bankId: string) => {
+        try {
+            setWithdrawalStatus('processing');
+            setWithdrawalError(null);
+            
+            const result = await dispatch(debitWallet({
+                amount,
+                type: "WITHDRAWAL",
+                description: `Withdrawal to bank account ${bankId}`,
+                referenceType: "BANK_TRANSFER",
+                referenceId: `WTH${Date.now()}`
+            })).unwrap();
+
+            setLastTransaction(result.data);
+            setWithdrawalStatus('success');
+            
+            // Refresh balance and transactions
+            dispatch(fetchWalletData());
+            dispatch(fetchTransactionHistory());
+            
+        } catch (error: any) {
+            console.error("Withdrawal failed:", error);
+            // Ensure we're setting a string as the error
+            const errorMessage = typeof error === 'string' ? error : (error.message || "Failed to process withdrawal");
+            setWithdrawalError(errorMessage);
+            setWithdrawalStatus('error');
         }
     };
 
@@ -125,7 +116,11 @@ const WalletPage: React.FC = () => {
                         <div>
                             <p className="text-white/80 text-lg font-medium mb-2">Total Balance</p>
                             <div className="flex items-baseline gap-2">
-                                <span className="text-white text-6xl font-black">₹ {balance.toLocaleString()}</span>
+                                {isBalanceLoading ? (
+                                    <Loader2 className="text-white animate-spin" size={40} />
+                                ) : (
+                                    <span className="text-white text-6xl font-black">₹ {balance.toLocaleString('en-IN')}</span>
+                                )}
                             </div>
                             <div className="flex items-center gap-2 mt-4 bg-white/10 w-fit px-4 py-1.5 rounded-full border border-white/10">
                                 <CheckCircle2 size={16} className="text-white" />
@@ -160,7 +155,7 @@ const WalletPage: React.FC = () => {
                     {/* Transaction History */}
                     <div className="lg:col-span-2">
                         <div className="flex items-center justify-between mb-6">
-                            <h2 className="text-xl font-black text-gray-900">Transaction History</h2>
+                            <h2 className="text-xl font-bold text-gray-900">Transaction History</h2>
                             <div className="flex items-center gap-2">
                                 <button className="p-2.5 bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-gray-900 hover:shadow-md transition-all shadow-sm">
                                     <Filter size={20} />
@@ -182,29 +177,38 @@ const WalletPage: React.FC = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50">
-                                    {transactions.map((t) => (
-                                        <tr key={t.id} className="group hover:bg-gray-50/50 transition-colors">
-                                            <td className="px-8 py-6">
-                                                <div className="flex items-center gap-4">
-                                                    <div className={`w-10 h-10 ${t.iconBg} rounded-full flex items-center justify-center border border-gray-100`}>
-                                                        <t.icon size={18} className={t.iconColor} />
+                                    {transactions.map((t) => {
+                                        const isCredit = t.direction === 'CREDIT';
+                                        const Icon = isCredit ? ArrowDownLeft : ArrowUpRight;
+
+                                        return (
+                                            <tr key={t._id} className="group hover:bg-gray-50/50 transition-colors">
+                                                <td className="px-8 py-6">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center border border-gray-100 ${
+                                                            isCredit ? 'bg-green-50' : 'bg-gray-50'
+                                                        }`}>
+                                                            <Icon size={18} className={isCredit ? 'text-green-500' : 'text-gray-400'} />
+                                                        </div>
+                                                        <span className="text-sm font-medium text-gray-900">{t.description || t.type}</span>
                                                     </div>
-                                                    <span className="text-sm font-black text-gray-900">{t.type}</span>
-                                                </div>
-                                            </td>
-                                            <td className="px-8 py-6">
-                                                <span className="text-sm font-bold text-gray-400">{t.date}</span>
-                                            </td>
-                                            <td className="px-8 py-6">
-                                                <span className="inline-flex items-center px-3 py-1 bg-green-50 text-green-600 rounded-full text-[10px] font-black uppercase tracking-tight ring-1 ring-green-100">
-                                                    {t.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-8 py-6 text-right">
-                                                <span className={`text-sm font-black ${t.amountColor}`}>{t.amount}</span>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                </td>
+                                                <td className="px-8 py-6">
+                                                    <span className="text-sm font-light text-gray-400">{formatDate(t.createdAt)}</span>
+                                                </td>
+                                                <td className="px-8 py-6">
+                                                    <span className="inline-flex items-center px-3 py-1 bg-green-50 text-green-600 rounded-full text-[10px] font-black uppercase tracking-tight ring-1 ring-green-100">
+                                                        {t.status}
+                                                    </span>
+                                                </td>
+                                                <td className="px-8 py-6 text-right">
+                                                    <span className={`text-sm font-black ${isCredit ? 'text-green-600' : 'text-gray-900'}`}>
+                                                        {isCredit ? '+ ' : '- '}₹ {Math.abs(t.amount).toLocaleString('en-IN')}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
@@ -289,9 +293,15 @@ const WalletPage: React.FC = () => {
 
             <WithdrawMoneyModal
                 isOpen={isWithdrawOpen}
-                onClose={() => setIsWithdrawOpen(false)}
+                onClose={() => {
+                    setIsWithdrawOpen(false);
+                    setWithdrawalStatus('idle');
+                }}
                 availableBalance={balance}
                 onContinue={handleWithdrawContinue}
+                withdrawalStatus={withdrawalStatus}
+                transactionData={lastTransaction}
+                error={withdrawalError}
             />
 
             <CardManagementModal

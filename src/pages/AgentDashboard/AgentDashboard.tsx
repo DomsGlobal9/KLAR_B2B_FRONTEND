@@ -1,14 +1,18 @@
 // src/pages/AgentDashboard.tsx
 import React, { useEffect, useState } from 'react';
-import { Wallet, Calendar, TrendingUp, Clock, Plane, Search, FileText } from 'lucide-react';
-import dashboardAPI from '@/api/dashboard.api';
+import { Wallet, Calendar, TrendingUp, Search, Plane, FileText } from 'lucide-react';
+import { walletService } from '@/api/wallet.api';
 import StatCard from '@/components/DashboardComponents/AgentDashboard/StatCard';
 import QuickActionButton from '@/components/DashboardComponents/AgentDashboard/QuickActionButton';
 import RecentBookings from '@/components/DashboardComponents/AgentDashboard/RecentBookings';
 import WalletActivity from '@/components/DashboardComponents/AgentDashboard/WalletActivity';
 import MarkupSection from '@/components/DashboardComponents/AgentDashboard/MarkupSection';
-
-
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import Footer from '@/components/layout/Footer/Footer';
+import AddFundsModal from '../../components/wallet/components/AddFundsModal';
+import { useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { fetchWalletData, fetchTransactionHistory } from '@/features/wallet/walletSlice';
 
 interface DashboardStats {
   walletBalance: number;
@@ -18,6 +22,9 @@ interface DashboardStats {
 }
 
 const AgentDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const walletBalance = useAppSelector(state => state.wallet.balance);
   const [stats, setStats] = useState<DashboardStats>({
     walletBalance: 0,
     todaysBookings: 0,
@@ -26,19 +33,44 @@ const AgentDashboard: React.FC = () => {
   });
 
   const [loading, setLoading] = useState(true);
+  const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
 
   const fetchDashboardStats = async () => {
     try {
       setLoading(true);
-      const response = await dashboardAPI.get('/api/dashboard/stats', {
-        params: { userId: "your_user_id_here" }   // Replace with actual userId later
-      });
-
-      setStats(response.data.data);
+      // Fetch real wallet balance and sync with Redux
+      await Promise.all([
+        dispatch(fetchWalletData()).unwrap(),
+        dispatch(fetchTransactionHistory(3)).unwrap()
+      ]);
     } catch (error) {
-      console.error("Failed to fetch dashboard stats:", error);
+      console.error("Failed to fetch wallet balance:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddFundsProceed = async (amount: number) => {
+    try {
+      // Call backend to credit wallet in MongoDB
+      await walletService.creditWallet({
+        amount,
+        type: "TOP_UP",
+        paymentMethod: "NET_BANKING", // Default for dashboard quick action
+        referenceType: "WEB_TOPUP",
+        referenceId: `TXN${Date.now()}`,
+        description: "Wallet Top-up from Dashboard"
+      });
+
+      // Refresh wallet state from server
+      dispatch(fetchWalletData());
+      dispatch(fetchTransactionHistory(3));
+
+      // Close modal
+      setIsAddFundsOpen(false);
+    } catch (error) {
+      console.error("Failed to add funds via dashboard API:", error);
+      alert("Failed to add funds. Please try again.");
     }
   };
 
@@ -51,8 +83,9 @@ const AgentDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <MainNavbar />
+      <div className="max-w-7xl mx-auto p-6 pt-24">
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Welcome back</h1>
@@ -65,9 +98,10 @@ const AgentDashboard: React.FC = () => {
           <StatCard 
             icon={<Wallet className="w-6 h-6" />}
             title="Wallet Balance"
-            value={`₹${stats.walletBalance.toLocaleString('en-IN')}`}
+            value={`₹${walletBalance.toLocaleString('en-IN')}`}
             subtitle="Available"
             color="green"
+            onClick={() => navigate('/wallet')}
           />
           <StatCard 
             icon={<Calendar className="w-6 h-6" />}
@@ -83,20 +117,18 @@ const AgentDashboard: React.FC = () => {
             subtitle="84% to target"
             color="emerald"
           />
-          {/* <StatCard 
-            icon={<Clock className="w-6 h-6" />}
-            title="Pending Actions"
-            value={stats.pendingActions}
-            subtitle="Requires attention"
-            color="amber"
-          /> */}
         </div>
 
         {/* Quick Actions */}
         <div className="mb-8">
           <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <QuickActionButton icon={<Wallet/>} label="Add Money" href="/wallet/topup" color="primary" />
+            <QuickActionButton 
+              icon={<Wallet/>} 
+              label="Add Money" 
+              onClick={() => setIsAddFundsOpen(true)}
+              color="primary" 
+            />
             <QuickActionButton icon={<Search/>} label="Search Hotels" href="/hotels/search" />
             <QuickActionButton icon={<Plane/>} label="Book Flights" href="/flights/search" color="blue" />
             <QuickActionButton icon={<FileText/>} label="View Bookings" href="/bookings" />
@@ -112,6 +144,13 @@ const AgentDashboard: React.FC = () => {
           <MarkupSection />
         </div>
       </div>
+
+      {/* Add Funds Modal */}
+      <AddFundsModal 
+        isOpen={isAddFundsOpen}
+        onClose={() => setIsAddFundsOpen(false)}
+        onProceed={handleAddFundsProceed}
+      />
     </div>
   );
 };

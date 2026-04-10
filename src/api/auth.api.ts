@@ -33,6 +33,7 @@ export interface B2BAuthResponse {
     user: {
       id: string;
       email: string;
+      token?: string;  // backend also embeds token inside user object
       businessName: string;
       businessType: string;
       contactPerson: string;

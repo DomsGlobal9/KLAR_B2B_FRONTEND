@@ -1,78 +1,71 @@
-import React, { useEffect, useState } from 'react';
-import { walletService } from '../../../api/wallet.api';
-import { ArrowUp, ArrowDown, RefreshCw } from 'lucide-react';
-
-interface Transaction {
-  _id: string;
-  type: string;
-  description: string;
-  amount: number;
-  direction: 'CREDIT' | 'DEBIT';
-  date: string;
-}
+import React, { useEffect } from 'react';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { fetchTransactionHistory } from '../../../features/wallet/walletSlice';
+import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { formatDate } from '../../../utils/date.utils';
 
 const WalletActivity: React.FC = () => {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const { transactions, loading } = useAppSelector(state => ({
+    transactions: state.wallet.transactions.slice(0, 3), // Show only recent 3
+    loading: state.wallet.loading
+  }));
 
   useEffect(() => {
-    console.log("trancetiions")
-    // const fetchActivity = async () => {
-    //   try {
-    //     const res = await walletService.getWalletActivity(5);
-    //     setTransactions(res.data.data?.transactions || []);
-    //   } catch (err) {
-    //     console.error("Failed to fetch wallet activity", err);
-    //   } finally {
-    //     setLoading(false);
-    //   }
-    // };
-
-    // fetchActivity();
-  }, []);
-
-  const getIcon = (direction: string) => {
-    return direction === 'CREDIT' ? 
-      <ArrowUp className="w-4 h-4 text-green-600" /> : 
-      <ArrowDown className="w-4 h-4 text-red-600" />;
-  };
+    dispatch(fetchTransactionHistory(3));
+  }, [dispatch]);
 
   return (
-    <div className="bg-white rounded-2xl shadow p-6">
-      <div className="flex justify-between items-center mb-5">
-        <h2 className="text-lg font-semibold">Wallet Activity</h2>
-        <a href="/wallet" className="text-red-600 text-sm hover:underline">See all</a>
+    <div className="bg-white rounded-[2rem] shadow-sm p-8 border border-gray-50 h-full">
+      <div className="flex justify-between items-center mb-8">
+        <h2 className="text-xl font-bold text-gray-900">Wallet Activity</h2>
+        <button 
+          onClick={() => navigate('/wallet')}
+          className="text-[#6B7280] text-sm font-bold hover:text-gray-900 transition-colors"
+        >
+          See all
+        </button>
       </div>
 
-      {loading ? (
-        <p className="text-gray-500 py-8 text-center">Loading transactions...</p>
+      {loading && transactions.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12">
+            <div className="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p className="text-gray-500 font-medium">Loading transactions...</p>
+        </div>
+      ) : transactions.length === 0 ? (
+        <div className="text-center py-10">
+          <p className="text-gray-400 font-medium">No recent transactions</p>
+        </div>
       ) : (
-        <div className="space-y-4">
-          {transactions.map((tx) => (
-            <div key={tx._id} className="flex items-center justify-between py-3 border-b last:border-0">
-              <div className="flex items-center gap-4">
-                <div className="w-9 h-9 bg-gray-100 rounded-lg flex items-center justify-center">
-                  {getIcon(tx.direction)}
+        <div className="space-y-6">
+          {transactions.map((tx) => {
+            const isCredit = tx.direction === 'CREDIT';
+            const Icon = isCredit ? ArrowDownLeft : ArrowUpRight;
+            
+            return (
+              <div key={tx._id} className="flex items-center justify-between group">
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${
+                    isCredit ? 'bg-green-50' : 'bg-red-50'
+                  }`}>
+                    <Icon size={20} className={isCredit ? 'text-green-500' : 'text-red-500'} />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900 text-[15px]">{tx.description || tx.type}</p>
+                    <p className="text-xs text-gray-400 font-light mt-0.5">{formatDate(tx.createdAt)}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-medium">{tx.description}</p>
-                  <p className="text-xs text-gray-500">{tx.date}</p>
+
+                <div className={`font-black text-base whitespace-nowrap ${
+                  isCredit ? 'text-green-600' : 'text-gray-900'
+                }`}>
+                  {isCredit ? '+ ' : '- '}₹ {Math.abs(tx.amount).toLocaleString('en-IN')}
                 </div>
               </div>
-
-              <div className={`font-semibold ${tx.direction === 'CREDIT' ? 'text-green-600' : 'text-red-600'}`}>
-                {tx.direction === 'CREDIT' ? '+' : '-'} ₹{Math.abs(tx.amount).toLocaleString('en-IN')}
-              </div>
-            </div>
-          ))}
-
-          <button 
-            onClick={() => window.location.href = '/wallet/topup'}
-            className="w-full mt-4 py-3 border border-dashed border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 flex items-center justify-center gap-2"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Add Funds
-          </button>
+            );
+          })}
         </div>
       )}
     </div>

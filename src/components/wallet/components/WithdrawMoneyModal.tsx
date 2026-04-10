@@ -5,33 +5,34 @@ interface WithdrawMoneyModalProps {
     isOpen: boolean;
     onClose: () => void;
     availableBalance: number;
-    onContinue?: (amount: number) => void;
+    onContinue?: (amount: number, bankId: string) => void;
+    withdrawalStatus?: 'idle' | 'processing' | 'success' | 'error';
+    transactionData?: any;
+    error?: string | null;
 }
 
 const WithdrawMoneyModal: React.FC<WithdrawMoneyModalProps> = ({
     isOpen,
     onClose,
     availableBalance,
-    onContinue
+    onContinue,
+    withdrawalStatus = 'idle',
+    transactionData,
+    error
 }) => {
     const [amount, setAmount] = useState<string>('');
     const [selectedBank, setSelectedBank] = useState<string | null>(null);
     const [step, setStep] = useState(1);
 
     useEffect(() => {
-        if (step === 4) {
-            const timer = setTimeout(() => {
-                setStep(5);
-            }, 2000);
-            return () => clearTimeout(timer);
+        if (withdrawalStatus === 'processing' && step !== 4) {
+            setStep(4);
+        } else if (withdrawalStatus === 'success' && step === 4) {
+            setStep(6); // Go straight to approved for real success
+        } else if (withdrawalStatus === 'error' && step === 4) {
+            setStep(7);
         }
-        if (step === 5) {
-            const timer = setTimeout(() => {
-                setStep(6);
-            }, 3000); // Wait 3 seconds on "Initiated" screen before showing "Approved"
-            return () => clearTimeout(timer);
-        }
-    }, [step]);
+    }, [withdrawalStatus, step]);
 
     if (!isOpen) return null;
 
@@ -55,8 +56,8 @@ const WithdrawMoneyModal: React.FC<WithdrawMoneyModalProps> = ({
     };
 
     const handleContinue = () => {
-        if (onContinue && amount) {
-            onContinue(parseFloat(amount));
+        if (onContinue && amount && selectedBank) {
+            onContinue(parseFloat(amount), selectedBank);
         }
     };
 
@@ -284,7 +285,6 @@ const WithdrawMoneyModal: React.FC<WithdrawMoneyModalProps> = ({
                             <button
                                 onClick={() => {
                                     handleContinue();
-                                    setStep(4);
                                 }}
                                 className="flex-1 h-20 bg-[#FF5A5F] text-white rounded-[2rem] text-xl font-black shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98]"
                             >
@@ -372,7 +372,7 @@ const WithdrawMoneyModal: React.FC<WithdrawMoneyModalProps> = ({
                             <div className="bg-[#ECFDF5] rounded-3xl p-6 space-y-4 border border-green-100 text-left">
                                 <div className="flex justify-between items-center py-1">
                                     <span className="text-gray-600 font-medium">Transaction ID</span>
-                                    <span className="text-gray-900 font-bold">TXN{Math.floor(Math.random() * 100000000)}</span>
+                                    <span className="text-gray-900 font-bold">{transactionData?.referenceId || transactionData?._id || 'TXN' + Math.floor(Math.random() * 100000000)}</span>
                                 </div>
                                 <div className="h-px bg-green-200/50" />
                                 <div className="flex justify-between items-center py-1">
@@ -460,7 +460,7 @@ const WithdrawMoneyModal: React.FC<WithdrawMoneyModalProps> = ({
                             <div className="bg-red-50 rounded-3xl p-6 space-y-4 border border-red-100 text-left">
                                 <div className="flex justify-between items-center py-1">
                                     <span className="text-gray-600 font-medium">Transaction ID</span>
-                                    <span className="text-gray-900 font-bold">TXN{Math.floor(Math.random() * 100000000)}</span>
+                                    <span className="text-gray-900 font-bold">{transactionData?.referenceId || transactionData?._id || 'TXN' + Math.floor(Math.random() * 100000000)}</span>
                                 </div>
                                 <div className="h-px bg-red-200/50" />
                                 <div className="flex justify-between items-center py-1">
@@ -484,10 +484,10 @@ const WithdrawMoneyModal: React.FC<WithdrawMoneyModalProps> = ({
                             <div className="bg-red-50 border border-red-100 rounded-3xl p-6 text-left space-y-4">
                                 <div className="flex items-center gap-2">
                                     <AlertCircle className="text-[#EF4444] w-5 h-5" />
-                                    <h4 className="text-sm font-bold text-[#991B1B]">Reason for Decline</h4>
+                                    <h4 className="text-sm font-bold text-[#991B1B]">Error Details</h4>
                                 </div>
                                 <p className="text-xs text-[#991B1B] leading-relaxed">
-                                    Insufficient verification or invalid bank account details. Please check your information and try again.
+                                    {error || "Insufficient verification or invalid bank account details. Please check your information and try again."}
                                 </p>
 
                                 <div className="bg-white rounded-xl p-4">
