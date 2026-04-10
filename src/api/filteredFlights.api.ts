@@ -1,6 +1,7 @@
 
 import axios, { AxiosResponse } from 'axios';
 import { setLatestPayload } from './flights.api';
+import { formatFlightSearchPayload } from '../utils/searchFlightPayload.helper';
 
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
@@ -106,8 +107,21 @@ export async function searchFlightsWithFilters(
   filters: FilterOptions
 ): Promise<AxiosResponse<any>> {
   const queryString = buildFilterQuery(filters);
-  const url = `/api/flights/search${queryString ? `?${queryString}` : ''}`;
+  
+  // Extract page/limit/sort if passed in searchPayload as well
+  const payloadFormatParams: any = searchPayload;
+  const primary = payloadFormatParams.searchQuery?.sort || payloadFormatParams.primary || 'CHEAPEST';
+  const secondary = payloadFormatParams.secondary || 'NONE';
 
-  setLatestPayload(searchPayload.searchQuery);
-  return flightsAPI.post(url, searchPayload);
+  const params = new URLSearchParams(queryString);
+  if (!params.has('primary')) params.append('primary', primary);
+  if (!params.has('secondary')) params.append('secondary', secondary);
+  
+  const finalQueryString = params.toString();
+  const url = `/api/flights/search${finalQueryString ? `?${finalQueryString}` : ''}`;
+
+  const formattedPayload = formatFlightSearchPayload(searchPayload);
+
+  setLatestPayload(formattedPayload.searchQuery || formattedPayload);
+  return flightsAPI.post(url, formattedPayload);
 }

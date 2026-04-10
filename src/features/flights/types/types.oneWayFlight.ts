@@ -50,6 +50,7 @@ export interface FlightData {
       checked: string;
       cabin: string;
     };
+    holdAvailable?: boolean;
   }>;
 
   id?: string;
@@ -64,6 +65,7 @@ export interface FlightData {
   class?: string;
   refundable?: boolean;
   baggage?: string;
+  holdAvailable?: boolean;
 }
 
 export interface SearchParams {

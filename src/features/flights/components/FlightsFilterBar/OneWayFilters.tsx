@@ -22,6 +22,8 @@ interface OneWayFiltersProps {
   priceSummaries?: {
     airlines: Record<string, number>;
     stops: Record<string, number>;
+    minPrice: number;
+    maxPrice: number;
   };
   setFilters: React.Dispatch<React.SetStateAction<any>>;
   onReset: () => void;
@@ -37,19 +39,35 @@ export default function OneWayFilters({ filters, setFilters, onReset, priceSumma
   }, [filters]);
 
   const updateFilter = (key: string, value: any) => {
-    setLocalFilters((prev: any) => ({ ...prev, [key]: value }));
+    const newFilters = { ...localFilters, [key]: value };
+    setLocalFilters(newFilters);
+    // Instantly apply checkbox filters
+    if (key !== 'priceMin' && key !== 'priceMax') {
+      setFilters(newFilters);
+    }
   };
 
-  const handleApply = () => {
-    setFilters(localFilters);
-  };
+  // Sync with actual min/max price from data if not manually touched
+  React.useEffect(() => {
+    if (priceSummaries?.minPrice && !filters.priceMin) {
+      setLocalFilters(prev => ({ ...prev, priceMin: priceSummaries.minPrice }));
+    }
+    if (priceSummaries?.maxPrice && filters.priceMax === 100000) {
+      setLocalFilters(prev => ({ ...prev, priceMax: priceSummaries.maxPrice }));
+    }
+  }, [priceSummaries?.minPrice, priceSummaries?.maxPrice]);
+
+
 
   const removeFilter = (key: string) => {
+    let newFilters;
     if (key === 'priceRange') {
-      setLocalFilters((prev: any) => ({ ...prev, priceMin: 0, priceMax: 100000 }));
+      newFilters = { ...localFilters, priceMin: 0, priceMax: 100000 };
     } else {
-      updateFilter(key, false);
+      newFilters = { ...localFilters, [key]: false };
     }
+    setLocalFilters(newFilters);
+    setFilters(newFilters);
   };
 
   const appliedFilters = useMemo(() => {
@@ -251,28 +269,42 @@ export default function OneWayFilters({ filters, setFilters, onReset, priceSumma
         {/* Price Range */}
         <div className="pt-2 border-t border-gray-100">
           <h4 className="font-bold text-xs text-gray-400 uppercase tracking-widest mb-4">Price Range</h4>
-          <div className="flex gap-2 items-center">
-            <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">₹</span>
-              <input
-                type="number"
-                placeholder="Min"
-                value={localFilters.priceMin || ''}
-                onChange={(e) => updateFilter('priceMin', Number(e.target.value) || 0)}
-                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-              />
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-2 items-center">
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">₹</span>
+                <input
+                  type="number"
+                  placeholder={`Min (₹${priceSummaries?.minPrice || 0})`}
+                  value={localFilters.priceMin || ''}
+                  onChange={(e) => updateFilter('priceMin', Number(e.target.value) || 0)}
+                  className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                />
+              </div>
+              <span className="text-gray-300">−</span>
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">₹</span>
+                <input
+                  type="number"
+                  placeholder={`Max (₹${priceSummaries?.maxPrice || 100000})`}
+                  value={localFilters.priceMax || ''}
+                  onChange={(e) => updateFilter('priceMax', Number(e.target.value) || 100000)}
+                  className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                />
+              </div>
             </div>
-            <span className="text-gray-300">−</span>
-            <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">₹</span>
-              <input
-                type="number"
-                placeholder="Max"
-                value={localFilters.priceMax || ''}
-                onChange={(e) => updateFilter('priceMax', Number(e.target.value) || 100000)}
-                className="w-full border border-gray-200 rounded-lg pl-6 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-              />
-            </div>
+            <button
+              onClick={() => {
+                setFilters((prev: any) => ({
+                  ...prev,
+                  priceMin: localFilters.priceMin,
+                  priceMax: localFilters.priceMax
+                }));
+              }}
+              className="mt-1 w-full bg-gray-900 hover:bg-black text-white text-xs font-bold py-2 rounded-lg transition-colors"
+            >
+              Apply Price Filter
+            </button>
           </div>
         </div>
 
@@ -341,16 +373,7 @@ export default function OneWayFilters({ filters, setFilters, onReset, priceSumma
           </div>
         </div>
 
-        {/* Apply Filters Button */}
-        <div className="pt-4 mt-6 border-t border-gray-100">
-          <button
-            onClick={handleApply}
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-100 transition-all active:scale-[0.98] flex items-center justify-center gap-2 group"
-          >
-            <span>Apply Filters</span>
-            <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-          </button>
-        </div>
+
       </div>
     </div>
   );
