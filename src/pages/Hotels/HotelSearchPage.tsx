@@ -72,7 +72,7 @@ const HotelSearchPage = () => {
     const roomsStr = urlSearchParams.get('rooms');
 
     const searchKey = `${city}-${destCode}-${checkin}-${checkout}-${roomsStr}`;
-    
+
     // Avoid redundant calls if the search key hasn't changed
     if (searchKey === lastSearchKeyRef.current && !location.state?.triggerSearch) {
       return;
@@ -98,13 +98,13 @@ const HotelSearchPage = () => {
       let paramsMatch = false;
       if (storedParams) {
         try {
-           const parsed = JSON.parse(storedParams);
-           if (parsed.location === city && parsed.checkIn === checkin && parsed.checkOut === checkout && JSON.stringify(parsed.rooms) === JSON.stringify(currentParams.rooms)) {
-             paramsMatch = true;
-           }
-        }catch(e){}
+          const parsed = JSON.parse(storedParams);
+          if (parsed.location === city && parsed.checkIn === checkin && parsed.checkOut === checkout && JSON.stringify(parsed.rooms) === JSON.stringify(currentParams.rooms)) {
+            paramsMatch = true;
+          }
+        } catch (e) { }
       }
-      
+
       if (!paramsMatch) {
         sessionStorage.setItem('hotelSearchParams', JSON.stringify(currentParams));
         sessionStorage.removeItem('hotelSearchResults');
@@ -232,12 +232,29 @@ const HotelSearchPage = () => {
         setAllHotels(response.hotels);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
       } else {
-        setAllHotels((prev) => [...prev, ...response.hotels]);
+        setAllHotels((prev) => {
+          // Deduplicate based on hotelId
+          const existingIds = new Set(prev.map(h => h.id));
+          const newUniqueHotels = response.hotels.filter(h => !existingIds.has(h.id));
+
+          if (newUniqueHotels.length === 0) {
+            console.log('No new unique hotels found in next page, stopping pagination.');
+            // Setting totalHotels to current length will stop further infinite scroll triggers
+            setTotalHotels(prev.length);
+            return prev;
+          }
+
+          return [...prev, ...newUniqueHotels];
+        });
+
         const storedResults = sessionStorage.getItem('hotelSearchResults');
         if (storedResults) {
           try {
             const parsed = JSON.parse(storedResults);
-            parsed.hotels = [...parsed.hotels, ...response.hotels];
+            // Also deduplicate for storage
+            const existingIds = new Set(parsed.hotels.map((h: any) => h.id));
+            const newUniqueHotels = response.hotels.filter((h: any) => !existingIds.has(h.id));
+            parsed.hotels = [...parsed.hotels, ...newUniqueHotels];
             sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
           } catch (e) { }
         }
@@ -515,6 +532,7 @@ const HotelSearchPage = () => {
                 isLoading={isLoading}
                 currentPage={currentPage}
                 totalRecords={totalHotels}
+                unfilteredCount={allHotels.length}
                 onPageChange={handleSearch}
               />
             </div>

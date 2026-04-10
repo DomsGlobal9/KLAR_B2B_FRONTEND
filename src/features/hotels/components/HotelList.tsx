@@ -7,6 +7,7 @@ interface HotelListProps {
   isLoading?: boolean;
   currentPage?: number;
   totalRecords?: number;
+  unfilteredCount?: number; // Added to correctly handle infinite scroll comparison
   onPageChange?: (page: number) => void;
 }
 
@@ -94,6 +95,7 @@ const HotelList = ({
   isLoading = false,
   currentPage = 1,
   totalRecords = 0,
+  unfilteredCount,
   onPageChange,
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
@@ -104,14 +106,16 @@ const HotelList = ({
       if (observer.current) observer.current.disconnect();
 
       observer.current = new IntersectionObserver((entries) => {
-        if (entries[0]!.isIntersecting && hotels && hotels.length < totalRecords) {
+        // Compare against unfiltered count if provided, otherwise fallback to hotels.length
+        const currentLoadedCount = unfilteredCount || (hotels?.length || 0);
+        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords) {
           onPageChange?.(currentPage + 1);
         }
       });
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, hotels, totalRecords, currentPage, onPageChange]
+    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
   );
 
   if (isLoading && currentPage === 1) {

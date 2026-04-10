@@ -25,9 +25,9 @@ const SkeletonHotelFilters = () => (
       <div className="h-5 bg-gray-200 rounded w-16"></div>
       <div className="h-4 bg-gray-100 rounded w-12"></div>
     </div>
-    
+
     <div className="h-28 bg-gray-100 rounded-xl mb-6"></div>
-    
+
     <div className="mb-8">
       <div className="h-4 bg-gray-200 rounded w-32 mb-4"></div>
       <div className="flex flex-wrap gap-2">
@@ -89,7 +89,7 @@ const getPropertyTypeLabel = (hotel: Hotel): string | null => {
     ...(hotel.amenities || []),
     ...(hotel.features || []),
   ];
-  
+
   for (const src of sources) {
     const text = Array.isArray(src) ? src.join(' ') : String(src || '');
     const lower = text.toLowerCase();
@@ -111,7 +111,7 @@ const getPropertyTypeLabel = (hotel: Hotel): string | null => {
 /** Scan all possible sources for meal types in a hotel */
 const getHotelMealTypes = (hotel: Hotel): string[] => {
   const types = new Set<string>();
-  
+
   // 1. Primary source from API: hotelBoards
   if (Array.isArray(hotel.hotelBoards) && hotel.hotelBoards.length > 0) {
     hotel.hotelBoards.forEach(b => {
@@ -275,16 +275,16 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
 
       {/* Map Widget (No Fallback) */}
       {hotels.some(h => h.latitude && h.longitude) && (
-        <div 
+        <div
           onClick={() => setIsMapOpen(true)}
           className="relative mb-6 rounded-xl overflow-hidden border border-gray-100 shadow-sm cursor-pointer group h-28 flex flex-col justify-end p-3"
         >
-          <img 
+          <img
             src={`https://maps.googleapis.com/maps/api/staticmap?center=${hotels.find(h => h.latitude)?.latitude},${hotels.find(h => h.longitude)?.longitude}&zoom=13&size=600x400&maptype=satellite&key=AIzaSyCJQ2BOwkC6OL58ctcZRXwmLBqWuJ2Q1mg`}
-            alt="Satellite Map Background" 
+            alt="Satellite Map Background"
             className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
           />
-          <button 
+          <button
             className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5"
           >
             EXPLORE ON MAP <FaMapMarkerAlt size={12} />
@@ -300,11 +300,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {availableStars.includes(5) && (
               <button
                 onClick={() => handleStarChange(5)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
-                  filters.starRatings.includes(5) 
-                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.starRatings.includes(5)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
               >
                 5 Star <span className="text-gray-400 font-normal">({starCounts[5]})</span>
               </button>
@@ -312,11 +311,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {availableStars.includes(4) && (
               <button
                 onClick={() => handleStarChange(4)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
-                  filters.starRatings.includes(4) 
-                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.starRatings.includes(4)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
               >
                 4 Star <span className="text-gray-400 font-normal">({starCounts[4]})</span>
               </button>
@@ -324,11 +322,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('breakfast')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
-                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!) 
-                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
               >
                 Breakfast <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!]})</span>
               </button>
@@ -336,11 +333,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('pool')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
-                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!) 
-                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
               >
                 Swimming Pool <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('pool'))!]})</span>
               </button>
@@ -348,11 +344,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
-                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!) 
-                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
               >
                 Free WiFi <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!]})</span>
               </button>
@@ -360,11 +355,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('spa')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${
-                  filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!) 
-                  ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' 
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!)
+                    ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
               >
                 Spa / Wellness <span className="text-gray-400 font-normal">({amenityCounts[amenityList.find((a: string) => a.toLowerCase().includes('spa'))!]})</span>
               </button>
@@ -394,11 +388,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={star}
                 onClick={() => handleStarChange(star)}
-                className={`flex-1 py-2 flex flex-col items-center justify-center rounded-xl border transition-all ${
-                  filters.starRatings.includes(star)
+                className={`flex-1 py-2 flex flex-col items-center justify-center rounded-xl border transition-all ${filters.starRatings.includes(star)
                     ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
-                }`}
+                  }`}
               >
                 <div className="flex items-center text-xs font-bold mb-0.5">
                   {star} <FaStar className={filters.starRatings.includes(star) ? 'text-blue-600 ml-1' : 'text-gray-400 ml-1'} size={10} />
@@ -418,11 +411,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={type}
                 onClick={() => handleMealTypeChange(type)}
-                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${
-                  filters.mealTypes.includes(type)
+                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${filters.mealTypes.includes(type)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                  }`}
               >
                 <span>{type}</span>
                 <span className="text-gray-400 font-normal text-[10px] ml-2 bg-gray-100/50 px-1.5 py-0.5 rounded">
@@ -443,11 +435,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={type}
                 onClick={() => handlePropertyTypeChange(type)}
-                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${
-                  filters.propertyTypes.includes(type)
+                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${filters.propertyTypes.includes(type)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                  }`}
               >
                 <span>{type}</span>
                 <span className="text-gray-400 font-normal text-[10px] ml-2 bg-gray-100/50 px-1.5 py-0.5 rounded">
@@ -497,11 +488,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={item}
                 onClick={() => handleAmenityChange(item)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
-                  filters.amenities.includes(item)
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${filters.amenities.includes(item)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
+                  }`}
               >
                 {item} <span className="text-gray-400 font-normal ml-1">({amenityCounts[item]})</span>
               </button>
@@ -518,10 +508,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
       )}
 
       {/* Map Modal Overlay */}
-      <HotelMapModal 
-        hotels={filteredHotels.length > 0 ? filteredHotels : hotels} 
-        isOpen={isMapOpen} 
-        onClose={() => setIsMapOpen(false)} 
+      <HotelMapModal
+        hotels={filteredHotels.length > 0 ? filteredHotels : hotels}
+        isOpen={isMapOpen}
+        onClose={() => setIsMapOpen(false)}
       />
     </div>
   );

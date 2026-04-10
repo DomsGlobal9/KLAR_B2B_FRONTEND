@@ -42,6 +42,8 @@ const HotelBookingConfirmed = () => {
   const [bookingData, setBookingData] = useState<any>(state);
   const [isLoading, setIsLoading] = useState(!state.bookingDetails && !!searchParamsUrl.get('bookingId'));
   const [error, setError] = useState<string | null>(null);
+  const [bookingStatus, setBookingStatus] = useState<string>(state.status || 'PENDING');
+  const [retryCount, setRetryCount] = useState(0);
 
   const {
     name,
@@ -114,9 +116,11 @@ const HotelBookingConfirmed = () => {
               checkIn: data.checkIn,
               checkOut: data.checkOut,
               totalAmount: data.totalAmount,
+              status: data.status,
               bookingDetails: {
                 ConfirmationNumber: data.confirmationNumber,
                 ReservationId: data.reservationId,
+                status: data.status,
               },
               searchParams: {
                 checkIn: data.checkIn?.split('T')[0],
@@ -130,6 +134,7 @@ const HotelBookingConfirmed = () => {
                           lastName: data.guestName?.split(' ').slice(1).join(' '),
                         }
             });
+            setBookingStatus(data.status);
           } else {
             setError('Booking not found');
           }
@@ -142,7 +147,28 @@ const HotelBookingConfirmed = () => {
       }
     };
     hydrate();
-  }, [bookingIdFromUrl, state.bookingDetails]);
+  }, [bookingIdFromUrl, state.bookingDetails, retryCount]);
+
+  // Polling effect for PENDING bookings
+  useEffect(() => {
+    let pollInterval: NodeJS.Timeout | undefined;
+    
+    if (bookingStatus === 'PENDING' && !error && retryCount < 36) { // 36 * 5s = 180s
+      pollInterval = setInterval(() => {
+        setRetryCount(prev => prev + 1);
+        console.log(`[TripJack Polling] Refreshing status... Attempt ${retryCount + 1}`);
+      }, 5000);
+    }
+    
+    // Stop polling if we reach any terminal state
+    if (bookingStatus === 'CONFIRMED' || bookingStatus === 'HELD' || bookingStatus === 'FAILED') {
+      if (pollInterval) clearInterval(pollInterval);
+    }
+
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [bookingStatus, error, retryCount]);
 
   // Handle browser back button
   useEffect(() => {
@@ -156,20 +182,21 @@ const HotelBookingConfirmed = () => {
     };
   }, [navigate]);
 
-  // Auto-redirect Timer - stabilized with functional state update
+  // Auto-redirect Timer - stabilized to avoid render phase updates
   useEffect(() => {
+    if (bookingStatus !== 'CONFIRMED') return;
+
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          navigate('/dashboard');
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [navigate]);
+  }, [bookingStatus]);
+
+  useEffect(() => {
+    if (bookingStatus === 'CONFIRMED' && timeLeft === 0) {
+      navigate('/dashboard');
+    }
+  }, [timeLeft, bookingStatus, navigate]);
 
   if (isLoading) {
     return (
@@ -208,13 +235,19 @@ const HotelBookingConfirmed = () => {
     );
   }
 
-  const bookingId = bookingDetails?.ConfirmationNumber ||
-      bookingDetails?.booking?.confirmationNumber ||
+  const bookingId = 
+      bookingDetails?.ConfirmationNumber || 
+      bookingDetails?.booking?.confirmationNumber || 
+      bookingDetails?.bookingId ||
+      bookingData?.confirmationNumber || // From hydration
       'BK-' + Date.now().toString().slice(-8);
 
-  const supplierRef = bookingDetails?.ReservationId ||
-      bookingDetails?.booking?.reservationId ||
-      'SUP-' + Math.random().toString(36).substring(7).toUpperCase();
+  const supplierRef = 
+      bookingDetails?.ReservationId || 
+      bookingDetails?.booking?.reservationId || 
+      bookingDetails?.supplierReference ||
+      bookingData?.reservationId || // From hydration
+      'SUP-' + (bookingId !== 'BK-' ? bookingId.split('-').pop() : Math.random().toString(36).substring(7).toUpperCase());
 
   // Derived prices
   const baseFare = selectedRoom?.price || 0;
@@ -272,26 +305,67 @@ const HotelBookingConfirmed = () => {
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-6 mb-6 text-center border border-green-200">
-          <FaCheckCircle className="text-green-600 text-5xl mx-auto mb-3" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Booking Confirmed!</h1>
-          <p className="text-gray-600 text-sm mb-3">Your hotel reservation has been successfully completed</p>
+        <div className={`rounded-lg p-6 mb-6 text-center border ${
+          bookingStatus === 'CONFIRMED' ? 'bg-gradient-to-r from-green-50 to-green-100 border-green-200' :
+          bookingStatus === 'HELD' ? 'bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200' :
+          bookingStatus === 'FAILED' ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' :
+          'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200'
+        }`}>
+          {(bookingStatus === 'CONFIRMED' || bookingStatus === 'HELD') ? (
+            <FaCheckCircle className={bookingStatus === 'CONFIRMED' ? "text-green-600 text-5xl mx-auto mb-3" : "text-yellow-600 text-5xl mx-auto mb-3"} />
+          ) : bookingStatus === 'FAILED' ? (
+            <FaInfoCircle className="text-red-600 text-5xl mx-auto mb-3" />
+          ) : (
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          )}
+          
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            {bookingStatus === 'CONFIRMED' ? 'Booking Confirmed!' : 
+             bookingStatus === 'HELD' ? 'Booking Held (Awaiting Payment)' :
+             bookingStatus === 'FAILED' ? 'Booking Failed' : 
+             'Booking in Progress...'}
+          </h1>
+          <p className="text-gray-600 text-sm mb-3">
+            {bookingStatus === 'CONFIRMED' ? 'Your hotel reservation has been successfully completed' :
+             bookingStatus === 'HELD' ? 'Your room is reserved. Please complete payment within the hold period to avoid cancellation.' :
+             bookingStatus === 'FAILED' ? 'We were unable to complete your booking. Please contact support.' :
+             'We are finalising your booking with the hotel. This may take a few moments.'}
+          </p>
           <div className="flex justify-center flex-wrap gap-4 md:gap-6 text-sm mb-4">
             <span className="text-gray-700"><span className="font-semibold">Confirmation #:</span> {bookingId}</span>
             <span className="text-gray-700"><span className="font-semibold">Supplier Ref:</span> {supplierRef}</span>
           </div>
-          <p className="text-xs text-blue-600 font-medium mb-4 animate-pulse">
-            Redirecting to dashboard in {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')} mins
-          </p>
+          {bookingStatus === 'CONFIRMED' && (
+            <p className="text-xs text-blue-600 font-medium mb-4 animate-pulse">
+              Redirecting to dashboard in {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')} mins
+            </p>
+          )}
+          {bookingStatus === 'PENDING' && (
+            <p className="text-xs text-blue-600 font-medium mb-4">
+              Refreshing status... (Attempt {retryCount}/36)
+            </p>
+          )}
           <div className="flex justify-center flex-wrap gap-3">
-            <button onClick={() => handleDownload('Voucher')} disabled={isDownloading} className={`bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1e1e6e]'}`}>
-              <FaDownload /> {isDownloading ? 'Generating PDF...' : 'Download Voucher'}
-            </button>
-            <button onClick={() => handleDownload('GST_Invoice')} disabled={isDownloading} className={`bg-black text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-gray-800'}`}>
-              <FaDownload /> Download GST Invoice
-            </button>
+            {bookingStatus === 'CONFIRMED' && (
+              <>
+                <button onClick={() => handleDownload('Voucher')} disabled={isDownloading} className={`bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1e1e6e]'}`}>
+                  <FaDownload /> {isDownloading ? 'Generating PDF...' : 'Download Voucher'}
+                </button>
+                <button onClick={() => handleDownload('GST_Invoice')} disabled={isDownloading} className={`bg-black text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-gray-800'}`}>
+                  <FaDownload /> Download GST Invoice
+                </button>
+              </>
+            )}
+            {bookingStatus === 'FAILED' && (
+              <button 
+                onClick={() => navigate('/hotels/search')} 
+                className="bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 hover:bg-[#1e1e6e] transition-colors text-sm font-semibold"
+              >
+                Back to Search
+              </button>
+            )}
             <button className="bg-white text-gray-700 px-6 py-2.5 rounded flex items-center gap-2 border-2 border-gray-300 hover:border-gray-400 transition-colors text-sm font-semibold">
-              <FaEnvelope /> Email Confirmation
+              <FaEnvelope /> Contact Support
             </button>
           </div>
         </div>
@@ -314,7 +388,14 @@ const HotelBookingConfirmed = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="text-lg font-bold">{name}</h3>
-                    <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded font-semibold uppercase">Confirmed</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded font-semibold uppercase ${
+                      bookingStatus === 'CONFIRMED' ? 'bg-green-600 text-white' :
+                      bookingStatus === 'HELD' ? 'bg-yellow-500 text-white' :
+                      bookingStatus === 'FAILED' ? 'bg-red-600 text-white' :
+                      'bg-blue-600 text-white animate-pulse'
+                    }`}>
+                      {bookingStatus}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1 mb-2">
                     {[...Array(Math.min(starRating || rating || 3, 5))].map((_, i) => (

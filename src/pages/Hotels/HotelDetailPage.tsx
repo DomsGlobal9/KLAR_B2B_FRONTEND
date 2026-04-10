@@ -1231,9 +1231,9 @@ const HotelDetailPage = () => {
               taxesInfo: rate.taxesInfo || rate.taxes || room.taxes || null,
               isMandatory: rate.isMandatory || room.isMandatory || false,
               // TripJack specific metadata
-              reviewHash: rate.reviewHash || response.body?.reviewHash || '',
-              correlationId: rate.correlationId || response.body?.correlationId || '',
-              hid: rate.hid || response.body?.hid || '',
+              reviewHash: rate.reviewHash || rate.ReviewHash || rate.review_hash || response.body?.reviewHash || '',
+              correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || response.body?.correlationId || '',
+              hid: rate.hid || rate.tjHotelId || response.body?.hid || '',
               allocationDetails: rate.allocationDetails || room.allocationDetails || '',
               // Attach amenities strictly from roomFacility
               amenities: roomAmenities,
@@ -1257,9 +1257,9 @@ const HotelDetailPage = () => {
             roomTypeName: room.name || room.roomTypeName || '',
             allotment: room.allotment,
             // TripJack fallback metadata
-            reviewHash: room.reviewHash || response.body?.reviewHash || '',
-            correlationId: room.correlationId || response.body?.correlationId || '',
-            hid: room.hid || response.body?.hid || '',
+            reviewHash: room.reviewHash || room.ReviewHash || room.review_hash || response.body?.reviewHash || '',
+            correlationId: room.correlationId || room.CorrelationId || room._correlationId || response.body?.correlationId || '',
+            hid: room.hid || room.tjHotelId || response.body?.hid || '',
             allocationDetails: room.allocationDetails || '',
             // Attach amenities strictly from roomFacility
             amenities: roomAmenities,
