@@ -2,11 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
-import DashboardSearchCard from '../../components/DashboardComponents/DashboardSerachCard';
+// import DashboardSearchCard from '../../components/DashboardComponents/DashboardSerachCard';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { Menu, User } from 'lucide-react';
 // import ProfileDropdown2 from '../../components/ProfileComponents/profiledropdown2';
 import { useNavigate } from 'react-router-dom';
+import DashboardSearchCard from '@/components/DashboardComponents/DashboardSerachCard';
 // import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 
 interface DashboardProps {
@@ -157,4 +158,4 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
     </div>
   );
 }
-
+
