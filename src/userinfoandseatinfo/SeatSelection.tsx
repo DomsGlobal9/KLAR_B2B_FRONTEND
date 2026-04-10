@@ -25,6 +25,7 @@ import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
 import BaggageSelectionComponent from './SeatSelection/BaggageSelectionComponent';
 import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
 import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
+import Logo from './SeatSelection/Logo.png';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -1091,52 +1092,69 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold text-blue-600">Klar</h1>
-              <nav className="flex gap-6">
-                <button
-                  onClick={() => setActiveMainTab('flights')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Plane className="w-4 h-4" />
-                  <span className="text-sm font-medium">Flights</span>
-                </button>
-                <button
-                  onClick={() => setActiveMainTab('hotels')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Hotel className="w-4 h-4" />
-                  <span className="text-sm font-medium">Hotels</span>
-                </button>
-                <button
-                  onClick={() => setActiveMainTab('visa')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span className="text-sm font-medium">Visa</span>
-                </button>
-                <button
-                  onClick={() => setActiveMainTab('insurance')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Shield className="w-4 h-4" />
-                  <span className="text-sm font-medium">Insurance</span>
-                </button>
-              </nav>
+            <div className="flex items-center gap-60">
+              {/* Logo - clickable */}
+              <div
+                onClick={() => navigate('/')}
+                className="cursor-pointer hover:opacity-80 transition-opacity"
+              >
+                <img
+                  src={Logo}
+                  alt="Klar Logo"
+                  className="h-12 w-auto"
+                />
+              </div>
+
+              {/* Capsule Container for Navigation */}
+              <div className="bg-gray-100 rounded-full p-1">
+                <nav className="flex gap-1">
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'flights'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Plane className="w-4 h-4" />
+                    <span className="text-sm font-medium">Flights</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'hotels'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Hotel className="w-4 h-4" />
+                    <span className="text-sm font-medium">Hotels</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'visa'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span className="text-sm font-medium">Visa</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeMainTab === 'insurance'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span className="text-sm font-medium">Insurance</span>
+                  </button>
+                </nav>
+              </div>
             </div>
-            <button className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
+            <button
+              onClick={() => navigate('/')}
+              className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-gray-700 transition-colors"
+            >
               <User className="w-5 h-5 text-white" />
             </button>
           </div>
@@ -1365,11 +1383,11 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                   <span className="text-sm text-gray-700">Available</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-blue-500 rounded opacity-60"></div>
+                  <div className="w-6 h-6 bg-gray-400 rounded"></div>
                   <span className="text-sm text-gray-700">Booked</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-gray-400 rounded opacity-60"></div>
+                  <div className="w-6 h-6 bg-blue-500 rounded opacity-60"></div>
                   <span className="text-sm text-gray-700">Blocked</span>
                 </div>
                 <div className="flex items-center gap-3">

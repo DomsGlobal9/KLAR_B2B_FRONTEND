@@ -360,10 +360,9 @@ const BookingDetailsModal: React.FC<BookingDetailsModalProps> = ({ booking, onCl
             <div className="bg-gray-50 p-3 rounded-lg">
               <p className="text-xs text-gray-500">Status</p>
               <p className={`font-semibold capitalize ${getStatusColor(order?.status || booking?.status)}`}>
-                {/* {order?.status || booking?.status || 'Unknown'} */}
-                {typeof (order?.status || booking?.status) === 'string'
-                  ? (order?.status || booking?.status)
-                  : 'Unknown'}
+               {typeof (order?.status || booking?.status) === 'string'
+  ? (order?.status || booking?.status)
+  : 'Unknown'}
               </p>
             </div>
             <div className="bg-gray-50 p-3 rounded-lg">
@@ -478,14 +477,9 @@ const BookingDetailsModal: React.FC<BookingDetailsModalProps> = ({ booking, onCl
   );
 };
 
-interface BookingCardProps {
-  booking: Booking;
-  onViewDetails: (booking: Booking) => void;
-  onCancel: (booking: Booking) => void;
-}
+// Update the BookingCard component - replace the entire BookingCard component with this:
 
-// Booking Card Component
-const BookingCard: React.FC<BookingCardProps> = ({ booking, onViewDetails, onCancel }) => {
+const BookingCard = ({ booking, onViewDetails }) => {
   const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
   const passengerNames = getPassengerNames(travellerInfos);
 
@@ -498,10 +492,10 @@ const BookingCard: React.FC<BookingCardProps> = ({ booking, onViewDetails, onCan
     totalAmount = booking?.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
   }
 
-  // UPDATED: Safely get status string
+  // Safely get status string
   const status = typeof (booking?.order?.status || booking?.status) === 'string'
-    ? (booking?.order?.status || booking?.status)?.toLowerCase()
-    : 'unknown';
+    ? (booking?.order?.status || booking?.status)
+    : 'Unknown';
 
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
@@ -516,10 +510,9 @@ const BookingCard: React.FC<BookingCardProps> = ({ booking, onViewDetails, onCan
           <span className="text-gray-800">Flight</span>
         </div>
         <div className="absolute top-3 right-3">
-          {/* UPDATED: Display status safely */}
-          {/* <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
-            {typeof status === 'string' ? status : 'Unknown'}
-          </span> */}
+          <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
+            {status}
+          </span>
         </div>
       </div>
 
