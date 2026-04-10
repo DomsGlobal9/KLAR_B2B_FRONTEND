@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
-  timeout: 20000,
+  // timeout: 20000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -361,67 +361,77 @@ export const getTripJackBooking = async (bookingId: string) => {
  * @param cancellationData - Cancellation details including remarks and trip/traveller information
  * @returns Cancellation charges details
  */
-export const getCancellationCharges = async (bookingId: string, cancellationData: {
-  bookingId: string;
-  remarks?: string;
-  trips?: Array<{
-    src: string;
-    dest: string;
-    departureDate: string;
-    travellers: Array<{
-      fn: string;
-      ln: string;
+export const getCancellationCharges = async (
+  bookingId: string,
+  cancellationData: {
+    bookingId: string;
+    remarks?: string;
+    trips?: Array<{
+      src: string;
+      dest: string;
+      departureDate: string;
+      travellers: Array<{
+        fn: string;
+        ln: string;
+      }>;
     }>;
-  }>;
-}) => {
+  }
+) => {
   try {
-    const response = await flightsAPI.get(
+    console.log("The cancellation data we get", JSON.stringify(cancellationData, null, 2));
+    const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
       {
-        data: cancellationData // Axios supports data in GET requests
+        remarks: cancellationData.remarks,
+        trips: cancellationData.trips
       }
     );
+
     console.log("Cancellation charges response:", response);
     return response.data;
+
   } catch (error: any) {
-    console.warn('Failed to fetch cancellation charges:', error);
+    console.warn("Failed to fetch cancellation charges:", error);
     throw error;
   }
 };
 
 /**
- * Submit cancellation for a booking
+ * Confirm cancellation for a booking
  * @param bookingId - The booking ID to cancel
  * @param cancellationData - Cancellation details including remarks and trip/traveller information
  * @returns Cancellation confirmation response
  */
-export const submitCancellation = async (bookingId: string, cancellationData: {
-  bookingId: string;
-  remarks?: string;
-  trips?: Array<{
-    src: string;
-    dest: string;
-    departureDate: string;
-    travellers: Array<{
-      fn: string;
-      ln: string;
+export const confirmCancellation = async (
+  bookingId: string,
+  cancellationData: {
+    bookingId: string;
+    remarks?: string;
+    trips?: Array<{
+      src: string;
+      dest: string;
+      departureDate: string;
+      travellers: Array<{
+        fn: string;
+        ln: string;
+      }>;
     }>;
-  }>;
-}) => {
+  }
+) => {
   try {
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation`,
       {
-        params: cancellationData,
-        paramsSerializer: {
-          indexes: null // This helps with array serialization
-        }
+        remarks: cancellationData.remarks,
+        trips: cancellationData.trips
       }
     );
-    console.log("Cancellation submission response:", response);
+
+    console.log("Cancellation confirmation response:", response);
     return response.data;
+
   } catch (error: any) {
-    console.warn('Failed to submit cancellation:', error);
+    console.warn("Failed to confirm cancellation:", error);
     throw error;
   }
 };

@@ -31,7 +31,6 @@ export default function ReturnFareDetailsCard({
     returnFlight,
     totalFare,
     currency = 'INR',
-    onConfirm,
     fromLocation,
     toLocation,
     travelDates,
@@ -124,7 +123,9 @@ export default function ReturnFareDetailsCard({
             setSelectedFareType(flightType === 'departure' ? 'Departure' : 'Return');
             setShowFareRuleCard(true);
         } catch (error) {
-            console.error(`Failed to fetch fare rule for ${flightType} with ID ${fareId}:`, error);
+            console.error(`Failed to fetch fare rule:`, error);
+        } finally {
+            setIsFareLoading(false);
         }
     };
 
@@ -176,7 +177,7 @@ export default function ReturnFareDetailsCard({
                     timestamp: new Date().toISOString()
                 };
                 sessionStorage.setItem('roundTripBookingData', JSON.stringify(bookingData));
-                onClose();
+                // onClose();
                 navigate('/booking/traveller-info', {
                     state: { departureFareId: selectedDepartureFare, returnFareId: selectedReturnFare, priceAvailability: priceAvailabilityResponse?.data }
                 });
