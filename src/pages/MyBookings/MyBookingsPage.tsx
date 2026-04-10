@@ -1,18 +1,71 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../../api/flights.api';
+import { useAppSelector } from '../../app/hooks';
+
+interface Segment {
+  fD?: {
+    aI?: { code: string; name: string };
+    fN: string;
+    eT: string;
+  };
+  dt: string;
+  at: string;
+  da: { city: string; code: string; terminal?: string };
+  aa: { city: string; code: string; terminal?: string };
+  duration: number;
+  stops: number;
+}
+
+interface TripInfo {
+  sI: Segment[];
+}
+
+interface TravellerInfo {
+  ti: string;
+  fN: string;
+  lN: string;
+  pnrDetails?: Record<string, string>;
+}
+
+interface Booking {
+  _id?: string;
+  bookingId?: string;
+  order?: {
+    bookingId?: string;
+    status?: string | any;
+    createdOn?: string;
+    amount?: number;
+    deliveryInfo?: any;
+    statusRaw?: string;
+  };
+  itemInfos?: {
+    AIR?: {
+      tripInfos: TripInfo[];
+      travellerInfos: TravellerInfo[];
+      totalPriceInfo: any;
+    };
+  };
+  status?: string;
+  travellerInfo?: TravellerInfo[];
+  totalPriceInfo?: any;
+  contactInfo?: any;
+  paymentInfos?: { amount: number }[];
+  bookingDate?: string;
+}
 
 // Helper function to get status color
-const getStatusColor = (status: string) => {
-  const colors = {
+const getStatusColor = (status?: string) => {
+  if (!status) return 'bg-gray-100 text-gray-800';
+  const colors: Record<string, string> = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     completed: 'bg-blue-100 text-blue-800',
     cancelled: 'bg-red-100 text-red-800',
     success: 'bg-green-100 text-green-800'
   };
-  return colors[status?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+  return colors[status.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };
 
 // Helper function to get booking type icon
@@ -21,7 +74,7 @@ const getTypeIcon = () => {
 };
 
 // Helper function to format date
-const formatDate = (dateString: string | number | Date) => {
+const formatDateLocal = (dateString: string | number | Date) => {
   if (!dateString) return 'N/A';
   return new Date(dateString).toLocaleDateString('en-US', {
     month: 'long',
@@ -31,7 +84,7 @@ const formatDate = (dateString: string | number | Date) => {
 };
 
 // Helper function to format date and time
-const formatDateTime = (dateTimeString: string) => {
+const formatDateTime = (dateTimeString?: string) => {
   if (!dateTimeString) return 'N/A';
   return new Date(dateTimeString).toLocaleString('en-US', {
     month: 'long',
@@ -43,9 +96,9 @@ const formatDateTime = (dateTimeString: string) => {
 };
 
 // Helper function to get passenger names
-const getPassengerNames = (travellerInfo: any[]) => {
+const getPassengerNames = (travellerInfo: TravellerInfo[]) => {
   if (!travellerInfo || travellerInfo.length === 0) return 'N/A';
-  return travellerInfo.map((t: any) => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
+  return travellerInfo.map((t: TravellerInfo) => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
 };
 
 // Helper function to get contact info
@@ -65,14 +118,20 @@ const formatDuration = (minutes: number) => {
   return `${hours}h ${mins}m`;
 };
 
+interface BookingDetailsModalProps {
+  booking: Booking | null;
+  onClose: () => void;
+  onCancelSuccess: (bookingId: string) => void;
+}
+
 // Booking Details Modal Component
-const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
+const BookingDetailsModal: React.FC<BookingDetailsModalProps> = ({ booking, onClose, onCancelSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [bookingDetails, setBookingDetails] = useState(booking);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [showCancellationModal, setShowCancellationModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [cancellationError, setCancellationError] = useState(null);
+  const [cancellationError, setCancellationError] = useState<string | null>(null);
   const [cancellationConfirmed, setCancellationConfirmed] = useState(false);
 
   if (!booking) return null;
@@ -475,8 +534,14 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
   );
 };
 
+interface BookingCardProps {
+  booking: Booking;
+  onViewDetails: (booking: Booking) => void;
+  onCancel: (booking: Booking) => void;
+}
+
 // Booking Card Component
-const BookingCard = ({ booking, onViewDetails, onCancel }) => {
+const BookingCard: React.FC<BookingCardProps> = ({ booking, onViewDetails, onCancel }) => {
   const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
   const passengerNames = getPassengerNames(travellerInfos);
 
@@ -487,7 +552,7 @@ const BookingCard = ({ booking, onViewDetails, onCancel }) => {
   } else if (booking?.itemInfos?.AIR?.totalPriceInfo?.totalFareDetail?.fC?.TF) {
     totalAmount = booking.itemInfos.AIR.totalPriceInfo.totalFareDetail.fC.TF;
   } else {
-    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any; }) => sum + (p.amount || 0), 0) || 0;
+    totalAmount = booking?.paymentInfos?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
   }
 
   // Get status for conditional rendering
@@ -517,10 +582,12 @@ const BookingCard = ({ booking, onViewDetails, onCancel }) => {
       <div className="p-4 flex-1 flex flex-col">
         <div className="mb-4">
           <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">Flight Booking</h3>
-          <p className="text-sm text-gray-600 mb-2 line-clamp-1">Passenger: {passengerNames}</p>
-          <p className="text-xs text-gray-500">Booking ID: {booking?.order?.bookingId || booking?.bookingId}</p>
-          <p className="text-xs text-gray-500 mt-1">Passengers: {travellerInfos?.length || 0}</p>
-          <p className="text-xs font-semibold text-green-600 mt-1">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          <p className="text-sm font-medium text-gray-700 mb-2 line-clamp-1">Passenger: {passengerNames}</p>
+          <div className="flex flex-col gap-0.5 mt-2">
+            <p className="text-[11px] font-light text-gray-500">Booking ID: {booking?.order?.bookingId || booking?.bookingId}</p>
+            <p className="text-[11px] font-light text-gray-500">Booked on: {formatDate(booking?.order?.createdOn || booking?.bookingDate)}</p>
+          </div>
+          <p className="text-sm font-bold text-green-600 mt-2">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
 
         {/* Three Action Buttons - Only show if not cancelled */}
@@ -566,9 +633,11 @@ const BookingCard = ({ booking, onViewDetails, onCancel }) => {
 
 // Main Page Component
 const MyBookingsPage = () => {
+  const { user } = useAppSelector((state) => state.auth);
   const [mainTab, setMainTab] = useState('flight');
   const [subTab, setSubTab] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
+  const filterDropdownRef = useRef<HTMLDivElement>(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [bookings, setBookings] = useState([]);
@@ -600,20 +669,23 @@ const MyBookingsPage = () => {
         // Get token from localStorage
         const token = localStorage.getItem('authToken');
 
-        // Get user ID from sessionStorage
-        const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
-        let userId = '';
-
-        if (bookingDetailsResponse) {
-          try {
-            const parsedData = JSON.parse(bookingDetailsResponse);
-            // Extract user ID - adjust the path based on your actual data structure
-            userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
-            console.log("User ID from session storage:", userId);
-          } catch (parseError) {
-            console.error('Error parsing bookingDetailsResponse:', parseError);
+        // Prioritize real user ID from Redux auth state
+        let userId = user?._id || user?.id || '';
+        
+        // Fallback to session storage if Redux is empty (e.g. initial load/refresh)
+        if (!userId) {
+          const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
+          if (bookingDetailsResponse) {
+            try {
+              const parsedData = JSON.parse(bookingDetailsResponse);
+              userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
+            } catch (err) {
+              console.warn('Fallback userId retrieval failed');
+            }
           }
         }
+
+        console.log("Fetching bookings for user:", userId);
 
         // Make API call with userId if available
         const response = await getMyFlightBookings(token, userId);
@@ -646,6 +718,23 @@ const MyBookingsPage = () => {
 
     fetchFlightBookings();
   }, [mainTab]);
+
+  // Handle outside click for filter dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterDropdownRef.current && !filterDropdownRef.current.contains(event.target as Node)) {
+        setShowFilters(false);
+      }
+    };
+
+    if (showFilters) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showFilters]);
 
   // This is placeholder for now
   const hotelBookings = [];
@@ -746,30 +835,33 @@ const MyBookingsPage = () => {
   const counts = getCounts();
 
   // Handle view details with API call
-  const handleViewDetails = async (booking: React.SetStateAction<null>) => {
+  const handleViewDetails = async (booking: Booking) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
 
     // Fetch detailed booking information
     try {
-      const token = localStorage.getItem('authToken');
       const bookingId = booking?.order?.bookingId || booking?.bookingId;
+      if (!bookingId) return;
+      
       const detailedBooking = await getTripJackBooking(bookingId);
       console.log("Detailed booking data:", detailedBooking);
 
       // Update the selected booking with detailed data
-      setSelectedBooking(prevBooking => ({
-        ...prevBooking,
-        ...detailedBooking.data // Adjust this based on your API response structure
-      }));
+      setSelectedBooking(prevBooking => {
+        if (!prevBooking) return null;
+        return {
+          ...prevBooking,
+          ...detailedBooking.data 
+        };
+      });
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      // Optionally show an error toast here
     }
   };
 
   // Handle cancel button click
-  const handleCancel = (booking) => {
+  const handleCancel = (booking: Booking) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
   };
@@ -783,32 +875,13 @@ const MyBookingsPage = () => {
     <div className="min-h-screen flex flex-col bg-gray-50">
       <PackagesHeader activeService="flights" />
 
-      <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
+      <div className="flex-1 container mx-auto px-4 pt-36 pb-8 max-w-5xl">
         {/* Page Title */}
         <div className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and track all your flight bookings</p>
+          <h1 className="text-2xl md:text-4xl font-bold text-gray-900">My Bookings</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage and track all your flight and hotel bookings</p>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
-          {mainTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setMainTab(tab.id);
-                setSubTab('all');
-              }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:bg-gray-100'
-                }`}
-            >
-              <span>{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </div>
 
         {/* Sub Tabs and Filter Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -838,7 +911,7 @@ const MyBookingsPage = () => {
           </div>
 
           {/* Filter Button */}
-          <div className="relative">
+          <div className="relative" ref={filterDropdownRef}>
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 shadow-sm"
@@ -896,13 +969,15 @@ const MyBookingsPage = () => {
 
         {/* Error State */}
         {error && mainTab === 'flight' && (
-          <div className="text-center py-12 bg-white rounded-lg">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
-            <p className="text-gray-600 mb-6">{error}</p>
+          <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm max-w-2xl mx-auto">
+            <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <span className="text-4xl">⚠️</span>
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">Oops! Something went wrong</h3>
+            <p className="text-gray-500 mb-8 max-w-md mx-auto">{error}</p>
             <button
               onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl active:scale-95"
             >
               Try Again
             </button>

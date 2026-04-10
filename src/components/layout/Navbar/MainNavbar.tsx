@@ -90,14 +90,8 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
           className="relative flex items-center gap-2 p-1.5 pr-3 bg-gray-50 border border-gray-200 rounded-full hover:bg-white hover:shadow-md transition-all duration-300 group"
         >
           {/* Profile Icon -> Goes to Settings */}
-          <div 
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowProfileDropdown(false);
-            }}
-            className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
-          >
-            <Link to="/settings" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors">
+            <Link to="/settings">
               <User size={18} className="text-white" />
             </Link>
           </div>

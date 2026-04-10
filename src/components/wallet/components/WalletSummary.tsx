@@ -1,35 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { ArrowUpRight, ArrowDownLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../routes/routes.config';
-import { walletService } from '../../../api/wallet.api';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { fetchWalletData, fetchTransactionHistory } from '../../../features/wallet/walletSlice';
+import { formatDate } from '@/utils/date.utils';
 
 const WalletSummary: React.FC = () => {
     const navigate = useNavigate();
-    const [balance, setBalance] = useState<number>(0);
-    const [isLoading, setIsLoading] = useState(true);
+    const dispatch = useAppDispatch();
+    const { balance, loading, transactions } = useAppSelector(state => ({
+        balance: state.wallet.balance,
+        loading: state.wallet.loading,
+        transactions: state.wallet.transactions
+    }));
 
     useEffect(() => {
-        const fetchBalance = async () => {
-            try {
-                const wallet = await walletService.getWallet();
-                setBalance(wallet.balance ?? 0);
-            } catch (err) {
-                console.error('WalletSummary: failed to fetch balance', err);
-                setBalance(0);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchBalance();
-    }, []);
+        dispatch(fetchWalletData());
+        dispatch(fetchTransactionHistory(5));
+    }, [dispatch]);
+
+    const lastCredit = transactions.find(t => t.direction === 'CREDIT');
+    const lastDebit = transactions.find(t => t.direction === 'DEBIT');
 
     return (
         <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
                 <div>
                     <p className="text-gray-500 font-medium mb-1">Total Balance</p>
-                    {isLoading ? (
+                    {loading && balance === 0 ? (
                         <div className="flex items-center gap-2 h-10">
                             <Loader2 className="animate-spin text-gray-400" size={28} />
                         </div>
@@ -60,16 +59,28 @@ const WalletSummary: React.FC = () => {
                         <ArrowDownLeft size={16} />
                         <span className="text-xs font-black uppercase tracking-wider">Recent Top-up</span>
                     </div>
-                    <p className="text-lg font-black text-gray-900">+ ₹ 50,000</p>
-                    <p className="text-xs text-gray-500 font-medium mt-1">Jan 11, 2024</p>
+                    {lastCredit ? (
+                        <>
+                            <p className="text-lg font-black text-gray-900">+ ₹ {Math.abs(lastCredit.amount).toLocaleString('en-IN')}</p>
+                            <p className="text-xs text-gray-500 font-medium mt-1">{formatDate(lastCredit.createdAt)}</p>
+                        </>
+                    ) : (
+                        <p className="text-sm text-gray-400 font-medium">No recent top-ups</p>
+                    )}
                 </div>
                 <div className="p-5 bg-gray-50 rounded-2xl border border-gray-100">
                     <div className="flex items-center gap-3 mb-2 text-gray-400">
                         <ArrowUpRight size={16} />
                         <span className="text-xs font-black uppercase tracking-wider">Last Booking</span>
                     </div>
-                    <p className="text-lg font-black text-gray-900">- ₹ 15,100</p>
-                    <p className="text-xs text-gray-500 font-medium mt-1">Jan 12, 2024</p>
+                    {lastDebit ? (
+                        <>
+                            <p className="text-lg font-black text-gray-900">- ₹ {Math.abs(lastDebit.amount).toLocaleString('en-IN')}</p>
+                            <p className="text-xs text-gray-500 font-medium mt-1">{formatDate(lastDebit.createdAt)}</p>
+                        </>
+                    ) : (
+                        <p className="text-sm text-gray-400 font-medium">No recent bookings</p>
+                    )}
                 </div>
             </div>
         </div>

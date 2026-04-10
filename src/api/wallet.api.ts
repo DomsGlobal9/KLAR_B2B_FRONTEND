@@ -19,5 +19,10 @@ export const walletService = {
   creditWallet: async (data: { amount: number, type: string, paymentMethod: string, referenceType?: string, referenceId?: string, description?: string }) => {
     const response = await API.post('/b2b/wallet/credit', data);
     return response.data;
+  },
+  debitWallet: async (data: { amount: number, type: string, description?: string, referenceType?: string, referenceId?: string }) => {
+    const response = await API.post('/b2b/wallet/debit', data);
+    return response.data;
   }
-};
+};
+

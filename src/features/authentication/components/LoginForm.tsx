@@ -151,9 +151,14 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
       clearTimeout(redirectTimer);
     }
     console.log('################trying to login', { email, password });
-    // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
-    dispatch(login({ email, password }));
-    console.log('$$$$$$$$$$$$$Login successfull');
+    // Dispatch login action and await the result
+    const resultAction = await dispatch(login({ email, password }));
+    
+    if (login.fulfilled.match(resultAction)) {
+      console.log('$$$$$$$$$$$$$Login successful');
+    } else {
+      console.log('$$$$$$$$$$$$$Login failed', resultAction.payload);
+    }
   };
 
   // Load remembered email on component mount
