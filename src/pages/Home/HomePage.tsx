@@ -9,7 +9,7 @@ const HomePage = () => {
 
     if (params.tripType === 'oneway') {
       navigate('/flights/oneway');
-    } else if (params.tripType === 'multi-city') {
+    } else if (params.tripType === 'multicity') {
       navigate('/flights/multicity');
     } else {
       navigate('/flights/return');
