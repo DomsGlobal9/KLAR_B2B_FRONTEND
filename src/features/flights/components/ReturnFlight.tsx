@@ -340,7 +340,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Onward Flights Column */}
+          {/* Onward Flights Column - Independent Scroll */}
           <div>
             <div className="flex items-baseline justify-between mb-3">
               <h2 className="text-lg font-semibold text-gray-900">
@@ -349,7 +349,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   {fromLocation.city} ({fromLocation.code}) → {toLocation.city} ({toLocation.code})
                 </span>
               </h2>
-              {/* Add date display here */}
               <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-lg">
                 📅 {activeSearchParams.departure && new Date(activeSearchParams.departure).toLocaleDateString('en-US', {
                   weekday: 'short',
@@ -359,7 +358,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 })}
               </div>
             </div>
-            <div className="space-y-3">
+
+            {/* ONLY CHANGE IS HERE - Added scroll classes */}
+            <div className="space-y-3 max-h-[calc(100vh-280px)] overflow-y-auto pr-2 scrollbar-hide">
               {onwardFlights.map((flight) => (
                 <FlightCard
                   key={flight.id}
@@ -394,7 +395,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Return Flights Column */}
+          {/* Return Flights Column - Independent Scroll */}
           <div>
             <div className="flex items-baseline justify-between mb-3">
               <h2 className="text-lg font-semibold text-gray-900">
@@ -403,7 +404,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   {toLocation.city} ({toLocation.code}) → {fromLocation.city} ({fromLocation.code})
                 </span>
               </h2>
-              {/* Add date display here */}
               <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-lg">
                 📅 {activeSearchParams.returnDate && new Date(activeSearchParams.returnDate).toLocaleDateString('en-US', {
                   weekday: 'short',
@@ -413,7 +413,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 })}
               </div>
             </div>
-            <div className="space-y-3">
+
+            {/* ONLY CHANGE IS HERE - Added scroll classes */}
+            <div className="space-y-3 max-h-[calc(100vh-280px)] overflow-y-auto pr-2 scrollbar-hide">
               {returnFlights.map((flight) => (
                 <FlightCard
                   key={flight.id}
