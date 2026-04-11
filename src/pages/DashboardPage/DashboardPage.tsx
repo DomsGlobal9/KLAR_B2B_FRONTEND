@@ -158,30 +158,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
         </div>
       </div>
 
-      {/* User Icon and Dropdown - Positioned above the blur */}
-      {/* {user && (
-        <div
-          ref={dropdownRef}
-          className="fixed top-[72px] right-8 z-50"
-          style={{
-            position: 'fixed',
-            top: 25,
-            right: 120
-          }}
-        >
-          <div
-            className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors "
-            onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-          >
-            <User className="w-5 h-5 text-white" />
-          </div>
-          {showProfileDropdown && (
-            <div className="absolute right-0 mt-2">
-              <ProfileDropdown2 />
-            </div>
-          )}
-        </div>
-      )} */}
+      
     </div>
   );
 }
