@@ -59,6 +59,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const initialFetchDone = useRef(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
 
 
@@ -71,7 +76,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
 
-      // Use the actual traveler counts from parsedParams
       const travelerDetails = parsedParams.travelerDetails || {
         adults: 1,
         children: 0,
@@ -98,7 +102,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       };
 
       setLastSearchPayload(payload);
-      fetchFlights(payload);
+      fetchFlights(payload, false, null);
       initialFetchDone.current = true;
     }
   }, []);
@@ -107,42 +111,89 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
    * Fetch flight from API
    * @param payload
    */
-  const fetchFlights = async (payload: any) => {
+  const fetchFlights = async (payload: any, isLoadMore = false, cursor?: string | null) => {
     try {
-      setIsFetching(true);
+      if (isLoadMore) {
+        setIsLoadingMore(true);
+      } else {
+        setIsFetching(true);
+        setFlights([]);
+        setFilteredFlights([]);
+        setNextCursor(null);
+        setHasMore(true);
+      }
+
       setFetchError('');
 
-      const response = await searchFlights(payload);
+      // Prepare request payload with cursor-based pagination
+      const requestPayload: any = {
+        searchQuery: payload.searchQuery,
+        limit: itemsPerPage,
+        sortBy: getSortByField(sortBy),
+        sortOrder: sortOrder
+      };
+
+      // Add cursor for pagination if available
+      if (cursor) {
+        requestPayload.cursor = cursor;
+      }
+
+      const response = await searchFlights(requestPayload);
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];
+        const newCursor = response.data.nextCursor || null;
+        const hasMoreData = response.data.hasMore || false;
 
-        if (flightsData.length > 0) {
+        if (isLoadMore) {
+          // Append new flights to existing list
+          setFlights(prev => [...prev, ...flightsData]);
+          setFilteredFlights(prev => [...prev, ...flightsData]);
+        } else {
+          // Replace flights for new search
           setFlights(flightsData);
           setFilteredFlights(flightsData);
-        } else {
-          setFlights([]);
-          setFilteredFlights([]);
         }
+
+        setNextCursor(newCursor);
+        setHasMore(hasMoreData);
+        setTotalCount(response.data.totalCount || flightsData.length);
 
         setSearchMetadata({
           searchParams: response.data.searchParams,
           searchType: response.data.searchType,
-          totalFlights: response.data.totalFlights || flightsData.length,
+          totalFlights: response.data.totalCount || flightsData.length,
           routeCount: response.data.routeCount || 1,
         });
       } else {
         setFetchError('No flights found for the selected route');
         setFlights([]);
         setFilteredFlights([]);
+        setHasMore(false);
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
       setFetchError('An error occurred while searching for flights');
       setFlights([]);
       setFilteredFlights([]);
+      setHasMore(false);
     } finally {
       setIsFetching(false);
+      setIsLoadingMore(false);
+    }
+  };
+
+  // Helper function to map sortBy to backend field
+  const getSortByField = (sort: string): string => {
+    switch (sort) {
+      case 'cheapest':
+        return 'price';
+      case 'quickest':
+        return 'duration';
+      case 'earliest':
+        return 'departureTime';
+      default:
+        return 'price';
     }
   };
 
@@ -154,6 +205,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setLastSearchPayload(payload);
     const sq = payload.searchQuery;
     const firstRoute = sq.routeInfos[0];
+
+    // Reset pagination for new search
+    setCurrentPage(1);
+    setNextCursor(null);
+    setHasMore(true);
 
     // Get traveler counts from the payload
     const adults = parseInt(sq.paxInfo.ADULT) || 1;
@@ -177,14 +233,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
-    const payloadWithPagination = {
-      ...payload,
-      page: currentPage,
-      limit: itemsPerPage,
-    };
-
-    fetchFlights(payloadWithPagination);
+    await fetchFlights(payload, false, null);
   };
+
 
   useEffect(() => {
     if (flights.length > 0) {
@@ -192,7 +243,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   }, [sortBy, earliestSort, filters]);
 
-  const applyFiltersAndSort = (skipPageReset = false) => {
+  const applyFiltersAndSort = () => {
     if (!flights || flights.length === 0) {
       setFilteredFlights([]);
       return;
@@ -322,6 +373,28 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
+  const loadMoreFlights = async () => {
+    if (!hasMore || isLoadingMore || !nextCursor) return;
+
+    if (lastSearchPayload) {
+      await fetchFlights(lastSearchPayload, true, nextCursor);
+      setCurrentPage(prev => prev + 1);
+    }
+  };
+
+  const handleSortChange = (newSortBy: string) => {
+    setSortBy(newSortBy);
+    setSortOrder(newSortBy === 'cheapest' ? 'asc' : 'asc'); // Adjust order as needed
+    setCurrentPage(1);
+    setNextCursor(null);
+    setHasMore(true);
+
+    if (lastSearchPayload) {
+      fetchFlights(lastSearchPayload, false, null);
+    }
+  };
+
+
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
     const dates = [];
@@ -366,24 +439,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           page: newPage,
           limit: itemsPerPage,
         };
-        fetchFlights(payload);
+        // fetchFlights(payload);
         scrollToTop();
       }
-    }
-  };
-
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newLimit = parseInt(e.target.value);
-    setItemsPerPage(newLimit);
-    setCurrentPage(1);
-
-    if (searchParams && lastSearchPayload) {
-      const payload = {
-        ...lastSearchPayload,
-        page: 1,
-        limit: newLimit,
-      };
-      fetchFlights(payload);
     }
   };
 
@@ -447,13 +505,31 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                 <OneWayFlightList flights={filteredFlights} />
 
                 {/*  Pagination */}
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={handleItemsPerPageChange}
-                />
+                {/* Load More Button for Cursor-based Pagination */}
+                {!isFetching && filteredFlights.length > 0 && (
+                  <div className="flex flex-col items-center gap-4 mt-8">
+                    {hasMore && (
+                      <button
+                        onClick={loadMoreFlights}
+                        disabled={isLoadingMore}
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isLoadingMore ? (
+                          <div className="flex items-center gap-2">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            <span>Loading more...</span>
+                          </div>
+                        ) : (
+                          'Load More'
+                        )}
+                      </button>
+                    )}
+
+                    {!hasMore && filteredFlights.length > 0 && (
+                      <p className="text-gray-500 text-sm">No more flights to load</p>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>
