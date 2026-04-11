@@ -43,7 +43,7 @@ const fareStyles: { card: string; gradient: string; badge: string; body: string 
     },
 ];
 
-const getFareCardClasses = (index: number, isSelected: boolean) => {
+export const getFareCardClasses = (index: number, isSelected: boolean) => {
     if (isSelected) {
         return {
             card: 'border-2 border-blue-500 shadow-lg shadow-blue-100',

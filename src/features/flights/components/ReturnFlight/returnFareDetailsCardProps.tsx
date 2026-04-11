@@ -4,6 +4,7 @@ import { checkPriceAvailability } from '@/api/flights.api';
 import { getFareRule } from '@/api/flights.api';
 import FareRuleCard from './returnFareRuleCardProp';
 import { useNavigate } from 'react-router-dom';
+import { getFareCardClasses } from '../OneWayFlights/FareDetailsCard';
 
 interface ReturnFareDetailsCardProps {
     isOpen: boolean;
