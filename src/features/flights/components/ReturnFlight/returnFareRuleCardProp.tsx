@@ -4,6 +4,7 @@ import {
     AlertCircle, Check, XCircle, CalendarX, Clock4,
     CreditCard, Ban, RefreshCw, Luggage, Armchair
 } from 'lucide-react';
+import { getFareCardClasses } from '../OneWayFlights/FareDetailsCard';
 
 interface FareRuleCardProps {
     isOpen: boolean;

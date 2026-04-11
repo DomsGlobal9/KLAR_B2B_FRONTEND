@@ -1,4 +1,3 @@
-import React from 'react';
 import Dashboard from '../DashboardPage/DashboardPage';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,7 +7,7 @@ const HomePage = () => {
   const handleFlightSearch = (params: any) => {
     sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
 
-    if (params.tripType === 'one-way') {
+    if (params.tripType === 'oneway') {
       navigate('/flights/oneway');
     } else if (params.tripType === 'multi-city') {
       navigate('/flights/multicity');
