@@ -18,6 +18,7 @@ import {
   type BaggagePricing,
 } from '../services/addonsPricing';
 
+
 import { createInstantBooking, getBookingDetails } from '../api/flights.api';;
 import { useNavigate } from 'react-router-dom';
 import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
@@ -123,7 +124,9 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
         setTravelerInfo(parsedInfo);
 
         let totalTravelers = 0;
-        if (parsedInfo.travelers) {
+        if (parsedInfo.travelers && Array.isArray(parsedInfo.travelers)) {
+          totalTravelers = parsedInfo.travelers.length;
+        } else if (parsedInfo.travelers && typeof parsedInfo.travelers === 'object' && 'adults' in parsedInfo.travelers) {
           const adults = parseInt(parsedInfo.travelers.adults) || 0;
           const children = parseInt(parsedInfo.travelers.children) || 0;
           totalTravelers = adults + children;
@@ -148,25 +151,17 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
           }
         }
 
-        // Default to 1 if we can't determine
         if (totalTravelers === 0) {
           totalTravelers = 1;
-          console.warn('Could not determine traveler count, defaulting to 1');
         }
 
         setTravelerCount(totalTravelers);
         setMaxSelections(totalTravelers);
-
-        console.log('Retrieved traveler info:', parsedInfo);
-        console.log(`Total travelers needing seats: ${totalTravelers}`);
       } catch (error) {
-        console.error('Error parsing traveler info:', error);
-        // Default to 1 on error
         setTravelerCount(1);
         setMaxSelections(1);
       }
     } else {
-      console.log('No traveler info found, defaulting to 1');
       setTravelerCount(1);
       setMaxSelections(1);
     }
@@ -174,7 +169,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
 
   useEffect(() => {
     if (seatMapData) {
-      console.log('Using seat map data from props:', seatMapData);
       processSeatMapData(seatMapData);
     } else {
       console.log('No seat map data in props, checking sessionStorage...');
@@ -419,25 +413,20 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
 
     loadPricing();
     // Clear selections when class changes
-    setSelectedMeals([]);
-    setSelectedBaggage([]);
+    setSelectedMeals({});
+    setSelectedBaggage({});
   }, [selectedClass]);
 
   useEffect(() => {
     if (seatMapData) {
-      console.log('Using seat map data from props:', seatMapData);
       processSeatMapData(seatMapData);
     } else {
-      console.log('No seat map data in props, checking sessionStorage...');
       const storedSeatMap = sessionStorage.getItem('seatMapResponse');
       if (storedSeatMap) {
         try {
           const parsedData = JSON.parse(storedSeatMap);
           if (parsedData.data && !parsedData.error) {
-            console.log('Using seat map data from sessionStorage');
             processSeatMapData(parsedData.data);
-          } else {
-            console.log('No valid seat map data found');
           }
         } catch (error) {
           console.error('Error parsing stored seat map:', error);
@@ -482,30 +471,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
 
 
   useEffect(() => {
-
-    const priceAvailabilityData = sessionStorage.getItem('priceAvailabilityResponse');
-
-    if (priceAvailabilityData) {
-      try {
-        const parsedData = JSON.parse(priceAvailabilityData);
-        console.log('Price Availability Response from sessionStorage:', parsedData);
-
-        console.log('Price Availability - Success:', parsedData?.success);
-        console.log('Price Availability - Message:', parsedData?.message);
-        console.log('Price Availability - Data:', parsedData?.data);
-
-
-        if (parsedData?.data) {
-          console.log('Total Price:', parsedData.data.totalPrice);
-          console.log('Currency:', parsedData.data.currency);
-          console.log('Availability Status:', parsedData.data.availabilityStatus);
-        }
-      } catch (error) {
-        console.error('Error parsing priceAvailabilityResponse:', error);
-      }
-    } else {
-      console.log('No priceAvailabilityResponse found in sessionStorage');
-    }
+    // Session state retrieval handled silently
   }, []);
 
 

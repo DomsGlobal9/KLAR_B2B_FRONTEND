@@ -52,8 +52,7 @@ export interface FareOption {
 }
 
 export interface FlightOption {
-  id(id: any): unknown;
-  id: any;
+  id: string;
   flightId: string;
   segmentId?: string;
   tripType?: string;

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/authentication/hooks/useAuth.tsx';
 
 interface ProtectedRouteProps {
@@ -12,6 +12,7 @@ interface ProtectedRouteProps {
  */
 export const ProtectedRoute = ({ redirectTo = '/login' }: ProtectedRouteProps) => {
     const { isAuthenticated, isLoading } = useAuth();
+    const location = useLocation();
 
     if (isLoading) {
         return (
@@ -25,7 +26,8 @@ export const ProtectedRoute = ({ redirectTo = '/login' }: ProtectedRouteProps) =
     }
 
   if (!isAuthenticated) {
-    return <Navigate to={redirectTo} replace />;
+    // Save the current location to redirect back after login
+    return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 
   return <Outlet />;

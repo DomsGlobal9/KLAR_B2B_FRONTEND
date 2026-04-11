@@ -201,9 +201,11 @@ export const getBookingDetails = async (bookingData: {
  * @param priceIds - Array of price IDs to check availability
  * @returns Price availability status
  */
-export const checkPriceAvailability = async (priceIds: string[]) => {
+export const checkPriceAvailability = async (priceIds: string[], searchId?: string) => {
   try {
-    const response = await flightsAPI.post('/api/flights/review', { priceIds });
+    const payload: any = { priceIds };
+    if (searchId) payload.searchId = searchId;
+    const response = await flightsAPI.post('/api/flights/review', payload);
     console.log("review api response we got", response);
     return response.data;
   } catch (error: any) {

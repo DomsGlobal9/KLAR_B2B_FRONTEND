@@ -1,0 +1,207 @@
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
+import { getHotelSuggestions } from '../services/hotelSearchService';
+import { getRecentSearches } from '@/utils/hotelUtils';
+import type { HotelSuggestion } from '../types/hotelTypes';
+
+interface HotelAutocompleteProps {
+  value: string;
+  onChange: (location: string, code: string, hotelId?: string) => void;
+  placeholder?: string;
+  className?: string;
+}
+
+const POPULAR_DESTINATIONS: HotelSuggestion[] = [
+  { id: 'DEL', name: 'Delhi', type: 'popular' },
+  { id: 'BOM', name: 'Mumbai', type: 'popular' },
+  { id: 'BLR', name: 'Bengaluru', type: 'popular' },
+  { id: 'GOI', name: 'Goa', type: 'popular' },
+  { id: 'MAA', name: 'Chennai', type: 'popular' },
+  { id: 'DXB', name: 'Dubai', type: 'popular' },
+];
+
+export default function HotelAutocomplete({
+  value,
+  onChange,
+  placeholder,
+  className,
+}: HotelAutocompleteProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<HotelSuggestion[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [localValue, setLocalValue] = useState(value);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const fetchSuggestions = useCallback(async (query: string) => {
+    if (query.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const data = await getHotelSuggestions(query);
+      setSuggestions(data);
+    } catch (error) {
+      console.error('Autocomplete error:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const handleInputChange = (inputValue: string) => {
+    setLocalValue(inputValue);
+    setIsOpen(true);
+
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+
+    if (inputValue.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    debounceTimer.current = setTimeout(() => {
+      fetchSuggestions(inputValue);
+    }, 300);
+  };
+
+  const handleSelect = (suggestion: HotelSuggestion) => {
+    const displayValue = suggestion.name;
+    setLocalValue(displayValue);
+    
+    if (suggestion.type === 'hotel') {
+      onChange(displayValue, '', suggestion.hotelId);
+    } else {
+      onChange(displayValue, suggestion.destCode || suggestion.id, undefined);
+    }
+    
+    setIsOpen(false);
+  };
+
+  const recentSearches = getRecentSearches();
+
+  return (
+    <div className="relative w-full h-full" ref={wrapperRef}>
+      <div className="relative w-full h-full">
+        <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+        <input
+          type="text"
+          value={localValue}
+          onChange={(e) => handleInputChange(e.target.value)}
+          onFocus={() => setIsOpen(true)}
+          placeholder={placeholder}
+          className={className}
+        />
+        {isLoading && (
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+          </div>
+        )}
+      </div>
+
+      {isOpen && (
+        <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[400px] overflow-y-auto overflow-x-hidden thin-scrollbar">
+          {localValue.length < 2 ? (
+            <div className="py-2">
+              {/* Recent Searches */}
+              {recentSearches.length > 0 && (
+                <div className="mb-4">
+                  <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Recent Searches
+                  </div>
+                  {recentSearches.map((search, idx) => (
+                    <button
+                      key={`recent-${idx}`}
+                      onClick={() => handleSelect({ ...search, id: search.hotelId || search.destCode })}
+                      className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0"
+                    >
+                      <div className="flex items-start gap-3">
+                        <History className="w-5 h-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="font-semibold text-gray-900 text-sm leading-tight">{search.name}</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">
+                            {new Date(search.checkIn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - {new Date(search.checkOut).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} | 1 Room
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Popular Destinations */}
+              <div>
+                <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  Popular Destinations
+                </div>
+                {POPULAR_DESTINATIONS.map((dest) => (
+                  <button
+                    key={`pop-${dest.id}`}
+                    onClick={() => handleSelect(dest)}
+                    className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <TrendingUp className="w-4 h-4 text-blue-500" />
+                      <span className="font-medium text-gray-700 text-sm">{dest.name}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="py-1">
+              {suggestions.length > 0 ? (
+                suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion.id}
+                    onClick={() => handleSelect(suggestion)}
+                    className="w-full px-5 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors">
+                        {suggestion.type === 'city' ? (
+                          <MapPin className="w-5 h-5 text-gray-500 group-hover:text-blue-600" />
+                        ) : (
+                          <Building2 className="w-5 h-5 text-gray-500 group-hover:text-blue-600" />
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-bold text-gray-900 text-[15px] leading-tight">
+                          {suggestion.name}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1 uppercase tracking-tight">
+                          {suggestion.type === 'city' ? 'City' : `Hotel in ${suggestion.city || ''}`}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                ))
+              ) : !isLoading && (
+                <div className="px-5 py-8 text-center bg-gray-50/50">
+                  <Search className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500 font-medium font-inter">No results found for "{localValue}"</p>
+                  <p className="text-[11px] text-gray-400 mt-1">Try searching for a different city or hotel</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

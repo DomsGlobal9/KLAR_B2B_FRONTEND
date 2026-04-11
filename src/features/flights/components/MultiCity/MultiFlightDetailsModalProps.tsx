@@ -21,8 +21,6 @@ export default function MultiFlightDetailsModal({
 
   if (!isOpen || !flightDetails) return null;
 
-  console.log("Multi Flight Details:", flightDetails);
-
   // Extract data from the response structure
   const { data } = flightDetails;
 
@@ -109,10 +107,13 @@ export default function MultiFlightDetailsModal({
       });
     }
 
-    // Handle "27/2/2026" format
+    // Handle "27/2/2026" format – safe split with fallbacks
     if (dateString.includes('/')) {
-      const [day, month, year] = dateString.split('/');
-      const date = new Date(parseInt(year as string), parseInt(month as string) - 1, parseInt(day as string));
+      const parts = dateString.split('/');
+      const day   = parts[0] ?? '1';
+      const month = parts[1] ?? '1';
+      const year  = parts[2] ?? '2000';
+      const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
       return date.toLocaleDateString('en-US', {
         weekday: 'short',
         day: '2-digit',
@@ -194,34 +195,25 @@ export default function MultiFlightDetailsModal({
     return `${hours}h ${mins}m`;
   };
 
-  /**
-   * Get airline name by code
-   */
-  const getAirlineName = (code: string) => {
-    if (!airlines || !code) return code;
-    const airline = airlines.find((a: any) => a.code === code);
-    return airline?.name || code;
-  };
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
+        <div className="sticky top-0 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10 rounded-t-xl">
           <div className="flex items-center gap-3">
-            <Plane className="w-6 h-6 text-blue-600" />
+            <Plane className="w-5 h-5 text-blue-600" />
             <h2 className="text-xl font-bold text-gray-900">Flight Details</h2>
             {flightId && (
-              <span className="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600">
-                ID: {flightId}
+              <span className="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-500">
+                #{flightId}
               </span>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 text-gray-600" />
           </button>
         </div>
 
@@ -241,7 +233,7 @@ export default function MultiFlightDetailsModal({
                     <p className="text-xs opacity-90">{formatDate(departure.date)}</p>
                   </div>
                   {departure.terminal && (
-                    <p className="text-xs bg-white bg-opacity-20 inline-block px-2 py-1 rounded-full mt-2">
+                    <p className="text-xs bg-white/20 inline-block px-2 py-1 rounded-full mt-2">
                       Terminal {departure.terminal}
                     </p>
                   )}
@@ -250,8 +242,8 @@ export default function MultiFlightDetailsModal({
                 {/* Flight Path */}
                 <div className="flex-1 px-6">
                   <div className="relative">
-                    <div className="w-full h-0.5 bg-white bg-opacity-30"></div>
-                    <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-white bg-opacity-20 rounded-full px-3 py-1 flex items-center gap-2">
+                    <div className="w-full h-0.5 bg-white/30"></div>
+                    <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-white/20 rounded-full px-3 py-1 flex items-center gap-2">
                       <Clock className="w-4 h-4" />
                       <span className="text-sm font-medium">{formatDuration(totalDuration)}</span>
                     </div>
@@ -279,7 +271,7 @@ export default function MultiFlightDetailsModal({
                     <p className="text-xs opacity-90">{formatDate(arrival.date)}</p>
                   </div>
                   {arrival.terminal && (
-                    <p className="text-xs bg-white bg-opacity-20 inline-block px-2 py-1 rounded-full mt-2">
+                    <p className="text-xs bg-white/20 inline-block px-2 py-1 rounded-full mt-2">
                       Terminal {arrival.terminal}
                     </p>
                   )}
@@ -466,21 +458,22 @@ export default function MultiFlightDetailsModal({
               <div className="flex flex-wrap gap-2 mb-4">
                 {fareOptions.map((fare: any, index: number) => {
                   const fareDetails = extractFareDetails(fare);
+                  const isActive = selectedFareIndex === index;
                   return (
                     <button
                       key={fare.id || index}
                       onClick={() => setSelectedFareIndex(index)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                        selectedFareIndex === index
-                          ? 'bg-blue-600 text-white shadow-md'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                        isActive
+                          ? 'bg-blue-600 text-white shadow-md shadow-blue-200 ring-2 ring-blue-400 ring-offset-1'
+                          : 'bg-gray-100 text-gray-600 hover:bg-blue-50 hover:text-blue-700'
                       }`}
                     >
                       {getFareDisplayName(fare.fareIdentifier)}
-                      <span className={`ml-2 text-xs ${
-                        selectedFareIndex === index ? 'text-blue-100' : 'text-gray-500'
+                      <span className={`ml-2 text-xs font-normal ${
+                        isActive ? 'text-blue-100' : 'text-gray-400'
                       }`}>
-                        ₹{extractFareDetails(fare).totalFare?.toFixed(0)}
+                        ₹{fareDetails.totalFare?.toFixed(0)}
                       </span>
                     </button>
                   );
@@ -659,4 +652,4 @@ export default function MultiFlightDetailsModal({
       </div>
     </div>
   );
-}
+} 

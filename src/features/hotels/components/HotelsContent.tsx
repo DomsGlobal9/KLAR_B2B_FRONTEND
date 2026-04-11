@@ -1,7 +1,55 @@
-import React from 'react';
-import { Star, ArrowRight, Heart } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { Star, Heart } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
+import Footer from '@/components/layout/Footer';
 
 export default function HotelsContent() {
+  const navigate = useNavigate();
+  const [recentHotels, setRecentHotels] = useState<any[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem('recentHotels');
+    if (stored) {
+      try {
+        setRecentHotels(JSON.parse(stored));
+      } catch (e) {
+        console.error('Failed to parse recent hotels', e);
+      }
+    }
+  }, []);
+
+  const handleClearAll = () => {
+    localStorage.removeItem('recentHotels');
+    setRecentHotels([]);
+  };
+
+  const handleHotelClick = (hotelEntry: any) => {
+    let queryStr = '';
+    const params = hotelEntry.searchParams;
+    if (params) {
+      const roomsStr = encodeRoomsToUrl(params.rooms || []);
+      queryStr = `?city=${encodeURIComponent(params.location || '')}&destCode=${encodeURIComponent(params.destinationCode || '')}&checkin=${params.checkIn || ''}&checkout=${params.checkOut || ''}&rooms=${roomsStr}`;
+    }
+    navigate(`/hotels/${hotelEntry.id}${queryStr}`, {
+      state: {
+        hotel: hotelEntry.hotel,
+        searchParams: hotelEntry.searchParams
+      }
+    });
+  };
+
+  const scrollCarousel = (direction: 'left' | 'right') => {
+    if (scrollRef.current) {
+      const scrollAmount = 300; // width of card + gap
+      scrollRef.current.scrollBy({
+        left: direction === 'left' ? -scrollAmount : scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -44,154 +92,104 @@ export default function HotelsContent() {
           </div>
         </section>
 
-        <section className="mb-16">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-3xl font-bold text-gray-900">Recent searches</h2>
-            <div className="flex items-center gap-3">
-              <button className="text-blue-600 hover:text-blue-700 font-medium">Clear all</button>
-              <button className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center">
-                <span className="text-gray-600">&lt;</span>
-              </button>
-              <button className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center">
-                <span className="text-gray-600">&gt;</span>
-              </button>
+        {recentHotels.length > 0 ? (
+          <section className="mb-16">
+            <div className="flex items-center justify-between mb-8">
+              <h2 className="text-3xl font-bold text-gray-900">Recent searches</h2>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleClearAll}
+                  className="text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  Clear all
+                </button>
+                <button
+                  onClick={() => scrollCarousel('left')}
+                  className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
+                >
+                  <span className="text-gray-600">&lt;</span>
+                </button>
+                <button
+                  onClick={() => scrollCarousel('right')}
+                  className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
+                >
+                  <span className="text-gray-600">&gt;</span>
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="grid grid-cols-4 gap-6">
-            {[
-              {
-                name: 'Super Townhouse Rohini ...',
-                location: 'New Delhi',
-                rating: 3.8,
-                reviews: 5,
-                price: '1,767',
-                image:
-                  'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Bloom Hotel - CR Park',
-                location: 'New Delhi',
-                rating: 4.0,
-                reviews: 117,
-                price: '5,578',
-                image:
-                  'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Hotel Pearl',
-                location: 'New Delhi',
-                rating: 3.5,
-                reviews: 34,
-                price: '5,335',
-                image:
-                  'https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Hotel Sapphire House Pa...',
-                location: 'New Delhi',
-                rating: 4.0,
-                reviews: 54,
-                price: '2,258',
-                image:
-                  'https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-            ].map((hotel, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
-              >
-                <div className="relative">
-                  <img src={hotel.image} alt={hotel.name} className="w-full h-48 object-cover" />
-                  <button className="absolute top-3 right-3 w-8 h-8 bg-white rounded-full flex items-center justify-center hover:bg-gray-100">
-                    <Heart className="w-4 h-4 text-gray-600" />
-                  </button>
-                </div>
-                <div className="p-4">
-                  <h3 className="font-semibold text-gray-900 mb-1">{hotel.name}</h3>
-                  <p className="text-sm text-gray-600 mb-2">{hotel.location}</p>
-                  <p className="text-xs text-gray-500 mb-3">Published: India</p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="bg-blue-600 text-white text-sm font-semibold px-2 py-0.5 rounded">
-                        {hotel.rating}
-                      </span>
-                      <span className="text-sm text-gray-600">{hotel.reviews} Reviews</span>
-                    </div>
+            <div
+              ref={scrollRef}
+              className="flex overflow-x-auto gap-6 pb-4 snap-x no-scrollbar scroll-smooth"
+            >
+              {recentHotels.slice(0, 7).map((hotel, index) => (
+                <div
+                  key={index}
+                  onClick={() => handleHotelClick(hotel)}
+                  className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow cursor-pointer group shrink-0 w-[280px] snap-start"
+                >
+                  <div className="relative">
+                    <img src={formatHotelImageUrl(hotel.image)} alt={hotel.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <button className="absolute top-3 right-3 w-8 h-8 bg-white rounded-full flex items-center justify-center hover:bg-gray-100" onClick={(e) => e.stopPropagation()}>
+                      <Heart className="w-4 h-4 text-gray-600" />
+                    </button>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-gray-200">
-                    <div className="flex items-baseline justify-between">
-                      <div>
-                        <span className="text-xs text-gray-500">From </span>
-                        <span className="text-xl font-bold text-gray-900">₹{hotel.price}</span>
-                        <span className="text-xs text-gray-500"> per night</span>
+                  <div className="p-4">
+                    <h3 className="font-semibold text-gray-900 mb-1 truncate">{hotel.name}</h3>
+                    <p className="text-sm text-gray-600 mb-2 truncate">{hotel.location}</p>
+
+
+                    <div className="mt-3 pt-3 border-t border-gray-200">
+                      <div className="flex items-baseline justify-between">
+                        <div>
+                          <span className="text-xs text-gray-500">From </span>
+                          <span className="text-xl font-bold text-gray-900">₹{hotel.price}</span>
+                          <span className="text-xs text-gray-500"> per night</span>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
+              ))}
+            </div>
+          </section>
+        ) : null}
+        {/* 
         <section className="mb-16">
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Popular Destinations</h2>
-          <div className="grid grid-cols-5 gap-6">
-            {[
-              {
-                name: 'New Delhi',
-                properties: '4688',
-                image:
-                  'https://images.pexels.com/photos/1583339/pexels-photo-1583339.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Mumbai',
-                properties: '1766',
-                image:
-                  'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Goa',
-                properties: '4728',
-                image:
-                  'https://images.pexels.com/photos/3601425/pexels-photo-3601425.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Chennai',
-                properties: '1401',
-                image:
-                  'https://images.pexels.com/photos/2261165/pexels-photo-2261165.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-              {
-                name: 'Kolkata',
-                properties: '968',
-                image:
-                  'https://images.pexels.com/photos/2846217/pexels-photo-2846217.jpeg?auto=compress&cs=tinysrgb&w=400',
-              },
-            ].map((destination, index) => (
-              <div
-                key={index}
-                className="relative rounded-2xl overflow-hidden h-64 group cursor-pointer"
-              >
-                <img
-                  src={destination.image}
-                  alt={destination.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-                <div className="absolute bottom-6 left-6 right-6 text-white">
-                  <h3 className="text-2xl font-bold mb-2">{destination.name}</h3>
-                  <div className="flex items-center gap-1 text-sm">
-                    <span>{destination.properties} Properties</span>
-                    <ArrowRight className="w-4 h-4" />
+          {isDestinationsLoading ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-4" />
+              <p className="text-gray-500 italic">Discovering amazing places for you...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-5 gap-6">
+              {popularDestinations.map((destination, index) => (
+                <div
+                  key={index}
+                  onClick={() => handleDestinationClick(destination)}
+                  className="relative rounded-2xl overflow-hidden h-64 group cursor-pointer"
+                >
+                  <img
+                    src={destination.image}
+                    alt={destination.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+                  <div className="absolute bottom-6 left-6 right-6 text-white">
+                    <h3 className="text-2xl font-bold mb-2">{destination.name}</h3>
+                    <div className="flex items-center gap-1 text-sm">
+                      <span>{destination.properties} Properties</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
                   </div>
+                  <button className="absolute top-4 right-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Heart className="w-5 h-5 text-gray-700" />
+                  </button>
                 </div>
-                <button className="absolute top-4 right-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Heart className="w-5 h-5 text-gray-700" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          )}
+        </section> */}
 
         <section className="mb-16">
           <div className="relative rounded-3xl overflow-hidden h-80">
@@ -277,11 +275,10 @@ export default function HotelsContent() {
             {['Beach', 'Culture', 'Family', 'Wellness', 'Adventure'].map((style, index) => (
               <button
                 key={index}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${
-                  index === 0
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`px-6 py-2 rounded-full font-medium transition-colors ${index === 0
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 {style}
               </button>
@@ -428,6 +425,7 @@ export default function HotelsContent() {
           </div>
         </section>
       </div>
+      <Footer />
     </div>
   );
 }

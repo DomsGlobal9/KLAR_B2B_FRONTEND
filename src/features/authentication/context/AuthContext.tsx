@@ -1,10 +1,11 @@
 // src/features/authentication/context/AuthContext.tsx
-import React, { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
+import { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom'; // Add this
+import { useNavigate } from 'react-router-dom';
 import { RootState } from '../../../app/store';
 import { logout as reduxLogout } from '../../../features/authentication/authSlice';
 import API from '../../../api/api';
+import { tokenStore } from '../../../utils/tokenStore';
 
 export interface User {
   id: string;
@@ -27,11 +28,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const dispatch = useDispatch();
-    const navigate = useNavigate(); // Add this
+    const navigate = useNavigate();
     const hasCheckedSession = useRef(false);
 
     // Get auth state from Redux (now persisted)
-    const { user, token, isLoading, isSuccess } = useSelector((state: RootState) => state.auth);
+    const { user, token, isLoading } = useSelector((state: RootState) => state.auth);
 
     // Add redirect effect
     // useEffect(() => {
@@ -43,10 +44,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = async () => {
         try {
             await API.post('/b2b/auth/logout');
+            localStorage.removeItem('token'); // Clear token for API interceptors
             dispatch(reduxLogout());
             navigate('/login'); // Redirect to login after logout
         } catch (error) {
             console.error('Logout failed:', error);
+            localStorage.removeItem('token');
             dispatch(reduxLogout());
             navigate('/login');
         }
@@ -83,9 +86,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [dispatch, token, navigate]);
 
-  useEffect(() => {
-    checkSession();
-  }, [checkSession]);
+    // Sync token to localStorage AND tokenStore whenever token changes (including on rehydration)
+    useEffect(() => {
+        if (token) {
+            localStorage.setItem('token', token);
+            tokenStore.setToken(token);
+        } else {
+            localStorage.removeItem('token');
+            tokenStore.setToken(null);
+        }
+    }, [token]);
+
+    useEffect(() => {
+        checkSession();
+    }, [checkSession]);
 
   return (
     <AuthContext.Provider

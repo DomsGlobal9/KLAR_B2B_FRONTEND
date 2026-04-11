@@ -1,8 +1,14 @@
+export interface Pax {
+  type: 'Child' | 'Adult';
+  age: number;
+}
+
 export interface RoomOccupancy {
+  numberOfRoom?: number;
   Adults: number;
   Children: number;
   childrenAges?: number[];
-  paxes?: any[];
+  paxes?: Pax[];
 }
 
 export interface CancellationPolicy {
@@ -15,10 +21,12 @@ export interface CancellationPolicy {
 
 // Hotel search request parameters
 export interface HotelSearchParams {
-  destinationCode: string;
+  destination: string;
   checkin: string; // Format: YYYY-MM-DD
   checkout: string; // Format: YYYY-MM-DD
-  Rooms: RoomOccupancy[];
+  rooms: RoomOccupancy[];
+  countryCode?: string;
+  currency?: string;
   pageNo?: number;
 }
 
@@ -28,6 +36,20 @@ export interface Destination {
   name: string;
   city?: string;
   country?: string;
+}
+
+export interface HotelSuggestion {
+  id: string;
+  name: string;
+  type: 'city' | 'hotel' | 'recent' | 'popular';
+  city?: string;
+  country?: string;
+  hotelId?: string;
+  destCode?: string;
+  // For recent searches
+  checkIn?: string;
+  checkOut?: string;
+  rooms?: RoomOccupancy[];
 }
 
 // Hotel from search results
@@ -59,17 +81,24 @@ export interface Hotel {
   latitude?: string | number;
   longitude?: string | number;
   allotment?: number;
+  source?: "RG" | "TJ";
+  isRefundable?: boolean;
+  mealBasis?: string;
   hotelSegment?: string;
+  hotelSegments?: string[];
+  hotelBoards?: string[];
   cancellationPolicy?: string | null;
   cancellationPolicies?: CancellationPolicy[];
   rateComments?: string;
   checkInTime?: string;
   checkOutTime?: string;
+  altDeal?: { source: string; price: number };
 }
 
 // Hotel search response
 export interface HotelSearchResponse {
   hotels: Hotel[];
+  meta?: { rgCount: number; tjCount: number; errors: string[] };
   total?: number;
 }
 

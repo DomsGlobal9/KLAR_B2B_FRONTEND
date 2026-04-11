@@ -11,7 +11,7 @@ export interface ChildInfo {
 }
 
 export interface BookingPayload {
-  BookReservation: any; // We can make this more specific if needed
+  BookReservation: any; 
 }
 
 export interface PrecheckResponse {
@@ -19,21 +19,13 @@ export interface PrecheckResponse {
   statusCode: number;
   body?: any;
   message?: string;
+  bookingId?: string;
 }
 
 export interface CommitResponse {
   status: string | boolean;
   statusCode: number;
-  body?: any;
   message?: string;
-  body?: {
-    confirmationNumber?: string;
-    reservationId?: string;
-    [key: string]: any;
-  };
+  body?: any;
   dbError?: string;
-}
-
-export interface BookingPayload {
-  BookReservation: BookingReservation;
 }

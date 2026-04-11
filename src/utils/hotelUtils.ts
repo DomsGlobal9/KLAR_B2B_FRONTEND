@@ -1,0 +1,103 @@
+/**
+ * Formats a string of rate comments into an array of strings.
+ * Splits by semicolons, newlines, and other common delimiters.
+ */
+export const formatRateComments = (comments: string | null | undefined): string[] => {
+  if (!comments) return [];
+  
+  // Split by common delimiters: semicolon, newline, or double spaces
+  const splitPattern = /[;;\n]|\s{2,}/;
+  
+  return comments
+    .split(splitPattern)
+    .map(comment => comment.trim())
+    .filter(comment => comment.length > 0 && comment !== '-');
+};
+
+/**
+ * Formats a given Hotel image filename or partial path into a fully qualified image URL.
+ * RateGain/Hotelbeds returns partial identifiers like "014216a_hb_f_003.jpg".
+ */
+export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
+  if (!imagePath) return '';
+  // Returning the direct URL from the API as per request
+  return imagePath;
+};
+/**
+ * Calculates the number of nights between two dates.
+ * Returns 1 if dates are missing, same, or invalid.
+ */
+export const calculateNights = (checkIn: string | null | undefined, checkOut: string | null | undefined): number => {
+  if (!checkIn || !checkOut) return 1;
+  
+  try {
+    const start = new Date(checkIn);
+    const end = new Date(checkOut);
+    
+    // Reset time to midnight for accurate day comparison
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+    
+    const diffTime = end.getTime() - start.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    return diffDays > 0 ? diffDays : 1;
+  } catch (error) {
+    return 1;
+  }
+};
+
+/**
+ * Serializes rooms array to a URL string format.
+ */
+export const encodeRoomsToUrl = (rooms: any[]): string => {
+  try {
+    return encodeURIComponent(JSON.stringify(rooms));
+  } catch(e) {
+    return encodeURIComponent(JSON.stringify([{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }]));
+  }
+};
+
+/**
+ * Deserializes rooms from URL string format back to array.
+ */
+export const decodeRoomsFromUrl = (roomsStr: string | null): any[] => {
+  if (!roomsStr) return [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
+  try {
+    return JSON.parse(decodeURIComponent(roomsStr));
+  } catch(e) {
+    return [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
+  }
+};
+
+const RECENT_SEARCHES_KEY = 'klar_hotel_recent_searches';
+
+export const saveRecentSearch = (search: {
+  name: string;
+  type: 'city' | 'hotel';
+  checkIn: string;
+  checkOut: string;
+  rooms: any[];
+  destCode?: string;
+  hotelId?: string | undefined;
+}) => {
+  try {
+    const existing = getRecentSearches();
+    // Remove duplicates (same name and type)
+    const filtered = existing.filter(s => !(s.name === search.name && s.type === search.type));
+    // Add new search to the beginning
+    const updated = [search, ...filtered].slice(0, 5);
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('Failed to save recent search:', e);
+  }
+};
+
+export const getRecentSearches = (): any[] => {
+  try {
+    const data = localStorage.getItem(RECENT_SEARCHES_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch (e) {
+    return [];
+  }
+};

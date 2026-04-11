@@ -21,9 +21,9 @@ export const API_ENDPOINTS = {
 
   // Flights
   FLIGHTS: {
-    SEARCH: '/api/search/flights/search',
-    DETAILS: (id: string) => `/api/search/flights/${id}`,
-    AVAILABILITY: '/api/search/flights/availability',
+    SEARCH: '/flights/search',
+    DETAILS: (id: string) => `/flights/${id}`,
+    AVAILABILITY: '/flights/availability',
   },
 
   // Bookings
@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
 export const HOTEL_API_ENDPOINTS = {
   DESTINATIONS: '/api/search/destinations',
   SEARCH: '/api/search/hotels/search',
+  SUGGESTIONS: '/api/search/hotels/suggestions',
   PRODUCTS: (id: string) => `/api/search/hotels/${id}/products`,
 };
 

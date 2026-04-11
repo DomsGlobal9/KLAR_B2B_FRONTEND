@@ -27,18 +27,16 @@ export const ROUTES = {
 
   // Visa routes
   VISA_SELECTION: '/visa',
-  VISA_ELIGIBILITY: '/visa/eligibility',
-  VISA_DOCUMENTS: '/visa/documents',
   VISA_FORM: '/visa/form',
-  VISA_APPOINTMENT: '/visa/appointment',
-  VISA_PAYMENT: '/visa/payment',
-  VISA_TRACKING: '/visa/tracking',
-  VISA_DECISION: '/visa/decision',
 
   // Profile routes
   PROFILE: '/profile',
   MY_BOOKINGS: '/my-bookings',
   SETTINGS: '/settings',
+  CONTACT_US: '/contact-us',
+  ABOUT_US: '/about-us',
+  TERMS_AND_CONDITIONS: '/terms-and-conditions',
+  PRIVACY_POLICY: '/privacy-policy',
 
   // Error routes
   NOT_FOUND: '/404',

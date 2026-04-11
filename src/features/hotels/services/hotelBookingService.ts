@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { BOOKING_API_BASE_URL, BOOKING_API_ENDPOINTS } from '@/config/api.config';
+import { tokenStore } from '@/utils/tokenStore';
 import {
   BookingPayload,
   PrecheckResponse,
@@ -16,17 +17,17 @@ const api = axios.create({
 
 console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.baseURL);
 
-// TODO: Add auth interceptor when authentication is implemented
-// api.interceptors.request.use(
-//     (config) => {
-//         const token = localStorage.getItem('token');
-//         if (token) {
-//             config.headers.Authorization = `Bearer ${token}`;
-//         }
-//         return config;
-//     },
-//     (error) => Promise.reject(error)
-// );
+// Attach auth token to every request via tokenStore (set by AuthContext on login/rehydration)
+api.interceptors.request.use(
+    (config) => {
+        const token = tokenStore.getToken();
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
 
 /**
  * Generate unique request ID for tracking
@@ -149,12 +150,12 @@ export const precheckBooking = async (bookingData: any, retries = 2): Promise<Pr
       timeout: 30000, // 30 seconds for precheck
     });
 
-    console.log(`[${requestId}] ✅ PRECHECK SUCCESS:`, {
+    console.log(`[${requestId}] ✅ PRECHECK SUCCESS:`, JSON.stringify({
       status: response.data.status,
       totalNet: response.data.body?.preCheckResponse?.totalNet || response.data.body?.totalNet,
       sellingRate: response.data.body?.preCheckResponse?.sellingRate || response.data.body?.sellingRate,
       fullBody: response.data.body,
-    });
+    }, null, 2));
 
     return {
       status: response.data.status || 'success',
@@ -196,7 +197,7 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
       timeout: 60000, // 60 seconds for commit (longer timeout)
     });
 
-    console.log(`[${requestId}] ✅ COMMIT SUCCESS:`, response.data);
+    console.log(`[${requestId}] ✅ COMMIT SUCCESS:`, JSON.stringify(response.data, null, 2));
 
     return {
       status: response.data.status || 'success',

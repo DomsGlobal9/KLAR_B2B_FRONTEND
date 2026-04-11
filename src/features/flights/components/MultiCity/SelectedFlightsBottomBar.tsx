@@ -1,17 +1,15 @@
-// MultiCity/SelectedFlightsBottomBar.tsx
 import React, { useState, useEffect } from 'react';
-import { Plane, ChevronRight, CheckCircle } from 'lucide-react';
+import { Plane, CheckCircle } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
 import { checkPriceAvailability } from '../../../../api/flights.api';
 
 interface SelectedFlightsBottomBarProps {
     segments: FlightSegment[];
     selectedFlights: Map<number, FlightOption>;
-    totalPrice: number;
     onBookNow: () => void;
     getFlightPrice: (flight: FlightOption) => number;
     currentSegment: number;
-    onSegmentClick?: (index: number) => void;
+    onSegmentClick: (index: number) => void;
 }
 
 interface StoredFareData {
@@ -21,12 +19,12 @@ interface StoredFareData {
     fareType: string;
     totalFare: number;
     currency: string;
+    flight?: FlightOption; // Store full flight object for persistence
 }
 
 export default function SelectedFlightsBottomBar({
     segments,
     selectedFlights,
-    totalPrice,
     onBookNow,
     getFlightPrice,
     currentSegment,
@@ -34,7 +32,9 @@ export default function SelectedFlightsBottomBar({
 }: SelectedFlightsBottomBarProps) {
 
     const [storedSelections, setStoredSelections] = useState<StoredFareData[]>([]);
-    const [isCheckingPrice, setIsCheckingPrice] = useState(false);
+    const [isBooking, setIsBooking] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
     // Function to load stored selections from sessionStorage
     const loadStoredSelections = () => {
@@ -93,32 +93,18 @@ export default function SelectedFlightsBottomBar({
         }).format(amount);
     };
 
-    const formatTime = (timeString: string) => {
-        if (!timeString) return '';
-        if (timeString.includes('T')) {
-            return new Date(timeString).toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
-        }
-        return timeString;
-    };
-
-    /**
-     * Extract airport code from location string (e.g., "Delhi (DEL), India" -> "DEL")
-     */
     const extractCodeFromLocation = (locationString: string): string => {
+        if (!locationString) return '';
         const match = locationString.match(/\(([^)]+)\)/);
-        return match ? match[1] : locationString;
+        return match && match[1] ? match[1] : locationString;
     };
 
     /**
      * Check if a segment has matching stored fare data
      */
-    const hasStoredSelection = (segment: FlightSegment, index: number): boolean => {
-        const fromCode = extractCodeFromLocation(segment.from);
-        const toCode = extractCodeFromLocation(segment.to);
+    const hasStoredSelection = (segment: FlightSegment, _index: number): boolean => {
+        const fromCode = extractCodeFromLocation(segment.from || '');
+        const toCode = extractCodeFromLocation(segment.to || '');
 
         return storedSelections.some(selection =>
             selection.fromLocation?.code === fromCode &&
@@ -133,8 +119,8 @@ export default function SelectedFlightsBottomBar({
         const flight = selectedFlights.get(index);
         if (!flight) return false;
 
-        const fromCode = extractCodeFromLocation(segment.from);
-        const toCode = extractCodeFromLocation(segment.to);
+        const fromCode = extractCodeFromLocation(segment.from || '');
+        const toCode = extractCodeFromLocation(segment.to || '');
 
         return storedSelections.some(selection =>
             selection.fromLocation?.code === fromCode &&
@@ -147,8 +133,8 @@ export default function SelectedFlightsBottomBar({
      * Get stored fare data for a specific segment
      */
     const getStoredFareForSegment = (segment: FlightSegment): StoredFareData | undefined => {
-        const fromCode = extractCodeFromLocation(segment.from);
-        const toCode = extractCodeFromLocation(segment.to);
+        const fromCode = extractCodeFromLocation(segment.from || '');
+        const toCode = extractCodeFromLocation(segment.to || '');
 
         return storedSelections.find(selection =>
             selection.fromLocation?.code === fromCode &&
@@ -170,7 +156,7 @@ export default function SelectedFlightsBottomBar({
     };
 
     // Calculate selected count based on both selectedFlights AND storedSelections
-    const selectedCount = segments.reduce((count, segment, index) => {
+    const selectedCount = segments.reduce((count, _segment, index) => {
         return count + (isSegmentSelected(index) ? 1 : 0);
     }, 0);
 
@@ -180,7 +166,8 @@ export default function SelectedFlightsBottomBar({
     const handleBookNow = async () => {
         if (!allSelected) return;
 
-        setIsCheckingPrice(true);
+        setIsBooking(true);
+        setErrorBanner(null); // Clear previous errors
         try {
             // Collect all fare IDs from selected flights
             const fareIds: string[] = [];
@@ -204,6 +191,7 @@ export default function SelectedFlightsBottomBar({
 
             if (fareIds.length === 0) {
                 console.error('No fare IDs found');
+                setErrorBanner('No flight selections found to book. Please select flights.');
                 return;
             }
 
@@ -221,13 +209,10 @@ export default function SelectedFlightsBottomBar({
             onBookNow();
 
         } catch (error: any) {
-            console.error('Failed to check price availability:', error);
-
-            // Show error message to user (you can implement a toast or alert)
-            alert(error.response?.data?.message || 'Failed to verify price availability. Please try again.');
-
+            console.error('Failed to verify price availability:', error);
+            setErrorBanner(error.response?.data?.message || 'Failed to verify price availability. Please try again.');
         } finally {
-            setIsCheckingPrice(false);
+            setIsBooking(false);
         }
     };
 
@@ -256,17 +241,30 @@ export default function SelectedFlightsBottomBar({
     const displayTotalPrice = calculateTotalPrice();
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-40">
+        <div className=" bg-white  z-40">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                 {/* Selected Flights Summary */}
-                <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1">
-                            <CheckCircle className={`w-5 h-5 ${allSelected ? 'text-green-500' : 'text-blue-500'}`} />
-                            <span className="font-semibold text-gray-900">
-                                {selectedCount} of {totalSegments} Segments Selected
-                            </span>
+                {/* Error Banner */}
+                {errorBanner && (
+                    <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span>{errorBanner}</span>
                         </div>
+                        <button onClick={() => setErrorBanner(null)} className="text-red-400 hover:text-red-600">
+                            <Plane className="w-4 h-4 rotate-90" /> {/* Using Plane as a temporary close icon to avoid extra imports if not needed, or just X if it was there */}
+                        </button>
+                    </div>
+                )}
+
+                <div className="flex items-center justify-between mb-3">
+                    <div
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors bg-white px-4 py-2 rounded-full shadow-sm border cursor-pointer"
+                    >
+                        <CheckCircle className={`w-5 h-5 ${allSelected ? 'text-green-500' : 'text-blue-500'}`} />
+                        <span className="font-medium text-sm">
+                            {selectedCount} of {totalSegments} Selected
+                        </span>
                         <span className="text-sm text-gray-500">
                             • Total {formatCurrency(displayTotalPrice)}
                         </span>
@@ -274,13 +272,13 @@ export default function SelectedFlightsBottomBar({
 
                     <button
                         onClick={handleBookNow}
-                        disabled={!allSelected || isCheckingPrice}
-                        className={`px-8 py-3 rounded-lg font-bold transition-all flex items-center gap-2 ${allSelected && !isCheckingPrice
-                            ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
-                            : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                        disabled={!allSelected || isBooking}
+                        className={`px-8 py-3 rounded-lg font-bold transition-all flex items-center gap-2 ${allSelected && !isBooking
+                                ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
+                                : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                             }`}
                     >
-                        {isCheckingPrice ? (
+                        {isBooking ? (
                             <>
                                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                 Checking Price...
@@ -292,82 +290,39 @@ export default function SelectedFlightsBottomBar({
                 </div>
 
                 {/* Flight Segments Carousel */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-300">
+                <div className="flex overflow-x-auto space-x-4 pb-2 scrollbar-hide">
                     {segments.map((segment, index) => {
                         const flight = selectedFlights.get(index);
-                        const isSelected = !!flight;
+                        const storedFareData = getStoredFareForSegment(segment);
+                        const storedFare = storedFareData?.totalFare;
+                        const hasStored = !!storedFareData;
                         const isCurrent = currentSegment === index;
-                        const hasStored = hasStoredSelection(segment, index);
-                        const storedFare = getStoredFareForSegment(segment);
                         const fullySelected = isFullySelected(segment, index);
-                        const segmentSelected = isSegmentSelected(index);
-
-                        // Determine border color based on selection status
-                        const getBorderColor = () => {
-                            if (fullySelected) return 'border-green-500 bg-green-50';
-                            if (isCurrent) return 'border-blue-500 bg-blue-50';
-                            if (isSelected) return 'border-green-500 bg-green-50';
-                            if (hasStored) return 'border-purple-500 bg-purple-50';
-                            return 'border-gray-200 hover:border-gray-300';
-                        };
-
-                        // Determine indicator color
-                        const getIndicatorColor = () => {
-                            if (fullySelected) return 'bg-green-500 text-white';
-                            if (isSelected) return 'bg-green-500 text-white';
-                            if (hasStored) return 'bg-purple-500 text-white';
-                            if (isCurrent) return 'bg-blue-500 text-white';
-                            return 'bg-gray-200 text-gray-600';
-                        };
 
                         return (
                             <React.Fragment key={index}>
-                                {index > 0 && (
-                                    <ChevronRight className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                                )}
-
                                 <button
                                     onClick={() => onSegmentClick?.(index)}
-                                    className={`
-                                        flex-shrink-0 flex items-center gap-3 p-3 rounded-lg border-2 transition-all
-                                        ${getBorderColor()}
-                                        ${!segmentSelected && 'opacity-60'}
-                                    `}
+                                    className={`flex-shrink-0 w-64 p-3 rounded-lg border transition-all duration-200 ease-in-out
+                                        ${isCurrent ? 'border-blue-500 shadow-md bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'}
+                                        ${fullySelected ? 'border-green-500 bg-green-50' : ''}
+                                        flex items-center justify-between gap-2`}
                                 >
-                                    {/* Segment Indicator */}
-                                    <div className={`
-                                        w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm
-                                        ${getIndicatorColor()}
-                                    `}>
-                                        {index + 1}
-                                    </div>
-
-                                    {/* Route */}
+                                    {/* Flight Info */}
                                     <div className="text-left">
                                         <div className="flex items-center gap-1 text-sm font-medium">
                                             <span>{segment.from}</span>
                                             <Plane className="w-3 h-3 text-gray-400" />
                                             <span>{segment.to}</span>
                                         </div>
-
-                                        {flight ? (
-                                            <div className="text-xs text-gray-600">
-                                                {flight.airline.name} • {formatTime(flight.departure.time)} - {formatTime(flight.arrival.time)}
-                                            </div>
-                                        ) : storedFare ? (
-                                            <div className="text-xs text-purple-600 font-medium">
-                                                Previously selected • {storedFare.fareType}
-                                            </div>
-                                        ) : (
-                                            <div className="text-xs text-orange-500 font-medium">
-                                                Select flight
-                                            </div>
-                                        )}
+                                        <div className="text-xs text-gray-500 mt-0.5">
+                                            {segment.date}
+                                        </div>
                                     </div>
 
-                                    {/* Price with Green Tick for Fully Selected */}
+                                    {/* Fare Indication */}
                                     <div className="text-right flex items-center gap-2">
-                                        {flight && (
+                                        {flight ? (
                                             <>
                                                 <div>
                                                     <div className="font-bold text-gray-900">
@@ -381,22 +336,28 @@ export default function SelectedFlightsBottomBar({
                                                     <CheckCircle className="w-5 h-5 text-green-500" />
                                                 )}
                                             </>
-                                        )}
-
-                                        {!flight && storedFare && (
+                                        ) : storedFare ? (
                                             <>
                                                 <div>
                                                     <div className="font-bold text-gray-900">
-                                                        {formatCurrency(storedFare.totalFare)}
+                                                        {formatCurrency(storedFare)}
                                                     </div>
                                                     <div className="text-xs text-purple-600">
                                                         Stored
                                                     </div>
                                                 </div>
                                                 {hasStored && (
-                                                    <CheckCircle className="w-5 h-5 text-green-500" />
+                                                    <CheckCircle className="w-5 h-5 text-purple-500" />
                                                 )}
                                             </>
+                                        ) : isCurrent ? (
+                                            <div className="text-xs font-medium text-blue-600 animate-pulse">
+                                                Selecting...
+                                            </div>
+                                        ) : (
+                                            <div className="text-xs text-gray-400 whitespace-nowrap">
+                                                Pending
+                                            </div>
                                         )}
                                     </div>
                                 </button>

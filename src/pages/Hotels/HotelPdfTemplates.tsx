@@ -1,5 +1,6 @@
 import React from 'react';
-import { FaMapMarkerAlt, FaCalendarAlt, FaHotel } from 'react-icons/fa';
+import { FaMapMarkerAlt, FaHotel } from 'react-icons/fa';
+import { formatRateComments } from '@/utils/hotelUtils';
 
 interface TemplateProps {
     hotel: any;
@@ -8,6 +9,17 @@ interface TemplateProps {
     search: any;
     traveler: any;
     prices: { base: number; taxes: number; total: number };
+    pricingBreakdown?: {
+        baseFare: number;
+        taxesFees: number;
+        adminMarkup: number;
+        agentCommission: number;
+        additionalMarkup: number;
+        additionalDiscount: number;
+        totalDiscount: number;
+        totalAmount: number;
+        markupActive: boolean;
+    };
 }
 
 const formatDate = (dateString: string) => {
@@ -16,20 +28,57 @@ const formatDate = (dateString: string) => {
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-// VOUCHER TEMPLATE (No Prices)
-export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms, search, traveler }) => {
+const HotelImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+    const [error, setError] = React.useState(false);
+    
+    if (error || !src) {
+        return (
+            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+                <FaHotel className="text-gray-400 text-3xl" />
+            </div>
+        );
+    }
+
+    return (
+        <img 
+            src={src} 
+            alt={alt} 
+            className="w-full h-full object-cover" 
+            crossOrigin="anonymous"
+            onError={() => {
+                console.warn("PDF Image failed to load, using placeholder");
+                setError(true);
+            }}
+        />
+    );
+};
+
+// VOUCHER TEMPLATE (Includes Prices)
+export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms, search, traveler, pricingBreakdown, prices }) => {
+    const finalPricing = pricingBreakdown || {
+        baseFare: prices?.base || 0,
+        taxesFees: prices?.taxes || 0,
+        adminMarkup: 0,
+        agentCommission: 0,
+        additionalMarkup: 0,
+        additionalDiscount: 0,
+        totalDiscount: 0,
+        totalAmount: prices?.total || 0,
+        markupActive: true
+    };
+
     return (
         <div className="bg-white text-black p-8 max-w-4xl mx-auto font-sans" style={{ width: '800px' }}>
             {/* Header */}
             <div className="flex justify-between items-start border-b-2 border-gray-200 pb-6 mb-6">
                 <div>
                     <h1 className="text-3xl font-black text-[#1e1e6e] tracking-tight uppercase">Booking Voucher</h1>
-                    <p className="text-sm text-gray-500 mt-1 uppercase font-semibold">Please present this at check-in</p>
+                    <p className="text-sm text-gray-500 mt-1 uppercase font-semibold">Confirmed Reservation</p>
                 </div>
                 <div className="text-right">
                     <p className="text-xs text-gray-400 font-bold uppercase mb-1">Confirmation Details</p>
                     <p className="font-bold text-lg text-gray-900 border border-gray-200 px-3 py-1 rounded bg-gray-50">
-                        Booking ID: {booking?.id}
+                        Booking Confirmation#: {booking?.id}
                     </p>
                     <p className="text-sm text-gray-600 mt-1 font-mono">Supplier Ref: {booking?.supplierRef}</p>
                 </div>
@@ -37,75 +86,135 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
 
             {/* Hotel Info */}
             <div className="flex gap-6 mb-8">
-                <div className="w-32 h-32 rounded-lg overflow-hidden shrink-0 border border-gray-200">
-                    {hotel?.images?.[0] ? (
-                        <img src={hotel.images[0]} alt={hotel.name} className="w-full h-full object-cover" />
-                    ) : (
-                        <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                            <FaHotel className="text-gray-400 text-3xl" />
-                        </div>
-                    )}
+                <div className="w-40 h-40 rounded-lg overflow-hidden shrink-0 border border-gray-200 shadow-sm">
+                    <HotelImage src={hotel?.images?.[0]} alt={hotel?.name} />
                 </div>
-                <div>
+                <div className="flex-grow">
                     <h2 className="text-2xl font-bold text-gray-900 mb-2">{hotel?.name}</h2>
-                    <div className="flex items-start gap-2 text-sm text-gray-700 mb-2">
-                        <FaMapMarkerAlt className="text-red-500 mt-1" />
-                        <span>{hotel?.address}, {hotel?.city}</span>
+                    <div className="flex items-start gap-2 text-sm text-gray-700 mb-4">
+                        <FaMapMarkerAlt className="text-red-500 mt-1 shrink-0" />
+                        <span className="leading-snug">{hotel?.address}, {hotel?.city}</span>
                     </div>
-                    <div className="mt-4 grid grid-cols-2 gap-4">
-                        <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
-                            <p className="text-[10px] uppercase font-bold text-gray-500 mb-1">Check-in</p>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-gray-50 border border-gray-100 p-3 rounded-xl">
+                            <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Check-in Date</p>
                             <p className="font-bold text-gray-900">{formatDate(search?.checkIn)}</p>
-                            <p className="text-xs text-gray-500 mt-0.5">{rooms?.[0]?.checkInTime || 'After 2:00 PM'}</p>
+                            <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkInTime || 'After 2:00 PM'}</p>
                         </div>
-                        <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
-                            <p className="text-[10px] uppercase font-bold text-gray-500 mb-1">Check-out</p>
+                        <div className="bg-gray-50 border border-gray-100 p-3 rounded-xl">
+                            <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Check-out Date</p>
                             <p className="font-bold text-gray-900">{formatDate(search?.checkOut)}</p>
-                            <p className="text-xs text-gray-500 mt-0.5">{rooms?.[0]?.checkOutTime || 'Before 11:00 AM'}</p>
+                            <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkOutTime || 'Before 11:00 AM'}</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Guest Info */}
-            <div className="mb-8 border border-gray-200 rounded-lg overflow-hidden">
-                <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <h3 className="font-bold text-sm uppercase tracking-wider text-gray-700">Guest Information</h3>
-                </div>
-                <div className="p-4 grid grid-cols-2 gap-4">
-                    <div>
-                        <p className="text-xs text-gray-500 uppercase font-bold mb-1">Primary Guest</p>
-                        <p className="font-semibold text-lg text-gray-900">{traveler?.firstName} {traveler?.lastName}</p>
+            {/* Main Details Grid */}
+            <div className="grid grid-cols-2 gap-6 mb-8">
+                {/* Guest Info */}
+                <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                    <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                        <h3 className="font-bold text-xs uppercase tracking-wider text-gray-600">Guest Information</h3>
                     </div>
-                    <div>
-                        <p className="text-xs text-gray-500 uppercase font-bold mb-1">Contact</p>
-                        <p className="text-sm font-medium text-gray-900">{traveler?.email}</p>
-                        <p className="text-sm font-medium text-gray-900">{traveler?.mobile}</p>
+                    <div className="p-4">
+                        <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Lead Passenger</p>
+                        <p className="font-bold text-lg text-gray-900">{traveler?.firstName} {traveler?.lastName}</p>
+                        
+                        <div className="mt-4 grid grid-cols-2 gap-2">
+                            <div>
+                                <p className="text-[10px] text-gray-400 uppercase font-bold mb-0.5">Contact Email</p>
+                                <p className="text-xs font-semibold text-gray-700 truncate">{traveler?.email}</p>
+                            </div>
+                            <div>
+                                <p className="text-[10px] text-gray-400 uppercase font-bold mb-0.5">Phone Number</p>
+                                <p className="text-xs font-semibold text-gray-700">{traveler?.mobile}</p>
+                            </div>
+                        </div>
+
+                        <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between">
+                            <div>
+                                <p className="text-[10px] text-gray-400 uppercase font-bold mb-0.5">Stay Length</p>
+                                <p className="text-xs font-bold text-gray-900">
+                                    {(() => {
+                                        const start = new Date(search?.checkIn);
+                                        const end = new Date(search?.checkOut);
+                                        const diff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+                                        return `${diff} Night${diff > 1 ? 's' : ''}`;
+                                    })()}
+                                </p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-[10px] text-gray-400 uppercase font-bold mb-0.5">Total Guests</p>
+                                <p className="text-xs font-bold text-gray-900">
+                                    {rooms?.reduce((sum, r) => sum + (Number(r.adults) || 1) + (Number(r.children) || 0), 0)} Guests
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Price Breakdown */}
+                <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                    <div className="bg-[#1e1e6e] px-4 py-2 border-b border-[#1e1e6e]">
+                        <h3 className="font-bold text-xs uppercase tracking-wider text-white">Payment Summary</h3>
+                    </div>
+                    <div className="p-4 space-y-2">
+                        <div className="flex justify-between text-xs font-medium text-gray-600">
+                            <span>Room Charges</span>
+                            <span>INR {finalPricing.baseFare.toLocaleString()}</span>
+                        </div>
+                        {finalPricing.totalDiscount > 0 && (
+                            <div className="flex justify-between text-xs font-medium text-green-600">
+                                <span>Discounts/Offers</span>
+                                <span>- INR {finalPricing.totalDiscount.toLocaleString()}</span>
+                            </div>
+                        )}
+                        <div className="flex justify-between text-xs font-medium text-gray-600">
+                            <span>Taxes & Fees</span>
+                            <span>INR {finalPricing.taxesFees.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between text-xs font-medium text-blue-600">
+                            <span>Service Markup</span>
+                            <span>INR {(finalPricing.adminMarkup + finalPricing.agentCommission + (finalPricing.markupActive ? finalPricing.additionalMarkup : -finalPricing.additionalDiscount)).toLocaleString()}</span>
+                        </div>
+                        <div className="mt-4 pt-4 border-t border-gray-200 flex justify-between items-end">
+                            <p className="text-[10px] text-gray-400 uppercase font-bold">Total Amount Paid</p>
+                            <p className="text-xl font-black text-[#1e1e6e]">INR {Math.round(finalPricing.totalAmount).toLocaleString()}</p>
+                        </div>
                     </div>
                 </div>
             </div>
 
             {/* Room Details */}
-            <div className="mb-8 border border-gray-200 rounded-lg overflow-hidden">
-                <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <h3 className="font-bold text-sm uppercase tracking-wider text-gray-700">Room Details ({rooms?.length} Room{rooms?.length > 1 ? 's' : ''})</h3>
+            <div className="mb-8 border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex justify-between items-center">
+                    <h3 className="font-bold text-xs uppercase tracking-wider text-gray-600">Room Details</h3>
+                    <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                        {rooms?.length} Room{rooms?.length > 1 ? 's' : ''}
+                    </span>
                 </div>
                 <div className="divide-y divide-gray-100">
                     {rooms?.map((room, idx) => (
                         <div key={idx} className="p-4">
                             <div className="flex justify-between items-start mb-2">
                                 <div>
-                                    <p className="text-xs font-bold text-[#1e1e6e] uppercase mb-1">Room {idx + 1}</p>
-                                    <p className="font-bold text-gray-900">{room?.title || room?.roomName || 'Standard Room'}</p>
-                                    <p className="text-sm text-gray-600 mt-1">
-                                        {room?.boardName || 'Room Only'} • {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''}
+                                    <p className="text-[10px] font-bold text-[#1e1e6e] uppercase mb-1">Room {idx + 1}</p>
+                                    <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{room?.title || room?.roomName || 'Standard Room'}</p>
+                                    <p className="text-xs text-gray-600 mt-1">
+                                        <span className="font-semibold text-gray-800">{room?.boardName || 'Room Only'}</span> • {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''}
                                         {room?.children ? `, ${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''}
                                     </p>
                                 </div>
                             </div>
                             {room?.rateComments && (
-                                <div className="mt-2 text-xs text-gray-600 italic border-l-2 border-gray-300 pl-2">
-                                    {room.rateComments}
+                                <div className="mt-3 bg-yellow-50 p-3 rounded-lg border border-yellow-100">
+                                    <p className="text-[10px] uppercase font-bold text-yellow-800 mb-1 tracking-tight">Tariff Notes</p>
+                                    <ul className="space-y-1 ml-4 list-disc text-[11px] text-gray-700 leading-relaxed italic">
+                                        {formatRateComments(room.rateComments).map((comment: string, i: number) => (
+                                            <li key={i}>{comment}</li>
+                                        ))}
+                                    </ul>
                                 </div>
                             )}
                         </div>
@@ -124,7 +233,19 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
 };
 
 // INVOICE TEMPLATE (With Prices)
-export const InvoiceTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms, search, traveler, prices }) => {
+export const InvoiceTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms, search, traveler, prices, pricingBreakdown }) => {
+    const finalPricing = pricingBreakdown || {
+        baseFare: prices.base,
+        taxesFees: prices.taxes,
+        adminMarkup: 0,
+        agentCommission: 0,
+        additionalMarkup: 0,
+        additionalDiscount: 0,
+        totalDiscount: 0,
+        totalAmount: prices.total,
+        markupActive: true
+    };
+
     return (
         <div className="bg-white text-black p-8 max-w-4xl mx-auto font-sans" style={{ width: '800px' }}>
             {/* Header */}
@@ -186,15 +307,52 @@ export const InvoiceTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                 <div className="space-y-3">
                     <div className="flex justify-between text-sm text-gray-600">
                         <span>Base Room Rate</span>
-                        <span>INR {prices?.base.toLocaleString()}</span>
+                        <span>INR {finalPricing.baseFare.toLocaleString()}</span>
                     </div>
+
+                    {finalPricing.totalDiscount > 0 && (
+                        <div className="flex justify-between text-sm text-green-600">
+                            <span>Special Offers / Discounts</span>
+                            <span>- INR {finalPricing.totalDiscount.toLocaleString()}</span>
+                        </div>
+                    )}
+
                     <div className="flex justify-between text-sm text-gray-600">
                         <span>Taxes & Fees</span>
-                        <span>INR {prices?.taxes.toLocaleString()}</span>
+                        <span>INR {finalPricing.taxesFees.toLocaleString()}</span>
                     </div>
+
+                    <div className="flex justify-between text-sm text-blue-600">
+                        <span>Admin Markup</span>
+                        <span>INR {finalPricing.adminMarkup.toLocaleString()}</span>
+                    </div>
+
+                    {finalPricing.agentCommission > 0 && (
+                        <div className="flex justify-between text-sm text-blue-600">
+                            <span>Agent Commission</span>
+                            <span>INR {finalPricing.agentCommission.toLocaleString()}</span>
+                        </div>
+                    )}
+
+                    {finalPricing.markupActive ? (
+                        finalPricing.additionalMarkup > 0 && (
+                            <div className="flex justify-between text-sm text-blue-600">
+                                <span>Service Increment</span>
+                                <span>INR {finalPricing.additionalMarkup.toLocaleString()}</span>
+                            </div>
+                        )
+                    ) : (
+                        finalPricing.additionalDiscount > 0 && (
+                            <div className="flex justify-between text-sm text-green-600">
+                                <span>Service Discount</span>
+                                <span>- INR {finalPricing.additionalDiscount.toLocaleString()}</span>
+                            </div>
+                        )
+                    )}
+
                     <div className="flex justify-between text-lg font-black text-gray-900 pt-3 border-t border-gray-200">
                         <span>Total Amount Paid</span>
-                        <span>INR {prices?.total.toLocaleString()}</span>
+                        <span>INR {Math.round(finalPricing.totalAmount).toLocaleString()}</span>
                     </div>
                 </div>
             </div>

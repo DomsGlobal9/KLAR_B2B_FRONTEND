@@ -25,19 +25,25 @@ export default function DestinationAutocomplete({
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let isMounted = true;
     const fetchDestinations = async () => {
       try {
         setIsLoading(true);
         const data = await searchDestinations();
-        setDestinations(data);
+        if (isMounted) {
+          setDestinations(data);
+        }
       } catch (error) {
         console.error('Failed to fetch destinations:', error);
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
 
     fetchDestinations();
+    return () => { isMounted = false; };
   }, []);
 
   useEffect(() => {
@@ -77,8 +83,8 @@ export default function DestinationAutocomplete({
   };
 
   return (
-    <div className="relative" ref={wrapperRef}>
-      <div className="relative">
+    <div className="relative w-full h-full" ref={wrapperRef}>
+      <div className="relative w-full h-full">
         <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
         <input
           type="text"

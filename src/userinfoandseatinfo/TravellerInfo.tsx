@@ -10,6 +10,8 @@ import {
   Calendar as CalendarIcon,
   Clock,
   ChevronRight,
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { getSeatMap, getBookingDetails } from '../api/flights.api';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -255,7 +257,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (priceAvailabilityResponse) {
       try {
         const parsedPriceResponse = JSON.parse(priceAvailabilityResponse);
-        console.log('Price Availability Response from sessionStorage:', parsedPriceResponse);
 
         if (parsedPriceResponse.data) {
           const { bookingId, flights, passengerSummary, totalPrice } = parsedPriceResponse.data;
@@ -281,7 +282,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (flightSearchParams) {
       try {
         const parsedData = JSON.parse(flightSearchParams);
-        console.log('Flight Search Params from sessionStorage:', parsedData);
 
         if (parsedData.travelerDetails) {
           const counts = {
@@ -334,18 +334,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
           setTravelers(initialTravelers);
         }
-
-        console.log('Formatted view:', {
-          tripType: parsedData.tripType,
-          travelers: parsedData.travelers,
-          class: parsedData.class,
-          fareType: parsedData.fareType,
-          travelerDetails: parsedData.travelerDetails,
-          from: parsedData.from,
-          to: parsedData.to,
-          departureDate: parsedData.departureDate,
-          returnDate: parsedData.returnDate
-        });
       } catch (error) {
         console.error('Error parsing flight search params:', error);
       }
@@ -822,11 +810,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       };
 
       if (bookingId) {
-        console.log('Fetching seat map for Booking ID:', bookingId);
-
         try {
           const seatMapResult = await getSeatMap(bookingId);
-          console.log('Seat Map API Response:', seatMapResult);
 
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             data: seatMapResult,
@@ -846,8 +831,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             timestamp: new Date().toISOString(),
             bookingId: bookingId
           }));
-
-          console.warn('Continuing with booking despite seat map fetch failure');
         }
       } else {
         console.warn('No booking ID found in sessionStorage');
@@ -896,7 +879,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         timestamp: new Date().toISOString()
       }));
 
-      alert('An error occurred while processing your request. Please try again.');
+      setErrorBanner('An error occurred while processing your request. Please check all required fields and try again.');
     }
   };
 
