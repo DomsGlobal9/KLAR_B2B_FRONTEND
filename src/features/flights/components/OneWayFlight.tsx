@@ -9,6 +9,8 @@ import FareOptionsModal from './modals/FareOptionsModal';
 import DateSelector from './Common/DateSelector';
 import PaginationControls from './OneWayFlights/PaginationControls';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
+import { useToast } from '../components/useToast';
+import ToastContainer from '../components/ToastContainer';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -64,6 +66,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const { toasts, removeToast, success, error, warning, info } = useToast();
 
 
 
@@ -107,6 +110,17 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   }, []);
 
+  // Add this effect to show toast when filters result in no flights
+  useEffect(() => {
+    if (flights.length > 0 && filteredFlights.length === 0 && !isFetching) {
+      warning(
+        'No flights match your current filters. Try adjusting your search criteria.',
+        'No Matching Flights'
+      );
+    }
+  }, [filteredFlights.length, flights.length, isFetching]);
+
+
   /**
    * Fetch flight from API
    * @param payload
@@ -145,6 +159,20 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         const newCursor = response.data.nextCursor || null;
         const hasMoreData = response.data.hasMore || false;
 
+        if (flightsData.length === 0) {
+          // No flights found
+          error(
+            'No flights available for this route. Please try different dates or destinations.',
+            'Flights Not Available'
+          );
+        } else if (isLoadMore) {
+          // Successfully loaded more flights
+          success(`Loaded ${flightsData.length} more flights`, 'Success');
+        } else if (!isLoadMore) {
+          // Initial search success
+          success(`Found ${flightsData.length} flights for your search`, 'Flights Found');
+        }
+
         if (isLoadMore) {
           // Append new flights to existing list
           setFlights(prev => [...prev, ...flightsData]);
@@ -166,13 +194,48 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           routeCount: response.data.routeCount || 1,
         });
       } else {
-        setFetchError('No flights found for the selected route');
+        // API returned success = false
+        const errorMessage = response.message || 'No flights found for the selected route. Please try different search criteria.';
+        error(
+          errorMessage,
+          'Flight Search Failed'
+        );
+        setFetchError(errorMessage);
         setFlights([]);
         setFilteredFlights([]);
         setHasMore(false);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching flights:', err);
+
+      // Handle different types of errors
+      if (err.code === 'NETWORK_ERROR') {
+        error(
+          'Network error occurred. Please check your internet connection and try again.',
+          'Connection Error'
+        );
+      } else if (err.response?.status === 404) {
+        error(
+          'Flight service is temporarily unavailable. Please try again later.',
+          'Service Unavailable'
+        );
+      } else if (err.response?.status === 500) {
+        error(
+          'Server error occurred. Our team has been notified. Please try again later.',
+          'Server Error'
+        );
+      } else if (err.response?.status === 429) {
+        error(
+          'Too many requests. Please wait a moment before trying again.',
+          'Rate Limit Exceeded'
+        );
+      } else {
+        error(
+          err.message || 'An error occurred while searching for flights. Please try again.',
+          'Error'
+        );
+      }
+
       setFetchError('An error occurred while searching for flights');
       setFlights([]);
       setFilteredFlights([]);
@@ -202,6 +265,22 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
    * @param payload
    */
   const handleSearch = async (payload: any) => {
+    // Validate search parameters
+    if (!payload.searchQuery.routeInfos[0].fromCityOrAirport.code) {
+      error('Please select a departure city', 'Validation Error');
+      return;
+    }
+
+    if (!payload.searchQuery.routeInfos[0].toCityOrAirport.code) {
+      error('Please select an arrival city', 'Validation Error');
+      return;
+    }
+
+    if (!payload.searchQuery.routeInfos[0].travelDate) {
+      error('Please select a travel date', 'Validation Error');
+      return;
+    }
+
     setLastSearchPayload(payload);
     const sq = payload.searchQuery;
     const firstRoute = sq.routeInfos[0];
@@ -374,11 +453,20 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   };
 
   const loadMoreFlights = async () => {
-    if (!hasMore || isLoadingMore || !nextCursor) return;
+    if (!hasMore || isLoadingMore || !nextCursor) {
+      if (!hasMore) {
+        warning('No more flights to load', 'End of Results');
+      }
+      return;
+    }
 
     if (lastSearchPayload) {
-      await fetchFlights(lastSearchPayload, true, nextCursor);
-      setCurrentPage(prev => prev + 1);
+      try {
+        await fetchFlights(lastSearchPayload, true, nextCursor);
+        setCurrentPage(prev => prev + 1);
+      } catch (err) {
+        error('Failed to load more flights. Please try again.', 'Loading Failed');
+      }
     }
   };
 
