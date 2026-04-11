@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plane, MapPin, Calendar, Users, Search, ArrowRightLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Plane, MapPin, Calendar, Users, Search, ArrowRightLeft, Plus, Trash2 } from 'lucide-react';
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
 
@@ -8,15 +7,33 @@ interface FlightSearchSectionProps {
     onFlightSearch: ((params: any) => void) | undefined;
 }
 
+interface MultiCitySegment {
+    id: string;
+    from: string;
+    to: string;
+    date: string;
+}
+
 export default function FlightSearchSection({ onFlightSearch }: FlightSearchSectionProps) {
-    const navigate = useNavigate();
-    const today = new Date().toISOString().split('T')[0];
+    const getTodayDate = () => {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+
+    const today = getTodayDate();
 
     const [tripType, setTripType] = useState<'oneway' | 'return' | 'multicity'>('oneway');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const [departureDate, setDepartureDate] = useState(today);
     const [returnDate, setReturnDate] = useState('');
+    const [multiCitySegments, setMultiCitySegments] = useState<MultiCitySegment[]>([
+        { id: '1', from: '', to: '', date: today }
+    ]);
     const [adults, setAdults] = useState(1);
     const [children, setChildren] = useState(0);
     const [infants, setInfants] = useState(0);
@@ -42,25 +59,59 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         return { isValid: true, error: null };
     };
 
+    const addMultiCitySegment = () => {
+        if (multiCitySegments.length < 5) {
+            const newId = (multiCitySegments.length + 1).toString();
+            const lastSegment = multiCitySegments[multiCitySegments.length - 1];
+            const lastDate = lastSegment ? lastSegment.date : getTodayDate();
+            setMultiCitySegments([
+                ...multiCitySegments,
+                { id: newId, from: '', to: '', date: lastDate }
+            ]);
+        }
+    };
+
+    const removeMultiCitySegment = (id: string) => {
+        if (multiCitySegments.length > 2) {
+            setMultiCitySegments(multiCitySegments.filter(segment => segment.id !== id));
+        }
+    };
+
+    const updateMultiCitySegment = (id: string, field: keyof MultiCitySegment, value: string) => {
+        setMultiCitySegments(multiCitySegments.map(segment =>
+            segment.id === id ? { ...segment, [field]: value } : segment
+        ));
+    };
+
     const handleFlightSearch = () => {
         const extractCode = (loc: string) => {
             const match = loc.match(/\(([A-Z]{3})\)/);
             return match ? match[1] : loc.trim();
         };
 
-        const routeInfos: any[] = [
-            {
-                fromCityOrAirport: { code: extractCode(from) },
-                toCityOrAirport: { code: extractCode(to) },
-                travelDate: departureDate,
-            },
-        ];
-        if (tripType === 'return' && returnDate) {
-            routeInfos.push({
-                fromCityOrAirport: { code: extractCode(to) },
-                toCityOrAirport: { code: extractCode(from) },
-                travelDate: returnDate,
-            });
+        let routeInfos: any[] = [];
+
+        if (tripType === 'multicity') {
+            routeInfos = multiCitySegments.map(segment => ({
+                fromCityOrAirport: { code: extractCode(segment.from) },
+                toCityOrAirport: { code: extractCode(segment.to) },
+                travelDate: segment.date,
+            }));
+        } else {
+            routeInfos = [
+                {
+                    fromCityOrAirport: { code: extractCode(from) },
+                    toCityOrAirport: { code: extractCode(to) },
+                    travelDate: departureDate,
+                },
+            ];
+            if (tripType === 'return' && returnDate) {
+                routeInfos.push({
+                    fromCityOrAirport: { code: extractCode(to) },
+                    toCityOrAirport: { code: extractCode(from) },
+                    travelDate: returnDate,
+                });
+            }
         }
 
         const cabinClassMap: Record<string, string> = {
@@ -76,6 +127,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             to,
             departureDate,
             returnDate,
+            multiCitySegments: tripType === 'multicity' ? multiCitySegments : undefined,
             travelers: `${adults + children + infants}`,
             class: cabinClassMap[travelClass] || 'ECONOMY',
             fareType,
@@ -103,6 +155,216 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     const classPretty = travelClass;
     const inputWrapperClass = "bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border border-gray-200";
 
+    const renderOneWayReturnContent = () => (
+        <>
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+                <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
+                    <LocationAutocomplete
+                        value={from}
+                        onChange={setFrom}
+                        placeholder="Where from?"
+                        className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
+                    />
+                    <Plane className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                </div>
+
+                <button
+                    onClick={() => { const tmp = from; setFrom(to); setTo(tmp); }}
+                    className="p-2.5 rounded-full bg-gray-100 hover:bg-blue-600 text-gray-600 hover:text-white shadow-sm transition-all duration-200 mx-auto"
+                >
+                    <ArrowRightLeft className="w-4 h-4" />
+                </button>
+
+                <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
+                    <LocationAutocomplete
+                        value={to}
+                        onChange={setTo}
+                        placeholder="Where to?"
+                        className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
+                    />
+                    <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200`}>
+                    <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                    <input
+                        type="date"
+                        value={departureDate}
+                        min={today}
+                        onChange={(e) => setDepartureDate(e.target.value)}
+                        className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+                        placeholder="Depart"
+                    />
+                </div>
+
+                {tripType === 'return' && (
+                    <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200`}>
+                        <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                        <input
+                            type="date"
+                            value={returnDate}
+                            min={departureDate || today}
+                            onChange={(e) => setReturnDate(e.target.value)}
+                            className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+                            placeholder="Return"
+                        />
+                    </div>
+                )}
+
+                <div className={`${inputWrapperClass} relative hover:border-blue-400 transition-colors duration-200`} ref={travelerRef}>
+                    <button
+                        onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
+                        className="w-full text-left flex items-center"
+                    >
+                        <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                        <span className="text-sm font-medium text-gray-700">
+                            {totalTravelers} Pax · {classPretty}
+                        </span>
+                    </button>
+                    {showTravelerDropdown && (
+                        <div className="absolute top-14 left-0 mt-1 z-50">
+                            <TravelerDropdown
+                                adults={adults}
+                                children={children}
+                                infants={infants}
+                                travelClass={travelClass}
+                                fareType={fareType}
+                                onAddAdult={() => setAdults((a) => Math.min(a + 1, 9))}
+                                onRemoveAdult={() => setAdults((a) => Math.max(a - 1, 1))}
+                                onAddChild={() => setChildren((c) => c + 1)}
+                                onRemoveChild={() => setChildren((c) => Math.max(c - 1, 0))}
+                                onAddInfant={() => setInfants((i) => i + 1)}
+                                onRemoveInfant={() => setInfants((i) => Math.max(i - 1, 0))}
+                                onClassChange={setTravelClass}
+                                onFareTypeChange={setFareType}
+                                onClose={() => setShowTravelerDropdown(false)}
+                                validateTravelerCounts={validateTravelerCounts}
+                                maxTravelers={9}
+                                minAdults={1}
+                            />
+                        </div>
+                    )}
+                </div>
+            </div>
+        </>
+    );
+
+    const renderMultiCityContent = () => (
+        <>
+            <div className="space-y-4">
+                {multiCitySegments.map((segment, index) => (
+                    <div key={segment.id} className="relative">
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-start">
+                            {/* From */}
+                            <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
+                                <LocationAutocomplete
+                                    value={segment.from}
+                                    onChange={(value) => updateMultiCitySegment(segment.id, 'from', value)}
+                                    placeholder="Where from?"
+                                    className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
+                                />
+                                <Plane className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                            </div>
+
+                            {/* To */}
+                            <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
+                                <LocationAutocomplete
+                                    value={segment.to}
+                                    onChange={(value) => updateMultiCitySegment(segment.id, 'to', value)}
+                                    placeholder="Where to?"
+                                    className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
+                                />
+                                <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                            </div>
+
+                            {/* Date */}
+                            <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200`}>
+                                <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                                <input
+                                    type="date"
+                                    value={segment.date}
+                                    min={index === 0 ? today : multiCitySegments[index - 1]?.date}
+                                    onChange={(e) => updateMultiCitySegment(segment.id, 'date', e.target.value)}
+                                    className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+                                    placeholder="Departure date"
+                                />
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex gap-2">
+                                {multiCitySegments.length > 2 && (
+                                    <button
+                                        onClick={() => removeMultiCitySegment(segment.id)}
+                                        className="p-2.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition-all duration-200"
+                                        title="Remove segment"
+                                    >
+                                        <Trash2 className="w-5 h-5" />
+                                    </button>
+                                )}
+                                {index === multiCitySegments.length - 1 && multiCitySegments.length < 6 && (
+                                    <button
+                                        onClick={addMultiCitySegment}
+                                        className="p-2.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-all duration-200"
+                                        title="Add segment"
+                                    >
+                                        <Plus className="w-5 h-5" />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Connecting line between segments */}
+                        {index < multiCitySegments.length - 1 && (
+                            <div className="hidden md:flex justify-center my-2">
+                                <div className="h-8 w-px bg-gray-300"></div>
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+
+            {/* Traveler selector for multi-city */}
+            <div className="mt-4">
+                <div className={`${inputWrapperClass} relative hover:border-blue-400 transition-colors duration-200 md:w-[300px]`} ref={travelerRef}>
+                    <button
+                        onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
+                        className="w-full text-left flex items-center"
+                    >
+                        <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                        <span className="text-sm font-medium text-gray-700">
+                            {totalTravelers} Pax · {classPretty}
+                        </span>
+                    </button>
+                    {showTravelerDropdown && (
+                        <div className="absolute top-14 left-0 mt-1 z-50">
+                            <TravelerDropdown
+                                adults={adults}
+                                children={children}
+                                infants={infants}
+                                travelClass={travelClass}
+                                fareType={fareType}
+                                onAddAdult={() => setAdults((a) => Math.min(a + 1, 9))}
+                                onRemoveAdult={() => setAdults((a) => Math.max(a - 1, 1))}
+                                onAddChild={() => setChildren((c) => c + 1)}
+                                onRemoveChild={() => setChildren((c) => Math.max(c - 1, 0))}
+                                onAddInfant={() => setInfants((i) => i + 1)}
+                                onRemoveInfant={() => setInfants((i) => Math.max(i - 1, 0))}
+                                onClassChange={setTravelClass}
+                                onFareTypeChange={setFareType}
+                                onClose={() => setShowTravelerDropdown(false)}
+                                validateTravelerCounts={validateTravelerCounts}
+                                maxTravelers={9}
+                                minAdults={1}
+                            />
+                        </div>
+                    )}
+                </div>
+            </div>
+        </>
+    );
+
     return (
         <div className="flex-1 flex flex-col justify-between">
             {/* Trip Type Selector */}
@@ -126,109 +388,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             </div>
 
             <div className="space-y-4">
-                {/* From/To Row */}
-                <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
-                    <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
-                        <LocationAutocomplete
-                            value={from}
-                            onChange={setFrom}
-                            placeholder="Where from?"
-                            className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
-                        />
-                        <Plane className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    </div>
-
-                    <button
-                        onClick={() => { const tmp = from; setFrom(to); setTo(tmp); }}
-                        className="p-2.5 rounded-full bg-gray-100 hover:bg-blue-600 text-gray-600 hover:text-white shadow-sm transition-all duration-200 mx-auto"
-                    >
-                        <ArrowRightLeft className="w-4 h-4" />
-                    </button>
-
-                    <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
-                        <LocationAutocomplete
-                            value={to}
-                            onChange={setTo}
-                            placeholder="Where to?"
-                            className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
-                        />
-                        <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    </div>
-                </div>
-
-                {/* Dates and Travelers Row */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200`}>
-                        <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
-                        <input
-                            type={departureDate ? "date" : "text"}
-                            value={departureDate}
-                            min={today}
-                            onChange={(e) => setDepartureDate(e.target.value)}
-                            onFocus={(e) => (e.target.type = "date")}
-                            onBlur={(e) => {
-                                if (!e.target.value) e.target.type = "text";
-                            }}
-                            placeholder="Depart"
-                            className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none"
-                        />
-                    </div>
-
-                    {tripType === 'return' ? (
-                        <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200`}>
-                            <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
-                            <input
-                                type={returnDate ? "date" : "text"}
-                                value={returnDate}
-                                min={departureDate || today}
-                                onChange={(e) => setReturnDate(e.target.value)}
-                                onFocus={(e) => (e.target.type = "date")}
-                                onBlur={(e) => {
-                                    if (!e.target.value) e.target.type = "text";
-                                }}
-                                placeholder="Return"
-                                className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none"
-                            />
-                        </div>
-                    ) : (
-                        <div className="hidden md:block"></div>
-                    )}
-
-                    <div className={`${inputWrapperClass} relative hover:border-blue-400 transition-colors duration-200`} ref={travelerRef}>
-                        <button
-                            onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
-                            className="w-full text-left flex items-center"
-                        >
-                            <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
-                            <span className="text-sm font-medium text-gray-700">
-                                {totalTravelers} Pax · {classPretty}
-                            </span>
-                        </button>
-                        {showTravelerDropdown && (
-                            <div className="absolute top-14 left-0 mt-1 z-50">
-                                <TravelerDropdown
-                                    adults={adults}
-                                    children={children}
-                                    infants={infants}
-                                    travelClass={travelClass}
-                                    fareType={fareType}
-                                    onAddAdult={() => setAdults((a) => Math.min(a + 1, 9))}
-                                    onRemoveAdult={() => setAdults((a) => Math.max(a - 1, 1))}
-                                    onAddChild={() => setChildren((c) => c + 1)}
-                                    onRemoveChild={() => setChildren((c) => Math.max(c - 1, 0))}
-                                    onAddInfant={() => setInfants((i) => i + 1)}
-                                    onRemoveInfant={() => setInfants((i) => Math.max(i - 1, 0))}
-                                    onClassChange={setTravelClass}
-                                    onFareTypeChange={setFareType}
-                                    onClose={() => setShowTravelerDropdown(false)}
-                                    validateTravelerCounts={validateTravelerCounts}
-                                    maxTravelers={9}
-                                    minAdults={1}
-                                />
-                            </div>
-                        )}
-                    </div>
-                </div>
+                {tripType === 'multicity' ? renderMultiCityContent() : renderOneWayReturnContent()}
             </div>
 
             {/* Footer */}
