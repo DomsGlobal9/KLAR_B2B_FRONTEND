@@ -342,12 +342,23 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Onward Flights Column */}
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-3">
-              Departure Flights
-              <span className="text-sm font-normal text-gray-500 ml-2">
-                {fromLocation.city} ({fromLocation.code}) → {toLocation.city} ({toLocation.code})
-              </span>
-            </h2>
+            <div className="flex items-baseline justify-between mb-3">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Departure Flights
+                <span className="text-sm font-normal text-gray-500 ml-2">
+                  {fromLocation.city} ({fromLocation.code}) → {toLocation.city} ({toLocation.code})
+                </span>
+              </h2>
+              {/* Add date display here */}
+              <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-lg">
+                📅 {activeSearchParams.departure && new Date(activeSearchParams.departure).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric'
+                })}
+              </div>
+            </div>
             <div className="space-y-3">
               {onwardFlights.map((flight) => (
                 <FlightCard
@@ -385,12 +396,23 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
           {/* Return Flights Column */}
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-3">
-              Return Flights
-              <span className="text-sm font-normal text-gray-500 ml-2">
-                {toLocation.city} ({toLocation.code}) → {fromLocation.city} ({fromLocation.code})
-              </span>
-            </h2>
+            <div className="flex items-baseline justify-between mb-3">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Return Flights
+                <span className="text-sm font-normal text-gray-500 ml-2">
+                  {toLocation.city} ({toLocation.code}) → {fromLocation.city} ({fromLocation.code})
+                </span>
+              </h2>
+              {/* Add date display here */}
+              <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-lg">
+                📅 {activeSearchParams.returnDate && new Date(activeSearchParams.returnDate).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric'
+                })}
+              </div>
+            </div>
             <div className="space-y-3">
               {returnFlights.map((flight) => (
                 <FlightCard
