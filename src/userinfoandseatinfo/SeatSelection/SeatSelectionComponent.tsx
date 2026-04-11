@@ -20,6 +20,8 @@ interface SeatSelectionComponentProps {
     flightDetails: any;
     setFlightDetails: any;
     getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string; departure: string; arrival: string } | null;
+    seatApiError?: boolean;
+    onRetrySeatMap?: () => void;
 }
 
 interface Seat {
@@ -52,7 +54,9 @@ export default function SeatSelectionComponent({
     showSeatDisclaimer,
     setSelectedSeatPrices,
     flightDetails,
-    getFlightInfoBySegmentId
+    getFlightInfoBySegmentId,
+    seatApiError,
+    onRetrySeatMap
 }: SeatSelectionComponentProps) {
 
     const getSeatColor = (status: Seat['status']) => {
@@ -141,6 +145,50 @@ export default function SeatSelectionComponent({
         acc[seat.row]?.push(seat);
         return acc;
     }, {} as Record<number, Seat[]>);
+
+    if (seatApiError) {
+        return (
+            <div className="bg-yellow-50 rounded-lg p-6 text-center">
+                <div className="flex flex-col items-center">
+                    <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mb-4">
+                        <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Seat Selection Unavailable
+                    </h3>
+                    <p className="text-gray-600 mb-4 max-w-md">
+                        We're currently unable to load the seat map for this flight.
+                        You can proceed with your booking without selecting seats and choose them later,
+                        or contact our customer support for assistance.
+                    </p>
+                    <div className="flex gap-3">
+                        {onRetrySeatMap && (
+                            <button
+                                onClick={onRetrySeatMap}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                            >
+                                Retry Loading Seats
+                            </button>
+                        )}
+                        <button
+                            onClick={() => {
+                                // Proceed without seat selection
+                                const continueButton = document.querySelector('button[data-continue-booking]');
+                                if (continueButton) {
+                                    (continueButton as HTMLButtonElement).click();
+                                }
+                            }}
+                            className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                        >
+                            Proceed Without Seats
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div>

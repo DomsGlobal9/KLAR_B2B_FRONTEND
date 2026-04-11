@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { getSeatMap, getBookingDetails } from '../api/flights.api';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useToast } from '@/features/flights/components/useToast';
+import ToastContainer from '@/features/flights/components/ToastContainer';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -82,6 +84,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 minutes in seconds
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [hasTimerExpired, setHasTimerExpired] = useState(false);
+  const { toasts, removeToast, success, error, warning, info } = useToast();
+  const [seatApiError, setSeatApiError] = useState(false);
 
   // Timer redirect effect
   useEffect(() => {
@@ -152,14 +156,14 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   }, [timeLeft]);
 
   const Loader = () => (
-  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div className="bg-white rounded-lg p-6 flex flex-col items-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mb-4"></div>
-      <p className="text-gray-700 font-medium">Processing your booking...</p>
-      <p className="text-sm text-gray-500 mt-1">Please wait while we secure your seats</p>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 flex flex-col items-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mb-4"></div>
+        <p className="text-gray-700 font-medium">Processing your booking...</p>
+        <p className="text-sm text-gray-500 mt-1">Please wait while we secure your seats</p>
+      </div>
     </div>
-  </div>
-);
+  );
 
   // Helper function to get date ranges based on traveler type
   const getDateRangeForType = (type: 'adult' | 'child' | 'infant'): DateRange => {
@@ -563,7 +567,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     const updatedTravelers = [...travelers];
 
     if (field === 'title') {
-      value = value.replace(/\./g, ''); 
+      value = value.replace(/\./g, '');
     }
 
     updatedTravelers[index] = { ...updatedTravelers[index], [field]: value };
@@ -720,7 +724,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       return;
     }
 
-     setIsLoading(true);
+    setIsLoading(true);
 
     try {
       const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
@@ -813,20 +817,58 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         try {
           const seatMapResult = await getSeatMap(bookingId);
 
-          sessionStorage.setItem('seatMapResponse', JSON.stringify({
-            data: seatMapResult,
-            timestamp: new Date().toISOString(),
-            bookingId: bookingId
-          }));
+          if (seatMapResult && seatMapResult.success === false) {
+            // Seat API returned error
+            setSeatApiError(true);
+            error(
+              'Seat selection is currently not available for this flight. Please proceed without seat selection or try again later.',
+              'Seat Selection Unavailable',
+              6000 // Show for 6 seconds
+            );
 
-          bookingData.seatMap = seatMapResult;
+            // Store error info in sessionStorage
+            sessionStorage.setItem('seatMapResponse', JSON.stringify({
+              error: true,
+              message: seatMapResult.message || 'Seat selection not available',
+              timestamp: new Date().toISOString(),
+              bookingId: bookingId
+            }));
+          } else {
+            // Seat API success
+            sessionStorage.setItem('seatMapResponse', JSON.stringify({
+              data: seatMapResult,
+              timestamp: new Date().toISOString(),
+              bookingId: bookingId
+            }));
 
-        } catch (apiError) {
+            bookingData.seatMap = seatMapResult;
+
+            // Optional: Show success message
+            success('Seat map loaded successfully', 'Success', 3000);
+          }
+
+        } catch (apiError: any) {
           console.error('Seat map API failed:', apiError);
+          setSeatApiError(true);
+
+          // Handle different types of seat API errors
+          let errorMessage = 'Seat selection is currently not available. Please proceed with your booking without seat selection.';
+
+          if (apiError.code === 'NETWORK_ERROR') {
+            errorMessage = 'Network error while loading seat map. Please proceed without seat selection.';
+          } else if (apiError.response?.status === 404) {
+            errorMessage = 'Seat map service is temporarily unavailable. Please continue without seat selection.';
+          } else if (apiError.response?.status === 500) {
+            errorMessage = 'Server error occurred while loading seat map. You can proceed without seat selection.';
+          } else if (apiError.response?.status === 403) {
+            errorMessage = 'Seat selection is not allowed for this booking. Please contact support.';
+          }
+
+          error(errorMessage, 'Seat Selection Unavailable', 6000);
 
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             error: true,
-            message: 'Failed to fetch seat map',
+            message: errorMessage,
             errorDetails: apiError instanceof Error ? apiError.message : String(apiError),
             timestamp: new Date().toISOString(),
             bookingId: bookingId
@@ -834,6 +876,13 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }
       } else {
         console.warn('No booking ID found in sessionStorage');
+        setSeatApiError(true);
+
+        warning(
+          'Booking ID not found. Seat selection may not be available.',
+          'Booking Information Missing',
+          5000
+        );
 
         sessionStorage.setItem('seatMapResponse', JSON.stringify({
           error: true,
@@ -862,8 +911,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.removeItem('bookingTimer');
       sessionStorage.removeItem('timerStartTime');
 
-       // Small delay to ensure all data is stored before navigation
-    await new Promise(resolve => setTimeout(resolve, 500));
+      // Small delay to ensure all data is stored before navigation
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       if (onContinue) {
         onContinue();
@@ -903,8 +952,36 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   return (
     <div className="min-h-screen bg-gray-50">
-        {/* Loader */}
-    {isLoading && <Loader />}
+      <ToastContainer toasts={toasts} onClose={removeToast} position="top-right" />
+
+      {/* ADD Warning Banner HERE - right after Toast Container */}
+      {seatApiError && (
+        <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4 max-w-7xl mx-auto mt-4">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-5 w-5 text-yellow-400" />
+            </div>
+            <div className="ml-3">
+              <p className="text-sm text-yellow-700">
+                Seat selection is currently unavailable. You can proceed with your booking and select seats later or contact customer support.
+              </p>
+            </div>
+            <div className="ml-auto pl-3">
+              <div className="-mx-1.5 -my-1.5">
+                <button
+                  onClick={() => setSeatApiError(false)}
+                  className="inline-flex rounded-md p-1.5 text-yellow-500 hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-yellow-50 focus:ring-yellow-600"
+                >
+                  <span className="sr-only">Dismiss</span>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Loader */}
+      {isLoading && <Loader />}
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
