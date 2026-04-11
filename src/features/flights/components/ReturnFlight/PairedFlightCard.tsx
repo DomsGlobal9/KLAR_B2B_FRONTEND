@@ -1,5 +1,6 @@
 import { Plane, Luggage, Briefcase } from 'lucide-react';
 import { Flight, LocationInfo } from '../../types/types.returnFlight';
+import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 
 interface PairedFlightCardProps {
     flight: Flight;
@@ -11,6 +12,7 @@ interface PairedFlightCardProps {
     toLocation: LocationInfo;
     departureDate?: string;
     returnDate?: string;
+    onSelectFlight?: (flight: Flight, type: 'onward' | 'return') => void;
 }
 
 export default function FlightCard({
@@ -23,6 +25,7 @@ export default function FlightCard({
     toLocation,
     departureDate,
     returnDate,
+    onSelectFlight,
 }: PairedFlightCardProps) {
 
     const formatDuration = (minutes: number) => {
@@ -58,13 +61,12 @@ export default function FlightCard({
     const travelDate = type === 'onward' ? departureDate : returnDate;
 
     return (
-        <div 
+        <div
             onClick={() => onSelect()}
-            className={`bg-white rounded-lg overflow-hidden transition-all duration-200 cursor-pointer hover:shadow-md ${
-                isSelected 
-                    ? 'border-2 border-blue-500 bg-blue-50' 
-                    : 'border border-gray-200'
-            }`}
+            className={`bg-white rounded-lg overflow-hidden transition-all duration-200 cursor-pointer hover:shadow-md ${isSelected
+                ? 'border-2 border-blue-500 bg-blue-50'
+                : 'border border-gray-200'
+                }`}
         >
             {/* Main Content */}
             <div className="p-4">
@@ -125,7 +127,7 @@ export default function FlightCard({
                             <span className="text-xs text-gray-400">PER ADULT</span>
                         </div>
                     </div>
-                    
+
                     <div className="flex gap-2">
                         <button
                             onClick={(e) => {
@@ -136,14 +138,37 @@ export default function FlightCard({
                         >
                             Flight Details
                         </button>
-                        
-                        <div className={`px-4 py-1.5 text-sm font-medium rounded transition-all ${
-                            isSelected 
-                                ? 'bg-gray-800 text-white' 
-                                : 'bg-blue-600 text-white hover:bg-blue-700'
-                        }`}>
+
+                        <button
+                            onClick={async (e) => {
+                                e.stopPropagation();
+
+                                // Call the API when selecting
+                                try {
+                                    const segmentId = flight.searchId?.toString().split(',')[0];
+                                    if (segmentId) {
+                                        const flightDetails = await getFlightDetailsBySegmentId(segmentId);
+                                        console.log('Flight details fetched:', flightDetails);
+                                    }
+                                } catch (error) {
+                                    console.error('Error fetching flight details:', error);
+                                }
+
+                                // Call the onSelect function to update UI
+                                onSelect();
+
+                                // Call the API function if provided
+                                if (onSelectFlight) {
+                                    onSelectFlight(flight, type);
+                                }
+                            }}
+                            className={`px-4 py-1.5 text-sm font-medium rounded transition-all cursor-pointer ${isSelected
+                                    ? 'bg-gray-800 text-white'
+                                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                                }`}
+                        >
                             {isSelected ? 'Selected' : 'Select'}
-                        </div>
+                        </button>
                     </div>
                 </div>
 

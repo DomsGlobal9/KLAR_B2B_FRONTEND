@@ -288,10 +288,42 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   const handleSelectFlight = async (flight: Flight, type: 'onward' | 'return') => {
-    if (type === 'onward') {
-      setSelectedOnwardFlight(flight);
-    } else {
-      setSelectedReturnFlight(flight);
+    console.log(`Selecting ${type} flight:`, flight);
+
+    try {
+      // Call the correct API - getFlightDetailsBySegmentId
+      const segmentId = flight.searchId?.toString().split(',')[0];
+      console.log("Segment ID:", segmentId);
+
+      if (segmentId) {
+        const flightDetails = await getFlightDetailsBySegmentId(segmentId);
+        console.log('Flight details fetched successfully:', flightDetails);
+
+        // Optionally merge the fetched details with the flight object
+        const updatedFlight = { ...flight, ...flightDetails };
+
+        // Update state with the flight (using updated details if needed)
+        if (type === 'onward') {
+          setSelectedOnwardFlight(updatedFlight);
+        } else {
+          setSelectedReturnFlight(updatedFlight);
+        }
+      } else {
+        // If no segmentId, just select the flight as is
+        if (type === 'onward') {
+          setSelectedOnwardFlight(flight);
+        } else {
+          setSelectedReturnFlight(flight);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching flight details:', error);
+      // Still select the flight even if API fails
+      if (type === 'onward') {
+        setSelectedOnwardFlight(flight);
+      } else {
+        setSelectedReturnFlight(flight);
+      }
     }
   };
 
@@ -383,6 +415,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   toLocation={toLocation}
                   departureDate={activeSearchParams.departure}
                   returnDate={activeSearchParams.returnDate}
+                  onSelectFlight={handleSelectFlight}
                 />
               ))}
 
@@ -438,6 +471,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   toLocation={fromLocation}
                   departureDate={activeSearchParams.departure}
                   returnDate={activeSearchParams.returnDate}
+                  onSelectFlight={handleSelectFlight}
                 />
               ))}
 
