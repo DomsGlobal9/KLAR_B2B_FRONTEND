@@ -500,6 +500,8 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                             {totalTravelers} Pax · {classPretty}
                         </span>
                     </button>
+
+                    {/* For multicity section */}
                     {showTravelerDropdown && (
                         <div className="absolute top-14 left-0 mt-1 z-50">
                             <TravelerDropdown

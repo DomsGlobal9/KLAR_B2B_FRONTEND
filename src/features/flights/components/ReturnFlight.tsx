@@ -344,10 +344,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             >
               <ArrowLeft className="w-6 h-6 text-black" />
             </button>
-            <h1 className="text-2xl font-bold text-black">RETURN</h1>
-            <span className="text-gray-600">
-              {fromLocation.city} → {toLocation.city}
-            </span>
+            <h1 className="text-2xl font-bold text-black">Search Results</h1>
           </div>
           <CommonSearchBar
             onSearch={handleSearch}

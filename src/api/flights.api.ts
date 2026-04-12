@@ -442,3 +442,58 @@ export const getFlightSegmentDetails = async (segmentId: string, payload: any) =
   const response = await flightsAPI.post(`/flights/segment/${segmentId.split(',')[0]}`, payload);
   return response.data;
 };
+
+
+/**
+ * Search flights with filters and sorting as query parameters
+ * @param params - Search parameters including filters, sorting, and pagination
+ * @returns Flight search results
+ */
+export const searchFlightsWithFilters = async (params: any) => {
+  const queryParams = new URLSearchParams();
+
+  const page = params.page || 1;
+  const limit = params.limit || 10;
+
+  if (params.primarySort) {
+    queryParams.append('primary', params.primarySort);
+  }
+  if (params.secondarySort && params.secondarySort !== 'NONE') {
+    queryParams.append('secondary', params.secondarySort);
+  }
+
+  if (params.stops && params.stops.length > 0) {
+    params.stops.forEach((stop: string) => {
+      queryParams.append('stops', stop);
+    });
+  }
+
+  if (params.refundType && params.refundType.length > 0) {
+    params.refundType.forEach((type: string) => {
+      queryParams.append('refundType', type);
+    });
+  }
+
+  if (params.minPrice !== undefined && params.minPrice > 0) {
+    queryParams.append('minPrice', params.minPrice.toString());
+  }
+  if (params.maxPrice !== undefined && params.maxPrice < 100000) {
+    queryParams.append('maxPrice', params.maxPrice.toString());
+  }
+
+  
+  if (params.arrivalTime && params.arrivalTime.length > 0) {
+    params.arrivalTime.forEach((time: string) => {
+      queryParams.append('arrivalTime', time);
+    });
+  }
+
+  const payload = formatFlightSearchPayload(params.searchQuery);
+
+  const response = await flightsAPI.post(
+    `/api/flights/search?page=${page}&limit=${limit}&${queryParams.toString()}`,
+    payload
+  );
+
+  return response.data;
+};

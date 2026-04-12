@@ -7,10 +7,10 @@ import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
 import DateSelector from './Common/DateSelector';
-import PaginationControls from './OneWayFlights/PaginationControls';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
+import FlightFilterSidebar from './Common/filterSidebar';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -68,7 +68,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const { toasts, removeToast, success, error, warning, info } = useToast();
 
-
+  // State for filter sidebar
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
+  const [isFilterApplied, setIsFilterApplied] = useState(false);
 
   useEffect(() => {
     if (initialFetchDone.current) return;
@@ -112,14 +114,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   // Add this effect to show toast when filters result in no flights
   useEffect(() => {
-    if (flights.length > 0 && filteredFlights.length === 0 && !isFetching) {
+    if (flights.length > 0 && filteredFlights.length === 0 && !isFetching && !isFilterLoading) {
       warning(
         'No flights match your current filters. Try adjusting your search criteria.',
         'No Matching Flights'
       );
     }
-  }, [filteredFlights.length, flights.length, isFetching]);
-
+  }, [filteredFlights.length, flights.length, isFetching, isFilterLoading]);
 
   /**
    * Fetch flight from API
@@ -135,6 +136,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         setFilteredFlights([]);
         setNextCursor(null);
         setHasMore(true);
+        setIsFilterApplied(false);
       }
 
       setFetchError('');
@@ -147,7 +149,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         sortOrder: sortOrder
       };
 
-      // Add cursor for pagination if available
       if (cursor) {
         requestPayload.cursor = cursor;
       }
@@ -165,13 +166,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             'No flights available for this route. Please try different dates or destinations.',
             'Flights Not Available'
           );
-        } else if (isLoadMore) {
-          // Successfully loaded more flights
-          success(`Loaded ${flightsData.length} more flights`, 'Success');
-        } else if (!isLoadMore) {
-          // Initial search success
-          success(`Found ${flightsData.length} flights for your search`, 'Flights Found');
-        }
+        } 
 
         if (isLoadMore) {
           // Append new flights to existing list
@@ -289,6 +284,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setCurrentPage(1);
     setNextCursor(null);
     setHasMore(true);
+    setIsFilterApplied(false);
 
     // Get traveler counts from the payload
     const adults = parseInt(sq.paxInfo.ADULT) || 1;
@@ -315,12 +311,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     await fetchFlights(payload, false, null);
   };
 
-
   useEffect(() => {
-    if (flights.length > 0) {
-      applyFiltersAndSort(true);
+    if (flights.length > 0 && !isFilterApplied) {
+      applyFiltersAndSort();
     }
-  }, [sortBy, earliestSort, filters]);
+  }, [sortBy, earliestSort, filters, flights, isFilterApplied]);
 
   const applyFiltersAndSort = () => {
     if (!flights || flights.length === 0) {
@@ -379,7 +374,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     if (sortBy === 'cheapest') {
       filtered.sort((a, b) => {
-        // Handle potentially undefined fareOptions
         if (
           !a.fareOptions ||
           !b.fareOptions ||
@@ -442,13 +436,23 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       }
     }
 
-    setFilteredFlights((prev) => {
-      if (prev.length !== filtered.length) return filtered;
-      return filtered;
-    });
+    setFilteredFlights(filtered);
+    setCurrentPage(1);
+  };
 
-    if (!skipPageReset) {
-      setCurrentPage(1);
+  // Handler for filter sidebar
+  const handleFilteredFlights = (filteredFlightsData: FlightData[]) => {
+    setFlights(filteredFlightsData);
+    setFilteredFlights(filteredFlightsData);
+    setCurrentPage(1);
+    setNextCursor(null);
+    setHasMore(false);
+    setIsFilterApplied(true);
+
+    if (filteredFlightsData.length > 0) {
+      // success(`Found ${filteredFlightsData.length} flights with applied filters`, 'Filters Applied');
+    } else {
+      warning('No flights match your filter criteria', 'No Results');
     }
   };
 
@@ -460,7 +464,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       return;
     }
 
-    if (lastSearchPayload) {
+    if (lastSearchPayload && !isFilterApplied) {
       try {
         await fetchFlights(lastSearchPayload, true, nextCursor);
         setCurrentPage(prev => prev + 1);
@@ -472,16 +476,16 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   const handleSortChange = (newSortBy: string) => {
     setSortBy(newSortBy);
-    setSortOrder(newSortBy === 'cheapest' ? 'asc' : 'asc'); // Adjust order as needed
+    setSortOrder(newSortBy === 'cheapest' ? 'asc' : 'asc');
     setCurrentPage(1);
     setNextCursor(null);
     setHasMore(true);
+    setIsFilterApplied(false);
 
     if (lastSearchPayload) {
       fetchFlights(lastSearchPayload, false, null);
     }
   };
-
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -527,13 +531,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           page: newPage,
           limit: itemsPerPage,
         };
-        // fetchFlights(payload);
         scrollToTop();
       }
     }
   };
-
-  /* New state for storing the payload */
 
   if (!searchParams) {
     return (
@@ -566,7 +567,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               cabinClass: searchParams?.class || 'ECONOMY',
             }}
           />
-
         </div>
       </div>
 
@@ -577,24 +577,51 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         onSelectDate={setSelectedDate}
       />
 
-      {/* Main Content */}
+      {/* Main Content - Fixed scrolling issue */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex gap-6">
-          {/* Left Sidebar - Filters */}
+        <div className="flex gap-6 items-start">
 
-          {/* Flight Results */}
-          <div className="flex-1">
-            {isFetching ? (
+          {/* Left Sidebar - Filters - Sticky and independent scroll */}
+          <div className="w-80 flex-shrink-0 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
+            <FlightFilterSidebar
+              searchQuery={lastSearchPayload?.searchQuery}
+              onFilterChange={handleFilteredFlights}
+              onLoadingChange={setIsFilterLoading}
+              onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+            />
+          </div>
+
+          {/* Flight Results - Independent scroll area */}
+          <div className="flex-1 min-w-0">
+            {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
               <>
+                {/* Show filter applied indicator */}
+                {isFilterApplied && (
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-700">
+                      Showing filtered results • <button
+                        onClick={() => {
+                          setIsFilterApplied(false);
+                          if (lastSearchPayload) {
+                            fetchFlights(lastSearchPayload, false, null);
+                          }
+                        }}
+                        className="underline hover:text-blue-900"
+                      >
+                        Clear filters
+                      </button>
+                    </p>
+                  </div>
+                )}
+
                 <OneWayFlightList flights={filteredFlights} />
 
-                {/*  Pagination */}
                 {/* Load More Button for Cursor-based Pagination */}
-                {!isFetching && filteredFlights.length > 0 && (
+                {!isFetching && !isFilterApplied && filteredFlights.length > 0 && (
                   <div className="flex flex-col items-center gap-4 mt-8">
                     {hasMore && (
                       <button
@@ -647,6 +674,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           onBookNow={onBookNow ?? (() => { })}
         />
       )}
+
+      {/* Toast Container */}
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }
