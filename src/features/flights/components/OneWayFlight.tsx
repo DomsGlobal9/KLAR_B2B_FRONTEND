@@ -89,7 +89,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       const payload = {
         searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          cabinClass: parsedParams.class?.toUpperCase() || '',
           paxInfo: {
             ADULT: travelerDetails.adults.toString(),
             CHILD: travelerDetails.children.toString(),
@@ -105,6 +105,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
         },
       };
+      console.log("################",payload);
 
       setLastSearchPayload(payload);
       fetchFlights(payload, false, null);
@@ -148,6 +149,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         sortBy: getSortByField(sortBy),
         sortOrder: sortOrder
       };
+
+
+      console.log("@@@@@@@@@@@@@@@@",requestPayload);
 
       if (cursor) {
         requestPayload.cursor = cursor;
@@ -564,7 +568,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               from: searchParams?.from || '',
               to: searchParams?.to || '',
               departureDate: searchParams?.departureDate || '',
-              cabinClass: searchParams?.class || 'ECONOMY',
+              cabinClass: searchParams?.class || '',
             }}
           />
         </div>

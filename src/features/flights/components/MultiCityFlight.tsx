@@ -478,7 +478,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 to: s.to,
                 date: s.date,
               })),
-              cabinClass: 'ECONOMY',
+              cabinClass: '',
             }}
           />
         </div>

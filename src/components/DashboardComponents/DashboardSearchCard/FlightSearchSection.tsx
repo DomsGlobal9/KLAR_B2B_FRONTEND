@@ -201,18 +201,18 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             returnDate,
             multiCitySegments: tripType === 'multicity' ? multiCitySegments : undefined,
             travelers: `${adults + children + infants}`,
-            class: cabinClassMap[travelClass] || 'ECONOMY',
+            class: travelClass ? (cabinClassMap[travelClass] || '') : '',
             fareType,
             travelerDetails: { adults, children, infants, total: adults + children + infants },
             searchQuery: {
-                cabinClass: cabinClassMap[travelClass] || 'ECONOMY',
+                cabinClass: travelClass ? (cabinClassMap[travelClass] || '') : '',
                 paxInfo: {
                     ADULT: adults.toString(),
                     CHILD: children.toString(),
                     INFANT: infants.toString(),
                 },
                 routeInfos,
-                searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
+                // searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
             },
         };
 
@@ -338,7 +338,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                         >
                             <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                             <span className="text-sm font-medium text-gray-700">
-                                {totalTravelers} Pax · {classPretty}
+                                {totalTravelers} Pax · {classPretty || 'Select Class'}
                             </span>
                         </button>
                     </div>
@@ -493,7 +493,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     >
                         <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <span className="text-sm font-medium text-gray-700">
-                            {totalTravelers} Pax · {classPretty}
+                            {totalTravelers} Pax · {classPretty || 'Select Class'}
                         </span>
                     </button>
                 </div>

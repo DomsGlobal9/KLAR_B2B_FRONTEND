@@ -23,7 +23,7 @@ export const formatFlightSearchPayload = (params: any) => {
 
   const formattedPayload: any = {
     searchQuery: {
-      cabinClass: searchQuery.cabinClass?.toUpperCase() || 'ECONOMY',
+      cabinClass: searchQuery.cabinClass?.toUpperCase() || '',
       paxInfo,
       routeInfos,
     },
