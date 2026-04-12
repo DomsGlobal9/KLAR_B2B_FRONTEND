@@ -162,6 +162,15 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, [legFlights, segments]);
 
   useEffect(() => {
+  console.log("=== DEBUG: legFlights Map Status ===");
+  console.log("Map size:", legFlights.size);
+  console.log("Current segment:", currentSegment);
+  console.log("Flights for current segment:", legFlights.get(currentSegment));
+  console.log("Number of flights:", legFlights.get(currentSegment)?.length);
+  console.log("All segments available:", Array.from(legFlights.keys()));
+}, [legFlights, currentSegment]);
+
+  useEffect(() => {
     loadStoredFares();
     window.addEventListener('selectedFaresUpdated', loadStoredFares);
     return () => {
@@ -170,38 +179,45 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, [loadStoredFares]);
 
   const loadFlights = useCallback(async (payload: any) => {
+  setIsLoading(true);
+  setLegFlights(new Map());
+  try {
+    console.log("The multicity search payload we get", payload);
+    const response = await searchFlights(payload);
+    console.log("Full API Response:", response); 
 
-    setIsLoading(true);
-    setLegFlights(new Map());
-    try {
+    // FIX: Change 'response.data.flights' to 'response.data.legs'
+    if (response.success && response.data && Array.isArray(response.data.legs)) {
+      const legs = response.data.legs;  // ✅ CORRECT - use 'legs' not 'flights'
+      const newLegFlights = new Map<number, FlightOption[]>();
 
-      console.log("The multicity search payload we get", payload);
-      const response = await searchFlights(payload);
-      console.log("Full API Response:", response); 
+      legs.forEach((leg: any) => {
+        const legIndex = leg.legNumber - 1;
+        const flightOptions = leg.flights || [];
+        console.log(`Leg ${legIndex} has ${flightOptions.length} flights`); // Debug log
+        newLegFlights.set(legIndex, flightOptions);
+      });
 
-
-      if (response.success && response.data && Array.isArray(response.data.flights)) {
-        const legs = response.data.flights;
-        const newLegFlights = new Map<number, FlightOption[]>();
-
-        legs.forEach((leg: any) => {
-          const legIndex = leg.legNumber - 1;
-          const flightOptions = leg.flights || [];
-          newLegFlights.set(legIndex, flightOptions);
-        });
-
-        setLegFlights(newLegFlights);
-        setTotalFlights(response.data.totalFlights || legs.length);
-      } else {
-        setLegFlights(new Map());
-      }
-    } catch (err) {
-      console.error('Error fetching flights:', err);
+      setLegFlights(newLegFlights);
+      setTotalFlights(response.data.totalFlights || legs.length);
+      console.log("Successfully loaded flights for all legs:", newLegFlights.size);
+    } else {
+      console.error('No legs array found in response. Response structure:', {
+        success: response.success,
+        hasData: !!response.data,
+        dataKeys: response.data ? Object.keys(response.data) : [],
+        expectedLegs: response.data?.legs,
+        usingFlightsInstead: response.data?.flights
+      });
       setLegFlights(new Map());
-    } finally {
-      setIsLoading(false);
     }
-  }, []);
+  } catch (err) {
+    console.error('Error fetching flights:', err);
+    setLegFlights(new Map());
+  } finally {
+    setIsLoading(false);
+  }
+}, []);
 
   useEffect(() => {
     const paramsString = sessionStorage.getItem('flightSearchParams');

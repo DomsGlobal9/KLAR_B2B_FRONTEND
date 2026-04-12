@@ -339,8 +339,29 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                                 value={returnDate}
                                 min={departureDate || today}
                                 onChange={(e) => {
-                                    setReturnDate(e.target.value);
-                                    markFieldAsTouched('returnDate');
+                                    const newReturnDate = e.target.value;
+                                    setReturnDate(newReturnDate);
+
+                                    // Remove the ternary check - multiCitySegments is not needed here
+                                    const validationParams = {
+                                        tripType,
+                                        from,
+                                        to,
+                                        departureDate,
+                                        returnDate: newReturnDate,
+                                        // Remove this line entirely for oneway/return
+                                        // multiCitySegments: tripType === 'multicity' ? multiCitySegments : undefined,
+                                        adults,
+                                        children,
+                                        infants,
+                                        today
+                                    };
+
+                                    const result = FlightSearchValidator.validate(validationParams);
+                                    setValidationErrors(result.errors);
+
+                                    // Mark as touched
+                                    setTouchedFields(prev => new Set(prev).add('returnDate'));
                                 }}
                                 onBlur={() => markFieldAsTouched('returnDate')}
                                 className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer"
