@@ -147,80 +147,35 @@ export default function TravelerDropdown({
                     </p>
                 )}
 
-                {/* Travel Class */}
-                <div className=" border-t border-gray-100 ">
-                    <p className="font-medium text-gray-900 mb-2">Travel Class</p>
-                    <div className="overflow-x-auto pb-1 thin-scrollbar">
-                        <div className="flex gap-1 min-w-min">
-                            <button
-                                onClick={() => onClassChange('Economy')}
-                                className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${travelClass === 'Economy'
-                                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25'
-                                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
-                                    }`}
-                            >
-                                Economy
-                            </button>
-                            <button
-                                onClick={() => onClassChange('Premium Economy')}
-                                className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${travelClass === 'Premium Economy'
-                                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25'
-                                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
-                                    }`}
-                            >
-                                Premium Economy
-                            </button>
-                            <button
-                                onClick={() => onClassChange('Business')}
-                                className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${travelClass === 'Business'
-                                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25'
-                                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
-                                    }`}
-                            >
-                                Business
-                            </button>
-                            <button
-                                onClick={() => onClassChange('First Class')}
-                                className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${travelClass === 'First Class'
-                                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25'
-                                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
-                                    }`}
-                            >
-                                First Class
-                            </button>
-                        </div>
-                    </div>
+                {/* Travel Class - Dropdown */}
+                <div className="border-t border-gray-100 pt-4">
+                    <label className="font-medium text-gray-900 mb-2 block">Travel Class</label>
+                    <select
+                        value={travelClass}
+                        onChange={(e) => onClassChange(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="">Select Class</option>
+                        <option value="Economy">Economy</option>
+                        <option value="Premium Economy">Premium Economy</option>
+                        <option value="Business">Business</option>
+                        <option value="First Class">First Class</option>
+                    </select>
                 </div>
 
-                {/* Special Fares */}
+                {/* Special Fares - Dropdown */}
                 {/* <div className="pt-4 border-t border-gray-100">
-                    <p className="font-medium text-gray-900 mb-1">Special Fare <span className="text-gray-400 font-normal">(optional)</span></p>
-                    <div className="grid grid-cols-2 gap-2">
-                        {[
-                            { id: 'Regular', label: 'Regular' },
-                            { id: 'Student', label: 'Student', extra: 'Extra savings' },
-                            { id: 'Senior Citizen', label: 'Senior Citizen', extra: 'Extra savings' },
-                            { id: 'Armed Forces', label: 'Armed Forces', extra: 'Extra savings' }
-                        ].map((fare) => (
-                            <button
-                                key={fare.id}
-                                onClick={() => onFareTypeChange(fare.id)}
-                                className={`flex flex-col items-start p-3 rounded-xl border transition-all text-left ${fareType === fare.id
-                                    ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
-                                    : 'border-gray-200 hover:border-gray-300 bg-white'
-                                    }`}
-                            >
-                                <span className={`text-sm font-medium ${fareType === fare.id ? 'text-blue-700' : 'text-gray-900'}`}>
-                                    {fare.label}
-                                </span>
-                                {fare.extra && (
-                                    <span className="text-[10px] text-green-600 font-medium">
-                                        {fare.extra}
-                                    </span>
-                                )}
-                            </button>
-                        ))}
-                    </div>
+                    <label className="font-medium text-gray-900 mb-2 block">Special Fare <span className="text-gray-400 font-normal">(optional)</span></label>
+                    <select
+                        value={fareType}
+                        onChange={(e) => onFareTypeChange(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="Regular">Regular</option>
+                        <option value="Student">Student</option>
+                        <option value="Senior Citizen">Senior Citizen</option>
+                        <option value="Armed Forces">Armed Forces</option>
+                    </select>
                 </div> */}
 
                 <button

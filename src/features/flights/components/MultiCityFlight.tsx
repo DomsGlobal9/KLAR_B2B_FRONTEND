@@ -177,6 +177,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       console.log("The multicity search payload we get", payload);
       const response = await searchFlights(payload);
+      console.log("Full API Response:", response); 
 
 
       if (response.success && response.data && Array.isArray(response.data.flights)) {
@@ -203,10 +204,65 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, []);
 
   useEffect(() => {
-    const paramsString = sessionStorage.getItem('multiCitySearchParams');
-    if (paramsString) {
+    const paramsString = sessionStorage.getItem('flightSearchParams');
+    console.log('MultiCityFlight - Retrieved params:', paramsString);
+
+    if (!paramsString) {
+      console.warn('No flightSearchParams found in sessionStorage');
+      return;
+    }
+
+    try {
       const parsedParams = JSON.parse(paramsString);
-      setSegments(parsedParams.segments || []);
+      console.log('MultiCityFlight - Parsed params:', parsedParams);
+
+      let segmentsData = [];
+
+      // Handle different trip types
+      if (parsedParams.tripType === 'multicity') {
+        // For multi-city, use the segments array we added in FlightSearchSection
+        segmentsData = parsedParams.segments || parsedParams.multiCitySegments || [];
+
+        // Convert if needed (remove 'id' field if present)
+        if (segmentsData.length > 0 && segmentsData[0].id !== undefined) {
+          segmentsData = segmentsData.map((seg: any) => ({
+            from: seg.from,
+            to: seg.to,
+            date: seg.date
+          }));
+        }
+      } else if (parsedParams.tripType === 'return') {
+        // For return trips, create two segments
+        segmentsData = [
+          {
+            from: parsedParams.from,
+            to: parsedParams.to,
+            date: parsedParams.departureDate
+          },
+          {
+            from: parsedParams.to,
+            to: parsedParams.from,
+            date: parsedParams.returnDate
+          }
+        ];
+      } else {
+        // For one-way trips
+        segmentsData = [
+          {
+            from: parsedParams.from,
+            to: parsedParams.to,
+            date: parsedParams.departureDate
+          }
+        ];
+      }
+
+      if (segmentsData.length === 0) {
+        console.error('No segments found in stored params');
+        return;
+      }
+
+      console.log('MultiCityFlight - Setting segments:', segmentsData);
+      setSegments(segmentsData);
 
       const travelerDetails = parsedParams.travelerDetails || {
         adults: 1,
@@ -214,30 +270,58 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         infants: 0
       };
 
-      if (parsedParams.segments && parsedParams.segments.length > 0) {
-        const payload = {
-          searchQuery: {
-            cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
-            paxInfo: {
-              ADULT: travelerDetails.adults.toString(),
-              CHILD: travelerDetails.children.toString(),
-              INFANT: travelerDetails.infants.toString()
-            },
-            routeInfos: parsedParams.segments.map((s: any) => ({
-              fromCityOrAirport: { code: parseLocation(s.from).code },
-              toCityOrAirport: { code: parseLocation(s.to).code },
-              travelDate: s.date,
-            })),
-            searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
+      // Build routeInfos for API
+      const routeInfos = segmentsData.map((s: any) => ({
+        fromCityOrAirport: { code: parseLocation(s.from).code },
+        toCityOrAirport: { code: parseLocation(s.to).code },
+        travelDate: s.date,
+      }));
+
+      const payload = {
+        searchQuery: {
+          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          paxInfo: {
+            ADULT: travelerDetails.adults.toString(),
+            CHILD: travelerDetails.children.toString(),
+            INFANT: travelerDetails.infants.toString()
           },
-        };
-        setSearchPayload(payload);
-      }
+          routeInfos: routeInfos,
+          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
+        },
+      };
+
+      console.log('MultiCityFlight - Setting search payload:', payload);
+      setSearchPayload(payload);
+
+    } catch (error) {
+      console.error('Error parsing flightSearchParams:', error);
     }
   }, []);
 
+  // useEffect(() => {
+  //   if (searchPayload) {
+  //     loadFlights({
+  //       ...searchPayload,
+  //       searchQuery: { ...searchPayload.searchQuery, searchType: 'MULTICITY' },
+  //       page: currentPage,
+  //       limit: itemsPerPage,
+  //     });
+  //   }
+  // }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
   useEffect(() => {
     if (searchPayload) {
+      // Validate that all segments have required data
+      const isValid = searchPayload.searchQuery.routeInfos.every(
+        (route: any) => route.fromCityOrAirport?.code &&
+          route.toCityOrAirport?.code &&
+          route.travelDate
+      );
+
+      if (!isValid) {
+        console.error('Invalid search payload:', searchPayload);
+        return;
+      }
+
       loadFlights({
         ...searchPayload,
         searchQuery: { ...searchPayload.searchQuery, searchType: 'MULTICITY' },
@@ -246,14 +330,28 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       });
     }
   }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
-
   const handleSearch = async (payload: any) => {
     const sq = payload.searchQuery;
+
+    if (!sq.routeInfos || sq.routeInfos.length === 0) {
+      console.error('No route information in search payload');
+      return;
+    }
     const newSegments = sq.routeInfos.map((r: any) => ({
       from: r.fromCityOrAirport.code,
       to: r.toCityOrAirport.code,
       date: r.travelDate,
     }));
+
+    const hasEmptySegments = newSegments.some(
+      (seg: { from: any; to: any; date: any; }) => !seg.from || !seg.to || !seg.date
+    );
+
+    if (hasEmptySegments) {
+      console.error('Some segments have missing data');
+      return;
+    }
+
 
     setSegments(newSegments);
     setCurrentSegment(0);
@@ -478,7 +576,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 to: s.to,
                 date: s.date,
               })),
-              cabinClass: 'ECONOMY',
+              cabinClass: '',
             }}
           />
         </div>
@@ -494,15 +592,15 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           selectedFlights={selectedFlights}
         /> */}
 
-         {/* Sticky Bottom Summary Bar */}
-      <SelectedFlightsBottomBar
-        segments={segments}
-        selectedFlights={selectedFlights}
-        onBookNow={handleBookNow}
-        getFlightPrice={getFlightPrice}
-        currentSegment={currentSegment}
-        onSegmentClick={handleSegmentClick}
-      />
+        {/* Sticky Bottom Summary Bar */}
+        <SelectedFlightsBottomBar
+          segments={segments}
+          selectedFlights={selectedFlights}
+          onBookNow={handleBookNow}
+          getFlightPrice={getFlightPrice}
+          currentSegment={currentSegment}
+          onSegmentClick={handleSegmentClick}
+        />
 
         <DateSelector
           dates={getDatesWithPrices()}
@@ -527,7 +625,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         />
       </div>
 
-     
+
       {/* <FlightSummaryFooter
         selectedFlights={selectedFlights}
         totalPrice={totalPrice}

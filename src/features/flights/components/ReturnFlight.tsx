@@ -41,6 +41,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [returnFlights, setReturnFlights] = useState<Flight[]>([]);
   const [selectedOnwardFlight, setSelectedOnwardFlight] = useState<Flight | null>(null);
   const [selectedReturnFlight, setSelectedReturnFlight] = useState<Flight | null>(null);
+  const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
+  const [selectedFareClass, setSelectedFareClass] = useState('');
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<Flight | null>(null);
   const [isFetching, setIsFetching] = useState(false);
@@ -169,7 +171,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           stops: flight.stops,
           price: flight.fareOptions?.[0]?.totalFare || 0,
           currency: '₹',
-          class: flight.fareOptions?.[0]?.cabinClass || 'ECONOMY',
+          class: flight.fareOptions?.[0]?.cabinClass || '',
           searchId: flight.segmentId,
           segmentId: flight.segmentId,
           isRefundable: flight.fareOptions?.[0]?.refundable || false,
@@ -203,7 +205,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           stops: flight.stops,
           price: flight.fareOptions?.[0]?.totalFare || 0,
           currency: '₹',
-          class: flight.fareOptions?.[0]?.cabinClass || 'ECONOMY',
+          class: flight.fareOptions?.[0]?.cabinClass || '',
           searchId: flight.segmentId,
           segmentId: flight.segmentId,
           isRefundable: flight.fareOptions?.[0]?.refundable || false,
@@ -281,7 +283,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       const payload = {
         searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          cabinClass: parsedParams.class?.toUpperCase() || '',
           paxInfo: {
             ADULT: travelerDetails.adults || 1,
             CHILD: travelerDetails.children || 0,
@@ -373,20 +375,18 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </button>
             <h1 className="text-xl font-bold text-gray-900">Search Results</h1>
           </div>
-          <div className="mt-3">
-            <CommonSearchBar
-              onSearch={handleSearch}
-              isLoading={isFetching}
-              initialParams={{
-                tripType: 'return',
-                from: activeSearchParams.from,
-                to: activeSearchParams.to,
-                departureDate: activeSearchParams.departure,
-                returnDate: activeSearchParams.returnDate,
-                cabinClass: 'ECONOMY',
-              }}
-            />
-          </div>
+          <CommonSearchBar
+            onSearch={handleSearch}
+            isLoading={isFetching}
+            initialParams={{
+              tripType: 'return',
+              from: activeSearchParams.from,
+              to: activeSearchParams.to,
+              departureDate: activeSearchParams.departure,
+              returnDate: activeSearchParams.returnDate,
+              cabinClass: '',
+            }}
+          />
         </div>
       </div>
 

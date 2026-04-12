@@ -17,6 +17,8 @@ let latestPayload: any = null;
 
 export const searchFlights = async (params: any) => {
 
+  console.log("Print inside API",params);
+
   latestPayload = params;
 
   const page = params.page || 1;

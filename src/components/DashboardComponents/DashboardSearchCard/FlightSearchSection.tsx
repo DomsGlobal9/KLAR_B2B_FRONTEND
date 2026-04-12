@@ -3,6 +3,7 @@ import { Plane, MapPin, Calendar, Users, Search, ArrowRightLeft, Plus, Trash2, A
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
 import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
+import { FlightSegment } from '@/services/flightSearch';
 
 
 interface FlightSearchSectionProps {
@@ -26,6 +27,10 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     };
 
     const today = getTodayDate();
+    const [segments, setSegments] = useState<FlightSegment[]>([
+        { from: '', to: '', date: getTodayDate() },  // Add today's date
+        { from: '', to: '', date: getTodayDate() },  // Add today's date
+    ]);
 
     const [tripType, setTripType] = useState<'oneway' | 'return' | 'multicity'>('oneway');
     const [from, setFrom] = useState('');
@@ -38,17 +43,19 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     const [adults, setAdults] = useState(1);
     const [children, setChildren] = useState(0);
     const [infants, setInfants] = useState(0);
-    const [travelClass, setTravelClass] = useState('Economy');
+    const [travelClass, setTravelClass] = useState('');
     const [fareType, setFareType] = useState('Regular');
-    const [showTravelerDropdown, setShowTravelerDropdown] = useState(false);
+    const [showTravelerCard, setShowTravelerCard] = useState(false);
     const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
     const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
-    const travelerRef = useRef<HTMLDivElement>(null);
+    const travelerCardRef = useRef<HTMLDivElement>(null);
+    const travelerButtonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         const handler = (e: MouseEvent) => {
-            if (travelerRef.current && !travelerRef.current.contains(e.target as Node)) {
-                setShowTravelerDropdown(false);
+            if (travelerCardRef.current && !travelerCardRef.current.contains(e.target as Node) &&
+                travelerButtonRef.current && !travelerButtonRef.current.contains(e.target as Node)) {
+                setShowTravelerCard(false);
             }
         };
         document.addEventListener('mousedown', handler);
@@ -75,7 +82,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             infants,
             today
         };
-        
+
         const result = FlightSearchValidator.validate(validationParams);
         setValidationErrors(result.errors);
         return result.isValid;
@@ -118,16 +125,14 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     };
 
     const handleFlightSearch = () => {
-        
         const allFields = new Set<string>();
-        
+
         if (tripType === 'multicity') {
             multiCitySegments.forEach((_, index) => {
                 allFields.add(`segment_${index}_from`);
                 allFields.add(`segment_${index}_to`);
                 allFields.add(`segment_${index}_date`);
             });
-            allFields.add('multiCity');
         } else {
             allFields.add('from');
             allFields.add('to');
@@ -137,13 +142,12 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             }
         }
         allFields.add('travelers');
-        
+
         setTouchedFields(allFields);
-        
+
         const isValid = runValidation();
-        
+
         if (!isValid) {
-            // Scroll to first error
             const firstErrorField = validationErrors[0]?.field;
             if (firstErrorField) {
                 const element = document.getElementById(`error-${firstErrorField}`);
@@ -160,14 +164,28 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         };
 
         let routeInfos: any[] = [];
+        let segmentsForStorage: any[] = [];
 
         if (tripType === 'multicity') {
+            // Transform multiCitySegments to the format expected by MultiCityFlight
+            segmentsForStorage = multiCitySegments.map(segment => ({
+                from: segment.from,
+                to: segment.to,
+                date: segment.date
+            }));
+
             routeInfos = multiCitySegments.map(segment => ({
                 fromCityOrAirport: { code: extractCode(segment.from) },
                 toCityOrAirport: { code: extractCode(segment.to) },
                 travelDate: segment.date,
             }));
         } else {
+            segmentsForStorage = [{
+                from: from,
+                to: to,
+                date: departureDate
+            }];
+
             routeInfos = [
                 {
                     fromCityOrAirport: { code: extractCode(from) },
@@ -175,7 +193,14 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     travelDate: departureDate,
                 },
             ];
+
             if (tripType === 'return' && returnDate) {
+                segmentsForStorage.push({
+                    from: to,
+                    to: from,
+                    date: returnDate
+                });
+
                 routeInfos.push({
                     fromCityOrAirport: { code: extractCode(to) },
                     toCityOrAirport: { code: extractCode(from) },
@@ -197,20 +222,20 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             to,
             departureDate,
             returnDate,
+            segments: segmentsForStorage, // Use 'segments' instead of 'multiCitySegments'
             multiCitySegments: tripType === 'multicity' ? multiCitySegments : undefined,
             travelers: `${adults + children + infants}`,
-            class: cabinClassMap[travelClass] || 'ECONOMY',
+            class: travelClass ? (cabinClassMap[travelClass] || '') : '',
             fareType,
             travelerDetails: { adults, children, infants, total: adults + children + infants },
             searchQuery: {
-                cabinClass: cabinClassMap[travelClass] || 'ECONOMY',
+                cabinClass: travelClass ? (cabinClassMap[travelClass] || '') : '',
                 paxInfo: {
                     ADULT: adults.toString(),
                     CHILD: children.toString(),
                     INFANT: infants.toString(),
                 },
                 routeInfos,
-                searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
             },
         };
 
@@ -242,16 +267,14 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         <>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
                 <div>
-                    <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${
-                        getFieldError('from') && touchedFields.has('from') ? errorInputClass : ''
-                    }`}>
+                    <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError('from') && touchedFields.has('from') ? errorInputClass : ''
+                        }`}>
                         <LocationAutocomplete
                             value={from}
                             onChange={(value) => {
                                 setFrom(value);
                                 markFieldAsTouched('from');
                             }}
-                            // onBlur={() => markFieldAsTouched('from')}
                             placeholder="Where from?"
                             className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                         />
@@ -268,16 +291,14 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 </button>
 
                 <div>
-                    <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${
-                        getFieldError('to') && touchedFields.has('to') ? errorInputClass : ''
-                    }`}>
+                    <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError('to') && touchedFields.has('to') ? errorInputClass : ''
+                        }`}>
                         <LocationAutocomplete
                             value={to}
                             onChange={(value) => {
                                 setTo(value);
                                 markFieldAsTouched('to');
                             }}
-                            // onBlur={() => markFieldAsTouched('to')}
                             placeholder="Where to?"
                             className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                         />
@@ -289,9 +310,8 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                    <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${
-                        getFieldError('departureDate') && touchedFields.has('departureDate') ? errorInputClass : ''
-                    }`}>
+                    <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('departureDate') && touchedFields.has('departureDate') ? errorInputClass : ''
+                        }`}>
                         <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <input
                             type="date"
@@ -311,9 +331,8 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
                 {tripType === 'return' && (
                     <div>
-                        <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${
-                            getFieldError('returnDate') && touchedFields.has('returnDate') ? errorInputClass : ''
-                        }`}>
+                        <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('returnDate') && touchedFields.has('returnDate') ? errorInputClass : ''
+                            }`}>
                             <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                             <input
                                 type="date"
@@ -332,62 +351,67 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     </div>
                 )}
 
-                <div>
-                    <div className={`${inputWrapperClass} relative hover:border-blue-400 transition-colors duration-200 ${
-                        getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
-                    }`} ref={travelerRef}>
+                <div className="relative">
+                    <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
+                        }`}>
                         <button
-                            onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
+                            ref={travelerButtonRef}
+                            onClick={() => setShowTravelerCard(!showTravelerCard)}
                             className="w-full text-left flex items-center"
                         >
                             <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                             <span className="text-sm font-medium text-gray-700">
-                                {totalTravelers} Pax · {classPretty}
+                                {totalTravelers} Pax · {classPretty || 'Select Class'}
                             </span>
                         </button>
-                        {showTravelerDropdown && (
-                            <div className="absolute top-14 left-0 mt-1 z-50">
-                                <TravelerDropdown
-                                    adults={adults}
-                                    children={children}
-                                    infants={infants}
-                                    travelClass={travelClass}
-                                    fareType={fareType}
-                                    onAddAdult={() => {
-                                        setAdults((a) => Math.min(a + 1, 9));
-                                        markFieldAsTouched('travelers');
-                                    }}
-                                    onRemoveAdult={() => {
-                                        setAdults((a) => Math.max(a - 1, 1));
-                                        markFieldAsTouched('travelers');
-                                    }}
-                                    onAddChild={() => {
-                                        setChildren((c) => c + 1);
-                                        markFieldAsTouched('travelers');
-                                    }}
-                                    onRemoveChild={() => {
-                                        setChildren((c) => Math.max(c - 1, 0));
-                                        markFieldAsTouched('travelers');
-                                    }}
-                                    onAddInfant={() => {
-                                        setInfants((i) => i + 1);
-                                        markFieldAsTouched('travelers');
-                                    }}
-                                    onRemoveInfant={() => {
-                                        setInfants((i) => Math.max(i - 1, 0));
-                                        markFieldAsTouched('travelers');
-                                    }}
-                                    onClassChange={setTravelClass}
-                                    onFareTypeChange={setFareType}
-                                    onClose={() => setShowTravelerDropdown(false)}
-                                    validateTravelerCounts={validateTravelerCounts}
-                                    maxTravelers={9}
-                                    minAdults={1}
-                                />
-                            </div>
-                        )}
                     </div>
                     {renderFieldError('travelers')}
+
+                    {/* Traveler Card - positioned above the button */}
+                    {showTravelerCard && (
+                        <div
+                            ref={travelerCardRef}
+                            className="absolute bottom-full left-0 mb-24 z-50 w-80"
+                        >
+                            <TravelerDropdown
+                                adults={adults}
+                                children={children}
+                                infants={infants}
+                                travelClass={travelClass}
+                                fareType={fareType}
+                                onAddAdult={() => {
+                                    setAdults((a) => Math.min(a + 1, 9));
+                                    markFieldAsTouched('travelers');
+                                }}
+                                onRemoveAdult={() => {
+                                    setAdults((a) => Math.max(a - 1, 1));
+                                    markFieldAsTouched('travelers');
+                                }}
+                                onAddChild={() => {
+                                    setChildren((c) => c + 1);
+                                    markFieldAsTouched('travelers');
+                                }}
+                                onRemoveChild={() => {
+                                    setChildren((c) => Math.max(c - 1, 0));
+                                    markFieldAsTouched('travelers');
+                                }}
+                                onAddInfant={() => {
+                                    setInfants((i) => i + 1);
+                                    markFieldAsTouched('travelers');
+                                }}
+                                onRemoveInfant={() => {
+                                    setInfants((i) => Math.max(i - 1, 0));
+                                    markFieldAsTouched('travelers');
+                                }}
+                                onClassChange={setTravelClass}
+                                onFareTypeChange={setFareType}
+                                onClose={() => setShowTravelerCard(false)}
+                                validateTravelerCounts={validateTravelerCounts}
+                                maxTravelers={9}
+                                minAdults={1}
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
         </>
@@ -401,13 +425,11 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                         <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-start">
                             {/* From */}
                             <div>
-                                <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${
-                                    getFieldError(`segment_${index}_from`) && touchedFields.has(`segment_${index}_from`) ? errorInputClass : ''
-                                }`}>
+                                <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError(`segment_${index}_from`) && touchedFields.has(`segment_${index}_from`) ? errorInputClass : ''
+                                    }`}>
                                     <LocationAutocomplete
                                         value={segment.from}
                                         onChange={(value) => updateMultiCitySegment(segment.id, 'from', value)}
-                                        // onBlur={() => markFieldAsTouched(`segment_${index}_from`)}
                                         placeholder="Where from?"
                                         className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                                     />
@@ -418,13 +440,11 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
                             {/* To */}
                             <div>
-                                <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${
-                                    getFieldError(`segment_${index}_to`) && touchedFields.has(`segment_${index}_to`) ? errorInputClass : ''
-                                }`}>
+                                <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError(`segment_${index}_to`) && touchedFields.has(`segment_${index}_to`) ? errorInputClass : ''
+                                    }`}>
                                     <LocationAutocomplete
                                         value={segment.to}
                                         onChange={(value) => updateMultiCitySegment(segment.id, 'to', value)}
-                                        // onBlur={() => markFieldAsTouched(`segment_${index}_to`)}
                                         placeholder="Where to?"
                                         className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                                     />
@@ -435,9 +455,8 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
                             {/* Date */}
                             <div>
-                                <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${
-                                    getFieldError(`segment_${index}_date`) && touchedFields.has(`segment_${index}_date`) ? errorInputClass : ''
-                                }`}>
+                                <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError(`segment_${index}_date`) && touchedFields.has(`segment_${index}_date`) ? errorInputClass : ''
+                                    }`}>
                                     <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                                     <input
                                         type="date"
@@ -487,64 +506,67 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             </div>
 
             {/* Traveler selector for multi-city */}
-            <div className="mt-4">
-                <div className={`${inputWrapperClass} relative hover:border-blue-400 transition-colors duration-200 md:w-[300px] ${
-                    getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
-                }`} ref={travelerRef}>
+            <div className="mt-4 relative">
+                <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 md:w-[300px] ${getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
+                    }`}>
                     <button
-                        onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
+                        ref={travelerButtonRef}
+                        onClick={() => setShowTravelerCard(!showTravelerCard)}
                         className="w-full text-left flex items-center"
                     >
                         <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <span className="text-sm font-medium text-gray-700">
-                            {totalTravelers} Pax · {classPretty}
+                            {totalTravelers} Pax · {classPretty || 'Select Class'}
                         </span>
                     </button>
-
-                    {/* For multicity section */}
-                    {showTravelerDropdown && (
-                        <div className="absolute top-14 left-0 mt-1 z-50">
-                            <TravelerDropdown
-                                adults={adults}
-                                children={children}
-                                infants={infants}
-                                travelClass={travelClass}
-                                fareType={fareType}
-                                onAddAdult={() => {
-                                    setAdults((a) => Math.min(a + 1, 9));
-                                    markFieldAsTouched('travelers');
-                                }}
-                                onRemoveAdult={() => {
-                                    setAdults((a) => Math.max(a - 1, 1));
-                                    markFieldAsTouched('travelers');
-                                }}
-                                onAddChild={() => {
-                                    setChildren((c) => c + 1);
-                                    markFieldAsTouched('travelers');
-                                }}
-                                onRemoveChild={() => {
-                                    setChildren((c) => Math.max(c - 1, 0));
-                                    markFieldAsTouched('travelers');
-                                }}
-                                onAddInfant={() => {
-                                    setInfants((i) => i + 1);
-                                    markFieldAsTouched('travelers');
-                                }}
-                                onRemoveInfant={() => {
-                                    setInfants((i) => Math.max(i - 1, 0));
-                                    markFieldAsTouched('travelers');
-                                }}
-                                onClassChange={setTravelClass}
-                                onFareTypeChange={setFareType}
-                                onClose={() => setShowTravelerDropdown(false)}
-                                validateTravelerCounts={validateTravelerCounts}
-                                maxTravelers={9}
-                                minAdults={1}
-                            />
-                        </div>
-                    )}
                 </div>
                 {renderFieldError('travelers')}
+
+                {/* Traveler Card - positioned above the button */}
+                {showTravelerCard && (
+                    <div
+                        ref={travelerCardRef}
+                        className="absolute bottom-full left-0 mb-16 z-50 w-80"
+                    >
+                        <TravelerDropdown
+                            adults={adults}
+                            children={children}
+                            infants={infants}
+                            travelClass={travelClass}
+                            fareType={fareType}
+                            onAddAdult={() => {
+                                setAdults((a) => Math.min(a + 1, 9));
+                                markFieldAsTouched('travelers');
+                            }}
+                            onRemoveAdult={() => {
+                                setAdults((a) => Math.max(a - 1, 1));
+                                markFieldAsTouched('travelers');
+                            }}
+                            onAddChild={() => {
+                                setChildren((c) => c + 1);
+                                markFieldAsTouched('travelers');
+                            }}
+                            onRemoveChild={() => {
+                                setChildren((c) => Math.max(c - 1, 0));
+                                markFieldAsTouched('travelers');
+                            }}
+                            onAddInfant={() => {
+                                setInfants((i) => i + 1);
+                                markFieldAsTouched('travelers');
+                            }}
+                            onRemoveInfant={() => {
+                                setInfants((i) => Math.max(i - 1, 0));
+                                markFieldAsTouched('travelers');
+                            }}
+                            onClassChange={setTravelClass}
+                            onFareTypeChange={setFareType}
+                            onClose={() => setShowTravelerCard(false)}
+                            validateTravelerCounts={validateTravelerCounts}
+                            maxTravelers={9}
+                            minAdults={1}
+                        />
+                    </div>
+                )}
             </div>
         </>
     );
