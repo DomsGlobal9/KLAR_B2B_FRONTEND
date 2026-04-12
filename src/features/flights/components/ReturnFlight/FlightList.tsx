@@ -1,149 +1,95 @@
-import { ArrowRight, ArrowLeft, Loader2, Plane } from 'lucide-react';
-import { Flight, LocationInfo, SearchParams } from '../../types/types.returnFlight';
-import { formatDateForDisplay } from '../../utils/utils';
+import { Plane, Loader2 } from 'lucide-react';
+import { Flight } from '../../types/types.returnFlight';
 import FlightCard from './FlightCard';
 
 interface FlightListProps {
-  departureFlights: Flight[];
-  returnFlights: Flight[];
-  selectedDepartureFlight: Flight | null;
-  selectedReturnFlight: Flight | null;
-  setSelectedDepartureFlight: (flight: Flight | null) => void;
-  setSelectedReturnFlight: (flight: Flight | null) => void;
-  fromLocation: LocationInfo;
-  toLocation: LocationInfo;
-  activeSearchParams: SearchParams;
-  isFetching: boolean;
-  fetchError: string;
-  setModalFlight: (flight: Flight) => void;
-  setShowFareOptionsModal: (show: boolean) => void;
-  setFareModalType: (type: 'departure' | 'return') => void;
-  onViewFlightDetails: (flight: Flight) => void;
-  onSelectFlight?: (flight: Flight, type: 'departure' | 'return') => void;
+  title: string;
+  flights: Flight[];
+  selectedFlight: Flight | null;
+  onSelectFlight: (flight: Flight) => void;
+  onDeselectFlight: () => void;
+  onViewDetails: (flight: Flight) => void;
+  fromCode: string;
+  toCode: string;
+  date: string;
+  isLoading?: boolean;
+  onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
+  isReturnFlight?: boolean; // ✅ New prop to identify return flight search
 }
 
 export default function FlightList({
-  departureFlights = [],
-  returnFlights = [],
-  selectedDepartureFlight,
-  selectedReturnFlight,
-  setSelectedDepartureFlight,
-  setSelectedReturnFlight,
-  fromLocation,
-  toLocation,
-  activeSearchParams,
-  isFetching,
-  fetchError,
-  setModalFlight,
-  setShowFareOptionsModal,
-  setFareModalType,
-  onViewFlightDetails,
+  title,
+  flights,
+  selectedFlight,
   onSelectFlight,
+  onDeselectFlight,
+  onViewDetails,
+  fromCode,
+  toCode,
+  date,
+  isLoading = false,
+  onFareRuleLoaded,
+  isReturnFlight = false // ✅ Default to false
 }: FlightListProps) {
-  if (fetchError) {
+
+  if (isLoading) {
     return (
-      <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-3">
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <span>{fetchError}</span>
+      <div className="bg-white rounded-xl border border-gray-200 p-8">
+        <div className="flex flex-col items-center justify-center">
+          <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
+          <p className="text-gray-500">Loading {title.toLowerCase()}...</p>
+        </div>
       </div>
     );
   }
 
-  if (isFetching) {
+  if (!flights || flights.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100 mb-8">
-        <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-        <h3 className="text-xl font-bold text-gray-900 mb-2">Searching for the best fares</h3>
-        <p className="text-gray-500">Comparing hundreds of flights to find you the best deals...</p>
+      <div className="bg-white rounded-xl border border-gray-200 p-8">
+        <div className="flex flex-col items-center text-center">
+          <Plane className="w-12 h-12 text-gray-300 mb-3" />
+          <p className="text-gray-500 font-medium">No {title.toLowerCase()} found</p>
+          <p className="text-xs text-gray-400 mt-1">Try different dates or destinations</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-      {/* Departure Flights */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <ArrowRight className="w-5 h-5 text-gray-600" />
-          <div>
-            <p className="text-xs text-gray-500 uppercase">DEPARTURE</p>
-            <p className="text-base font-bold text-gray-900">
-              {fromLocation.city} → {toLocation.city}
-            </p>
-          </div>
-          <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-            {activeSearchParams?.departure && formatDateForDisplay(activeSearchParams.departure)}
-          </span>
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-2">
+        <div>
+          <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+          <p className="text-sm text-gray-500">
+            {fromCode} → {toCode}
+          </p>
         </div>
-
-        <div className="space-y-4">
-          {departureFlights.map((flight, index) => (
-            <FlightCard
-              key={`${flight.flightNumber}-${index}`}
-              flight={flight}
-              isSelected={selectedDepartureFlight?.id === flight.id}
-              onSelect={() => {
-                setSelectedDepartureFlight(flight);
-                setFareModalType('departure');
-                setModalFlight(flight);
-                setShowFareOptionsModal(true);
-                // We triggers the fetch in parent
-                if (onSelectFlight) onSelectFlight(flight, 'departure');
-              }}
-              onDeselect={() => setSelectedDepartureFlight(null)}
-              onViewDetails={() => onViewFlightDetails(flight)}
-              type="departure"
-            />
-          ))}
+        <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1.5 rounded-lg">
+          📅 {date ? new Date(date).toLocaleDateString('en-US', {
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }) : 'Date not set'}
         </div>
       </div>
 
-      {/* Return Flights */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <ArrowLeft className="w-5 h-5 text-gray-600" />
-          <div>
-            <p className="text-xs text-gray-500 uppercase">RETURN</p>
-            <p className="text-base font-bold text-gray-900">
-              {toLocation.city} → {fromLocation.city}
-            </p>
-          </div>
-          <span className="ml-auto bg-gray-900 text-white px-3 py-1 rounded text-sm font-medium">
-            {activeSearchParams?.departure && formatDateForDisplay(activeSearchParams.departure)}
-          </span>
-        </div>
-
-        <div className="space-y-4">
-          {Array.isArray(returnFlights) && returnFlights.length === 0 && !isFetching && (
-            <div className="p-8 text-center bg-white rounded-lg border border-gray-200">
-              <Plane className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-500 font-medium">No return flights found</p>
-            </div>
-          )}
-          {returnFlights.map((flight, index) => (
-            <FlightCard
-              key={`${flight.flightNumber}-return-${index}`}
-              flight={flight}
-              isSelected={selectedReturnFlight?.id === flight.id}
-              onSelect={() => {
-                setModalFlight(flight);
-                setFareModalType('return');
-                setShowFareOptionsModal(true);
-                if (onSelectFlight) onSelectFlight(flight, 'return');
-              }}
-              onDeselect={() => setSelectedReturnFlight(null)}
-              onViewDetails={() => onViewFlightDetails(flight)}
-              type="return"
-            />
-          ))}
-        </div>
+      {/* Flight Cards */}
+      <div className="space-y-3">
+        {flights.map((flight, index) => (
+          <FlightCard
+            key={flight.flightId || flight.id || index}
+            flight={flight}
+            isSelected={selectedFlight?.flightId === flight.flightId || selectedFlight?.id === flight.id}
+            onSelect={() => onSelectFlight(flight)}
+            onDeselect={onDeselectFlight}
+            onViewDetails={() => onViewDetails(flight)}
+            type={title === 'Departure Flights' ? 'departure' : 'return'}
+            onFareRuleLoaded={onFareRuleLoaded}
+            isReturnFlightSearch={isReturnFlight}
+          />
+        ))}
       </div>
     </div>
   );

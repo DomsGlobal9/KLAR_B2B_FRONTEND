@@ -1,5 +1,8 @@
-import { Plane, ChevronDown } from 'lucide-react';
+import { Plane, ChevronDown, Luggage, AlertCircle } from 'lucide-react';
 import { Flight } from '../../types/types.returnFlight';
+import { getFlightDetailsBySegmentId } from '@/api/flights.api';
+import { useState } from 'react';
+import ReturnFareDetailsCard from './ReturnFareDetailsCard';
 
 interface FlightCardProps {
   flight: Flight;
@@ -8,6 +11,8 @@ interface FlightCardProps {
   onDeselect: () => void;
   onViewDetails: () => void;
   type: 'departure' | 'return';
+  onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
+  isReturnFlightSearch?: boolean; // ✅ Identifier from parent - true for return flight search
 }
 
 export default function FlightCard({
@@ -15,104 +20,264 @@ export default function FlightCard({
   isSelected,
   onSelect,
   onDeselect,
-  onViewDetails
+  onViewDetails,
+  type,
+  onFareRuleLoaded,
+  isReturnFlightSearch = false // ✅ Default to false
 }: FlightCardProps) {
-  // Format duration from minutes to hours and minutes
+  const [showFareDetailsPopup, setShowFareDetailsPopup] = useState(false);
+  const [flightDetailsData, setFlightDetailsData] = useState<any>(null);
+  const [isLoadingFareOptions, setIsLoadingFareOptions] = useState(false);
+  const [fareSelectionError, setFareSelectionError] = useState<string | null>(null);
+
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
     return `${hours}h ${mins}m`;
   };
 
-  // Format stops text
   const getStopsText = (stops: number) => {
     if (stops === 0) return 'Non-stop';
     if (stops === 1) return '1 Stop';
     return `${stops} Stops`;
   };
 
+  const formatDateTime = (dateTimeStr: string) => {
+    if (!dateTimeStr) return { time: '--:--', date: '--', day: '--' };
+    const date = new Date(dateTimeStr);
+    return {
+      time: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      day: date.toLocaleDateString('en-US', { weekday: 'short' })
+    };
+  };
+
+  const getCheapestFare = () => {
+    if (flight.fareOptions && flight.fareOptions.length > 0) {
+      const cheapest = Math.min(...flight.fareOptions.map(f => f.totalFare));
+      return cheapest;
+    }
+    return flight.price || 0;
+  };
+
+  const getBaggageInfo = () => {
+    if (flight.fareOptions && flight.fareOptions.length > 0) {
+      return flight.fareOptions[0]?.baggage;
+    }
+    return flight.baggage;
+  };
+
+  const getRefundableStatus = () => {
+    if (flight.fareOptions && flight.fareOptions.length > 0) {
+      return flight.fareOptions[0]?.refundable;
+    }
+    return flight.isRefundable || false;
+  };
+
+  const getCabinClass = () => {
+    if (flight.fareOptions && flight.fareOptions.length > 0) {
+      return flight.fareOptions[0]?.cabinClass;
+    }
+    return flight.class || 'ECONOMY';
+  };
+
+  const getSegmentId = () => {
+    if (flight.segmentId) {
+      return flight.segmentId.split(',')[0];
+    }
+    return null;
+  };
+
+  const handleSelectClick = async () => {
+    if (isSelected) {
+      onDeselect();
+      setShowFareDetailsPopup(false);
+      setFlightDetailsData(null);
+      setFareSelectionError(null);
+    } else {
+      onSelect();
+      const segmentId = getSegmentId();
+      if (segmentId) {
+        setIsLoadingFareOptions(true);
+        setFareSelectionError(null);
+        try {
+          const flightDetailsResponse = await getFlightDetailsBySegmentId(segmentId);
+          if (flightDetailsResponse?.data) {
+            setFlightDetailsData(flightDetailsResponse);
+            setShowFareDetailsPopup(true);
+          } else {
+            setFareSelectionError('Unable to load fare options. Please try again.');
+            onDeselect();
+          }
+        } catch (error) {
+          console.error('Failed to fetch flight details:', error);
+          setFareSelectionError('Failed to load fare options. Please try again.');
+          onDeselect();
+        } finally {
+          setIsLoadingFareOptions(false);
+        }
+      } else {
+        setFareSelectionError('Flight information unavailable');
+        onDeselect();
+      }
+    }
+  };
+
+  const handleClosePopup = () => {
+    setShowFareDetailsPopup(false);
+    setFlightDetailsData(null);
+    setFareSelectionError(null);
+  };
+
+  const handleConfirmFare = (selectedFareId: string, selectedFareDetails: any) => {
+    if (onFareRuleLoaded) {
+      onFareRuleLoaded(selectedFareDetails, type, selectedFareId);
+    }
+    setShowFareDetailsPopup(false);
+    setFlightDetailsData(null);
+  };
+
+  const departure = formatDateTime(flight.departure?.datetime || flight.departure?.time);
+  const arrival = formatDateTime(flight.arrival?.datetime || flight.arrival?.time);
+  const cheapestFare = getCheapestFare();
+  const baggage = getBaggageInfo();
+  const isRefundable = getRefundableStatus();
+  const cabinClass = getCabinClass();
+
   return (
-    <div
-      className={`bg-white rounded-lg border-2 p-6 ${
-        isSelected ? 'border-red-500' : 'border-gray-200 hover:border-gray-300'
-      }`}
-    >
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-center">
-            <Plane className="w-8 h-8 text-blue-600 mb-1" />
-            <span className="text-xs font-semibold text-blue-600">{flight.airlineCode || flight.airline}</span>
+    <>
+      <div
+        className={`bg-white rounded-lg border transition-all duration-200 hover:shadow-md ${isSelected ? 'border-blue-500 shadow-md' : 'border-gray-200 hover:border-gray-300'
+          }`}
+      >
+        <div className="p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center">
+                  <Plane className="w-4 h-4 text-blue-600" />
+                </div>
+                <span className="text-xs font-semibold text-blue-600 mt-0.5">
+                  {flight.airline?.code || flight.airlineCode || 'N/A'}
+                </span>
+              </div>
+              <div>
+                <p className="font-semibold text-gray-900 text-sm">
+                  {flight.airline?.name || flight.airline || 'Unknown Airline'}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {flight.flightNumber || 'N/A'} • {cabinClass}
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-bold text-gray-900">
+                ₹ {cheapestFare.toLocaleString()}
+              </p>
+              <p className="text-xs text-gray-400">PER ADULT</p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-gray-900">{flight.airline}</p>
-            <p className="text-xs text-gray-500">{flight.flightNumber}</p>
-            {flight.class && <p className="text-xs text-gray-500">{flight.class}</p>}
+
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex-1">
+              <p className="text-lg font-bold text-gray-900">{departure.time}</p>
+              <p className="text-sm font-medium text-gray-900">
+                {flight.departure?.airportCode || flight.departure?.airport || 'N/A'}
+              </p>
+              <p className="text-xs text-gray-500">{departure.date}</p>
+            </div>
+            <div className="flex flex-col items-center px-3">
+              <p className="text-xs text-gray-500">{formatDuration(flight.duration || 0)}</p>
+              <div className="relative w-16 my-1">
+                <div className="w-full h-px bg-gray-300" />
+                <div className="absolute -top-1.5 left-1/2 transform -translate-x-1/2">
+                  <Plane className="w-2.5 h-2.5 text-gray-400 transform rotate-90" />
+                </div>
+              </div>
+              <p className="text-xs text-blue-600 font-medium">{getStopsText(flight.stops || 0)}</p>
+            </div>
+            <div className="flex-1 text-right">
+              <p className="text-lg font-bold text-gray-900">{arrival.time}</p>
+              <p className="text-sm font-medium text-gray-900">
+                {flight.arrival?.airportCode || flight.arrival?.airport || 'N/A'}
+              </p>
+              <p className="text-xs text-gray-500">{arrival.date}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+            <div className="flex items-center gap-3 text-xs">
+              <span
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${isRefundable ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+                  }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${isRefundable ? 'bg-green-500' : 'bg-red-500'
+                    }`}
+                />
+                {isRefundable ? 'REFUNDABLE' : 'NON-REFUNDABLE'}
+              </span>
+              {baggage?.checked && (
+                <span className="flex items-center gap-1 text-gray-600">
+                  <Luggage className="w-3 h-3" />
+                  {baggage.checked}
+                </span>
+              )}
+              {baggage?.cabin && (
+                <span className="flex items-center gap-1 text-gray-600">
+                  <span className="text-gray-400">✈</span>
+                  {baggage.cabin}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={onViewDetails}
+              className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+            >
+              Flight Details
+              <ChevronDown className="w-3 h-3" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-6">
-          <div className="text-center">
-            <p className="text-lg font-bold text-gray-900">{flight.departure.time}</p>
-            <p className="text-sm text-gray-900">{flight.departure.airport}</p>
-            <p className="text-xs text-gray-500">{flight.departure.date}</p>
-            {flight.departure.terminal && (
-              <p className="text-xs text-gray-400">Terminal {flight.departure.terminal}</p>
-            )}
+        {fareSelectionError && (
+          <div className="px-4 pb-2">
+            <div className="bg-red-50 text-red-600 text-xs p-2 rounded-lg flex items-center gap-2">
+              <AlertCircle className="w-3 h-3" />
+              <span>{fareSelectionError}</span>
+            </div>
           </div>
+        )}
 
-          <div className="text-center">
-            <p className="text-xs text-gray-500">{formatDuration(flight.duration)}</p>
-            <div className="w-16 h-px bg-gray-300 my-1" />
-            <p className="text-xs text-red-500 font-medium">{getStopsText(flight.stops)}</p>
-          </div>
-
-          <div className="text-center">
-            <p className="text-lg font-bold text-gray-900">{flight.arrival.time}</p>
-            <p className="text-sm text-gray-900">{flight.arrival.airport}</p>
-            <p className="text-xs text-gray-500">{flight.arrival.date}</p>
-            {flight.arrival.terminal && (
-              <p className="text-xs text-gray-400">Terminal {flight.arrival.terminal}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="text-right">
-          <p className="text-2xl font-bold text-gray-900">
-            {flight.currency || '₹'} {flight.price?.toLocaleString() || '0'}
-          </p>
-          <p className="text-xs text-gray-400 mb-3">PER ADULT</p>
+        <div className="px-4 pb-4">
           <button
-            onClick={isSelected ? onDeselect : onSelect}
-            className={`px-6 py-2 rounded-lg font-medium ${
-              isSelected ? 'bg-gray-900 text-white' : 'bg-red-500 hover:bg-red-600 text-white'
-            }`}
+            onClick={handleSelectClick}
+            disabled={isLoadingFareOptions}
+            className={`w-full py-2 rounded-lg font-medium text-sm transition-all ${isSelected
+              ? 'bg-gray-900 text-white hover:bg-gray-800'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+              } ${isLoadingFareOptions ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
-            {isSelected ? 'Selected' : 'Select'}
+            {isLoadingFareOptions ? (
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Loading Fare Options...</span>
+              </div>
+            ) : (
+              isSelected ? 'Selected' : 'Select Flight'
+            )}
           </button>
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-        <div className="flex items-center gap-4 text-xs text-gray-600">
-          <span className="flex items-center gap-1">
-            <span className={`w-2 h-2 rounded-full ${flight.isRefundable ? 'bg-green-500' : 'bg-red-500'}`} />
-            {flight.isRefundable ? 'REFUNDABLE' : 'NON-REFUNDABLE'}
-          </span>
-          {flight.baggage?.checkin && (
-            <span className="flex items-center gap-1">
-              <span className="text-gray-400">✈</span>
-              {flight.baggage.checkin}
-            </span>
-          )}
-        </div>
-        <button
-          onClick={onViewDetails}
-          className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-        >
-          Flight Details
-          <ChevronDown className="w-3 h-3" />
-        </button>
-      </div>
-    </div>
+      {/* Only show ReturnFareDetailsCard if this is a return flight search AND we have data */}
+      {showFareDetailsPopup && flightDetailsData && isReturnFlightSearch && (
+        <ReturnFareDetailsCard
+          fare={flightDetailsData}
+          onClose={handleClosePopup}
+          onConfirm={handleConfirmFare}
+        />
+      )}
+    </>
   );
 }

@@ -474,18 +474,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
-  const handleSortChange = (newSortBy: string) => {
-    setSortBy(newSortBy);
-    setSortOrder(newSortBy === 'cheapest' ? 'asc' : 'asc');
-    setCurrentPage(1);
-    setNextCursor(null);
-    setHasMore(true);
-    setIsFilterApplied(false);
-
-    if (lastSearchPayload) {
-      fetchFlights(lastSearchPayload, false, null);
-    }
-  };
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
