@@ -29,7 +29,6 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const { user } = useAuth();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const userIconRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
