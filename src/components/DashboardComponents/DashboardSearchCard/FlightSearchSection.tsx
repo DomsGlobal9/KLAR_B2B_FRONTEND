@@ -3,6 +3,7 @@ import { Plane, MapPin, Calendar, Users, Search, ArrowRightLeft, Plus, Trash2, A
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
 import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
+import { FlightSegment } from '@/services/flightSearch';
 
 
 interface FlightSearchSectionProps {
@@ -26,6 +27,10 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     };
 
     const today = getTodayDate();
+    const [segments, setSegments] = useState<FlightSegment[]>([
+        { from: '', to: '', date: getTodayDate() },  // Add today's date
+        { from: '', to: '', date: getTodayDate() },  // Add today's date
+    ]);
 
     const [tripType, setTripType] = useState<'oneway' | 'return' | 'multicity'>('oneway');
     const [from, setFrom] = useState('');
@@ -120,7 +125,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     };
 
     const handleFlightSearch = () => {
-
         const allFields = new Set<string>();
 
         if (tripType === 'multicity') {
@@ -129,7 +133,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 allFields.add(`segment_${index}_to`);
                 allFields.add(`segment_${index}_date`);
             });
-            allFields.add('multiCity');
         } else {
             allFields.add('from');
             allFields.add('to');
@@ -145,7 +148,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         const isValid = runValidation();
 
         if (!isValid) {
-            // Scroll to first error
             const firstErrorField = validationErrors[0]?.field;
             if (firstErrorField) {
                 const element = document.getElementById(`error-${firstErrorField}`);
@@ -162,14 +164,28 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         };
 
         let routeInfos: any[] = [];
+        let segmentsForStorage: any[] = [];
 
         if (tripType === 'multicity') {
+            // Transform multiCitySegments to the format expected by MultiCityFlight
+            segmentsForStorage = multiCitySegments.map(segment => ({
+                from: segment.from,
+                to: segment.to,
+                date: segment.date
+            }));
+
             routeInfos = multiCitySegments.map(segment => ({
                 fromCityOrAirport: { code: extractCode(segment.from) },
                 toCityOrAirport: { code: extractCode(segment.to) },
                 travelDate: segment.date,
             }));
         } else {
+            segmentsForStorage = [{
+                from: from,
+                to: to,
+                date: departureDate
+            }];
+
             routeInfos = [
                 {
                     fromCityOrAirport: { code: extractCode(from) },
@@ -177,7 +193,14 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     travelDate: departureDate,
                 },
             ];
+
             if (tripType === 'return' && returnDate) {
+                segmentsForStorage.push({
+                    from: to,
+                    to: from,
+                    date: returnDate
+                });
+
                 routeInfos.push({
                     fromCityOrAirport: { code: extractCode(to) },
                     toCityOrAirport: { code: extractCode(from) },
@@ -199,6 +222,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             to,
             departureDate,
             returnDate,
+            segments: segmentsForStorage, // Use 'segments' instead of 'multiCitySegments'
             multiCitySegments: tripType === 'multicity' ? multiCitySegments : undefined,
             travelers: `${adults + children + infants}`,
             class: travelClass ? (cabinClassMap[travelClass] || '') : '',
@@ -212,7 +236,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     INFANT: infants.toString(),
                 },
                 routeInfos,
-                // searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
             },
         };
 
