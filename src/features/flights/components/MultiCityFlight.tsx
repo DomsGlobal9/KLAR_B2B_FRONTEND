@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { searchFlights } from '../../../api/flights.api';
+import { MultiCitySearchFlights, searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
@@ -183,7 +183,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   setLegFlights(new Map());
   try {
     console.log("The multicity search payload we get", payload);
-    const response = await searchFlights(payload);
+    const response = await MultiCitySearchFlights(payload);
     console.log("Full API Response:", response); 
 
     // FIX: Change 'response.data.flights' to 'response.data.legs'
