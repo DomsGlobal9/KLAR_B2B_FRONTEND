@@ -65,14 +65,14 @@ export default function FlightDetailsModal({
   };
 
   const extractFareDetails = (fare: any) => {
-    if (!fare) return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A' };
+    if (!fare) return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: '', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A' };
     if (fare.fd?.ADULT?.fC) {
       const fC = fare.fd.ADULT.fC;
       return {
         baseFare: fC.BF || 0, taxesAndFees: fC.TAF || 0,
         totalFare: fC.TF || (fC.BF + fC.TAF) || 0,
         baggage: fare.fd.ADULT.bI || null,
-        cabinClass: fare.fd.ADULT.cc || 'ECONOMY',
+        cabinClass: fare.fd.ADULT.cc || '',
         fareBasis: fare.fd.ADULT.fB || 'N/A',
         isRefundable: fare.fd.ADULT.rT === 1,
         bookingClass: fare.fd.ADULT.cB || 'N/A'
@@ -83,13 +83,13 @@ export default function FlightDetailsModal({
         baseFare: fare.fd.ADULT.baseFare || 0, taxesAndFees: fare.fd.ADULT.taxesAndFees || 0,
         totalFare: fare.fd.ADULT.totalFare || 0,
         baggage: fare.fd.ADULT.baggage || fare.fd.ADULT.bI || null,
-        cabinClass: fare.fd.ADULT.cabinClass || fare.fd.ADULT.cc || 'ECONOMY',
+        cabinClass: fare.fd.ADULT.cabinClass || fare.fd.ADULT.cc || '',
         fareBasis: fare.fd.ADULT.fareBasis || fare.fd.ADULT.fB || 'N/A',
         isRefundable: fare.fd.ADULT.isRefundable || fare.fd.ADULT.rT === 1,
         bookingClass: fare.fd.ADULT.bookingClass || fare.fd.ADULT.cB || 'N/A'
       };
     }
-    return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A' };
+    return { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: '', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A' };
   };
 
   const formatDuration = (minutes: number) => {

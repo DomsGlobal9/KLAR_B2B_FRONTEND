@@ -78,7 +78,7 @@ export default function FlightCard({
     if (flight.fareOptions && flight.fareOptions.length > 0) {
       return flight.fareOptions[0]?.cabinClass;
     }
-    return flight.class || 'ECONOMY';
+    return flight.class || '';
   };
 
   const getSegmentId = () => {

@@ -31,7 +31,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
-  const [selectedFareClass, setSelectedFareClass] = useState('economy');
+  const [selectedFareClass, setSelectedFareClass] = useState('');
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
 
   // Pagination State
@@ -295,7 +295,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       const payload = {
         searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          cabinClass: parsedParams.class?.toUpperCase() || '',
           paxInfo: {
             ADULT: travelerDetails.adults.toString(),
             CHILD: travelerDetails.children.toString(),

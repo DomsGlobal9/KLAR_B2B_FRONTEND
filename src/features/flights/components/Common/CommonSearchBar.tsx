@@ -34,7 +34,7 @@ export default function CommonSearchBarEnhanced({
     CHILD: initialParams?.paxInfo?.CHILD || 0,
     INFANT: initialParams?.paxInfo?.INFANT || 0,
   });
-  const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || 'ECONOMY');
+  const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || '');
   const [fareType, setFareType] = useState('Regular');
 
   // UI State
