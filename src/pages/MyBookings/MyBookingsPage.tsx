@@ -125,7 +125,7 @@ const FlightBookingDetailsModal = ({ booking, onClose, onCancelSuccess }: { book
       const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
       const trips: any[] = [];
 
-      const trips = [];
+
       if (tripInfos.length > 0) {
         tripInfos.forEach((trip: any) => {
           if (trip.sI && trip.sI.length > 0) {

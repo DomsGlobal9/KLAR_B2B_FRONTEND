@@ -5,7 +5,7 @@ import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
 import CommonSearchBar from './Common/CommonSearchBar';
 import FlightDetailsModal from './modals/FlightDetailsModal';
-import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
+import { getFlightDetailsBySegmentId, checkPriceAvailability } from '../../../api/flights.api';
 import DateSelector from './Common/DateSelector';
 import FlightFilterSidebar from './Common/filterSidebar';
 import { useToast } from '../components/useToast';
@@ -331,25 +331,171 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     fetchFlights(payload);
   };
 
-  const handleBookNow = () => {
+  const handleBookNow = async () => {
     if (selectedOnwardFlight && selectedReturnFlight) {
-      const totalPrice = (selectedOnwardFlight.price || 0) + (selectedReturnFlight.price || 0);
+      // Disable the button while processing
+      const bookNowButton = document.querySelector('button[class*="bg-blue-600"]') as HTMLButtonElement;
+      if (bookNowButton) {
+        bookNowButton.disabled = true;
+        bookNowButton.textContent = 'Checking Prices...';
+      }
 
-      sessionStorage.setItem(
-        'selectedFlight',
-        JSON.stringify({
-          tripType: 'return',
-          totalFare: totalPrice,
-          currency: selectedOnwardFlight.currency,
-          onwardFlight: selectedOnwardFlight,
-          returnFlight: selectedReturnFlight,
-          from: fromLocation.code,
-          to: toLocation.code,
-          departureDate: activeSearchParams.departure,
-          returnDate: activeSearchParams.returnDate,
-        }),
-      );
-      onBookNow?.();
+      try {
+        // Extract price IDs from selected flights with better debugging
+        const priceIds: string[] = [];
+
+        // Log the flight data to debug
+        console.log('Selected Onward Flight:', selectedOnwardFlight);
+        console.log('Selected Return Flight:', selectedReturnFlight);
+
+        // Get price ID from onward flight
+        if (selectedOnwardFlight.fareOptions && selectedOnwardFlight.fareOptions.length > 0) {
+          const onwardPriceId = selectedOnwardFlight.fareOptions[0].priceId ||
+            selectedOnwardFlight.fareOptions[0].id ||
+            selectedOnwardFlight.fareOptions[0].fareId;
+          if (onwardPriceId) {
+            priceIds.push(onwardPriceId);
+            console.log('Onward Price ID:', onwardPriceId);
+          } else {
+            console.warn('No priceId found in onward flight fareOptions:', selectedOnwardFlight.fareOptions[0]);
+          }
+        } else {
+          console.warn('No fareOptions found in onward flight');
+        }
+
+        // Get price ID from return flight
+        if (selectedReturnFlight.fareOptions && selectedReturnFlight.fareOptions.length > 0) {
+          const returnPriceId = selectedReturnFlight.fareOptions[0].priceId ||
+            selectedReturnFlight.fareOptions[0].id ||
+            selectedReturnFlight.fareOptions[0].fareId;
+          if (returnPriceId) {
+            priceIds.push(returnPriceId);
+            console.log('Return Price ID:', returnPriceId);
+          } else {
+            console.warn('No priceId found in return flight fareOptions:', selectedReturnFlight.fareOptions[0]);
+          }
+        } else {
+          console.warn('No fareOptions found in return flight');
+        }
+
+        // Validate priceIds
+        if (priceIds.length === 0) {
+          error('Unable to find price information for selected flights. Please try selecting the flights again.', 'Missing Information');
+          return;
+        }
+
+        // Get searchId from either flight (segmentId is often used as searchId)
+        const searchId = selectedOnwardFlight.searchId ||
+          selectedReturnFlight.searchId ||
+          selectedOnwardFlight.segmentId ||
+          selectedReturnFlight.segmentId;
+
+        console.log('Price IDs to check:', priceIds);
+        console.log('Search ID:', searchId);
+
+        // Call the price availability API
+        const availabilityResponse = await checkPriceAvailability(priceIds, searchId);
+
+        console.log('Availability Response:', availabilityResponse);
+
+        // Check if API call was successful (handle different response structures)
+        const isSuccess = availabilityResponse?.success === true ||
+          availabilityResponse?.status === 'success' ||
+          availabilityResponse?.data?.success === true;
+
+        if (isSuccess) {
+          const totalPrice = (selectedOnwardFlight.price || 0) + (selectedReturnFlight.price || 0);
+
+          // Store flight details in sessionStorage
+          const flightData = {
+            tripType: 'return',
+            totalFare: totalPrice,
+            currency: selectedOnwardFlight.currency || '₹',
+            onwardFlight: selectedOnwardFlight,
+            returnFlight: selectedReturnFlight,
+            from: fromLocation.code,
+            to: toLocation.code,
+            departureDate: activeSearchParams.departure,
+            returnDate: activeSearchParams.returnDate,
+            priceAvailability: availabilityResponse?.data || availabilityResponse,
+            priceCheckSuccess: true,
+            timestamp: new Date().toISOString()
+          };
+
+          sessionStorage.setItem('selectedFlight', JSON.stringify(flightData));
+
+          success('Price confirmed! Proceeding to traveler information', 'Success');
+
+          // Small delay to show success message before redirect
+          setTimeout(() => {
+            onBookNow?.();
+          }, 500);
+        } else {
+          // API returned unsuccessful response
+          const errorMessage = availabilityResponse?.message ||
+            availabilityResponse?.error ||
+            'Flight prices have changed or are no longer available. Please search again.';
+          error(errorMessage, 'Price Check Failed');
+
+          // Refresh the flight search to get updated prices
+          if (lastSearchPayload) {
+            setTimeout(() => {
+              fetchFlights(lastSearchPayload);
+            }, 2000);
+          }
+        }
+      } catch (err: any) {
+        console.error('Error checking price availability:', err);
+
+        // Extract detailed error message from response
+        let errorMsg = 'Unable to confirm flight prices. Please try again.';
+
+        if (err?.response?.data) {
+          // Handle different error response structures
+          if (typeof err.response.data === 'string') {
+            errorMsg = err.response.data;
+          } else if (err.response.data.message) {
+            errorMsg = err.response.data.message;
+          } else if (err.response.data.error) {
+            errorMsg = err.response.data.error;
+          } else if (err.response.data.errors && Array.isArray(err.response.data.errors)) {
+            errorMsg = err.response.data.errors.join(', ');
+          } else {
+            errorMsg = JSON.stringify(err.response.data);
+          }
+        } else if (err?.message) {
+          errorMsg = err.message;
+        }
+
+        // Show specific error for 400 status
+        if (err?.response?.status === 400) {
+          errorMsg = 'Invalid request. Please ensure both flights are still available and try again.';
+
+          // Log the request payload that caused the error
+          console.error('Failed request payload:', {
+            priceIds,
+            searchId: selectedOnwardFlight?.searchId || selectedReturnFlight?.searchId
+          });
+        }
+
+        error(errorMsg, 'Booking Failed');
+
+        // Refresh flights on certain error conditions
+        if (lastSearchPayload && (err?.response?.status === 400 || err?.response?.status === 409)) {
+          setTimeout(() => {
+            error('Refreshing flight results with updated prices...', 'Refreshing');
+            fetchFlights(lastSearchPayload);
+          }, 2000);
+        }
+      } finally {
+        // Re-enable the button
+        if (bookNowButton) {
+          bookNowButton.disabled = false;
+          bookNowButton.textContent = 'Book Now';
+        }
+      }
+    } else {
+      error('Please select both onward and return flights before proceeding', 'Selection Required');
     }
   };
 
