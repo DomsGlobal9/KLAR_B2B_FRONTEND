@@ -7,6 +7,8 @@ interface FareDetailsCardProps {
     fare: any;
     onClose: () => void;
     onConfirm: (selectedFareId: string) => void;
+    onError?: (errorMessage: string) => void; // New prop for error handling
+    flightType?: 'departure' | 'return'; // Recognizer for flight type
 }
 
 // ── Colour palette – one entry per card slot (cycles if more fares) ──────────
@@ -78,7 +80,7 @@ const SectionLabel = ({ label }: { label: string }) => (
     <p className="text-[10px] font-bold text-gray-800 uppercase tracking-wide mt-3 mb-1.5">{label}</p>
 );
 
-export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetailsCardProps) {
+export default function FareDetailsCard({ fare, onClose, onConfirm, onError, flightType }: FareDetailsCardProps) {
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
@@ -105,17 +107,67 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
 
     const handleFareSelect = async (fareId: string) => {
         setSelectedFareId(fareId);
-        setErrorBanner(null); // Clear any previous errors
+        setErrorBanner(null);
+
+        // For return flights: Don't call API, just select the fare immediately
+        if (flightType === 'return') {
+            // Immediately confirm the fare selection without API call
+            onConfirm(fareId);
+            onClose(); // Close the popup
+            return;
+        }
+
+        // For one-way flights: Continue with existing flow (call API and show fare rules)
         try {
             setLoadingFareId(fareId);
             const response = await getFareRule(fareId);
+
+            // Check if the response is valid
+            const isValidResponse = response?.data?.fareRules &&
+                response.data.fareRules.length > 0 &&
+                response.data.fareRules[0]?.structuredRules;
+
+            if (!isValidResponse) {
+                const errorMsg = 'This fare option is not available. Please select another fare.';
+                setErrorBanner(errorMsg);
+                setSelectedFareId(null);
+                setFareRuleData(null);
+                setShowFareRule(false);
+
+                if (onError) {
+                    onError(errorMsg);
+                }
+                return;
+            }
+
             setFareRuleData(response);
             setShowFareRule(true);
-        } catch (error) {
+
+        } catch (error: any) {
             console.error('Error fetching fare rule:', error);
-            setErrorBanner('Failed to fetch fare rules. Please try again.');
+            const errorMsg = error?.message || 'Failed to fetch fare rules. Please try another fare.';
+            setErrorBanner(errorMsg);
+            setSelectedFareId(null);
+            setFareRuleData(null);
+            setShowFareRule(false);
+
+            if (onError) {
+                onError(errorMsg);
+            }
         } finally {
             setLoadingFareId(null);
+        }
+    };
+
+    const handleConfirmWithValidation = () => {
+        if (selectedFareId) {
+            onConfirm(selectedFareId);
+            setShowFareRule(false);
+            setFareRuleData(null);
+            setSelectedFareId(null);
+            setErrorBanner(null);
+        } else {
+            setErrorBanner('Please select a fare first.');
         }
     };
 
@@ -212,7 +264,9 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                 {/* ── Header ───────────────────────────────────────────── */}
                 <div className="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start justify-between">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-900">Select Your Fare</h2>
+                        <h2 className="text-xl font-bold text-gray-900">
+                            Select Your Fare {flightType === 'return' && '(Return Flight)'}
+                        </h2>
                         <p className="text-xs text-gray-500 mt-0.5">{fareOptions.length} fare options available</p>
                     </div>
                     <button
@@ -260,6 +314,16 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                     )}
                 </div>
 
+                {/* ── Info message for return flights ───────────────────── */}
+                {flightType === 'return' && (
+                    <div className="mx-6 mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <div className="flex items-center gap-2 text-blue-700">
+                            <AlertCircle className="w-4 h-4" />
+                            <p className="text-xs font-medium">Click on any fare to select it for your return journey</p>
+                        </div>
+                    </div>
+                )}
+
                 {/* ── Scrollable fare cards ─────────────────────────────── */}
                 <div className="overflow-y-auto flex-1 px-6 py-5">
                     <p className="text-sm font-bold text-gray-700 mb-3">
@@ -271,7 +335,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                         ))}
                     </div>
 
-                    {!selectedFareId && (
+                    {!selectedFareId && !errorBanner && flightType !== 'return' && (
                         <div className="flex items-center gap-1.5 mt-4 text-xs text-amber-600">
                             <AlertCircle size={12} />
                             Click a fare card above to view rules and confirm your selection
@@ -279,33 +343,23 @@ export default function FareDetailsCard({ fare, onClose, onConfirm }: FareDetail
                     )}
 
                     {errorBanner && (
-                      <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm flex items-start gap-2 animate-fadeIn border border-red-100 mt-4">
-                        <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                        <span className="flex-1">{errorBanner}</span>
-                        <button onClick={() => setErrorBanner(null)} className="hover:bg-red-100 p-1 rounded-full transition-colors">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
+                        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm flex items-start gap-2 animate-fadeIn border border-red-100 mt-4">
+                            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                            <span className="flex-1">{errorBanner}</span>
+                            <button onClick={() => setErrorBanner(null)} className="hover:bg-red-100 p-1 rounded-full transition-colors">
+                                <X className="w-3 h-3" />
+                            </button>
+                        </div>
                     )}
                 </div>
 
-                {/* ── Fare Rule Details Modal ───────────────────────────── */}
-                {showFareRule && fareRuleData && (
+                {/* ── Fare Rule Details Modal (Only for one-way flights) ── */}
+                {showFareRule && fareRuleData && flightType !== 'return' && (
                     <FareRuleDetails
                         fullFlightDetails={fare}
                         fareRuleData={fareRuleData}
                         onClose={() => { setShowFareRule(false); setFareRuleData(null); }}
-                        onConfirm={() => {
-                            if (selectedFareId) {
-                                onConfirm(selectedFareId);
-                                setShowFareRule(false);
-                                setFareRuleData(null);
-                                setSelectedFareId(null);
-                                setErrorBanner(null); // Clear error on successful confirm
-                            } else {
-                                setErrorBanner('Please select a fare first.');
-                            }
-                        }}
+                        onConfirm={handleConfirmWithValidation}
                         selectedFare={fareOptions.find((f: { id: string | null }) => f.id === selectedFareId)}
                     />
                 )}

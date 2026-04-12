@@ -1,22 +1,19 @@
-import React from 'react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, ArrowUpCircle, Plane, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
 import CommonSearchBar from './Common/CommonSearchBar';
-import FareOptionsModal from './modals/FareOptionsModal';
 import FlightDetailsModal from './modals/FlightDetailsModal';
-import FlightCard from './ReturnFlight/FlightCard';
 import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
-import ReturnFareDetailsCard from './ReturnFlight/returnFareDetailsCardProps';
 import DateSelector from './Common/DateSelector';
 import FlightFilterSidebar from './Common/filterSidebar';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
+import FlightList from './ReturnFlight/FlightList';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
-  const { success, error, warning } = useToast();
+  const { success, error } = useToast();
 
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
@@ -48,28 +45,37 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [selectedFareClass, setSelectedFareClass] = useState('');
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<Flight | null>(null);
-  const [activeModalTab, setActiveModalTab] = useState('flight-details');
-  const [fareModalType, setFareModalType] = useState<'onward' | 'return'>('onward');
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalOnwardFlights, setTotalOnwardFlights] = useState(0);
   const [totalReturnFlights, setTotalReturnFlights] = useState(0);
-  const [showReturnFareModal, setShowReturnFareModal] = useState(false);
-  const [returnFareModalData, setReturnFareModalData] = useState<{
-    onwardDetails: any;
-    returnDetails: any;
-    onwardFlight: Flight;
-    returnFlight: Flight;
-  } | null>(null);
+
   const [selectedDate, setSelectedDate] = useState(activeSearchParams.departure);
-  const [isSelectingFare, setIsSelectingFare] = useState(false);
 
   // State for filter sidebar
   const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
+
+  // Cursor-based pagination states
+  const [onwardNextCursor, setOnwardNextCursor] = useState<string | null>(null);
+  const [returnNextCursor, setReturnNextCursor] = useState<string | null>(null);
+  const [onwardHasMore, setOnwardHasMore] = useState(true);
+  const [returnHasMore, setReturnHasMore] = useState(true);
+  const [isLoadingMoreOnward, setIsLoadingMoreOnward] = useState(false);
+  const [isLoadingMoreReturn, setIsLoadingMoreReturn] = useState(false);
+  const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
+  const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
+
+  const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId: string) => {
+    if (flightType === 'departure') {
+      setDepartureFareRuleData(fareRuleData);
+    } else {
+      setReturnFareRuleData(fareRuleData);
+    }
+    success('Fare details loaded successfully', 'Success');
+  };
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -106,31 +112,60 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }));
   };
 
-  const fetchFlights = useCallback(async (payload: any, isFilteredResult = false) => {
-    setIsFetching(true);
-    setFetchError('');
+  const fetchFlights = useCallback(async (payload: any, isLoadMore = false, onwardCursor?: string | null, returnCursor?: string | null) => {
     try {
-      console.log("The return payload", payload);
-      const response = await searchFlights(payload);
-      console.log("The return flight data we are getting", response);
+      if (isLoadMore) {
+        if (onwardCursor) setIsLoadingMoreOnward(true);
+        if (returnCursor) setIsLoadingMoreReturn(true);
+      } else {
+        setIsFetching(true);
+        setOnwardFlights([]);
+        setReturnFlights([]);
+        setOnwardNextCursor(null);
+        setReturnNextCursor(null);
+        setOnwardHasMore(true);
+        setReturnHasMore(true);
+        setIsFilterApplied(false);
+      }
+
+      setFetchError('');
+
+      const requestPayload: any = {
+        searchQuery: payload.searchQuery,
+        limit: itemsPerPage,
+      };
+
+      if (onwardCursor) {
+        requestPayload.onwardCursor = onwardCursor;
+      }
+      if (returnCursor) {
+        requestPayload.returnCursor = returnCursor;
+      }
+
+      const response = await searchFlights(requestPayload);
 
       if (response.success && response.data) {
         const onwardFlightsList: Flight[] = response.data.onwardFlights?.map((flight: any) => ({
+          flightId: flight.flightId,
           id: flight.flightId,
-          airline: flight.airline.name,
-          airlineCode: flight.airline.code,
+          airline: flight.airline,
+          airlineCode: flight.airline?.code,
           flightNumber: flight.flightNumber,
           departure: {
-            airport: flight.departure.airportCode,
-            time: flight.departure.time,
-            date: flight.departure.date,
-            terminal: flight.departure.terminal,
+            airportCode: flight.departure?.airportCode,
+            airport: flight.departure?.airportName,
+            time: flight.departure?.time,
+            date: flight.departure?.date,
+            datetime: flight.departure?.datetime,
+            terminal: flight.departure?.terminal,
           },
           arrival: {
-            airport: flight.arrival.airportCode,
-            time: flight.arrival.time,
-            date: flight.arrival.date,
-            terminal: flight.arrival.terminal,
+            airportCode: flight.arrival?.airportCode,
+            airport: flight.arrival?.airportName,
+            time: flight.arrival?.time,
+            date: flight.arrival?.date,
+            datetime: flight.arrival?.datetime,
+            terminal: flight.arrival?.terminal,
           },
           duration: flight.duration,
           stops: flight.stops,
@@ -138,27 +173,33 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           currency: '₹',
           class: flight.fareOptions?.[0]?.cabinClass || '',
           searchId: flight.segmentId,
+          segmentId: flight.segmentId,
           isRefundable: flight.fareOptions?.[0]?.refundable || false,
           baggage: flight.fareOptions?.[0]?.baggage,
           fareOptions: flight.fareOptions,
         })) || [];
 
         const returnFlightsList: Flight[] = response.data.returnFlights?.map((flight: any) => ({
+          flightId: flight.flightId,
           id: flight.flightId,
-          airline: flight.airline.name,
-          airlineCode: flight.airline.code,
+          airline: flight.airline,
+          airlineCode: flight.airline?.code,
           flightNumber: flight.flightNumber,
           departure: {
-            airport: flight.departure.airportCode,
-            time: flight.departure.time,
-            date: flight.departure.date,
-            terminal: flight.departure.terminal,
+            airportCode: flight.departure?.airportCode,
+            airport: flight.departure?.airportName,
+            time: flight.departure?.time,
+            date: flight.departure?.date,
+            datetime: flight.departure?.datetime,
+            terminal: flight.departure?.terminal,
           },
           arrival: {
-            airport: flight.arrival.airportCode,
-            time: flight.arrival.time,
-            date: flight.arrival.date,
-            terminal: flight.arrival.terminal,
+            airportCode: flight.arrival?.airportCode,
+            airport: flight.arrival?.airportName,
+            time: flight.arrival?.time,
+            date: flight.arrival?.date,
+            datetime: flight.arrival?.datetime,
+            terminal: flight.arrival?.terminal,
           },
           duration: flight.duration,
           stops: flight.stops,
@@ -166,17 +207,29 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           currency: '₹',
           class: flight.fareOptions?.[0]?.cabinClass || '',
           searchId: flight.segmentId,
+          segmentId: flight.segmentId,
           isRefundable: flight.fareOptions?.[0]?.refundable || false,
           baggage: flight.fareOptions?.[0]?.baggage,
           fareOptions: flight.fareOptions,
         })) || [];
 
-        setOnwardFlights(onwardFlightsList);
-        setReturnFlights(returnFlightsList);
+        if (isLoadMore) {
+          setOnwardFlights(prev => [...prev, ...onwardFlightsList]);
+          setReturnFlights(prev => [...prev, ...returnFlightsList]);
+          success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+        } else {
+          setOnwardFlights(onwardFlightsList);
+          setReturnFlights(returnFlightsList);
+        }
+
+        setOnwardNextCursor(response.data.onwardNextCursor || null);
+        setReturnNextCursor(response.data.returnNextCursor || null);
+        setOnwardHasMore(response.data.onwardHasMore || false);
+        setReturnHasMore(response.data.returnHasMore || false);
         setTotalOnwardFlights(response.data.totalOnwardFlights || 0);
         setTotalReturnFlights(response.data.totalReturnFlights || 0);
 
-        if (!isFilteredResult) {
+        if (!isLoadMore) {
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
         }
@@ -190,25 +243,19 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       error('An error occurred while searching for flights', 'Error');
     } finally {
       setIsFetching(false);
+      setIsLoadingMoreOnward(false);
+      setIsLoadingMoreReturn(false);
     }
-  }, [error]);
+  }, [error, itemsPerPage]);
 
-  // Handler for filter sidebar
   const handleFilteredFlights = (filteredFlightsData: any) => {
-    // The filter API returns flights in a different structure
-    // Adjust based on your actual API response
     if (filteredFlightsData.onwardFlights) {
       setOnwardFlights(filteredFlightsData.onwardFlights);
       setReturnFlights(filteredFlightsData.returnFlights || []);
       setIsFilterApplied(true);
+      setOnwardHasMore(false);
+      setReturnHasMore(false);
       success('Filters applied successfully', 'Success');
-    } else if (Array.isArray(filteredFlightsData)) {
-      // If it returns a flat array, we need to separate onward and return
-      // This is a fallback - adjust based on your API
-      const midPoint = Math.ceil(filteredFlightsData.length / 2);
-      setOnwardFlights(filteredFlightsData.slice(0, midPoint));
-      setReturnFlights(filteredFlightsData.slice(midPoint));
-      setIsFilterApplied(true);
     }
   };
 
@@ -256,14 +303,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           ],
           searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
         },
-        page: currentPage,
-        limit: itemsPerPage,
       };
 
       setLastSearchPayload(payload);
       fetchFlights(payload);
     }
-  }, [fetchFlights, currentPage, itemsPerPage]);
+  }, []);
 
   const handleSearch = async (payload: any) => {
     const sq = payload.searchQuery;
@@ -280,20 +325,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
     setSelectedOnwardFlight(null);
     setSelectedReturnFlight(null);
-    setCurrentPage(1);
     setIsFilterApplied(false);
     setLastSearchPayload(payload);
 
-    fetchFlights({ ...payload, page: 1, limit: itemsPerPage });
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
-  };
-
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setItemsPerPage(parseInt(e.target.value));
-    setCurrentPage(1);
+    fetchFlights(payload);
   };
 
   const handleBookNow = () => {
@@ -318,64 +353,27 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }
   };
 
-  const handleFareConfirm = (onwardFareId: string, returnFareId: string) => {
-    console.log('Selected fares:', { onwardFareId, returnFareId });
-    setShowReturnFareModal(false);
-  };
-
   const handleSelectFlight = async (flight: Flight, type: 'onward' | 'return') => {
-    console.log(`Selecting ${type} flight:`, flight);
-
-    try {
-      const segmentId = flight.searchId?.toString().split(',')[0];
-      console.log("Segment ID:", segmentId);
-
-      if (segmentId) {
-        const flightDetails = await getFlightDetailsBySegmentId(segmentId);
-        console.log('Flight details fetched successfully:', flightDetails);
-
-        const updatedFlight = { ...flight, ...flightDetails };
-
-        if (type === 'onward') {
-          setSelectedOnwardFlight(updatedFlight);
-        } else {
-          setSelectedReturnFlight(updatedFlight);
-        }
-      } else {
-        if (type === 'onward') {
-          setSelectedOnwardFlight(flight);
-        } else {
-          setSelectedReturnFlight(flight);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching flight details:', error);
-      if (type === 'onward') {
-        setSelectedOnwardFlight(flight);
-      } else {
-        setSelectedReturnFlight(flight);
-      }
+    if (type === 'onward') {
+      setSelectedOnwardFlight(flight);
+    } else {
+      setSelectedReturnFlight(flight);
     }
   };
 
-  const totalPrice = (selectedOnwardFlight?.price || 0) + (selectedReturnFlight?.price || 0);
-  const totalPages = Math.max(
-    Math.ceil((totalOnwardFlights || 0) / itemsPerPage),
-    Math.ceil((totalReturnFlights || 0) / itemsPerPage)
-  );
-
   return (
-    <div className="min-h-screen bg-gray-50 pt-20">
-      <div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 mb-4">
+    <div className="min-h-screen bg-gray-50">
+      {/* Header Section */}
+      <div className="sticky top-0 z-30 bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center gap-4">
             <button
               onClick={onBack}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-6 h-6 text-black" />
+              <ArrowLeft className="w-5 h-5 text-gray-700" />
             </button>
-            <h1 className="text-2xl font-bold text-black">Search Results</h1>
+            <h1 className="text-xl font-bold text-gray-900">Search Results</h1>
           </div>
           <CommonSearchBar
             onSearch={handleSearch}
@@ -392,27 +390,35 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         </div>
       </div>
 
-      <DateSelector
-        dates={getDatesWithPrices()}
-        selectedDate={selectedDate}
-        onSelectDate={handleDateSelect}
-      />
+      {/* Date Selector */}
+      <div className="border-b border-gray-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <DateSelector
+            dates={getDatesWithPrices()}
+            selectedDate={selectedDate}
+            onSelectDate={handleDateSelect}
+          />
+        </div>
+      </div>
 
-      <div className="px-4 sm:px-6 lg:px-0 py-6">
-        <div className="flex gap-8 items-start">
+      {/* Main Content - Sidebar + Flight Lists in a Row */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex gap-6">
           {/* Left Sidebar - Filters */}
-          <div className="w-80 flex-shrink-0 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
-            <FlightFilterSidebar
-              searchQuery={lastSearchPayload?.searchQuery}
-              onFilterChange={handleFilteredFlights}
-              onLoadingChange={setIsFilterLoading}
-              onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-            />
+          <div className="w-80 flex-shrink-0">
+            <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
+              <FlightFilterSidebar
+                searchQuery={lastSearchPayload?.searchQuery}
+                onFilterChange={handleFilteredFlights}
+                onLoadingChange={setIsFilterLoading}
+                onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+              />
+            </div>
           </div>
 
-          {/* Flight Results */}
+          {/* Right Content - Flight Lists in a Row */}
           <div className="flex-1 min-w-0">
-            {/* Filter applied indicator */}
+            {/* Filter Applied Indicator */}
             {isFilterApplied && (
               <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                 <p className="text-sm text-blue-700">
@@ -424,7 +430,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                         fetchFlights(lastSearchPayload);
                       }
                     }}
-                    className="ml-2 underline hover:text-blue-900"
+                    className="ml-2 underline hover:text-blue-900 font-medium"
                   >
                     Clear filters
                   </button>
@@ -432,124 +438,74 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             )}
 
-            {(isFetching || isFilterLoading) ? (
-              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                <div className="bg-white rounded-xl p-8 flex flex-col items-center">
-                  <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">Searching for flights</h3>
+            {/* Loading State */}
+            {(isFetching || isFilterLoading) && (
+              <div className="flex items-center justify-center py-20">
+                <div className="text-center">
+                  <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900">Searching for flights</h3>
                   <p className="text-gray-500">Finding the best deals for you...</p>
                 </div>
               </div>
-            ) : (
+            )}
+
+            {/* Flight Lists - Displayed in a Row */}
+            {!isFetching && !isFilterLoading && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Onward Flights Column */}
                 <div>
-                  <div className="flex items-baseline justify-between mb-3">
-                    <h2 className="text-lg font-semibold text-gray-900">
-                      Departure Flights
-                      <span className="text-sm font-normal text-gray-500 ml-2">
-                        {fromLocation.city} ({fromLocation.code}) → {toLocation.city} ({toLocation.code})
-                      </span>
-                    </h2>
-                    <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-lg">
-                      📅 {activeSearchParams.departure && new Date(activeSearchParams.departure).toLocaleDateString('en-US', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric'
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 max-h-[calc(100vh-280px)] overflow-y-auto pr-2 scrollbar-hide">
-                    {onwardFlights.map((flight) => (
-                      <FlightCard
-                        key={flight.id}
-                        flight={flight}
-                        type="onward"
-                        isSelected={selectedOnwardFlight?.id === flight.id}
-                        onSelect={() => handleSelectFlight(flight, 'onward')}
-                        onViewDetails={async (flight: { searchId: { toString: () => string; }; }) => {
-                          try {
-                            const segmentId = flight.searchId?.toString().split(',')[0];
-                            if (!segmentId) return;
-                            const response = await getFlightDetailsBySegmentId(segmentId);
-                            setModalFlight(response);
-                            setShowFlightDetailsModal(true);
-                          } catch (error) {
-                            console.error('Error fetching flight details:', error);
-                          }
-                        }}
-                        fromLocation={fromLocation}
-                        toLocation={toLocation}
-                        departureDate={activeSearchParams.departure}
-                        returnDate={activeSearchParams.returnDate}
-                        onSelectFlight={handleSelectFlight}
-                      />
-                    ))}
-
-                    {!isFetching && !isFilterLoading && onwardFlights.length === 0 && (
-                      <div className="p-8 text-center bg-white rounded-lg border border-gray-200">
-                        <Plane className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                        <p className="text-gray-500">No departure flights found</p>
-                      </div>
-                    )}
-                  </div>
+                  <FlightList
+                    title="Departure Flights"
+                    flights={onwardFlights}
+                    selectedFlight={selectedOnwardFlight}
+                    onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
+                    onDeselectFlight={() => setSelectedOnwardFlight(null)}
+                    onViewDetails={async (flight) => {
+                      try {
+                        const segmentId = flight.segmentId?.split(',')[0];
+                        if (!segmentId) return;
+                        const response = await getFlightDetailsBySegmentId(segmentId);
+                        setModalFlight(response);
+                        setShowFlightDetailsModal(true);
+                      } catch (error) {
+                        console.error('Error fetching flight details:', error);
+                      }
+                    }}
+                    fromCode={fromLocation.code}
+                    toCode={toLocation.code}
+                    date={activeSearchParams.departure}
+                    isLoading={false}
+                    onFareRuleLoaded={handleFareRuleLoaded}
+                    isReturnFlight={true} // ✅ Pass identifier to FlightList
+                  />
                 </div>
 
                 {/* Return Flights Column */}
                 <div>
-                  <div className="flex items-baseline justify-between mb-3">
-                    <h2 className="text-lg font-semibold text-gray-900">
-                      Return Flights
-                      <span className="text-sm font-normal text-gray-500 ml-2">
-                        {toLocation.city} ({toLocation.code}) → {fromLocation.city} ({fromLocation.code})
-                      </span>
-                    </h2>
-                    <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-lg">
-                      📅 {activeSearchParams.returnDate && new Date(activeSearchParams.returnDate).toLocaleDateString('en-US', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric'
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 max-h-[calc(100vh-280px)] overflow-y-auto pr-2 scrollbar-hide">
-                    {returnFlights.map((flight) => (
-                      <FlightCard
-                        key={flight.id}
-                        flight={flight}
-                        type="return"
-                        isSelected={selectedReturnFlight?.id === flight.id}
-                        onSelect={() => handleSelectFlight(flight, 'return')}
-                        onViewDetails={async (flight) => {
-                          try {
-                            const segmentId = flight.searchId?.toString().split(',')[0];
-                            if (!segmentId) return;
-                            const response = await getFlightDetailsBySegmentId(segmentId);
-                            setModalFlight(response);
-                            setShowFlightDetailsModal(true);
-                          } catch (error) {
-                            console.error('Error fetching flight details:', error);
-                          }
-                        }}
-                        fromLocation={toLocation}
-                        toLocation={fromLocation}
-                        departureDate={activeSearchParams.departure}
-                        returnDate={activeSearchParams.returnDate}
-                        onSelectFlight={handleSelectFlight}
-                      />
-                    ))}
-
-                    {!isFetching && !isFilterLoading && returnFlights.length === 0 && (
-                      <div className="p-8 text-center bg-white rounded-lg border border-gray-200">
-                        <Plane className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                        <p className="text-gray-500">No return flights found</p>
-                      </div>
-                    )}
-                  </div>
+                  <FlightList
+                    title="Return Flights"
+                    flights={returnFlights}
+                    selectedFlight={selectedReturnFlight}
+                    onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
+                    onDeselectFlight={() => setSelectedReturnFlight(null)}
+                    onViewDetails={async (flight) => {
+                      try {
+                        const segmentId = flight.segmentId?.split(',')[0];
+                        if (!segmentId) return;
+                        const response = await getFlightDetailsBySegmentId(segmentId);
+                        setModalFlight(response);
+                        setShowFlightDetailsModal(true);
+                      } catch (error) {
+                        console.error('Error fetching flight details:', error);
+                      }
+                    }}
+                    fromCode={toLocation.code}
+                    toCode={fromLocation.code}
+                    date={activeSearchParams.returnDate}
+                    isLoading={false}
+                    onFareRuleLoaded={handleFareRuleLoaded}
+                    isReturnFlight={true} // ✅ Pass identifier to FlightList
+                  />
                 </div>
               </div>
             )}
@@ -563,14 +519,14 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           </div>
         </div>
 
-        {/* Book Now Button */}
+        {/* Book Now Button - Fixed at Bottom */}
         {selectedOnwardFlight && selectedReturnFlight && (
           <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
             <div className="max-w-7xl mx-auto flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Total Price</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  ₹ {totalPrice.toLocaleString()}
+                  ₹ {(selectedOnwardFlight.price + selectedReturnFlight.price).toLocaleString()}
                 </p>
                 <p className="text-xs text-gray-500">Includes taxes and fees</p>
               </div>
@@ -585,6 +541,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         )}
       </div>
 
+      {/* Modals */}
       {showFlightDetailsModal && modalFlight && (
         <FlightDetailsModal
           isOpen={showFlightDetailsModal}
@@ -594,7 +551,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         />
       )}
 
-      {/* Toast Container */}
       <ToastContainer toasts={[]} onRemove={() => { }} />
     </div>
   );

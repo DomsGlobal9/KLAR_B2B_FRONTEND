@@ -1,44 +1,56 @@
 import React, { useState } from 'react';
 import {
-    X, Clock, Calendar, Percent, IndianRupee,
-    AlertCircle, Check, XCircle, CalendarX, Clock4,
-    CreditCard, Ban, RefreshCw, Luggage, Armchair
+    X, Clock, AlertCircle, Check, XCircle, CalendarX, Clock4,
+    Ban, RefreshCw, Armchair, Luggage
 } from 'lucide-react';
-import { getFareCardClasses } from '../OneWayFlights/FareDetailsCard';
 
-interface FareRuleCardProps {
+interface ReturnFareRuleCardProps {
     isOpen: boolean;
     onClose: () => void;
     fareRuleData: any;
-    onSelect: () => void;
-    onCancel: () => void;
+    onConfirm: () => void;
     fareType: string;
     currency?: string;
-    setActiveFlightTab: (tab: 'departure' | 'return') => void;
 }
 
-export default function FareRuleCard({
+export default function ReturnFareRuleCard({
     isOpen,
     onClose,
     fareRuleData,
-    onSelect,
-    onCancel,
+    onConfirm,
     fareType,
-    currency = 'INR',
-    setActiveFlightTab
-}: FareRuleCardProps) {
+    currency = 'INR'
+}: ReturnFareRuleCardProps) {
     const [activeTab, setActiveTab] = useState<'cancellation' | 'dateChange' | 'noShow' | 'seat'>('cancellation');
 
-    if (!isOpen || !fareRuleData?.data) return null;
+    if (!isOpen) return null;
+
+    // Show loading or error state if no fare rules
+    if (!fareRuleData?.data?.fareRules?.[0]?.structuredRules) {
+        return (
+            <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center z-50">
+                <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-8">
+                    <div className="flex flex-col items-center justify-center">
+                        <AlertCircle className="w-12 h-12 text-yellow-500 mb-4" />
+                        <p className="text-gray-600 text-center">Fare rules not available for this option.</p>
+                        <button
+                            onClick={onClose}
+                            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     const { data } = fareRuleData;
     const fareRules = data.fareRules?.[0]?.structuredRules;
     const summary = data.summary?.summaries?.[0];
 
-    /**
-     * Format currency
-     */
     const formatCurrency = (amount: number) => {
+        if (!amount && amount !== 0) return 'N/A';
         return new Intl.NumberFormat('en-IN', {
             style: 'currency',
             currency: currency,
@@ -47,12 +59,11 @@ export default function FareRuleCard({
         }).format(amount);
     };
 
-    /**
-     * Format time window (convert hours to readable format)
-     */
-    const formatTimeWindow = (st: string, et: string) => {
-        const start = parseInt(st);
-        const end = parseInt(et);
+    const formatTimeWindow = (st: string | number, et: string | number) => {
+        if (!st && !et) return "Information not available";
+
+        const start = parseInt(st as string);
+        const end = parseInt(et as string);
 
         if (start === 0 && end === 5) return "Within 5 hours of departure";
         if (start === 5 && end === 74) return "5 hours to 74 hours before departure";
@@ -62,9 +73,6 @@ export default function FareRuleCard({
         return `${start} - ${end} hours before departure`;
     };
 
-    /**
-     * Get tax description from code
-     */
     const getTaxDescription = (code: string): string => {
         const taxMap: Record<string, string> = {
             'CCF': 'TripJack Cancellation Fee',
@@ -90,14 +98,14 @@ export default function FareRuleCard({
         return taxMap[code] || code;
     };
 
-    // Render Cancellation Rules
     const renderCancellationRules = () => {
         const cancellation = fareRules?.cancellation;
-        if (!cancellation) return <p className="text-gray-500">No cancellation rules available</p>;
+        if (!cancellation || Object.keys(cancellation).length === 0) {
+            return <p className="text-gray-500">No cancellation rules available</p>;
+        }
 
         return (
             <div className="space-y-4">
-                {/* Summary Card */}
                 {summary && (
                     <div className="bg-red-50 border border-red-100 rounded-lg p-3">
                         <div className="flex items-center gap-2 text-red-700 mb-1">
@@ -105,13 +113,13 @@ export default function FareRuleCard({
                             <span className="font-medium">Cancellation Summary</span>
                         </div>
                         <p className="text-sm">
-                            Cancellation Fee: {formatCurrency(summary.cancellationFee)} + {formatCurrency(summary.cancellationAdditionalFee)} additional fee
+                            Cancellation Fee: {formatCurrency(summary.cancellationFee)}
+                            {summary.cancellationAdditionalFee > 0 && ` + ${formatCurrency(summary.cancellationAdditionalFee)} additional fee`}
                         </p>
-                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.cancellationTimeWindow}</p>
+                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.cancellationTimeWindow || 'N/A'}</p>
                     </div>
                 )}
 
-                {/* Time Windows */}
                 {cancellation.timeWindows?.map((window: any, index: number) => (
                     <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div className="flex items-center gap-2 mb-3">
@@ -132,7 +140,6 @@ export default function FareRuleCard({
                             </div>
                         </div>
 
-                        {/* Fee Breakdown */}
                         {window.fcs && Object.entries(window.fcs).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
                             <div className="mt-3 pt-2 border-t border-gray-100">
                                 <p className="text-xs font-medium text-gray-600 mb-2">Fee Breakdown</p>
@@ -158,14 +165,14 @@ export default function FareRuleCard({
         );
     };
 
-    // Render Date Change Rules
     const renderDateChangeRules = () => {
         const dateChange = fareRules?.dateChange;
-        if (!dateChange) return <p className="text-gray-500">No date change rules available</p>;
+        if (!dateChange || Object.keys(dateChange).length === 0) {
+            return <p className="text-gray-500">No date change rules available</p>;
+        }
 
         return (
             <div className="space-y-4">
-                {/* Summary Card */}
                 {summary && (
                     <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
                         <div className="flex items-center gap-2 text-blue-700 mb-1">
@@ -173,16 +180,16 @@ export default function FareRuleCard({
                             <span className="font-medium">Date Change Summary</span>
                         </div>
                         <p className="text-sm">
-                            Date Change Fee: {formatCurrency(summary.dateChangeFee)} + {formatCurrency(summary.dateChangeAdditionalFee)} additional fee
+                            Date Change Fee: {formatCurrency(summary.dateChangeFee)}
+                            {summary.dateChangeAdditionalFee > 0 && ` + ${formatCurrency(summary.dateChangeAdditionalFee)} additional fee`}
                         </p>
-                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.dateChangeTimeWindow}</p>
+                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.dateChangeTimeWindow || 'N/A'}</p>
                         {summary.dateChangePolicy && (
                             <p className="text-xs text-blue-600 mt-1">{summary.dateChangePolicy}</p>
                         )}
                     </div>
                 )}
 
-                {/* Time Windows */}
                 {dateChange.timeWindows?.map((window: any, index: number) => (
                     <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div className="flex items-center gap-2 mb-3">
@@ -203,7 +210,6 @@ export default function FareRuleCard({
                             </div>
                         </div>
 
-                        {/* Fee Breakdown */}
                         {window.fcs && Object.entries(window.fcs).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
                             <div className="mt-3 pt-2 border-t border-gray-100">
                                 <p className="text-xs font-medium text-gray-600 mb-2">Fee Breakdown</p>
@@ -229,26 +235,27 @@ export default function FareRuleCard({
         );
     };
 
-    // Render No Show Rules
     const renderNoShowRules = () => {
         const noShow = fareRules?.noShow;
-        if (!noShow) return <p className="text-gray-500">No show rules available</p>;
+        if (!noShow || Object.keys(noShow).length === 0) {
+            return <p className="text-gray-500">No show rules available</p>;
+        }
 
         return (
             <div className="space-y-4">
-                {/* Summary Card */}
-                {summary && (
+                {summary && summary.noShowPolicy && (
                     <div className="bg-orange-50 border border-orange-100 rounded-lg p-3">
                         <div className="flex items-center gap-2 text-orange-700 mb-1">
                             <AlertCircle className="w-4 h-4" />
                             <span className="font-medium">No Show Policy</span>
                         </div>
                         <p className="text-sm">{summary.noShowPolicy}</p>
-                        <p className="text-xs text-gray-600 mt-1">Time Window: {summary.noShowTimeWindow}</p>
+                        {summary.noShowTimeWindow && (
+                            <p className="text-xs text-gray-600 mt-1">Time Window: {summary.noShowTimeWindow}</p>
+                        )}
                     </div>
                 )}
 
-                {/* Time Windows */}
                 {noShow.timeWindows?.map((window: any, index: number) => (
                     <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div className="flex items-center gap-2 mb-3">
@@ -269,10 +276,11 @@ export default function FareRuleCard({
         );
     };
 
-    // Render Seat Charges
     const renderSeatCharges = () => {
         const seatCharges = fareRules?.seatCharges;
-        if (!seatCharges || seatCharges.length === 0) return <p className="text-gray-500">No seat charge information available</p>;
+        if (!seatCharges || seatCharges.length === 0) {
+            return <p className="text-gray-500">No seat charge information available</p>;
+        }
 
         return (
             <div className="space-y-4">
@@ -297,7 +305,7 @@ export default function FareRuleCard({
     };
 
     return (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center">
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center z-50">
             <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
                 {/* Header */}
                 <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4">
@@ -402,27 +410,19 @@ export default function FareRuleCard({
                 </div>
 
                 {/* Footer with Actions */}
-                <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-2">
+                <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4">
                     <div className="flex items-center justify-end gap-3">
                         <button
-                            onClick={() => {
-                                onCancel();
-                                onClose();
-                                setActiveFlightTab('departure')
-                            }}
+                            onClick={onClose}
                             className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
                         >
                             Cancel
                         </button>
                         <button
-                            onClick={() => {
-                                onSelect();
-                                onClose();
-                                setActiveFlightTab('return')
-                            }}
+                            onClick={onConfirm}
                             className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
                         >
-                            Select This Fare
+                            Confirm Selection
                         </button>
                     </div>
                 </div>
