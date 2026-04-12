@@ -9,6 +9,7 @@ import FlightList from './MultiCity/FlightList';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import DateSelector from './Common/DateSelector';
+import FlightFilterSidebar from '../components/Common/filterSidebar';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -33,6 +34,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
   const [selectedFareClass, setSelectedFareClass] = useState('');
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
+  const [filteredFlightsPerSegment, setFilteredFlightsPerSegment] = useState<Map<number, FlightOption[]>>(new Map());
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -45,6 +47,18 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setSelectedDate(segments[currentSegment].date);
     }
   }, [currentSegment, segments]);
+
+  useEffect(() => {
+    if (filteredFlightsPerSegment.size > 0) {
+      const flightsForCurrentSegment = filteredFlightsPerSegment.get(currentSegment);
+      if (flightsForCurrentSegment) {
+        const newLegFlights = new Map(legFlights);
+        newLegFlights.set(currentSegment, flightsForCurrentSegment);
+        setLegFlights(newLegFlights);
+        setTotalFlights(flightsForCurrentSegment.length);
+      }
+    }
+  }, [currentSegment, filteredFlightsPerSegment]);
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -162,13 +176,13 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, [legFlights, segments]);
 
   useEffect(() => {
-  console.log("=== DEBUG: legFlights Map Status ===");
-  console.log("Map size:", legFlights.size);
-  console.log("Current segment:", currentSegment);
-  console.log("Flights for current segment:", legFlights.get(currentSegment));
-  console.log("Number of flights:", legFlights.get(currentSegment)?.length);
-  console.log("All segments available:", Array.from(legFlights.keys()));
-}, [legFlights, currentSegment]);
+    console.log("=== DEBUG: legFlights Map Status ===");
+    console.log("Map size:", legFlights.size);
+    console.log("Current segment:", currentSegment);
+    console.log("Flights for current segment:", legFlights.get(currentSegment));
+    console.log("Number of flights:", legFlights.get(currentSegment)?.length);
+    console.log("All segments available:", Array.from(legFlights.keys()));
+  }, [legFlights, currentSegment]);
 
   useEffect(() => {
     loadStoredFares();
@@ -186,38 +200,38 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const response = await MultiCitySearchFlights(payload);
     console.log("Full API Response:", response); 
 
-    // FIX: Change 'response.data.flights' to 'response.data.legs'
-    if (response.success && response.data && Array.isArray(response.data.legs)) {
-      const legs = response.data.legs;  // ✅ CORRECT - use 'legs' not 'flights'
-      const newLegFlights = new Map<number, FlightOption[]>();
+      // FIX: Change 'response.data.flights' to 'response.data.legs'
+      if (response.success && response.data && Array.isArray(response.data.legs)) {
+        const legs = response.data.legs;  // ✅ CORRECT - use 'legs' not 'flights'
+        const newLegFlights = new Map<number, FlightOption[]>();
 
-      legs.forEach((leg: any) => {
-        const legIndex = leg.legNumber - 1;
-        const flightOptions = leg.flights || [];
-        console.log(`Leg ${legIndex} has ${flightOptions.length} flights`); // Debug log
-        newLegFlights.set(legIndex, flightOptions);
-      });
+        legs.forEach((leg: any) => {
+          const legIndex = leg.legNumber - 1;
+          const flightOptions = leg.flights || [];
+          console.log(`Leg ${legIndex} has ${flightOptions.length} flights`); // Debug log
+          newLegFlights.set(legIndex, flightOptions);
+        });
 
-      setLegFlights(newLegFlights);
-      setTotalFlights(response.data.totalFlights || legs.length);
-      console.log("Successfully loaded flights for all legs:", newLegFlights.size);
-    } else {
-      console.error('No legs array found in response. Response structure:', {
-        success: response.success,
-        hasData: !!response.data,
-        dataKeys: response.data ? Object.keys(response.data) : [],
-        expectedLegs: response.data?.legs,
-        usingFlightsInstead: response.data?.flights
-      });
+        setLegFlights(newLegFlights);
+        setTotalFlights(response.data.totalFlights || legs.length);
+        console.log("Successfully loaded flights for all legs:", newLegFlights.size);
+      } else {
+        console.error('No legs array found in response. Response structure:', {
+          success: response.success,
+          hasData: !!response.data,
+          dataKeys: response.data ? Object.keys(response.data) : [],
+          expectedLegs: response.data?.legs,
+          usingFlightsInstead: response.data?.flights
+        });
+        setLegFlights(new Map());
+      }
+    } catch (err) {
+      console.error('Error fetching flights:', err);
       setLegFlights(new Map());
+    } finally {
+      setIsLoading(false);
     }
-  } catch (err) {
-    console.error('Error fetching flights:', err);
-    setLegFlights(new Map());
-  } finally {
-    setIsLoading(false);
-  }
-}, []);
+  }, []);
 
   useEffect(() => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -600,45 +614,65 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full">
 
-        {/* Segment Tabs */}
-        {/* <SegmentTabs
-          segments={segments}
-          currentSegment={currentSegment}
-          setCurrentSegment={setCurrentSegment}
-          selectedFlights={selectedFlights}
-        /> */}
+        {/* Two Column Layout */}
+        <div className="flex gap-6">
 
-        {/* Sticky Bottom Summary Bar */}
-        <SelectedFlightsBottomBar
-          segments={segments}
-          selectedFlights={selectedFlights}
-          onBookNow={handleBookNow}
-          getFlightPrice={getFlightPrice}
-          currentSegment={currentSegment}
-          onSegmentClick={handleSegmentClick}
-        />
+          {/* LEFT COLUMN - Filter Sidebar */}
+          <div className="w-80 flex-shrink-0">
+            <FlightFilterSidebar
+              searchQuery={searchPayload}
+              onFilterChange={(filteredFlights) => {
+                const newFilteredMap = new Map(filteredFlightsPerSegment);
+                newFilteredMap.set(currentSegment, filteredFlights);
+                setFilteredFlightsPerSegment(newFilteredMap);
+              }}
+              onLoadingChange={(isLoading) => {
+                setIsLoading(isLoading);
+              }}
+              onError={(error) => {
+                console.error('Filter error:', error);
+              }}
+            />
+          </div>
 
-        <DateSelector
-          dates={getDatesWithPrices()}
-          selectedDate={selectedDate}
-          onSelectDate={handleDateSelect}
-        />
+          {/* RIGHT COLUMN - Existing Content */}
+          <div className="flex-1">
+            {/* Segment Tabs */}
+            {/* <SegmentTabs ... */}
 
-        {/* Main Content - Flight Results */}
-        <FlightList
-          currentSegment={currentSegment}
-          flights={currentFlights}
-          isLoading={isLoading}
-          selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
-          onSelectFlight={handleSelectFlight}
-          onViewDetails={handleViewDetails}
-          getFlightPrice={getFlightPrice}
-          currentPage={currentPage}
-          itemsPerPage={itemsPerPage}
-          totalFlights={totalFlights}
-          onPageChange={handlePageChange}
-          onItemsPerPageChange={handleItemsPerPageChange}
-        />
+            {/* Sticky Bottom Summary Bar */}
+            <SelectedFlightsBottomBar
+              segments={segments}
+              selectedFlights={selectedFlights}
+              onBookNow={handleBookNow}
+              getFlightPrice={getFlightPrice}
+              currentSegment={currentSegment}
+              onSegmentClick={handleSegmentClick}
+            />
+
+            <DateSelector
+              dates={getDatesWithPrices()}
+              selectedDate={selectedDate}
+              onSelectDate={handleDateSelect}
+            />
+
+            {/* Main Content - Flight Results */}
+            <FlightList
+              currentSegment={currentSegment}
+              flights={currentFlights}
+              isLoading={isLoading}
+              selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
+              onSelectFlight={handleSelectFlight}
+              onViewDetails={handleViewDetails}
+              getFlightPrice={getFlightPrice}
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalFlights={totalFlights}
+              onPageChange={handlePageChange}
+              onItemsPerPageChange={handleItemsPerPageChange}
+            />
+          </div>
+        </div>
       </div>
 
 
