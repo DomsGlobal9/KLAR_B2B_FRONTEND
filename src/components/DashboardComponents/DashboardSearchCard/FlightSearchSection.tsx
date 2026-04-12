@@ -38,7 +38,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     const [adults, setAdults] = useState(1);
     const [children, setChildren] = useState(0);
     const [infants, setInfants] = useState(0);
-    const [travelClass, setTravelClass] = useState('Economy');
+    const [travelClass, setTravelClass] = useState('');
     const [fareType, setFareType] = useState('Regular');
     const [showTravelerCard, setShowTravelerCard] = useState(false);
     const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
