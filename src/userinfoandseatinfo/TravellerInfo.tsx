@@ -10,13 +10,10 @@ import {
   Calendar as CalendarIcon,
   Clock,
   ChevronRight,
-  AlertCircle,
-  X
 } from 'lucide-react';
 import { getSeatMap, getBookingDetails } from '../api/flights.api';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useToast } from '@/features/flights/components/useToast';
-import ToastContainer from '@/features/flights/components/ToastContainer';
+import Logo from './SeatSelection/Logo.png';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -84,8 +81,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 minutes in seconds
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [hasTimerExpired, setHasTimerExpired] = useState(false);
-  const { toasts, removeToast, success, error, warning, info } = useToast();
-  const [seatApiError, setSeatApiError] = useState(false);
 
   // Timer redirect effect
   useEffect(() => {
@@ -261,6 +256,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (priceAvailabilityResponse) {
       try {
         const parsedPriceResponse = JSON.parse(priceAvailabilityResponse);
+        console.log('Price Availability Response from sessionStorage:', parsedPriceResponse);
 
         if (parsedPriceResponse.data) {
           const { bookingId, flights, passengerSummary, totalPrice } = parsedPriceResponse.data;
@@ -286,6 +282,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     if (flightSearchParams) {
       try {
         const parsedData = JSON.parse(flightSearchParams);
+        console.log('Flight Search Params from sessionStorage:', parsedData);
 
         if (parsedData.travelerDetails) {
           const counts = {
@@ -338,6 +335,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
           setTravelers(initialTravelers);
         }
+
+        console.log('Formatted view:', {
+          tripType: parsedData.tripType,
+          travelers: parsedData.travelers,
+          class: parsedData.class,
+          fareType: parsedData.fareType,
+          travelerDetails: parsedData.travelerDetails,
+          from: parsedData.from,
+          to: parsedData.to,
+          departureDate: parsedData.departureDate,
+          returnDate: parsedData.returnDate
+        });
       } catch (error) {
         console.error('Error parsing flight search params:', error);
       }
@@ -814,75 +823,35 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       };
 
       if (bookingId) {
+        console.log('Fetching seat map for Booking ID:', bookingId);
+
         try {
           const seatMapResult = await getSeatMap(bookingId);
+          console.log('Seat Map API Response:', seatMapResult);
 
-          if (seatMapResult && seatMapResult.success === false) {
-            // Seat API returned error
-            setSeatApiError(true);
-            error(
-              'Seat selection is currently not available for this flight. Please proceed without seat selection or try again later.',
-              'Seat Selection Unavailable',
-              6000 // Show for 6 seconds
-            );
+          sessionStorage.setItem('seatMapResponse', JSON.stringify({
+            data: seatMapResult,
+            timestamp: new Date().toISOString(),
+            bookingId: bookingId
+          }));
 
-            // Store error info in sessionStorage
-            sessionStorage.setItem('seatMapResponse', JSON.stringify({
-              error: true,
-              message: seatMapResult.message || 'Seat selection not available',
-              timestamp: new Date().toISOString(),
-              bookingId: bookingId
-            }));
-          } else {
-            // Seat API success
-            sessionStorage.setItem('seatMapResponse', JSON.stringify({
-              data: seatMapResult,
-              timestamp: new Date().toISOString(),
-              bookingId: bookingId
-            }));
+          bookingData.seatMap = seatMapResult;
 
-            bookingData.seatMap = seatMapResult;
-
-            // Optional: Show success message
-            success('Seat map loaded successfully', 'Success', 3000);
-          }
-
-        } catch (apiError: any) {
+        } catch (apiError) {
           console.error('Seat map API failed:', apiError);
-          setSeatApiError(true);
-
-          // Handle different types of seat API errors
-          let errorMessage = 'Seat selection is currently not available. Please proceed with your booking without seat selection.';
-
-          if (apiError.code === 'NETWORK_ERROR') {
-            errorMessage = 'Network error while loading seat map. Please proceed without seat selection.';
-          } else if (apiError.response?.status === 404) {
-            errorMessage = 'Seat map service is temporarily unavailable. Please continue without seat selection.';
-          } else if (apiError.response?.status === 500) {
-            errorMessage = 'Server error occurred while loading seat map. You can proceed without seat selection.';
-          } else if (apiError.response?.status === 403) {
-            errorMessage = 'Seat selection is not allowed for this booking. Please contact support.';
-          }
-
-          error(errorMessage, 'Seat Selection Unavailable', 6000);
 
           sessionStorage.setItem('seatMapResponse', JSON.stringify({
             error: true,
-            message: errorMessage,
+            message: 'Failed to fetch seat map',
             errorDetails: apiError instanceof Error ? apiError.message : String(apiError),
             timestamp: new Date().toISOString(),
             bookingId: bookingId
           }));
+
+          console.warn('Continuing with booking despite seat map fetch failure');
         }
       } else {
         console.warn('No booking ID found in sessionStorage');
-        setSeatApiError(true);
-
-        warning(
-          'Booking ID not found. Seat selection may not be available.',
-          'Booking Information Missing',
-          5000
-        );
 
         sessionStorage.setItem('seatMapResponse', JSON.stringify({
           error: true,
@@ -928,7 +897,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         timestamp: new Date().toISOString()
       }));
 
-      setErrorBanner('An error occurred while processing your request. Please check all required fields and try again.');
+      alert('An error occurred while processing your request. Please try again.');
     }
   };
 
@@ -952,67 +921,76 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <ToastContainer toasts={toasts} onClose={removeToast} position="top-right" />
-
-      {/* ADD Warning Banner HERE - right after Toast Container */}
-      {seatApiError && (
-        <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4 max-w-7xl mx-auto mt-4">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <AlertCircle className="h-5 w-5 text-yellow-400" />
-            </div>
-            <div className="ml-3">
-              <p className="text-sm text-yellow-700">
-                Seat selection is currently unavailable. You can proceed with your booking and select seats later or contact customer support.
-              </p>
-            </div>
-            <div className="ml-auto pl-3">
-              <div className="-mx-1.5 -my-1.5">
-                <button
-                  onClick={() => setSeatApiError(false)}
-                  className="inline-flex rounded-md p-1.5 text-yellow-500 hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-yellow-50 focus:ring-yellow-600"
-                >
-                  <span className="sr-only">Dismiss</span>
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
       {/* Loader */}
       {isLoading && <Loader />}
       {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 sm:gap-8">
-              <h1 className="text-xl sm:text-2xl font-bold" style={{ color: '#4A5FC7' }}>
-                Klar
-              </h1>
-              <nav className="hidden sm:flex gap-2">
-                {[
-                  { id: 'flights', icon: Plane, label: 'Flights' },
-                  { id: 'hotels', icon: Hotel, label: 'Hotels' },
-                  { id: 'visa', icon: FileText, label: 'Visa' },
-                  { id: 'insurance', icon: Shield, label: 'Insurance' },
-                ].map((item) => (
+            <div className="flex items-center gap-60">
+              {/* Logo - clickable */}
+              <div
+                onClick={() => navigate('/')}
+                className="cursor-pointer hover:opacity-80 transition-opacity"
+              >
+                <img
+                  src={Logo}
+                  alt="Klar Logo"
+                  className="h-12 w-auto"
+                />
+              </div>
+
+              {/* Capsule Container for Navigation */}
+              <div className="bg-gray-100 rounded-full p-1">
+                <nav className="flex gap-1">
                   <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === item.id
-                      ? 'bg-red-500 text-white hover:bg-red-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeTab === 'flights'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
                       }`}
                   >
-                    <item.icon className="w-4 h-4" />
-                    <span className="hidden lg:inline">{item.label}</span>
+                    <Plane className="w-4 h-4" />
+                    <span className="text-sm font-medium">Flights</span>
                   </button>
-                ))}
-              </nav>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeTab === 'hotels'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Hotel className="w-4 h-4" />
+                    <span className="text-sm font-medium">Hotels</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeTab === 'visa'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span className="text-sm font-medium">Visa</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-200 ${activeTab === 'insurance'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-200'
+                      }`}
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span className="text-sm font-medium">Insurance</span>
+                  </button>
+                </nav>
+              </div>
             </div>
-            <button className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-700 flex items-center justify-center">
-              <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+            <button
+              onClick={() => navigate('/')}
+              className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-gray-700 transition-colors"
+            >
+              <User className="w-5 h-5 text-white" />
             </button>
           </div>
         </div>
@@ -1055,11 +1033,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       </div>
 
       {/* Timer Banner */}
-      <div className="bg-orange-50 border-b border-orange-100">
+      <div className="bg-[#E8F3FF] border-b border-[#234977]/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2">
           <div className="flex items-center justify-center sm:justify-end gap-2 text-xs sm:text-sm">
-            <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-orange-600" />
-            <span className="text-orange-600 font-medium">Complete your booking in</span>
+            <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-[#234977]" />
+            <span className="text-[#234977] font-medium">Complete your booking in</span>
             <span className="bg-orange-600 text-white px-2 py-0.5 rounded-md font-mono text-xs sm:text-sm">
               {formatTime(timeLeft)}
             </span>
@@ -1079,7 +1057,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
                 {/* Airline Logo and Info */}
                 <div className="flex sm:block items-center gap-3 w-full sm:w-auto">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-500 hover:bg-red-600 rounded-lg flex items-center justify-center">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#234977] rounded-lg flex items-center justify-center">
                     <span className="text-white font-bold text-sm sm:text-lg">
                       {flightDetails.airline.substring(0, 2).toUpperCase()}
                     </span>
@@ -1153,7 +1131,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
                 return (
                   <div key={index} className="bg-white rounded-lg border border-gray-200">
-                    <div className="bg-red-500 text-white px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
+                    <div className="bg-[#234977] text-white px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
                       {getTravelerTypeLabel(
                         traveler.type,
                         travelers.slice(0, index).filter(t => t.type === traveler.type).length
@@ -1674,7 +1652,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                     </button>
                     <button
                       onClick={handleContinue}
-                      className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
+                      className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-[#234977] hover:bg-[#1a3a5c] text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
                     >
                       Continue
                     </button>
