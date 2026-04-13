@@ -164,6 +164,8 @@ const HotelReviewBooking = () => {
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
   const [panNumber, setPanNumber] = useState('');
   const [passportNumber, setPassportNumber] = useState('');
+  const [dynamicPanRequired, setDynamicPanRequired] = useState(false);
+  const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
 
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -596,6 +598,32 @@ const HotelReviewBooking = () => {
         try {
           precheckResponse = await precheckTJ(tjPrecheckPayload);
           console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
+
+          // DYNAMIC COMPLIANCE CHECK
+          const compliance = precheckResponse.body?.status?.compliance;
+          if (compliance) {
+            console.log('[TJ-COMPLIANCE] Requirements from Precheck:', compliance);
+            const needsPan = compliance.panRequired === true;
+            const needsPassport = compliance.passportRequired === true;
+
+            if (needsPan) setDynamicPanRequired(true);
+            if (needsPassport) setDynamicPassportRequired(true);
+
+            // If required but missing, STOP and show fields
+            if ((needsPan && !panNumber) || (needsPassport && !passportNumber)) {
+              console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
+              setIsBooking(false);
+              setShowTravelerForm(true);
+              setBookingError(`This property requires ${needsPan ? 'PAN' : ''}${needsPan && needsPassport ? ' and ' : ''}${needsPassport ? 'Passport' : ''} details to continue.`);
+              
+              // Scroll to form
+              setTimeout(() => {
+                const form = document.getElementById('traveler-form');
+                form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100);
+              return;
+            }
+          }
         } catch (err: any) {
           console.error('Phase 1 (TJ): Precheck Request FAILED', {
             status: err.response?.status,
@@ -684,7 +712,7 @@ const HotelReviewBooking = () => {
           ? precheckResponse.body
           : (precheckResponse.body?.preCheckResponse || precheckResponse.body);
 
-        const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate || preCheckData?.totalnet;
+        const freshTotalNet = preCheckData?.totalNet || preCheckData?.tp || preCheckData?.totalFare || preCheckData?.BookingRate || preCheckData?.totalnet;
         const freshSellingRate = preCheckData?.sellingRate || preCheckData?.SellingRate || preCheckData?.sellingrate;
         const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
         const freshComments = preCheckData?.rateComments || preCheckData?.RateComments || selectedRoom?.rateComments || '';
@@ -762,16 +790,18 @@ const HotelReviewBooking = () => {
               // 1. Add Adults
               for (let i = 0; i < adults; i++) {
                 const isPrimary = (roomIdx === 0 && i === 0);
-                const cleanFN = isPrimary ? firstName : `${firstName}${i + 1}`;
-                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `A${i + 1}` : '');
+                // IMPROVED UNIQUE NAMING
+                const cleanFN = isPrimary ? firstName : `${firstName}${i + 1}Adult`;
+                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `Pax${i + 1}` : '');
 
                 travellerInfo.push({
                   fN: cleanFN.replace(/[^a-zA-Z]/g, ''),
                   lN: cleanLN.replace(/[^a-zA-Z]/g, ''),
                   ti: isPrimary ? title.replace(/\./g, '') : "Mr", // Mr, Mrs, Ms, Miss
                   pt: "ADULT",
-                  ...(isPrimary && panNumber && { pan: panNumber }),
-                  ...(isPrimary && passportNumber && { pNum: passportNumber })
+                  // PROPAGATE COMPLIANCE DATA
+                  ...((isPrimary || dynamicPanRequired) && panNumber && { pan: panNumber }),
+                  ...((isPrimary || dynamicPassportRequired) && passportNumber && { pNum: passportNumber })
                 });
               }
 
@@ -795,7 +825,8 @@ const HotelReviewBooking = () => {
               contacts: [mobile],
               code: ["+91"]
             },
-            paymentInfos: selectedPayment === 'razorpay' ? [{ amount: totalAmount }] : []
+            propertyId: hotelData.id,
+            paymentInfos: [{ amount: freshTotalNet || totalAmount }]
           };
           console.log('Phase 2 (TJ): Commit Request:', JSON.stringify(tjCommitPayload, null, 2));
           commitResponse = await commitTJ(tjCommitPayload);
@@ -804,7 +835,10 @@ const HotelReviewBooking = () => {
           commitResponse = await commitBooking(commitPayload);
         }
 
-        if (commitResponse.status === 'success' || commitResponse.statusCode === 200) {
+        const isSuccessful = (commitResponse.status === 'success' || commitResponse.statusCode === 200) && 
+                            commitResponse.body?.status?.success !== false;
+
+        if (isSuccessful) {
           console.log('--- BOOKING FLOW COMPLETE ---');
 
           const commitData = commitResponse.body;
@@ -1441,36 +1475,38 @@ const HotelReviewBooking = () => {
                       </div>
 
                       {/* PAN & Passport Fields (Conditional) */}
-                      {(selectedRoom?.panRequired || selectedRoom?.passportRequired) && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 p-4 bg-white/10 rounded-lg border border-white/20">
-                          {selectedRoom?.panRequired && (
+                      {(selectedRoom?.panRequired || selectedRoom?.passportRequired || dynamicPanRequired || dynamicPassportRequired) && (
+                        <div id="traveler-form" className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 p-4 bg-white/10 rounded-lg border border-white/20">
+                          {(selectedRoom?.panRequired || dynamicPanRequired) && (
                             <div>
                               <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
                                 PAN Card Number <span className="text-red-400 text-[14px]">*</span>
+                                {dynamicPanRequired && <span className="text-[9px] bg-red-500 text-white px-1 rounded ml-2">Required by Provider</span>}
                               </label>
                               <input
                                 type="text"
                                 value={panNumber}
                                 onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
                                 placeholder="Enter 10-digit PAN"
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.panNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.panNumber || (dynamicPanRequired && !panNumber) ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                               />
-                              {errors.panNumber && <p className="text-red-400 text-[10px] mt-1">{errors.panNumber}</p>}
+                              {(errors.panNumber || (dynamicPanRequired && !panNumber)) && <p className="text-red-400 text-[10px] mt-1">{errors.panNumber || "Required to continue booking"}</p>}
                             </div>
                           )}
-                          {selectedRoom?.passportRequired && (
+                          {(selectedRoom?.passportRequired || dynamicPassportRequired) && (
                             <div>
                               <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
                                 Passport Number <span className="text-red-400 text-[14px]">*</span>
+                                {dynamicPassportRequired && <span className="text-[9px] bg-red-500 text-white px-1 rounded ml-2">Required by Provider</span>}
                               </label>
                               <input
                                 type="text"
                                 value={passportNumber}
                                 onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
                                 placeholder="Enter Passport Number"
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.passportNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.passportNumber || (dynamicPassportRequired && !passportNumber) ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                               />
-                              {errors.passportNumber && <p className="text-red-400 text-[10px] mt-1">{errors.passportNumber}</p>}
+                              {(errors.passportNumber || (dynamicPassportRequired && !passportNumber)) && <p className="text-red-400 text-[10px] mt-1">{errors.passportNumber || "Required to continue booking"}</p>}
                             </div>
                           )}
                         </div>
