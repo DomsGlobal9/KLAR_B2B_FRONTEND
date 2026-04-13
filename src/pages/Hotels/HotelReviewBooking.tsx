@@ -805,11 +805,11 @@ const HotelReviewBooking = () => {
                   lN: cleanLN.replace(/[^a-zA-Z]/g, ''),
                   ti: isPrimary ? title.replace(/\./g, '') : "Mr", // Mr, Mrs, Ms, Miss
                   pt: "ADULT",
-                  // PROPAGATE COMPLIANCE DATA
-                  ...(isPrimary && panNumber && { pan: panNumber }),
-                  ...(isPrimary && passportNumber && { pNum: passportNumber }),
-                  // Aadhar is collected for our records/extra compliance, passed as a custom field if TJ allows
-                  ...(isPrimary && aadharNumber && { aadhar: aadharNumber })
+                  // PROPAGATE COMPLIANCE DATA (Trimmed)
+                  ...(isPrimary && panNumber && { pan: panNumber.trim().toUpperCase() }),
+                  ...(isPrimary && passportNumber && { pNum: passportNumber.trim().toUpperCase() }),
+                  // Aadhar is collected for our records/extra compliance
+                  ...(isPrimary && aadharNumber && { aadhar: aadharNumber.trim() })
                 });
               }
 
@@ -1366,6 +1366,11 @@ const HotelReviewBooking = () => {
                       {passportNumber && (
                         <p className="text-xs text-blue-600 ml-6 mt-1 font-semibold uppercase tracking-wider">
                           Passport: {passportNumber}
+                        </p>
+                      )}
+                      {aadharNumber && (
+                        <p className="text-xs text-blue-600 ml-6 mt-1 font-semibold uppercase tracking-wider">
+                          Aadhar: {aadharNumber}
                         </p>
                       )}
                     </div>
