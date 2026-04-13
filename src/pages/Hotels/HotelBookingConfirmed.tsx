@@ -93,13 +93,19 @@ const HotelBookingConfirmed = () => {
 
   const [timeLeft, setTimeLeft] = useState(120); // 2 minutes
 
-  // Hydration effect - stabilized with bookingId string dependency
+  // Refresh Status effect - runs on load and every poll tick
   const bookingIdFromUrl = searchParamsUrl.get('bookingId');
   useEffect(() => {
-    const hydrate = async () => {
-      if (!state.bookingDetails && bookingIdFromUrl && bookingIdFromUrl !== 'undefined') {
-        setIsLoading(true);
+    const refreshData = async () => {
+      // Refresh if details are missing OR if status is PENDING (polling)
+      const needsData = !bookingData?.bookingDetails || bookingStatus === 'PENDING';
+      
+      if (needsData && bookingIdFromUrl && bookingIdFromUrl !== 'undefined') {
+        // Show indicator on first load only
+        if (!bookingData?.bookingDetails) setIsLoading(true);
+        
         try {
+          console.log(`[TripJack Polling] Fetching latest status... Attempt ${retryCount}`);
           const data = await getHotelBookingDetails(bookingIdFromUrl);
           if (data) {
             setBookingData({
@@ -134,41 +140,40 @@ const HotelBookingConfirmed = () => {
                           lastName: data.guestName?.split(' ').slice(1).join(' '),
                         }
             });
-            setBookingStatus(data.status);
-          } else {
-            setError('Booking not found');
+            
+            if (data.status !== bookingStatus) {
+              console.log(`[TripJack Polling] Status changed: ${bookingStatus} -> ${data.status}`);
+              setBookingStatus(data.status);
+            }
           }
         } catch (err: any) {
-          console.error('Failed to hydrate confirmation page:', err);
-          setError('Failed to load booking details');
+          console.error('Failed to refresh booking status:', err);
+          if (!bookingData?.bookingDetails) setError('Failed to load booking details');
         } finally {
           setIsLoading(false);
         }
       }
     };
-    hydrate();
-  }, [bookingIdFromUrl, state.bookingDetails, retryCount]);
+    refreshData();
+  }, [bookingIdFromUrl, retryCount]); // retryCount triggers re-fetch
 
   // Polling effect for PENDING bookings
   useEffect(() => {
     let pollInterval: NodeJS.Timeout | undefined;
     
-    if (bookingStatus === 'PENDING' && !error && retryCount < 36) { // 36 * 5s = 180s
+    // Stop polling if we reach any terminal state or max attempts
+    const isTerminal = bookingStatus === 'CONFIRMED' || bookingStatus === 'HELD' || bookingStatus === 'FAILED';
+
+    if (bookingStatus === 'PENDING' && !error && !isTerminal && retryCount < 36) {
       pollInterval = setInterval(() => {
         setRetryCount(prev => prev + 1);
-        console.log(`[TripJack Polling] Refreshing status... Attempt ${retryCount + 1}`);
       }, 5000);
     }
     
-    // Stop polling if we reach any terminal state
-    if (bookingStatus === 'CONFIRMED' || bookingStatus === 'HELD' || bookingStatus === 'FAILED') {
-      if (pollInterval) clearInterval(pollInterval);
-    }
-
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [bookingStatus, error, retryCount]);
+  }, [bookingStatus, error]); // Removed retryCount to stop the infinite dependency cycle
 
   // Handle browser back button
   useEffect(() => {

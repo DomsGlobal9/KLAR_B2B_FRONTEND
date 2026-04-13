@@ -838,7 +838,7 @@ const HotelReviewBooking = () => {
               code: ["+91"]
             },
             propertyId: hotelData.id,
-            paymentInfos: [{ amount: freshTotalNet || providerTotal }]
+            paymentInfos: [{ amount: Number((freshTotalNet || providerTotal).toFixed(2)) }]
           };
           console.log('Phase 2 (TJ): Commit Request:', JSON.stringify(tjCommitPayload, null, 2));
           commitResponse = await commitTJ(tjCommitPayload);
