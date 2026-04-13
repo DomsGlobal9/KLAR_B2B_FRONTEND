@@ -164,6 +164,7 @@ const HotelReviewBooking = () => {
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
   const [panNumber, setPanNumber] = useState('');
   const [passportNumber, setPassportNumber] = useState('');
+  const [aadharNumber, setAadharNumber] = useState('');
   const [dynamicPanRequired, setDynamicPanRequired] = useState(false);
   const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
 
@@ -259,12 +260,17 @@ const HotelReviewBooking = () => {
     if (!city) newErrors.city = "City is required";
     if (!postalCode.trim()) newErrors.postalCode = "Postal code is required";
 
-    if (selectedRoom?.panRequired && !panNumber.trim()) {
-      newErrors.panNumber = "PAN Number is required for this booking";
+    // PAN, Aadhar, and Passport are mandatory for the lead passenger (Hotels Only - TJ v3 compliance)
+    if (!panNumber.trim()) {
+      newErrors.panNumber = "PAN Number is required";
     }
-
-    if (selectedRoom?.passportRequired && !passportNumber.trim()) {
-      newErrors.passportNumber = "Passport Number is required for this booking";
+    if (!aadharNumber.trim()) {
+      newErrors.aadharNumber = "Aadhar Number is required";
+    } else if (!/^\d{12}$/.test(aadharNumber.replace(/\s/g, ''))) {
+      newErrors.aadharNumber = "Valid 12-digit Aadhar number required";
+    }
+    if (!passportNumber.trim()) {
+      newErrors.passportNumber = "Passport Number is required";
     }
 
 
@@ -800,8 +806,10 @@ const HotelReviewBooking = () => {
                   ti: isPrimary ? title.replace(/\./g, '') : "Mr", // Mr, Mrs, Ms, Miss
                   pt: "ADULT",
                   // PROPAGATE COMPLIANCE DATA
-                  ...((isPrimary || dynamicPanRequired) && panNumber && { pan: panNumber }),
-                  ...((isPrimary || dynamicPassportRequired) && passportNumber && { pNum: passportNumber })
+                  ...(isPrimary && panNumber && { pan: panNumber }),
+                  ...(isPrimary && passportNumber && { pNum: passportNumber }),
+                  // Aadhar is collected for our records/extra compliance, passed as a custom field if TJ allows
+                  ...(isPrimary && aadharNumber && { aadhar: aadharNumber })
                 });
               }
 
@@ -1485,43 +1493,50 @@ const HotelReviewBooking = () => {
                         {errors.email && <p className="text-red-400 text-[10px] mt-1">{errors.email}</p>}
                       </div>
 
-                      {/* PAN & Passport Fields (Conditional) */}
-                      {(selectedRoom?.panRequired || selectedRoom?.passportRequired || dynamicPanRequired || dynamicPassportRequired) && (
-                        <div id="traveler-form" className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 p-4 bg-white/10 rounded-lg border border-white/20">
-                          {(selectedRoom?.panRequired || dynamicPanRequired) && (
-                            <div>
-                              <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
-                                PAN Card Number <span className="text-red-400 text-[14px]">*</span>
-                                {dynamicPanRequired && <span className="text-[9px] bg-red-500 text-white px-1 rounded ml-2">Required by Provider</span>}
-                              </label>
-                              <input
-                                type="text"
-                                value={panNumber}
-                                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                                placeholder="Enter 10-digit PAN"
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.panNumber || (dynamicPanRequired && !panNumber) ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                              />
-                              {(errors.panNumber || (dynamicPanRequired && !panNumber)) && <p className="text-red-400 text-[10px] mt-1">{errors.panNumber || "Required to continue booking"}</p>}
-                            </div>
-                          )}
-                          {(selectedRoom?.passportRequired || dynamicPassportRequired) && (
-                            <div>
-                              <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
-                                Passport Number <span className="text-red-400 text-[14px]">*</span>
-                                {dynamicPassportRequired && <span className="text-[9px] bg-red-500 text-white px-1 rounded ml-2">Required by Provider</span>}
-                              </label>
-                              <input
-                                type="text"
-                                value={passportNumber}
-                                onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
-                                placeholder="Enter Passport Number"
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.passportNumber || (dynamicPassportRequired && !passportNumber) ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                              />
-                              {(errors.passportNumber || (dynamicPassportRequired && !passportNumber)) && <p className="text-red-400 text-[10px] mt-1">{errors.passportNumber || "Required to continue booking"}</p>}
-                            </div>
-                          )}
+                      {/* PAN, Aadhar & Passport Fields (Always Visible for Hotels) */}
+                      <div id="traveler-form" className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 p-4 bg-white/10 rounded-lg border border-white/20">
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
+                            PAN Card Number <span className="text-red-400 text-[14px]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={panNumber}
+                            onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                            placeholder="10-digit PAN"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.panNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          />
+                          {errors.panNumber && <p className="text-red-400 text-[10px] mt-1">{errors.panNumber}</p>}
                         </div>
-                      )}
+
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
+                            Aadhar Number <span className="text-red-400 text-[14px]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={aadharNumber}
+                            onChange={(e) => setAadharNumber(e.target.value.replace(/\D/g, '').substring(0, 12))}
+                            placeholder="12-digit UID"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.aadharNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          />
+                          {errors.aadharNumber && <p className="text-red-400 text-[10px] mt-1">{errors.aadharNumber}</p>}
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
+                            Passport Number <span className="text-red-400 text-[14px]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={passportNumber}
+                            onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
+                            placeholder="Passport No."
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.passportNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          />
+                          {errors.passportNumber && <p className="text-red-400 text-[10px] mt-1">{errors.passportNumber}</p>}
+                        </div>
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">

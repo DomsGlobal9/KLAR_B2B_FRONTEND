@@ -201,10 +201,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
   });
 
   const handleSelect = () => {
-    if (onRequireLogin) {
-      onRequireLogin();
-      return;
-    }
+    // if (onRequireLogin) {
+    //   onRequireLogin();
+    //   return;
+    // }
 
     const roomData = buildRoomData();
     if (onSelect) {
@@ -920,7 +920,7 @@ const HotelDetailPage = () => {
 
   const hasFetchedRef = useRef(false);
 
-  const { isAuthenticated } = useAuth();
+  // const { isAuthenticated } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
