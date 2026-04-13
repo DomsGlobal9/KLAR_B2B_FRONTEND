@@ -348,6 +348,10 @@ const HotelReviewBooking = () => {
     Number(commissionTDS) -
     totalDiscount;
 
+  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
+  // This is what we send back to TJ/RG to avoid price mismatch errors
+  const providerTotal = Number(baseFare) + Number(taxesFees) - totalDiscount;
+
   useEffect(() => {
     const hydrate = async () => {
       if (!isHydrating) return;
@@ -501,7 +505,7 @@ const HotelReviewBooking = () => {
         BookingRate: Number(
           roomsToBook.reduce((s, r) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0).toFixed(2)
         ),
-        sellingRate: Number(totalAmount.toFixed(2)),
+        sellingRate: Number(providerTotal.toFixed(2)),
         Session: sessionId,
         RoomSelection: roomsToBook.map((room, roomIdx) => {
           const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -834,7 +838,7 @@ const HotelReviewBooking = () => {
               code: ["+91"]
             },
             propertyId: hotelData.id,
-            paymentInfos: [{ amount: freshTotalNet || totalAmount }]
+            paymentInfos: [{ amount: freshTotalNet || providerTotal }]
           };
           console.log('Phase 2 (TJ): Commit Request:', JSON.stringify(tjCommitPayload, null, 2));
           commitResponse = await commitTJ(tjCommitPayload);
