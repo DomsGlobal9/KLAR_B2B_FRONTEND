@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plane, CheckCircle } from 'lucide-react';
+import { Plane, CheckCircle, X } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
 import { checkPriceAvailability } from '../../../../api/flights.api';
 
@@ -19,7 +19,7 @@ interface StoredFareData {
     fareType: string;
     totalFare: number;
     currency: string;
-    flight?: FlightOption; // Store full flight object for persistence
+    flight?: FlightOption;
 }
 
 export default function SelectedFlightsBottomBar({
@@ -36,14 +36,27 @@ export default function SelectedFlightsBottomBar({
     const [isExpanded, setIsExpanded] = useState(false);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-    // Function to load stored selections from sessionStorage
+    // Function to load stored selections from sessionStorage and filter for current segments
     const loadStoredSelections = () => {
         const stored = sessionStorage.getItem('selectedMultiCityFares');
         if (stored) {
             try {
                 const parsed = JSON.parse(stored);
-                console.log("Session data loaded in Bottom bar", parsed);
-                setStoredSelections(Array.isArray(parsed) ? parsed : []);
+                console.log("All stored fares from session:", parsed);
+                
+                // Filter stored selections to only match current segments
+                const filteredSelections = parsed.filter((selection: StoredFareData) => {
+                    // Check if this stored selection matches any current segment
+                    return segments.some(segment => {
+                        const fromCode = extractCodeFromLocation(segment.from || '');
+                        const toCode = extractCodeFromLocation(segment.to || '');
+                        return selection.fromLocation?.code === fromCode && 
+                               selection.toLocation?.code === toCode;
+                    });
+                });
+                
+                console.log("Filtered selections for current segments:", filteredSelections);
+                setStoredSelections(Array.isArray(filteredSelections) ? filteredSelections : []);
             } catch (error) {
                 console.error('Error parsing stored fare data:', error);
                 setStoredSelections([]);
@@ -54,17 +67,14 @@ export default function SelectedFlightsBottomBar({
     };
 
     useEffect(() => {
-        // Initial load
         loadStoredSelections();
 
-        // Listen for storage changes (when other tabs/components update storage)
         const handleStorageChange = (e: StorageEvent) => {
             if (e.key === 'selectedMultiCityFares') {
                 loadStoredSelections();
             }
         };
 
-        // Custom event listener for same-tab updates
         const handleCustomStorage = () => {
             loadStoredSelections();
         };
@@ -76,13 +86,11 @@ export default function SelectedFlightsBottomBar({
             window.removeEventListener('storage', handleStorageChange);
             window.removeEventListener('selectedFaresUpdated', handleCustomStorage);
         };
-    }, []);
+    }, [segments]); // Add segments as dependency to re-filter when segments change
 
-
-    // Also reload when selectedFlights changes (prop from parent)
     useEffect(() => {
         loadStoredSelections();
-    }, [selectedFlights]);
+    }, [selectedFlights, segments]);
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('en-IN', {
@@ -99,9 +107,6 @@ export default function SelectedFlightsBottomBar({
         return match && match[1] ? match[1] : locationString;
     };
 
-    /**
-     * Check if a segment has matching stored fare data
-     */
     const hasStoredSelection = (segment: FlightSegment, _index: number): boolean => {
         const fromCode = extractCodeFromLocation(segment.from || '');
         const toCode = extractCodeFromLocation(segment.to || '');
@@ -112,9 +117,6 @@ export default function SelectedFlightsBottomBar({
         );
     };
 
-    /**
-     * Check if a segment has both location match AND fare ID match (fully selected)
-     */
     const isFullySelected = (segment: FlightSegment, index: number): boolean => {
         const flight = selectedFlights.get(index);
         if (!flight) return false;
@@ -129,9 +131,6 @@ export default function SelectedFlightsBottomBar({
         );
     };
 
-    /**
-     * Get stored fare data for a specific segment
-     */
     const getStoredFareForSegment = (segment: FlightSegment): StoredFareData | undefined => {
         const fromCode = extractCodeFromLocation(segment.from || '');
         const toCode = extractCodeFromLocation(segment.to || '');
@@ -142,9 +141,6 @@ export default function SelectedFlightsBottomBar({
         );
     };
 
-    /**
-     * Check if a segment is selected (either through selectedFlights or storedSelections)
-     */
     const isSegmentSelected = (index: number): boolean => {
         const flight = selectedFlights.get(index);
         if (flight) return true;
@@ -155,7 +151,6 @@ export default function SelectedFlightsBottomBar({
         return hasStoredSelection(segment, index);
     };
 
-    // Calculate selected count based on both selectedFlights AND storedSelections
     const selectedCount = segments.reduce((count, _segment, index) => {
         return count + (isSegmentSelected(index) ? 1 : 0);
     }, 0);
@@ -167,65 +162,140 @@ export default function SelectedFlightsBottomBar({
         if (!allSelected) return;
 
         setIsBooking(true);
-        setErrorBanner(null); // Clear previous errors
+        setErrorBanner(null);
+        
         try {
-            // Collect all fare IDs from selected flights
+            // Collect all fare IDs from stored selections that match current segments
             const fareIds: string[] = [];
-
-            // Get fare IDs from selectedFlights
-            selectedFlights.forEach((flight) => {
-                if (flight.id) {
-                    fareIds.push(flight.id);
-                }
-            });
-
-            // Get fare IDs from storedSelections for segments without selected flights
-            segments.forEach((segment, index) => {
-                if (!selectedFlights.get(index)) {
-                    const storedFare = getStoredFareForSegment(segment);
-                    if (storedFare?.selectedFareId) {
-                        fareIds.push(storedFare.selectedFareId);
+            
+            // Only get fare IDs for current segments from stored selections
+            segments.forEach((segment) => {
+                const fromCode = extractCodeFromLocation(segment.from || '');
+                const toCode = extractCodeFromLocation(segment.to || '');
+                
+                // Find matching stored selection for this segment
+                const matchingSelection = storedSelections.find(selection =>
+                    selection.fromLocation?.code === fromCode &&
+                    selection.toLocation?.code === toCode
+                );
+                
+                if (matchingSelection?.selectedFareId) {
+                    fareIds.push(matchingSelection.selectedFareId);
+                } else {
+                    // Also check selectedFlights if no stored selection
+                    const flightForSegment = Array.from(selectedFlights.entries()).find(
+                        ([index]) => index === segments.findIndex(s => 
+                            extractCodeFromLocation(s.from || '') === fromCode && 
+                            extractCodeFromLocation(s.to || '') === toCode
+                        )
+                    );
+                    if (flightForSegment && flightForSegment[1].id) {
+                        fareIds.push(flightForSegment[1].id);
                     }
                 }
             });
 
+            console.log("Collected fare IDs for current segments:", fareIds);
+            console.log("Expected number of fare IDs:", segments.length);
+            console.log("Actual fare IDs count:", fareIds.length);
+
+            if (fareIds.length !== segments.length) {
+                console.error(`Mismatch: Got ${fareIds.length} fare IDs but need ${segments.length}`);
+                setErrorBanner(`Please ensure all ${segments.length} segments have selected flights.`);
+                setIsBooking(false);
+                return;
+            }
+
             if (fareIds.length === 0) {
                 console.error('No fare IDs found');
                 setErrorBanner('No flight selections found to book. Please select flights.');
+                setIsBooking(false);
                 return;
             }
 
             console.log("Calling checkPriceAvailability with fareIds:", fareIds);
 
-            // Call the API with fare IDs
+            // Call the API
             const response = await checkPriceAvailability(fareIds);
-
+            
             console.log('Price availability response:', response);
-
-            // Store the response in sessionStorage if needed
-            sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(response));
-
-            // Proceed with booking
-            onBookNow();
+            
+            // Check if response is successful
+            if (response && response.success === true) {
+                // Store the response if successful
+                sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(response));
+                
+                // Store selected fare IDs
+                sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
+                
+                // Store the selected flights data for the traveller info page
+                const bookingData = {
+                    selectedFlights: Array.from(selectedFlights.entries()).map(([index, flight]) => ({
+                        segmentIndex: index,
+                        flight: flight,
+                        from: segments[index]?.from,
+                        to: segments[index]?.to,
+                        date: segments[index]?.date,
+                        fareId: flight.id
+                    })),
+                    storedSelections: storedSelections,
+                    fareIds: fareIds,
+                    totalSegments: segments.length,
+                    segments: segments,
+                    totalPrice: calculateTotalPrice()
+                };
+                
+                sessionStorage.setItem('multiCityBookingData', JSON.stringify(bookingData));
+                
+                // Also store in the format expected by MultiCityFlight
+                const selectedFlightData = {
+                    tripType: 'multicity',
+                    segments: segments,
+                    storedSelections: storedSelections,
+                    fareIds: fareIds,
+                    totalPrice: calculateTotalPrice()
+                };
+                sessionStorage.setItem('selectedFlight', JSON.stringify(selectedFlightData));
+                
+                // Only proceed to next page if API call was successful
+                setIsBooking(false);
+                onBookNow();
+            } else {
+                // API returned unsuccessful response
+                const errorMessage = response?.message || 'Price verification failed. Please try again.';
+                setErrorBanner(errorMessage);
+                setIsBooking(false);
+            }
 
         } catch (error: any) {
             console.error('Failed to verify price availability:', error);
-            setErrorBanner(error.response?.data?.message || 'Failed to verify price availability. Please try again.');
-        } finally {
+            
+            // Show error message based on error type
+            let errorMessage = 'Unable to verify prices. Please check your connection and try again.';
+            
+            if (error.response?.status === 404) {
+                errorMessage = 'Price verification service is temporarily unavailable. Please try again later.';
+            } else if (error.response?.status === 400) {
+                errorMessage = error.response?.data?.message || 'Invalid request. Please check your selections.';
+            } else if (error.response?.status === 500) {
+                errorMessage = 'Server error. Please try again later.';
+            } else if (error.message === 'Network Error') {
+                errorMessage = 'Network error. Please check your internet connection.';
+            }
+            
+            setErrorBanner(errorMessage);
             setIsBooking(false);
+            // Do NOT call onBookNow() here - only on success
         }
     };
 
-    // Calculate total price including stored selections
     const calculateTotalPrice = () => {
         let total = 0;
 
-        // Add prices from selectedFlights
         selectedFlights.forEach((flight) => {
             total += getFlightPrice(flight);
         });
 
-        // Add prices from storedSelections for segments without selected flights
         segments.forEach((segment, index) => {
             if (!selectedFlights.get(index)) {
                 const storedFare = getStoredFareForSegment(segment);
@@ -241,17 +311,22 @@ export default function SelectedFlightsBottomBar({
     const displayTotalPrice = calculateTotalPrice();
 
     return (
-        <div className=" bg-white  z-40">
+        <div className="bg-white z-40">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                {/* Selected Flights Summary */}
                 {/* Error Banner */}
                 {errorBanner && (
                     <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center justify-between">
                         <div className="flex items-center gap-2">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
                             <span>{errorBanner}</span>
                         </div>
-                        <button onClick={() => setErrorBanner(null)} className="text-red-400 hover:text-red-600">
-                            <Plane className="w-4 h-4 rotate-90" /> {/* Using Plane as a temporary close icon to avoid extra imports if not needed, or just X if it was there */}
+                        <button 
+                            onClick={() => setErrorBanner(null)} 
+                            className="text-red-400 hover:text-red-600 transition-colors"
+                        >
+                            <X className="w-4 h-4" />
                         </button>
                     </div>
                 )}
@@ -281,7 +356,7 @@ export default function SelectedFlightsBottomBar({
                         {isBooking ? (
                             <>
                                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                Checking Price...
+                                Verifying Prices...
                             </>
                         ) : (
                             'Book Now'
@@ -308,7 +383,6 @@ export default function SelectedFlightsBottomBar({
                                         ${fullySelected ? 'border-green-500 bg-green-50' : ''}
                                         flex items-center justify-between gap-2`}
                                 >
-                                    {/* Flight Info */}
                                     <div className="text-left">
                                         <div className="flex items-center gap-1 text-sm font-medium">
                                             <span>{segment.from}</span>
@@ -320,7 +394,6 @@ export default function SelectedFlightsBottomBar({
                                         </div>
                                     </div>
 
-                                    {/* Fare Indication */}
                                     <div className="text-right flex items-center gap-2">
                                         {flight ? (
                                             <>
