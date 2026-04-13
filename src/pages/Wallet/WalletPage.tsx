@@ -101,7 +101,7 @@ const WalletPage: React.FC = () => {
     return (
         <div className="min-h-screen bg-[#F9FAFB] flex flex-col">
             {/* Dark professional navbar for dashboard */}
-            <MainNavbar bgColor="bg-[#1E293B]" textColor="text-gray-200" />
+            <MainNavbar showHomeOnly={true} />
 
             <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
                 {/* Header */}

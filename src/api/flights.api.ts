@@ -457,9 +457,15 @@ export const bookingService = {
         return response.data;
     },
 
-    // All User Bookings (if needed later)
-    getUserBookings: async (page = 1, limit = 10) => {
-        const response = await flightsAPI.get(`api/flights/my-booking/user?page=${page}&limit=${limit}`);
+    // All User Bookings
+    getUserBookings: async (token?: string, page = 1, limit = 10) => {
+        const headers: any = {};
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        const response = await flightsAPI.get(`/api/flights/my-booking/user?page=${page}&limit=${limit}`, {
+            headers: Object.keys(headers).length ? headers : undefined,
+        });
         return response.data;
     }
 };

@@ -3,6 +3,7 @@ import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../../api/flights.api';
 import { useAppSelector } from '../../app/hooks';
+import { Plane, Hotel, FileText, Shield, Calendar } from 'lucide-react';
 
 interface Segment {
   fD?: {
@@ -646,8 +647,11 @@ const MyBookingsPage = () => {
   const [pagination, setPagination] = useState(null);
 
   const mainTabs = [
-    { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
-    { id: 'flight', label: 'Flight Bookings', icon: '✈️' }
+    { id: 'flight', label: 'Flights', icon: <Plane className="w-4 h-4" /> },
+    { id: 'hotel', label: 'Hotels', icon: <Hotel className="w-4 h-4" /> },
+    { id: 'visa', label: 'Visa', icon: <FileText className="w-4 h-4" /> },
+    { id: 'insurance', label: 'Insurance', icon: <Shield className="w-4 h-4" /> },
+    { id: 'holiday', label: 'Holiday', icon: <Calendar className="w-4 h-4" /> }
   ];
 
   const subTabs = [
@@ -660,14 +664,23 @@ const MyBookingsPage = () => {
   // Fetch flight bookings when component mounts or when mainTab changes to flight
   useEffect(() => {
     const fetchFlightBookings = async () => {
-      if (mainTab !== 'flight') return;
+      setError(null);
+      
+      if (mainTab !== 'flight') {
+        const serviceLabel = mainTabs.find(t => t.id === mainTab)?.label.toLowerCase() || 'booking';
+        const subLabel = subTab !== 'all' ? `${subTab} ` : '';
+        setBookings([]);
+        setLoading(false);
+        setError(`Failed to load ${subLabel}${serviceLabel} bookings. Please try again later.`);
+        return;
+      }
 
       setLoading(true);
       setError(null);
 
       try {
         // Get token from localStorage
-        const token = localStorage.getItem('authToken');
+        const token = localStorage.getItem('token');
 
         // Prioritize real user ID from Redux auth state
         let userId = user?._id || user?.id || '';
@@ -687,14 +700,22 @@ const MyBookingsPage = () => {
 
         console.log("Fetching bookings for user:", userId);
 
-        // Make API call with userId if available
-        const response = await getMyFlightBookings(token, userId);
+        // Make API call using the dedicated user bookings service
+        const response = await bookingService.getUserBookings(token);
         console.log("API Response:", response);
 
         // Check if response has the expected structure
-        if (response?.data?.bookings && Array.isArray(response.data.bookings)) {
-          setBookings(response.data.bookings);
-          setPagination(response.data.pagination || null);
+        if (response?.data && Array.isArray(response.data)) {
+          // Structure: { data: [...], total: ... }
+          setBookings(response.data);
+          setPagination({
+            currentPage: 1,
+            totalPages: Math.ceil((response.total || 0) / 10),
+            totalItems: response.total || 0,
+            itemsPerPage: 10,
+            hasNextPage: (response.total || 0) > 10,
+            hasPrevPage: false
+          });
         } else if (response?.bookings && Array.isArray(response.bookings)) {
           // Alternative structure
           setBookings(response.bookings);
@@ -704,12 +725,14 @@ const MyBookingsPage = () => {
           setBookings(response);
         } else {
           console.error('Unexpected response structure:', response);
-          setError('Unexpected response format from server');
+          setError('No bookings data found or unexpected format');
           setBookings([]);
         }
       } catch (err) {
-        console.error('Error fetching flight bookings:', err);
-        setError('Failed to load flight bookings. Please try again later.');
+        console.error(`Error fetching ${mainTab} bookings:`, err);
+        const serviceLabel = mainTabs.find(t => t.id === mainTab)?.label.toLowerCase() || 'booking';
+        const subLabel = subTab !== 'all' ? `${subTab} ` : '';
+        setError(`Failed to load ${subLabel}${serviceLabel} bookings. Please try again later.`);
         setBookings([]);
       } finally {
         setLoading(false);
@@ -717,7 +740,7 @@ const MyBookingsPage = () => {
     };
 
     fetchFlightBookings();
-  }, [mainTab]);
+  }, [mainTab, subTab]);
 
   // Handle outside click for filter dropdown
   useEffect(() => {
@@ -873,27 +896,46 @@ const MyBookingsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <PackagesHeader activeService="flights" />
+      <PackagesHeader activeService="flights" showHomeOnly={true} />
 
       <div className="flex-1 container mx-auto px-4 pt-36 pb-8 max-w-5xl">
         {/* Page Title */}
-        <div className="mb-6">
-          <h1 className="text-2xl md:text-4xl font-bold text-gray-900">My Bookings</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and track all your flight and hotel bookings</p>
+        <div className="mb-4">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">My Bookings</h1>
+          <p className="text-sm text-gray-500">Manage and track all your flight and hotel bookings</p>
         </div>
 
+        {/* Main Service Tabs (Pill style filter bar) */}
+        <div className="flex flex-wrap items-center bg-[#f3f4f6]/80 p-1.5 rounded-2xl w-full mb-8 shadow-sm border border-gray-200/50 backdrop-blur-md gap-2">
+          {mainTabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setMainTab(tab.id)}
+              className={`flex-1 flex items-center justify-center gap-3 px-8 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 ${
+                mainTab === tab.id
+                  ? 'bg-white text-gray-900 shadow-md ring-1 ring-black/5 scale-[1.02]'
+                  : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
+              }`}
+            >
+              <span className={`${mainTab === tab.id ? 'text-blue-600' : 'text-[#9ca3af]'} transition-colors`}>
+                {tab.icon}
+              </span>
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
         {/* Sub Tabs and Filter Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
           <div className="border-b border-gray-200 flex-1">
-            <nav className="flex space-x-6">
+            <nav className="flex space-x-8">
               {subTabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setSubTab(tab.id)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${subTab === tab.id
+                  className={`py-3 px-1 border-b-2 font-semibold text-sm transition-all relative ${subTab === tab.id
                     ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
                   {tab.label}
@@ -910,7 +952,7 @@ const MyBookingsPage = () => {
             </nav>
           </div>
 
-          {/* Filter Button */}
+          {/* Filter Button - Commented out as requested
           <div className="relative" ref={filterDropdownRef}>
             <button
               onClick={() => setShowFilters(!showFilters)}
@@ -922,7 +964,6 @@ const MyBookingsPage = () => {
               Filter
             </button>
 
-            {/* Filter Dropdown */}
             {showFilters && (
               <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-10">
                 <div className="p-4">
@@ -957,6 +998,7 @@ const MyBookingsPage = () => {
               </div>
             )}
           </div>
+          */}
         </div>
 
         {/* Loading State */}
@@ -968,8 +1010,8 @@ const MyBookingsPage = () => {
         )}
 
         {/* Error State */}
-        {error && mainTab === 'flight' && (
-          <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm max-w-2xl mx-auto">
+        {error && (
+          <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm w-full">
             <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <span className="text-4xl">⚠️</span>
             </div>
@@ -999,20 +1041,20 @@ const MyBookingsPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 bg-white rounded-lg">
-                <div className="text-6xl mb-4">📅</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
-                <p className="text-gray-600 mb-6">
-                  {mainTab === 'hotel'
-                    ? "You don't have any hotel bookings yet."
-                    : subTab === 'all' ? "You don't have any flight bookings yet. Start planning your next trip!" :
-                      subTab === 'upcoming' ? "You don't have any upcoming flight bookings." :
-                        subTab === 'past' ? "You don't have any past flight bookings." :
-                          "You don't have any cancelled flight bookings."
-                  }
+              <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm">
+                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <span className="text-4xl">📅</span>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-2">No bookings found</h3>
+                <p className="text-gray-500 mb-8 max-w-lg mx-auto">
+                  {(() => {
+                    const serviceLabel = mainTabs.find(t => t.id === mainTab)?.label || 'booking';
+                    if (subTab === 'all') return `You don't have any ${serviceLabel.toLowerCase()} bookings yet. Start planning your next trip!`;
+                    return `You don't have any ${subTab} ${serviceLabel.toLowerCase()} bookings at the moment.`;
+                  })()}
                 </p>
-                <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                  Browse {mainTab === 'hotel' ? 'Hotels' : 'Flights'}
+                <button className="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl active:scale-95">
+                  Browse {mainTabs.find(t => t.id === mainTab)?.label || 'Bookings'}
                 </button>
               </div>
             )}
