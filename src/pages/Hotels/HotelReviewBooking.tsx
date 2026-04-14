@@ -348,6 +348,10 @@ const HotelReviewBooking = () => {
     Number(commissionTDS) -
     totalDiscount;
 
+  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
+  // This is what we send back to TJ/RG to avoid price mismatch errors
+  const providerTotal = Number(baseFare) + Number(taxesFees) - totalDiscount;
+
   useEffect(() => {
     const hydrate = async () => {
       if (!isHydrating) return;
@@ -501,7 +505,7 @@ const HotelReviewBooking = () => {
         BookingRate: Number(
           roomsToBook.reduce((s, r) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0).toFixed(2)
         ),
-        sellingRate: Number(totalAmount.toFixed(2)),
+        sellingRate: Number(providerTotal.toFixed(2)),
         Session: sessionId,
         RoomSelection: roomsToBook.map((room, roomIdx) => {
           const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -805,11 +809,11 @@ const HotelReviewBooking = () => {
                   lN: cleanLN.replace(/[^a-zA-Z]/g, ''),
                   ti: isPrimary ? title.replace(/\./g, '') : "Mr", // Mr, Mrs, Ms, Miss
                   pt: "ADULT",
-                  // PROPAGATE COMPLIANCE DATA
-                  ...(isPrimary && panNumber && { pan: panNumber }),
-                  ...(isPrimary && passportNumber && { pNum: passportNumber }),
-                  // Aadhar is collected for our records/extra compliance, passed as a custom field if TJ allows
-                  ...(isPrimary && aadharNumber && { aadhar: aadharNumber })
+                  // PROPAGATE COMPLIANCE DATA (Trimmed)
+                  ...(isPrimary && panNumber && { pan: panNumber.trim().toUpperCase() }),
+                  ...(isPrimary && passportNumber && { pNum: passportNumber.trim().toUpperCase() }),
+                  // Aadhar is collected for our records/extra compliance
+                  ...(isPrimary && aadharNumber && { aadhar: aadharNumber.trim() })
                 });
               }
 
@@ -834,7 +838,7 @@ const HotelReviewBooking = () => {
               code: ["+91"]
             },
             propertyId: hotelData.id,
-            paymentInfos: [{ amount: freshTotalNet || totalAmount }]
+            paymentInfos: [{ amount: freshTotalNet || providerTotal }]
           };
           console.log('Phase 2 (TJ): Commit Request:', JSON.stringify(tjCommitPayload, null, 2));
           commitResponse = await commitTJ(tjCommitPayload);
@@ -1366,6 +1370,11 @@ const HotelReviewBooking = () => {
                       {passportNumber && (
                         <p className="text-xs text-blue-600 ml-6 mt-1 font-semibold uppercase tracking-wider">
                           Passport: {passportNumber}
+                        </p>
+                      )}
+                      {aadharNumber && (
+                        <p className="text-xs text-blue-600 ml-6 mt-1 font-semibold uppercase tracking-wider">
+                          Aadhar: {aadharNumber}
                         </p>
                       )}
                     </div>
