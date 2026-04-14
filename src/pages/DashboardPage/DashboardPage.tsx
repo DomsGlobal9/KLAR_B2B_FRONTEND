@@ -7,6 +7,7 @@ import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
+import { ROUTES } from '../../routes/routes.config'; 
 
 interface DashboardProps {
   onLogout: () => void;
@@ -30,6 +31,11 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  // Handle login button click - navigate to /b2b
+  const handleLoginClick = () => {
+    navigate(ROUTES.LOGIN); // This will navigate to '/b2b'
+  };
 
   useEffect(() => {
     if (user) {
@@ -121,7 +127,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       </div>
                     ) : (
                       <button
-                        onClick={onLogout}
+                        onClick={handleLoginClick} // Updated from onLogout to handleLoginClick
                         className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
                       >
                         Login | Create Account
@@ -157,7 +163,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
         </div>
       </div>
 
-      
+
     </div>
   );
 }

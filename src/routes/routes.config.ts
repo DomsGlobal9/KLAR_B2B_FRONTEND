@@ -1,7 +1,7 @@
 // Route configuration constants
 export const ROUTES = {
   // Public routes
-  LOGIN: '/login',
+  LOGIN: '/b2b',
   SIGNUP: '/signup',
 
   // Protected routes
