@@ -19,7 +19,8 @@ import {
 } from '../services/addonsPricing';
 
 
-import { createInstantBooking, getBookingDetails } from '../api/flights.api';;
+import { createInstantBooking, getBookingDetails } from '../api/flights.api';
+import { createOrder } from '../api/payment.service';
 import { useNavigate } from 'react-router-dom';
 import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
 import BaggageSelectionComponent from './SeatSelection/BaggageSelectionComponent';
@@ -89,6 +90,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
   const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>({});
   const [availableSegments, setAvailableSegments] = useState<string[]>([]);
   const [currentSegmentId, setCurrentSegmentId] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<string>('');
 
   const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: string } }>({});
 
@@ -641,12 +643,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
       console.log('No seats currently selected');
     }
   }, [selectedSeatPrices]);
-
-
-
-
-
-
 
   const handleContinue = async () => {
     if (activeSubTab === 'seat') {
@@ -1578,23 +1574,34 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                         <span className="text-gray-900">{pricing.currency || 'INR'} 0.00</span>
                       </div>
 
-                      {/* Markup Price */}
-                      <div className="flex justify-between items-center text-sm pt-2 border-t border-gray-200">
-                        <span className="text-gray-600 font-medium">Markup Price</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          placeholder="0.00"
-                          value={makedPrice || ''}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === '' || /^\d*\.?\d*$/.test(value)) {
-                              setMakedPrice(value === '' ? 0 : parseFloat(value));
-                            }
-                          }}
-                          className="w-32 px-3 py-1.5 text-right border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
+                      {/* Payment Method Section */}
+                      <div className="pt-3 pb-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Payment Method
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                            <input
+                              type="radio"
+                              name="paymentMethod"
+                              value="wallet"
+                              onChange={(e) => setPaymentMethod(e.target.value)}
+                              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span className="ml-3 text-sm font-medium text-gray-900">Wallet</span>
+                          </label>
+
+                          <label className="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                            <input
+                              type="radio"
+                              name="paymentMethod"
+                              value="upi"
+                              onChange={(e) => setPaymentMethod(e.target.value)}
+                              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span className="ml-3 text-sm font-medium text-gray-900">UPI</span>
+                          </label>
+                        </div>
                       </div>
                     </div>
 
@@ -1621,21 +1628,182 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                         </div>
                       )}
 
-                      <button
-                        onClick={handleContinue}
-                        disabled={isProcessing}
-                        className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors ${isProcessing ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-900 hover:bg-blue-800 text-white'}`}
-                      >
-                        {isProcessing ? (
-                          <div className="flex items-center justify-center gap-2">
-                            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            <span>Processing...</span>
-                          </div>
-                        ) : 'Continue'}
-                      </button>
+                      {/* Button Group */}
+                      <div className="space-y-3">
+                        {/* Pay Now Button */}
+                        <button
+                          onClick={async () => {
+                            console.log('Pay Now clicked with payment method:', paymentMethod);
+
+                            if (!paymentMethod) {
+                              alert('Please select a payment method');
+                              return;
+                            }
+
+                            if (paymentMethod === 'wallet') {
+                              console.log('Wallet payment selected - Coming Soon');
+                              alert('Wallet payment feature is coming soon!');
+                              return;
+                            }
+
+                            if (paymentMethod === 'upi') {
+                              setIsProcessing(true);
+                              setBookingError(null);
+
+                              try {
+                                // Get user data from sessionStorage
+                                const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
+                                const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+
+                                // Calculate total amount
+                                const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + (item.price || 0), 0);
+
+                                let mealTotal = 0;
+                                Object.values(selectedMealsPerTravelerPerSegment).forEach((travelerSelections) => {
+                                  Object.entries(travelerSelections || {}).forEach(([segmentId, segmentMeals]) => {
+                                    Object.entries(segmentMeals || {}).forEach(([mealId, quantity]) => {
+                                      if (quantity <= 0) return;
+                                      let pricePerItem = 0;
+                                      const flights = priceData?.data?.flights || [];
+                                      for (const flight of flights) {
+                                        const fareOptions = flight?.fareOptions?.[0];
+                                        if (!fareOptions?.meals) continue;
+                                        const segmentMealsData = fareOptions.meals[segmentId] || [];
+                                        const match = mealId.match(/meal_.*_(\d+)$/);
+                                        if (match && match[1]) {
+                                          const idx = parseInt(match[1]);
+                                          if (segmentMealsData[idx]) {
+                                            pricePerItem = segmentMealsData[idx].amount || 0;
+                                            break;
+                                          }
+                                        }
+                                      }
+                                      mealTotal += pricePerItem * quantity;
+                                    });
+                                  });
+                                });
+
+                                let baggageTotal = 0;
+                                Object.values(selectedBaggagePerTravelerPerSegment).forEach((travelerSelections) => {
+                                  Object.entries(travelerSelections || {}).forEach(([segmentId, segmentBaggage]) => {
+                                    Object.entries(segmentBaggage || {}).forEach(([baggageId, quantity]) => {
+                                      if (quantity <= 0) return;
+                                      let pricePerItem = 0;
+                                      const flights = priceData?.data?.flights || [];
+                                      for (const flight of flights) {
+                                        const fareOptions = flight?.fareOptions?.[0];
+                                        if (!fareOptions?.baggageOptions) continue;
+                                        const segmentBaggageData = fareOptions.baggageOptions[segmentId] || [];
+                                        const match = baggageId.match(/baggage_.*_(\d+)$/);
+                                        if (match && match[1]) {
+                                          const idx = parseInt(match[1]);
+                                          if (segmentBaggageData[idx]) {
+                                            pricePerItem = segmentBaggageData[idx].amount || 0;
+                                            break;
+                                          }
+                                        }
+                                      }
+                                      baggageTotal += pricePerItem * quantity;
+                                    });
+                                  });
+                                });
+
+                                const addonsTotal = seatTotal + mealTotal + baggageTotal;
+                                const totalFareWithTaxes = priceData?.data?.totalPrice?.totalFare || 0;
+                                const amountToCharge = totalFareWithTaxes + addonsTotal;
+
+                                // Get user ID (you may need to adjust this based on your user data structure)
+                                const userId = travelerInfo?.userId || travelerInfo?.email || 'guest_' + Date.now();
+
+                                // Get customer phone
+                                const customerPhone = travelerInfo?.contactDetails?.mobileNumber ||
+                                  travelerInfo?.phone ||
+                                  travelerInfo?.mobile ||
+                                  '9876543210';
+
+                                // Create order payload
+                                const orderPayload = {
+                                  amount: Math.round(amountToCharge),
+                                  userId: userId,
+                                  customerPhone: customerPhone
+                                };
+
+                                console.log('Creating order with payload:', orderPayload);
+
+                                // Call the createOrder API
+                                const orderResponse = await createOrder(orderPayload);
+
+                                console.log('Order created successfully:', orderResponse);
+
+                                if (orderResponse?.success && orderResponse?.data) {
+                                  console.log('Order ID:', orderResponse.data.orderId);
+                                  console.log('CF Order ID:', orderResponse.data.cfOrderId);
+                                  console.log('Payment Session ID:', orderResponse.data.paymentSessionId);
+                                  console.log('Amount:', orderResponse.data.amount);
+                                  console.log('Currency:', orderResponse.data.currency);
+                                  console.log('Status:', orderResponse.data.status);
+
+                                  // You can redirect to payment page or process payment here
+                                  alert(`Order created successfully!\nOrder ID: ${orderResponse.data.orderId}\nAmount: ₹${orderResponse.data.amount}\nPlease proceed with UPI payment.`);
+
+                                  // Optionally store order data in sessionStorage
+                                  sessionStorage.setItem('orderData', JSON.stringify(orderResponse.data));
+
+                                  // Navigate to payment page if you have one
+                                  // navigate('/payment', { state: { orderData: orderResponse.data } });
+                                } else {
+                                  throw new Error('Failed to create order');
+                                }
+
+                              } catch (error: any) {
+                                console.error('Payment processing failed:', error);
+                                let errorMessage = 'Unable to process payment. Please try again.';
+                                if (error.message?.includes('network') || error.message?.includes('fetch')) {
+                                  errorMessage = 'Network connection issue. Please check your internet and try again.';
+                                } else if (error.response?.data?.message) {
+                                  errorMessage = error.response.data.message;
+                                }
+                                setBookingError(errorMessage);
+                              } finally {
+                                setIsProcessing(false);
+                              }
+                            }
+                          }}
+                          disabled={!paymentMethod || isProcessing}
+                          className={`w-full py-3 rounded-lg font-semibold text-lg transition-colors ${!paymentMethod || isProcessing
+                              ? 'bg-gray-300 cursor-not-allowed'
+                              : 'bg-green-600 hover:bg-green-700 text-white'
+                            }`}
+                        >
+                          {isProcessing ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              <span>Processing Payment...</span>
+                            </div>
+                          ) : 'Pay Now'}
+                        </button>
+
+                        {/* Continue Button */}
+                        <button
+                          onClick={handleContinue}
+                          disabled={isProcessing}
+                          className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors ${isProcessing ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-900 hover:bg-blue-800 text-white'
+                            }`}
+                        >
+                          {isProcessing ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              <span>Processing...</span>
+                            </div>
+                          ) : 'Continue'}
+                        </button>
+                      </div>
                     </div>
                   </>
                 );

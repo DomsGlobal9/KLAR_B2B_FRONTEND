@@ -489,3 +489,21 @@ export const searchFlightsWithFilters = async (params: any) => {
 
   return response.data;
 };
+
+/** 
+ * Create an order
+ */
+export const createOrder = async (orderData: {
+  amount: number;
+  userId: string;
+  customerPhone: string;
+}) => {
+  try {
+    const response = await flightsAPI.post('/api/order/create-order', orderData);
+    console.log("Create order response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.warn('Failed to create order:', error);
+    throw error;
+  }
+};
