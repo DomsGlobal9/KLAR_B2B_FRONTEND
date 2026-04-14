@@ -13,12 +13,9 @@ import {
 import {
   getMealPricing,
   getBaggagePricing,
-  getClassPricing,
   type MealPricing,
   type BaggagePricing,
 } from '../services/addonsPricing';
-
-
 import { createInstantBooking, getBookingDetails } from '../api/flights.api';
 import { createOrder } from '../api/payment.service';
 import { useNavigate } from 'react-router-dom';
@@ -445,26 +442,6 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
     });
   }, [selectedSeatPrices]);
 
-  // useEffect(() => {
-  //   const seatIds = selectedSeatPrices.map(s => s.seatId);
-  //   const duplicates = seatIds.filter((id, index) => seatIds.indexOf(id) !== index);
-
-  //   if (duplicates.length > 0) {
-  //     console.error('DUPLICATE SEATS FOUND IN selectedSeatPrices:', duplicates);
-  //     console.error('Current selectedSeatPrices:', selectedSeatPrices);
-
-  //     // Fix duplicates by keeping only unique seats
-  //     const uniqueSeats = selectedSeatPrices.filter((seat, index, self) =>
-  //       index === self.findIndex(s => s.seatId === seat.seatId)
-  //     );
-
-  //     if (uniqueSeats.length !== selectedSeatPrices.length) {
-  //       console.log('Fixing duplicates, new unique seats:', uniqueSeats);
-  //       setSelectedSeatPrices(uniqueSeats);
-  //     }
-  //   }
-  // }, [selectedSeatPrices]);
-
   useEffect(() => {
     if (travelerCount > 0) {
       setSelectedBaggagePerTraveler(Array(travelerCount).fill({}));
@@ -498,6 +475,28 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
     } catch (error) {
       console.error('Failed to load seat map:', error);
     }
+  };
+
+  const loadCashfreeSDK = (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if ((window as any).Cashfree) {
+        resolve();
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+      script.async = true;
+      script.onload = () => {
+        console.log('Cashfree SDK loaded successfully');
+        resolve();
+      };
+      script.onerror = () => {
+        console.error('Failed to load Cashfree SDK');
+        reject(new Error('Failed to load payment gateway'));
+      };
+      document.body.appendChild(script);
+    });
   };
 
   const processSeatMapData = (apiResponse: any) => {
@@ -1712,10 +1711,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                                 const totalFareWithTaxes = priceData?.data?.totalPrice?.totalFare || 0;
                                 const amountToCharge = totalFareWithTaxes + addonsTotal;
 
-                                // Get user ID (you may need to adjust this based on your user data structure)
+                                // Get user ID and phone
                                 const userId = travelerInfo?.userId || travelerInfo?.email || 'guest_' + Date.now();
-
-                                // Get customer phone
                                 const customerPhone = travelerInfo?.contactDetails?.mobileNumber ||
                                   travelerInfo?.phone ||
                                   travelerInfo?.mobile ||
@@ -1736,21 +1733,44 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                                 console.log('Order created successfully:', orderResponse);
 
                                 if (orderResponse?.success && orderResponse?.data) {
+                                  const paymentSessionId = orderResponse.data.paymentSessionId;
+
+                                  console.log('Payment Session ID:', paymentSessionId);
                                   console.log('Order ID:', orderResponse.data.orderId);
                                   console.log('CF Order ID:', orderResponse.data.cfOrderId);
-                                  console.log('Payment Session ID:', orderResponse.data.paymentSessionId);
-                                  console.log('Amount:', orderResponse.data.amount);
-                                  console.log('Currency:', orderResponse.data.currency);
-                                  console.log('Status:', orderResponse.data.status);
 
-                                  // You can redirect to payment page or process payment here
-                                  alert(`Order created successfully!\nOrder ID: ${orderResponse.data.orderId}\nAmount: ₹${orderResponse.data.amount}\nPlease proceed with UPI payment.`);
-
-                                  // Optionally store order data in sessionStorage
+                                  // Store order data in sessionStorage for reference
                                   sessionStorage.setItem('orderData', JSON.stringify(orderResponse.data));
 
-                                  // Navigate to payment page if you have one
-                                  // navigate('/payment', { state: { orderData: orderResponse.data } });
+                                  // --- OPEN CASHFREE CHECKOUT ---
+                                  // Dynamically load Cashfree SDK if not already loaded
+                                  if (!(window as any).Cashfree) {
+                                    await loadCashfreeSDK();
+                                  }
+
+                                  // Initialize Cashfree in sandbox/test mode
+                                  const cashfree = (window as any).Cashfree({
+                                    mode: "sandbox" // Use "production" for live environment
+                                  });
+
+                                  // Open checkout with paymentSessionId
+                                  const checkoutOptions = {
+                                    paymentSessionId: paymentSessionId,
+                                    redirectTarget: "_modal" // Opens as popup - you can change to "_self" or "_blank" if preferred
+                                  };
+
+                                  // Open the Cashfree hosted checkout page
+                                  cashfree.checkout(checkoutOptions);
+
+                                  // Optional: Handle promise for popup/modal checkout
+                                  // cashfree.checkout(checkoutOptions).then((result: any) => {
+                                  //   console.log('Payment completed:', result);
+                                  //   // Verify payment status on your backend here
+                                  // }).catch((error: any) => {
+                                  //   console.error('Payment error:', error);
+                                  //   setBookingError('Payment failed or was cancelled');
+                                  // });
+
                                 } else {
                                   throw new Error('Failed to create order');
                                 }
@@ -1771,8 +1791,8 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
                           }}
                           disabled={!paymentMethod || isProcessing}
                           className={`w-full py-3 rounded-lg font-semibold text-lg transition-colors ${!paymentMethod || isProcessing
-                              ? 'bg-gray-300 cursor-not-allowed'
-                              : 'bg-green-600 hover:bg-green-700 text-white'
+                            ? 'bg-gray-300 cursor-not-allowed'
+                            : 'bg-green-600 hover:bg-green-700 text-white'
                             }`}
                         >
                           {isProcessing ? (
