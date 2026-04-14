@@ -65,6 +65,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   const [sendMethod, setSendMethod] = useState<'whatsapp' | 'email'>('whatsapp');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [emailAddress, setEmailAddress] = useState('');
+  const [processingPayment, setProcessingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   // Steps for progress bar
   const steps = [
@@ -74,6 +76,31 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
     { id: 4, name: 'Payment method' },
     { id: 5, name: 'Booking Confirmed' },
   ];
+
+  const generateIdempotencyKey = () => {
+    const existingKey = sessionStorage.getItem('idempotencyKey');
+    if (existingKey) return existingKey;
+
+    const newKey = `PAY_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    sessionStorage.setItem('idempotencyKey', newKey);
+    return newKey;
+  };
+
+  const initializeCashfreePayment = (paymentSessionId: string) => {
+    // Load Cashfree SDK dynamically
+    const script = document.createElement('script');
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    script.onload = () => {
+      // @ts-ignore
+      const cashfree = new Cashfree(paymentSessionId);
+      cashfree.redirect();
+    };
+    script.onerror = () => {
+      setPaymentError('Failed to load payment gateway. Please try again.');
+      setProcessingPayment(false);
+    };
+    document.body.appendChild(script);
+  };
 
   // Timer redirect effect
   useEffect(() => {
@@ -281,24 +308,111 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handlePaymentSelect = (methodId: string) => {
+  const handlePaymentSelect = async (methodId: string) => {
     setSelectedPaymentMethod(methodId);
+
+    // Handle payment link separately
     if (methodId === 'payment_link') {
       setShowPaymentLinkModal(true);
-    } else {
-      setShowPaymentModal(true);
+      return;
     }
-    onPaymentSelect?.(methodId);
+
+    // Show loading state
+    setProcessingPayment(true);
+    setPaymentError(null);
+
+    try {
+      // Generate idempotency key to prevent duplicate charges
+      const idempotencyKey = generateIdempotencyKey();
+
+      // Step 1: Create order in your backend
+      const orderResponse = await fetch('http://localhost:3000/api/orders/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey
+        },
+        body: JSON.stringify({
+          amount: totalAmount,
+          currency: 'INR',
+          orderId: `ORDER_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+          customerDetails: {
+            customerId: user.email,
+            customerEmail: user.email,
+            customerPhone: user.contactNo.replace(/\D/g, '')
+          },
+          orderMeta: {
+            returnUrl: `${window.location.origin}/payment-status`,
+            notifyUrl: `${window.location.origin}/api/payment/webhook`
+          },
+          bookingData: {
+            flightDetails: flight,
+            travelers: travelers,
+            priceDetails: prices
+          }
+        })
+      });
+
+      if (!orderResponse.ok) {
+        throw new Error('Failed to create order');
+      }
+
+      const { paymentSessionId, cfOrderId } = await orderResponse.json();
+
+      // Store in sessionStorage for recovery
+      sessionStorage.setItem('currentPaymentSession', paymentSessionId);
+      sessionStorage.setItem('currentCfOrderId', cfOrderId);
+      sessionStorage.setItem('currentOrderAmount', totalAmount.toString());
+
+      // Step 2: Initialize Cashfree payment
+      await initializeCashfreePayment(paymentSessionId);
+
+    } catch (error) {
+      console.error('Payment initialization error:', error);
+      setPaymentError('Failed to initialize payment. Please try again.');
+      setProcessingPayment(false);
+    }
   };
 
-  const handleSendPaymentLink = () => {
-    
-    console.log('Sending payment link via:', sendMethod);
-    console.log('To:', sendMethod === 'whatsapp' ? phoneNumber : emailAddress);
-    setShowPaymentLinkModal(false);
+  const handleSendPaymentLink = async () => {
+    setProcessingPayment(true);
 
-    setPaymentSuccess(true);
-    setTimeout(() => setPaymentSuccess(false), 3000);
+    try {
+      // Create a payment link via your backend
+      const response = await fetch('http://localhost:3000/api/payment/create-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: totalAmount,
+          customerEmail: sendMethod === 'email' ? emailAddress : user.email,
+          customerPhone: sendMethod === 'whatsapp' ? phoneNumber : user.contactNo,
+          customerName: travelers?.[0]?.firstName || 'Customer',
+          expiryMinutes: 1440, // 24 hours
+          orderId: `PAYLINK_${Date.now()}`
+        })
+      });
+
+      const { paymentLink, message } = await response.json();
+
+      // Show success message (in a real app, this would actually send)
+      console.log(`Payment link sent via ${sendMethod}:`, paymentLink);
+      console.log(`To: ${sendMethod === 'whatsapp' ? phoneNumber : emailAddress}`);
+
+      setShowPaymentLinkModal(false);
+
+      // Show success toast
+      alert(`Payment link sent successfully via ${sendMethod}!`);
+
+      // Clear form fields
+      setPhoneNumber('');
+      setEmailAddress('');
+
+    } catch (error) {
+      console.error('Failed to send payment link:', error);
+      alert('Failed to send payment link. Please try again.');
+    } finally {
+      setProcessingPayment(false);
+    }
   };
 
   const handleConfirmPayment = () => {
@@ -873,8 +987,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
                   <button
                     onClick={() => setSendMethod('whatsapp')}
                     className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border transition-all ${sendMethod === 'whatsapp'
-                        ? 'border-green-500 bg-green-50 text-green-700'
-                        : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                      ? 'border-green-500 bg-green-50 text-green-700'
+                      : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                       }`}
                   >
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -885,8 +999,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
                   <button
                     onClick={() => setSendMethod('email')}
                     className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border transition-all ${sendMethod === 'email'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                       }`}
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -925,8 +1039,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
                 <button
                   onClick={handleSendPaymentLink}
                   className={`w-full py-2 rounded-lg font-medium transition ${sendMethod === 'whatsapp'
-                      ? 'bg-green-600 hover:bg-green-700 text-white'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    ? 'bg-green-600 hover:bg-green-700 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
                     }`}
                 >
                   Send via {sendMethod === 'whatsapp' ? 'WhatsApp' : 'Email'}
@@ -939,6 +1053,30 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Loading Overlay */}
+      {processingPayment && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 text-center max-w-sm mx-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600 mx-auto mb-4"></div>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Processing Payment</h3>
+            <p className="text-gray-600 text-sm">Initializing secure payment gateway...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Error Toast */}
+      {paymentError && (
+        <div className="fixed bottom-6 right-6 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 z-50">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{paymentError}</span>
+          <button onClick={() => setPaymentError(null)} className="ml-2 hover:opacity-80">
+            ✕
+          </button>
         </div>
       )}
     </div>

@@ -9,6 +9,7 @@ import { ROUTES } from './routes.config';
 import AuthContainer from '../features/authentication/AuthContainer';
 import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
 import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmation';
+import PaymentStatus from '@/pages/Payment/PaymentStatus';
 
 // Loading component
 const PageLoader = () => (
@@ -90,6 +91,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
               <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
               <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
+
+              <Route path="/payment-status" element={<PaymentStatus />} />
 
               {/* Visa Routes */}
               <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
