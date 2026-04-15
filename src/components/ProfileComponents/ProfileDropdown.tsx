@@ -67,11 +67,11 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
     { name: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard, active: true },
     { name: 'Bookings', path: ROUTES.MY_BOOKINGS, icon: BookOpen },
     { name: 'Wallet', path: '/wallet', icon: Wallet },
-    { name: 'Customers', path: '/customers', icon: Users },
-    { name: 'Leads', path: '/leads', icon: FileText },
-    { name: 'Masters', path: '/masters', icon: Database },
-    { name: 'Reports', path: '/reports', icon: PieChart },
-    { name: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
+    // { name: 'Customers', path: '/customers', icon: Users },
+    // { name: 'Leads', path: '/leads', icon: FileText },
+    // { name: 'Masters', path: '/masters', icon: Database },
+    // { name: 'Reports', path: '/reports', icon: PieChart },
+    // { name: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
   ];
 
     return (
