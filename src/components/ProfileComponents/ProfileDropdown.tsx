@@ -87,7 +87,8 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
   };
 
   const menuItems = [
-    { name: 'Agent Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard, active: true },
+    { name: 'Profile', path: '/settings', icon: Users, active: true },
+    { name: 'Agent Dashboard', path: ROUTES.AGENT_DASHBOARD, icon: LayoutDashboard, active: true },
     { name: 'Bookings', path: ROUTES.MY_BOOKINGS, icon: BookOpen },
     { name: 'Wallet', path: '/wallet', icon: Wallet },
     // { name: 'Customers', path: '/customers', icon: Users },
@@ -116,8 +117,8 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
               key={item.name}
               to={item.path}
               className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${isActive
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                ? 'bg-blue-50 text-blue-600'
+                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
                 }`}
             >
               <span className="flex-1">{item.name}</span>
