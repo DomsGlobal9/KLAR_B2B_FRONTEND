@@ -16,8 +16,8 @@ import {
   LocationOn,
   CalendarMonth,
   Person,
-  AddCircleOutline,
-  RemoveCircleOutline,
+  // AddCircleOutline,
+  // RemoveCircleOutline,
 } from "@mui/icons-material";
 import { Link, useNavigate } from "react-router-dom";
 import NavBar from "./NavBar";
@@ -274,7 +274,7 @@ const HeroSection = () => {
                           bgcolor: "rgba(255,255,255,0.1)",
                         }}
                       >
-                        <AddCircleOutline />
+                        {/* <AddCircleOutline /> */}
                       </IconButton>
                     )}
                     {segments.length > 2 && (

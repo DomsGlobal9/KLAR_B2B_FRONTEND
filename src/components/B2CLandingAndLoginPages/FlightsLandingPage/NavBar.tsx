@@ -20,7 +20,6 @@ import {
 // Icons
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
-// import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import { PersonOutlineOutlined } from '@mui/icons-material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
