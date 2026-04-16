@@ -16,7 +16,7 @@ const SignupPage = () => {
           setStep1Data(data);
           setStep(2);
         }}
-        onNavigateToLogin={() => (window.location.href = '/login')}
+        onNavigateToLogin={() => (window.location.href = '/b2b')}
       />
     );
   }
@@ -32,7 +32,7 @@ const SignupPage = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <VerificationPending onGoToDashboard={() => (window.location.href = '/login')} />
+      <VerificationPending onGoToDashboard={() => (window.location.href = '/b2b')} />
     </div>
   );
 };

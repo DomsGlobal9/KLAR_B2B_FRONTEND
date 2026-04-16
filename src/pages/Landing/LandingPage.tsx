@@ -31,7 +31,7 @@ const LandingPage = () => {
                 <ArrowRight size={20} />
               </button>
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/b2b')}
                 className="bg-white/10 hover:bg-white/20 text-white border border-white/30 backdrop-blur-sm px-8 py-4 rounded-lg font-bold text-lg transition-all"
               >
                 Agent Login

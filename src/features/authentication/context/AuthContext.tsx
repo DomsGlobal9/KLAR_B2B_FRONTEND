@@ -46,12 +46,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             await API.post('/b2b/auth/logout');
             localStorage.removeItem('token'); // Clear token for API interceptors
             dispatch(reduxLogout());
-            navigate('/login'); // Redirect to login after logout
+            navigate('/b2b'); // Redirect to login after logout
         } catch (error) {
             console.error('Logout failed:', error);
             localStorage.removeItem('token');
             dispatch(reduxLogout());
-            navigate('/login');
+            navigate('/b2b');
         }
     };
 
@@ -77,7 +77,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } catch (error: any) {
             if (error.response?.status === 401) {
                 dispatch(reduxLogout());
-                navigate('/login');
+                navigate('/b2b');
             } else if (error.response?.status !== 401) {
                 console.error('Session check failed:', error);
             }
