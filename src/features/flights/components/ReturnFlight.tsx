@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
@@ -14,6 +14,7 @@ import FlightList from './ReturnFlight/FlightList';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
+
 
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
@@ -336,6 +337,13 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   const handleBookNow = async () => {
     if (selectedOnwardFlight && selectedReturnFlight) {
+
+      console.log('=== PRICE ID DEBUGGING ===');
+      console.log('Selected Onward Flight:', selectedOnwardFlight);
+      console.log('Selected Return Flight:', selectedReturnFlight);
+      console.log('Onward fareOptions:', selectedOnwardFlight.fareOptions);
+      console.log('Return fareOptions:', selectedReturnFlight.fareOptions);
+
       // Disable the button while processing
       const bookNowButton = document.querySelector('button[class*="bg-blue-600"]') as HTMLButtonElement;
       if (bookNowButton) {
@@ -618,7 +626,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Right Content - Flight Lists in a Row */}
+          {/* Right Content - Flight Lists in a Row with Independent Scroll */}
           <div className="flex-1 min-w-0">
             {/* Filter Applied Indicator */}
             {isFilterApplied && (
@@ -651,63 +659,173 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             )}
 
-            {/* Flight Lists - Displayed in a Row */}
+            {/* Flight Lists - Displayed in a Row with Independent Scroll */}
             {!isFetching && !isFilterLoading && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Onward Flights Column */}
-                <div>
-                  <FlightList
-                    title="Departure Flights"
-                    flights={onwardFlights}
-                    selectedFlight={selectedOnwardFlight}
-                    onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
-                    onDeselectFlight={() => setSelectedOnwardFlight(null)}
-                    onViewDetails={async (flight) => {
-                      try {
-                        const segmentId = flight.segmentId?.split(',')[0];
-                        if (!segmentId) return;
-                        const response = await getFlightDetailsBySegmentId(segmentId);
-                        setModalFlight(response);
-                        setShowFlightDetailsModal(true);
-                      } catch (error) {
-                        console.error('Error fetching flight details:', error);
-                      }
-                    }}
-                    fromCode={fromLocation.code}
-                    toCode={toLocation.code}
-                    date={activeSearchParams.departure}
-                    isLoading={false}
-                    onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true} // ✅ Pass identifier to FlightList
-                  />
+                {/* Onward Flights Column - Independent Scroll */}
+                <div className="flex flex-col" style={{ height: 'calc(100vh - 6rem)' }}>
+                  <div className="flex-shrink-0">
+                    <div className="flex items-center justify-between mb-2">
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Departure Flights</h2>
+                        <p className="text-sm text-gray-500">
+                          {fromLocation.code} → {toLocation.code}
+                        </p>
+                        {totalOnwardFlights > 0 && (
+                          <p className="text-xs text-gray-400 mt-1">
+                            {onwardFlights.length} of {totalOnwardFlights} flights
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1.5 rounded-lg">
+                        📅 {activeSearchParams.departure ? new Date(activeSearchParams.departure).toLocaleDateString('en-US', {
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric'
+                        }) : 'Date not set'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pr-2">
+                    <FlightList
+                      title="Departure Flights"
+                      flights={onwardFlights}
+                      selectedFlight={selectedOnwardFlight}
+                      onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
+                      onDeselectFlight={() => setSelectedOnwardFlight(null)}
+                      onViewDetails={async (flight) => {
+                        try {
+                          const segmentId = flight.segmentId?.split(',')[0];
+                          if (!segmentId) return;
+                          const response = await getFlightDetailsBySegmentId(segmentId);
+                          setModalFlight(response);
+                          setShowFlightDetailsModal(true);
+                        } catch (error) {
+                          console.error('Error fetching flight details:', error);
+                        }
+                      }}
+                      fromCode={fromLocation.code}
+                      toCode={toLocation.code}
+                      date={activeSearchParams.departure}
+                      isLoading={false}
+                      onFareRuleLoaded={handleFareRuleLoaded}
+                      isReturnFlight={true}
+                      scrollable={false}
+                    />
+
+                    {/* Load More Button for Onward Flights */}
+                    {onwardHasMore && !isFilterApplied && (
+                      <div className="mt-4 pt-2">
+                        <button
+                          onClick={() => fetchFlights(lastSearchPayload, true, onwardNextCursor, null)}
+                          disabled={isLoadingMoreOnward}
+                          className="w-full py-2.5 px-4 bg-white border border-blue-300 text-blue-600 font-medium rounded-lg hover:bg-blue-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isLoadingMoreOnward ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Loading more flights...</span>
+                            </div>
+                          ) : (
+                            'Load More Departure Flights'
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Show message when all flights are loaded */}
+                    {!onwardHasMore && onwardFlights.length > 0 && totalOnwardFlights > 0 && (
+                      <div className="mt-4 pt-2 text-center">
+                        <p className="text-xs text-gray-400">
+                          Showing all {totalOnwardFlights} departure flights
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Return Flights Column */}
-                <div>
-                  <FlightList
-                    title="Return Flights"
-                    flights={returnFlights}
-                    selectedFlight={selectedReturnFlight}
-                    onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
-                    onDeselectFlight={() => setSelectedReturnFlight(null)}
-                    onViewDetails={async (flight) => {
-                      try {
-                        const segmentId = flight.segmentId?.split(',')[0];
-                        if (!segmentId) return;
-                        const response = await getFlightDetailsBySegmentId(segmentId);
-                        setModalFlight(response);
-                        setShowFlightDetailsModal(true);
-                      } catch (error) {
-                        console.error('Error fetching flight details:', error);
-                      }
-                    }}
-                    fromCode={toLocation.code}
-                    toCode={fromLocation.code}
-                    date={activeSearchParams.returnDate}
-                    isLoading={false}
-                    onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true} // ✅ Pass identifier to FlightList
-                  />
+                {/* Return Flights Column - Independent Scroll */}
+                <div className="flex flex-col" style={{ height: 'calc(100vh - 6rem)' }}>
+                  <div className="flex-shrink-0">
+                    <div className="flex items-center justify-between mb-2">
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Return Flights</h2>
+                        <p className="text-sm text-gray-500">
+                          {toLocation.code} → {fromLocation.code}
+                        </p>
+                        {totalReturnFlights > 0 && (
+                          <p className="text-xs text-gray-400 mt-1">
+                            {returnFlights.length} of {totalReturnFlights} flights
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1.5 rounded-lg">
+                        📅 {activeSearchParams.returnDate ? new Date(activeSearchParams.returnDate).toLocaleDateString('en-US', {
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric'
+                        }) : 'Date not set'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pr-2">
+                    <FlightList
+                      title="Return Flights"
+                      flights={returnFlights}
+                      selectedFlight={selectedReturnFlight}
+                      onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
+                      onDeselectFlight={() => setSelectedReturnFlight(null)}
+                      onViewDetails={async (flight) => {
+                        try {
+                          const segmentId = flight.segmentId?.split(',')[0];
+                          if (!segmentId) return;
+                          const response = await getFlightDetailsBySegmentId(segmentId);
+                          setModalFlight(response);
+                          setShowFlightDetailsModal(true);
+                        } catch (error) {
+                          console.error('Error fetching flight details:', error);
+                        }
+                      }}
+                      fromCode={toLocation.code}
+                      toCode={fromLocation.code}
+                      date={activeSearchParams.returnDate}
+                      isLoading={false}
+                      onFareRuleLoaded={handleFareRuleLoaded}
+                      isReturnFlight={true}
+                      scrollable={false}
+                    />
+
+                    {/* Load More Button for Return Flights */}
+                    {returnHasMore && !isFilterApplied && (
+                      <div className="mt-4 pt-2">
+                        <button
+                          onClick={() => fetchFlights(lastSearchPayload, true, null, returnNextCursor)}
+                          disabled={isLoadingMoreReturn}
+                          className="w-full py-2.5 px-4 bg-white border border-blue-300 text-blue-600 font-medium rounded-lg hover:bg-blue-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isLoadingMoreReturn ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Loading more flights...</span>
+                            </div>
+                          ) : (
+                            'Load More Return Flights'
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Show message when all flights are loaded */}
+                    {!returnHasMore && returnFlights.length > 0 && totalReturnFlights > 0 && (
+                      <div className="mt-4 pt-2 text-center">
+                        <p className="text-xs text-gray-400">
+                          Showing all {totalReturnFlights} return flights
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

@@ -58,7 +58,7 @@ export default function FlightList({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-2">
+      {/* <div className="flex items-center justify-between mb-2">
         <div>
           <h2 className="text-lg font-bold text-gray-900">{title}</h2>
           <p className="text-sm text-gray-500">
@@ -73,7 +73,7 @@ export default function FlightList({
             year: 'numeric'
           }) : 'Date not set'}
         </div>
-      </div>
+      </div> */}
 
       {/* Flight Cards */}
       <div className="space-y-3">
