@@ -22,12 +22,12 @@ export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
       // 2. It's the login request itself (/login)
       // 3. We are already on the login page
       const isMeEndpoint = error.config?.url?.includes('/me');
-      const isLoginRequest = error.config?.url?.includes('/login');
-      const isLoginPage = window.location.pathname.includes('/login');
+      const isLoginRequest = error.config?.url?.includes('/b2b');
+      const isLoginPage = window.location.pathname.includes('/b2b');
 
       if (error.response?.status === 401 && !isMeEndpoint && !isLoginRequest && !isLoginPage) {
         localStorage.removeItem('token');
-        window.location.href = '/login';
+        window.location.href = '/b2b';
       }
       return Promise.reject(error);
     },

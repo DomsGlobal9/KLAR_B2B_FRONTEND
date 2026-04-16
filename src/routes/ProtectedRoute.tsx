@@ -10,7 +10,7 @@ interface ProtectedRouteProps {
  * ProtectedRoute - Wraps routes that require authentication
  * Redirects to login if user is not authenticated
  */
-export const ProtectedRoute = ({ redirectTo = '/login' }: ProtectedRouteProps) => {
+export const ProtectedRoute = ({ redirectTo = '/b2b' }: ProtectedRouteProps) => {
     const { isAuthenticated, isLoading } = useAuth();
     const location = useLocation();
 

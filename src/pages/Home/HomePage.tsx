@@ -16,7 +16,7 @@ const HomePage = () => {
     }
   };
 
-  return <Dashboard onLogout={() => navigate('/login')} onFlightSearch={handleFlightSearch} />;
+  return <Dashboard onLogout={() => navigate('/b2b')} onFlightSearch={handleFlightSearch} />;
 };
 
 export default HomePage;
