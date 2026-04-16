@@ -43,7 +43,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const logout = async () => {
         try {
-            await API.post('/b2b/auth/logout');
+            await API.post('/auth/logout');
             localStorage.removeItem('token'); // Clear token for API interceptors
             dispatch(reduxLogout());
             navigate('/b2b'); // Redirect to login after logout
@@ -64,7 +64,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         try {
-            const res = await API.get('/b2b/auth/validate', { 
+            const res = await API.get('/auth/validate', { 
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
