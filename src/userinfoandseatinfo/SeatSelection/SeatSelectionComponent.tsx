@@ -198,17 +198,30 @@ export default function SeatSelectionComponent({
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                         Select Flight Segment
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
                         {availableSegments.map((segmentId, index) => {
                             const flightInfo = getFlightInfoBySegmentId(segmentId);
+                            const hasSelections = Object.values(selectedSeatsPerTravelerPerSegment).some(
+                                traveler => traveler?.[segmentId]
+                            );
+
                             return (
                                 <button
                                     key={segmentId}
                                     onClick={() => {
-                                        setCurrentSegmentId(segmentId);
-                                        const segmentSeatMap = allSegmentsSeatMaps[segmentId] || [];
+                                        console.log('🔄 Switching to segment:', segmentId);
 
-                                        const updatedSeatMap = segmentSeatMap.map(seat => {
+                                        // Get seat map for this segment
+                                        const segmentSeatMap = allSegmentsSeatMaps[segmentId];
+
+                                        if (!segmentSeatMap) {
+                                            console.error(`No seat map for segment ${segmentId}`);
+                                            return;
+                                        }
+
+                                        // Update seat statuses based on current selections
+                                        const updatedSeats = segmentSeatMap.map(seat => {
+                                            // Check if this seat is selected by any traveler
                                             let isSelected = false;
                                             for (let i = 0; i < travelerCount; i++) {
                                                 if (selectedSeatsPerTravelerPerSegment[i]?.[segmentId] === seat.id) {
@@ -217,26 +230,30 @@ export default function SeatSelectionComponent({
                                                 }
                                             }
 
-                                            if (isSelected) {
-                                                return { ...seat, status: 'selected' as Seat['status'] };
-                                            }
-                                            else if (seat.status === 'selected') {
-                                                return { ...seat, status: seat.price === 0 ? 'free' as Seat['status'] : 'available' as Seat['status'] };
-                                            }
-                                            return seat;
+                                            return {
+                                                ...seat,
+                                                status: isSelected ? 'selected' : (seat.price === 0 ? 'free' : 'available')
+                                            };
                                         });
 
-                                        setSeats(updatedSeatMap);
+                                        // Update state
+                                        setCurrentSegmentId(segmentId);
+                                        setSeats(updatedSeats);
                                     }}
                                     className={`px-4 py-2 rounded-lg font-medium transition-all ${currentSegmentId === segmentId
-                                        ? 'bg-blue-600 text-white shadow-md'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                            ? 'bg-blue-600 text-white shadow-md'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                         }`}
                                 >
-                                    {flightInfo?.flightNumber || `Segment ${index + 1}`}
-                                    <span className="text-xs ml-2 opacity-75">
-                                        {flightInfo?.departure} → {flightInfo?.arrival}
-                                    </span>
+                                    <div className="flex flex-col items-start">
+                                        <span>{flightInfo?.flightNumber || `Flight ${index + 1}`}</span>
+                                        <span className="text-xs opacity-75">
+                                            {flightInfo?.departure} → {flightInfo?.arrival}
+                                        </span>
+                                        {hasSelections && (
+                                            <span className="text-xs text-green-600 mt-1">✓ Has selections</span>
+                                        )}
+                                    </div>
                                 </button>
                             );
                         })}
