@@ -599,13 +599,13 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
       setAvailableSegments(Object.keys(allSeatMaps));
 
       const segmentIds = Object.keys(allSeatMaps);
-        if (segmentIds.length > 0) {
-            const firstSegmentId = segmentIds[0];
-            setCurrentSegmentId(firstSegmentId);
-            setCurrentSegmentIdForMeals(firstSegmentId);
-            setCurrentSegmentIdForBaggage(firstSegmentId);
-            console.log('Set currentSegmentId to:', firstSegmentId);
-        }
+      if (segmentIds.length > 0) {
+        const firstSegmentId = segmentIds[0];
+        setCurrentSegmentId(firstSegmentId);
+        setCurrentSegmentIdForMeals(firstSegmentId);
+        setCurrentSegmentIdForBaggage(firstSegmentId);
+        console.log('Set currentSegmentId to:', firstSegmentId);
+      }
 
       if (Object.keys(allSeatMaps).length > 1) {
         setCurrentSegmentId(Object.keys(allSeatMaps)[0]);
@@ -1101,7 +1101,12 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-8">
-              <h1 className="text-2xl font-bold text-blue-600">Klar</h1>
+              <h1
+                onClick={() => navigate('/')}
+                className="text-2xl font-bold text-blue-600 cursor-pointer hover:text-blue-700 transition-colors"
+              >
+                Klar
+              </h1>
               <nav className="flex gap-6">
                 <button
                   onClick={() => setActiveMainTab('flights')}
