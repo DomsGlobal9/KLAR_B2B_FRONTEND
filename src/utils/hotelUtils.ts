@@ -20,7 +20,15 @@ export const formatRateComments = (comments: string | null | undefined): string[
  */
 export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
   if (!imagePath) return '';
-  // Returning the direct URL from the API as per request
+  // If it's a full URL, return as is
+  if (imagePath.startsWith('http')) return imagePath;
+  
+  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
+  // These need the Giata prefix
+  if (imagePath.includes('_hb_')) {
+    return `https://photos.hotelbeds.com/giata/${imagePath}`;
+  }
+  
   return imagePath;
 };
 /**

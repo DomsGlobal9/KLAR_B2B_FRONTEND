@@ -28,6 +28,8 @@ import {
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
+import LoginForm from '../../features/authentication/components/LoginForm';
 import Footer from '../../components/layout/Footer';
 import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl } from '../../utils/hotelUtils';
 import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
@@ -56,6 +58,7 @@ interface RoomCardProps {
   isMandatory?: boolean;
   isSelected?: boolean;
   onSelect?: (roomData: any) => void;
+  onRequireLogin?: () => void;
   roomIndex?: number;
   variant?: 'featured' | 'grid';
   // TripJack Support
@@ -87,6 +90,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   isMandatory,
   isSelected = false,
   onSelect,
+  onRequireLogin,
   roomIndex = 0,
   variant = 'grid',
   // TripJack Support
@@ -95,6 +99,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   hid,
 }) => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -201,10 +206,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
   });
 
   const handleSelect = () => {
-    if (onRequireLogin) {
+    // Quick local check if token exists (per user request)
+    const localToken = localStorage.getItem('token') || localStorage.getItem('authToken');
+    const isReallyAuthenticated = isAuthenticated || !!localToken;
+
+    console.log('[DEBUG] handleSelect called. Auth state:', { 
+      isAuthenticated, 
+      hasLocalToken: !!localToken,
+      isReallyAuthenticated
+    });
+
+    if (!isReallyAuthenticated && onRequireLogin) {
+      console.log('[DEBUG] Not authenticated, triggering onRequireLogin');
+      // window.alert('Please log in to book this room');
       onRequireLogin();
       return;
     }
+
+    console.log('[DEBUG] Authenticated, proceeding to build room data', { roomData: buildRoomData() });
+    // window.alert('Proceeding to booking...');
 
     const roomData = buildRoomData();
     if (onSelect) {
@@ -1583,6 +1603,7 @@ const HotelDetailPage = () => {
                   const featuredRoom = availableRooms[0];
                   return (
                     <RoomCard
+                      onRequireLogin={() => setShowLoginModal(true)}
                       title={featuredRoom.roomTypeName || 'Twin Room'}
                       price={featuredRoom.totalPriceInclusive || featuredRoom.price || 0}
                       netPrice={featuredRoom.price || 0}
@@ -1839,6 +1860,7 @@ const HotelDetailPage = () => {
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
                               <RoomCard
+                                onRequireLogin={() => setShowLoginModal(true)}
                                 key={index}
                                 title={room.roomTypeName || 'Room'}
                                 price={room.totalPriceInclusive || room.price || 0}
@@ -1911,6 +1933,7 @@ const HotelDetailPage = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
                       <RoomCard
+                        onRequireLogin={() => setShowLoginModal(true)}
                         key={index}
                         title={room.roomTypeName || 'Room'}
                         price={room.totalPriceInclusive || room.price || 0}
@@ -1937,6 +1960,7 @@ const HotelDetailPage = () => {
                         offers={room.offers || []}
                         taxesInfo={room.taxesInfo || null}
                         isMandatory={room.isMandatory || false}
+                        isSelected={false} // Always false in single-room grid to allow re-selection
                         variant="grid"
                         reviewHash={room.reviewHash}
                         correlationId={room.correlationId}
@@ -2004,7 +2028,73 @@ const HotelDetailPage = () => {
         amenities={hotelData.amenities || []}
         hotelName={hotelData.name}
       />
+
+      <LoginModal 
+        isOpen={showLoginModal} 
+        onClose={() => setShowLoginModal(false)} 
+      />
+
       <Footer />
+    </div>
+  );
+};
+
+// ─── Login Modal Component ───────────────────────
+const LoginModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  const navigate = useNavigate();
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+      <div 
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+        onClick={onClose} 
+      />
+      <div className="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row animate-in fade-in zoom-in duration-300">
+        {/* Left Side: Image/Branding */}
+        <div className="hidden md:block md:w-1/2 relative bg-blue-900 h-full min-h-[500px]">
+          <img
+            src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
+            alt="Travel"
+            className="absolute inset-0 w-full h-full object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
+          <div className="absolute bottom-0 left-0 p-10 text-white">
+            <h2 className="text-3xl font-bold mb-3">Almost There!</h2>
+            <p className="text-sm opacity-90 leading-relaxed">
+              Log in to your partner account to secure this booking and manage your travel business.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Side: Login Form */}
+        <div className="w-full md:w-1/2 p-2 relative bg-white flex flex-col">
+          <button 
+            onClick={onClose}
+            className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 p-2 hover:bg-gray-100 rounded-full transition-all"
+          >
+            <X size={24} />
+          </button>
+          
+          <div className="flex-1 scale-90 -mt-8">
+            <LoginForm 
+              disableRedirect={true}
+              onLoginResult={(result) => {
+                if (result.type === 'DASHBOARD' || result.type === 'ACTIVE') {
+                  onClose();
+                  // Force a small reload or state update if needed
+                  window.location.reload(); 
+                }
+              }} 
+              onNavigateToSignup={() => {
+                onClose();
+                navigate('/signup');
+              }}
+            />
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
