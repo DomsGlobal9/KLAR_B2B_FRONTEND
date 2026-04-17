@@ -77,7 +77,20 @@ export default function SeatSelectionComponent({
     };
 
     const handleSeatClick = (seat: Seat) => {
-        const segmentId = currentSegmentId;
+        // CRITICAL FIX: Ensure we have a valid segmentId
+        let segmentId = currentSegmentId;
+
+        // If no segmentId is set (for one-way flights), use the first available segment
+        if (!segmentId && availableSegments.length > 0) {
+            segmentId = availableSegments[0];
+            console.log('No segmentId set, using first available segment:', segmentId);
+        }
+
+        if (!segmentId) {
+            console.error('Cannot select seat: No segmentId available');
+            return;
+        }
+
         const travelerIndex = selectedTravelerForSeat;
 
         if (seat.status === 'booked' || seat.status === 'blocked') {
@@ -85,7 +98,9 @@ export default function SeatSelectionComponent({
         }
 
         const uniqueSeatKey = `${segmentId}_${seat.id}`;
+        console.log(`Selecting seat: ${seat.id} for segment: ${segmentId}, traveler: ${travelerIndex}`);
 
+        // Check if this seat is already selected by ANY traveler for this segment
         const isAlreadySelectedByAnyone = Object.values(selectedSeatsPerTravelerPerSegment).some(
             travelerSeats => travelerSeats?.[segmentId] === seat.id
         );
@@ -96,20 +111,26 @@ export default function SeatSelectionComponent({
             );
 
             if (travelerWhoHasIt !== -1) {
+                console.log(`Seat ${seat.id} already taken by traveler ${travelerWhoHasIt}, removing from traveler ${travelerWhoHasIt}`);
+
+                // Remove from selectedSeatsPerTravelerPerSegment
                 setSelectedSeatsPerTravelerPerSegment(prev => {
                     const newState = { ...prev };
                     if (newState[travelerWhoHasIt]) {
-                        const { [segmentId]: _, ...rest } = newState[travelerWhoHasIt];
-                        newState[travelerWhoHasIt] = rest;
+                        const updatedTraveler = { ...newState[travelerWhoHasIt] };
+                        delete updatedTraveler[segmentId];
+                        newState[travelerWhoHasIt] = updatedTraveler;
                     }
                     return newState;
                 });
 
+                // Remove from selectedSeatPrices
                 setSelectedSeatPrices(prev => prev.filter(s => s.uniqueKey !== uniqueSeatKey));
             }
             return;
         }
 
+        // Check if current traveler already has a seat for this segment
         const currentTravelerHasSeat = !!selectedSeatsPerTravelerPerSegment[travelerIndex]?.[segmentId];
 
         if (currentTravelerHasSeat) {
@@ -117,6 +138,9 @@ export default function SeatSelectionComponent({
             setTimeout(() => setShowSeatLimitWarning(false), 2500);
             return;
         }
+
+        // Select the seat for current traveler
+        console.log(`Assigning seat ${seat.id} to traveler ${travelerIndex} for segment ${segmentId}`);
 
         setSelectedSeatsPerTravelerPerSegment(prev => ({
             ...prev,
@@ -126,15 +150,30 @@ export default function SeatSelectionComponent({
             }
         }));
 
+        // Add to selectedSeatPrices with all necessary information
         setSelectedSeatPrices(prev => {
-            if (prev.some(item => item.uniqueKey === uniqueSeatKey)) return prev;
-            return [...prev, {
+            // Check if this exact seat for this segment is already in the array
+            const alreadyExists = prev.some(item =>
+                item.seatId === seat.id &&
+                item.segmentId === segmentId &&
+                item.uniqueKey === uniqueSeatKey
+            );
+
+            if (alreadyExists) {
+                console.log('Seat already in selectedSeatPrices, skipping duplicate');
+                return prev;
+            }
+
+            const newSeatPrice = {
                 seatId: seat.id,
                 price: seat.price || 0,
                 segmentId: segmentId,
                 seatNumber: seat.id,
                 uniqueKey: uniqueSeatKey
-            }];
+            };
+
+            console.log('Adding to selectedSeatPrices:', newSeatPrice);
+            return [...prev, newSeatPrice];
         });
     };
 

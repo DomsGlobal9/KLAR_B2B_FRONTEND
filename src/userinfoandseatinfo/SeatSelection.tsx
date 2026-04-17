@@ -598,6 +598,15 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
       setAllSegmentsSeatMaps(allSeatMaps);
       setAvailableSegments(Object.keys(allSeatMaps));
 
+      const segmentIds = Object.keys(allSeatMaps);
+        if (segmentIds.length > 0) {
+            const firstSegmentId = segmentIds[0];
+            setCurrentSegmentId(firstSegmentId);
+            setCurrentSegmentIdForMeals(firstSegmentId);
+            setCurrentSegmentIdForBaggage(firstSegmentId);
+            console.log('Set currentSegmentId to:', firstSegmentId);
+        }
+
       if (Object.keys(allSeatMaps).length > 1) {
         setCurrentSegmentId(Object.keys(allSeatMaps)[0]);
         setCurrentSegmentIdForMeals(Object.keys(allSeatMaps)[0]);
