@@ -1,9 +1,10 @@
+// Corrected flights.api.ts - Fix the getMultiCityNextPage function
+
 import { formatFlightSearchPayload } from '@/utils/searchFlightPayload.helper';
 import axios from 'axios';
 
 const flightsAPI = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
-  timeout: 20000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -13,37 +14,83 @@ const flightsAPI = axios.create({
 
 let latestPayload: any = null;
 
-
-
 export const searchFlights = async (params: any) => {
-
+  console.log("Print inside API", params);
   latestPayload = params;
-
   const page = params.page || 1;
   const limit = params.limit || 10;
-
   const payload = formatFlightSearchPayload(params);
-
   const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
-
-
-
   return response.data;
+};
+
+export const MultiCitySearchFlights = async (params: any) => {
+  console.log("Print inside API", params);
+  latestPayload = params;
+  const page = params.page || 1;
+  const limit = params.limit || 10;
+  const payload = formatFlightSearchPayload(params);
+  const response = await flightsAPI.post(`/api/flights/multi-city/search?page=${page}&limit=${limit}`, payload);
+  return response.data;
+};
+
+// CORRECTED getMultiCityNextPage function
+export const getMultiCityNextPage = async (sessionId: string, cursor: string, limit: number = 10) => {
+  try {
+    const response = await flightsAPI.get(`/api/multi-city/next/${sessionId}`, {
+      params: { cursor, limit }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching next page:', error);
+    throw error;
+  }
+};
+
+// CORRECTED getMultiCityLegFlights function
+export const getMultiCityLegFlights = async (sessionId: string, legKey: string, cursor?: string, limit: number = 10) => {
+  try {
+    const response = await flightsAPI.get(`/api/multi-city/leg/${sessionId}/${legKey}`, {
+      params: { cursor, limit }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching leg flights:', error);
+    throw error;
+  }
+};
+
+// CORRECTED getMultiCityFlightBySegmentId function
+export const getMultiCityFlightBySegmentId = async (sessionId: string, segmentId: string) => {
+  try {
+    const response = await flightsAPI.get(`/api/multi-city/flight/${sessionId}/${segmentId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching flight by segment ID:', error);
+    throw error;
+  }
+};
+
+// CORRECTED clearMultiCitySession function
+export const clearMultiCitySession = async (sessionId: string) => {
+  try {
+    const response = await flightsAPI.delete(`/api/multi-city/session/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error clearing session:', error);
+    throw error;
+  }
 };
 
 /**
  * Flight details by segment id
  */
-export async function getFlightDetailsBySegmentId(
-  segmentId: string,
-) {
-
+export async function getFlightDetailsBySegmentId(segmentId: string) {
   if (!latestPayload) {
     throw new Error('No search payload found. Please search flights first.');
   }
 
   const apiUrl = import.meta.env.VITE_BACKEND_FLIGHT_URL;
-
   const payload = formatFlightSearchPayload(latestPayload);
 
   try {
@@ -55,7 +102,7 @@ export async function getFlightDetailsBySegmentId(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
-      },
+      }
     );
 
     if (!response.ok) {
@@ -63,34 +110,20 @@ export async function getFlightDetailsBySegmentId(
     }
 
     const data = await response.json();
-
     return data;
   } catch (error: any) {
     console.warn('Segment API failed, returning mock details:', error);
     return error;
-
   }
 }
 
 /**
- * 
- * @param searchId 
- * @param priceIds 
- * @returns 
- * 
  * getting fare rules
  */
-
 export const getFareRule = async (fareRuleId: string) => {
-
   const apiUrl = import.meta.env.VITE_BACKEND_FLIGHT_URL;
   const flowType = 'SEARCH';
-  // const numericId = Number(fareRuleId);
-
-  // if (isNaN(numericId)) {
-  //   throw new Error(`Invalid fareRuleId: ${numericId}`);
-  // }
-  const payload = { flowType, id: fareRuleId }
+  const payload = { flowType, id: fareRuleId };
   try {
     const response = await fetch(`${apiUrl}/api/flights/fare-rule`, {
       method: 'POST',
@@ -114,8 +147,6 @@ export const getFareRule = async (fareRuleId: string) => {
 
 /**
  * Get booking details and store user form data
- * @param bookingData - The booking details including payment, traveller, GST, delivery and contact information
- * @returns Booking details response
  */
 export const getBookingDetails = async (bookingData: {
   bookingId: string;
@@ -169,21 +200,16 @@ export const getBookingDetails = async (bookingData: {
   };
 }, token?: string) => {
   try {
-    // Get the authentication token from localStorage or your auth service
     const headers: any = {
       'Content-Type': 'application/json',
     };
 
-    // Add authorization header if token exists
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-
     const response = await flightsAPI.post('/api/flights/booking-details', bookingData, {
-      headers: {
-        headers: headers,
-      },
+      headers: headers,
     });
 
     console.log("booking details response we got", response);
@@ -194,12 +220,8 @@ export const getBookingDetails = async (bookingData: {
   }
 };
 
-
-
 /**
  * Check price availability for selected flights
- * @param priceIds - Array of price IDs to check availability
- * @returns Price availability status
  */
 export const checkPriceAvailability = async (priceIds: string[], searchId?: string) => {
   try {
@@ -216,8 +238,6 @@ export const checkPriceAvailability = async (priceIds: string[], searchId?: stri
 
 /**
  * Get seat map for a booking
- * @param bookingId - The booking ID to get seat map for
- * @returns Seat map data
  */
 export const getSeatMap = async (bookingId: string) => {
   try {
@@ -232,8 +252,6 @@ export const getSeatMap = async (bookingId: string) => {
 
 /**
  * Create an instant booking
- * @param bookingData - The booking details including travellers, contact info, and payment details
- * @returns Booking confirmation data
  */
 export const createInstantBooking = async (bookingData: {
   bookingId: string;
@@ -254,26 +272,21 @@ export const createInstantBooking = async (bookingData: {
   }>;
 }) => {
   try {
-    // Helper function to clean title (remove dots and ensure valid values)
     const cleanTitle = (title: string): string => {
       const cleaned = title.replace(/\./g, '').trim();
       const validTitles = ['Mr', 'Mrs', 'Ms', 'Master'];
-      return validTitles.includes(cleaned) ? cleaned : 'Mr'; // Default to 'Mr' if invalid
+      return validTitles.includes(cleaned) ? cleaned : 'Mr';
     };
 
-    // Helper function to validate and clean email
     const cleanEmail = (email: string): string => {
       const trimmedEmail = email?.trim() || '';
-      // Simple email validation regex
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
       if (emailRegex.test(trimmedEmail)) {
         return trimmedEmail;
       }
-      return 'guest@example.com'; // Fallback to default if invalid
+      return 'guest@example.com';
     };
 
-    // Clean the travellers data
     const cleanedTravellers = bookingData.travellers.map(traveller => ({
       ...traveller,
       title: cleanTitle(traveller.title),
@@ -282,11 +295,9 @@ export const createInstantBooking = async (bookingData: {
       dateOfBirth: traveller.dateOfBirth || ''
     }));
 
-    // Create a copy of the booking data with cleaned values
     const enrichedBookingData = {
       ...bookingData,
       travellers: cleanedTravellers,
-      // Clean email and phone
       deliveryEmail: cleanEmail(bookingData.deliveryEmail),
       deliveryPhone: bookingData.deliveryPhone?.trim() || '+1234567890',
     };
@@ -304,18 +315,14 @@ export const createInstantBooking = async (bookingData: {
 
 /**
  * Get user's flight bookings
- * @param token - Authentication token (optional if using withCredentials)
- * @returns List of user's flight bookings
  */
 export const getMyFlightBookings = async (token?: string, id?: string) => {
   try {
-    // Prepare headers
     const headers: any = {};
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Make the GET request
     const response = await flightsAPI.get(`/api/flights/my-booking/${id}`, {
       headers: Object.keys(headers).length ? headers : undefined,
     });
@@ -330,8 +337,6 @@ export const getMyFlightBookings = async (token?: string, id?: string) => {
 
 /**
  * Get booking details by booking ID
- * @param bookingId - The TripJack booking ID
- * @returns Booking details response
  */
 export const getTripJackBooking = async (bookingId: string) => {
   try {
@@ -346,75 +351,76 @@ export const getTripJackBooking = async (bookingId: string) => {
 
 /**
  * Get cancellation charges for a booking
- * @param bookingId - The booking ID to get cancellation charges for
- * @param cancellationData - Cancellation details including remarks and trip/traveller information
- * @returns Cancellation charges details
  */
-export const getCancellationCharges = async (bookingId: string, cancellationData: {
-  bookingId: string;
-  remarks?: string;
-  trips?: Array<{
-    src: string;
-    dest: string;
-    departureDate: string;
-    travellers: Array<{
-      fn: string;
-      ln: string;
+export const getCancellationCharges = async (
+  bookingId: string,
+  cancellationData: {
+    bookingId: string;
+    remarks?: string;
+    trips?: Array<{
+      src: string;
+      dest: string;
+      departureDate: string;
+      travellers: Array<{
+        fn: string;
+        ln: string;
+      }>;
     }>;
-  }>;
-}) => {
+  }
+) => {
   try {
-    const response = await flightsAPI.get(
+    console.log("The cancellation data we get", JSON.stringify(cancellationData, null, 2));
+    const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
       {
-        data: cancellationData // Axios supports data in GET requests
+        remarks: cancellationData.remarks,
+        trips: cancellationData.trips
       }
     );
+
     console.log("Cancellation charges response:", response);
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to fetch cancellation charges:', error);
+    console.warn("Failed to fetch cancellation charges:", error);
     throw error;
   }
 };
 
 /**
- * Submit cancellation for a booking
- * @param bookingId - The booking ID to cancel
- * @param cancellationData - Cancellation details including remarks and trip/traveller information
- * @returns Cancellation confirmation response
+ * Confirm cancellation for a booking
  */
-export const submitCancellation = async (bookingId: string, cancellationData: {
-  bookingId: string;
-  remarks?: string;
-  trips?: Array<{
-    src: string;
-    dest: string;
-    departureDate: string;
-    travellers: Array<{
-      fn: string;
-      ln: string;
+export const confirmCancellation = async (
+  bookingId: string,
+  cancellationData: {
+    bookingId: string;
+    remarks?: string;
+    trips?: Array<{
+      src: string;
+      dest: string;
+      departureDate: string;
+      travellers: Array<{
+        fn: string;
+        ln: string;
+      }>;
     }>;
-  }>;
-}) => {
+  }
+) => {
   try {
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation`,
       {
-        params: cancellationData,
-        paramsSerializer: {
-          indexes: null // This helps with array serialization
-        }
+        remarks: cancellationData.remarks,
+        trips: cancellationData.trips
       }
     );
-    console.log("Cancellation submission response:", response);
+
+    console.log("Cancellation confirmation response:", response);
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to submit cancellation:', error);
+    console.warn("Failed to confirm cancellation:", error);
     throw error;
   }
 };
-
 
 export const reviewFlight = async (searchId: string, priceIds: string[]) => {
   const payload = { searchId, priceIds };
@@ -430,5 +436,56 @@ export const revalidateFlight = async (reviewId: string) => {
 
 export const getFlightSegmentDetails = async (segmentId: string, payload: any) => {
   const response = await flightsAPI.post(`/flights/segment/${segmentId.split(',')[0]}`, payload);
+  return response.data;
+};
+
+/**
+ * Search flights with filters and sorting as query parameters
+ */
+export const searchFlightsWithFilters = async (params: any) => {
+  const queryParams = new URLSearchParams();
+
+  const page = params.page || 1;
+  const limit = params.limit || 10;
+
+  if (params.primarySort) {
+    queryParams.append('primary', params.primarySort);
+  }
+  if (params.secondarySort && params.secondarySort !== 'NONE') {
+    queryParams.append('secondary', params.secondarySort);
+  }
+
+  if (params.stops && params.stops.length > 0) {
+    params.stops.forEach((stop: string) => {
+      queryParams.append('stops', stop);
+    });
+  }
+
+  if (params.refundType && params.refundType.length > 0) {
+    params.refundType.forEach((type: string) => {
+      queryParams.append('refundType', type);
+    });
+  }
+
+  if (params.minPrice !== undefined && params.minPrice > 0) {
+    queryParams.append('minPrice', params.minPrice.toString());
+  }
+  if (params.maxPrice !== undefined && params.maxPrice < 100000) {
+    queryParams.append('maxPrice', params.maxPrice.toString());
+  }
+
+  if (params.arrivalTime && params.arrivalTime.length > 0) {
+    params.arrivalTime.forEach((time: string) => {
+      queryParams.append('arrivalTime', time);
+    });
+  }
+
+  const payload = formatFlightSearchPayload(params.searchQuery);
+
+  const response = await flightsAPI.post(
+    `/api/flights/search?page=${page}&limit=${limit}&${queryParams.toString()}`,
+    payload
+  );
+
   return response.data;
 };

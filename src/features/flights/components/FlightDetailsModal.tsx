@@ -310,7 +310,7 @@ export default function FlightDetailsModal({ isOpen, onClose, flightDetails }: F
                                             {/* Additional fare info from your data structure */}
                                             {fare.fd?.ADULT?.fC && (
                                                 <div className="mt-2 text-xs text-gray-500">
-                                                    <span>Cabin: {fare.fd.ADULT.cc || 'ECONOMY'} | </span>
+                                                    <span>Cabin: {fare.fd.ADULT.cc || ''} | </span>
                                                     <span>Fare Basis: {fare.fd.ADULT.fB || 'N/A'}</span>
                                                 </div>
                                             )}

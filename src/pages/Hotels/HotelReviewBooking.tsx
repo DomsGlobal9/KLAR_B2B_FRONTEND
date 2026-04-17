@@ -1405,7 +1405,12 @@ const HotelReviewBooking = () => {
                           <input
                             type="text"
                             value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
+                              setFirstName(val);
+                              setTravelerError('');
+                            }}
+                            maxLength={50}
                             placeholder="As per passport"
                             className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.firstName ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
@@ -1418,7 +1423,12 @@ const HotelReviewBooking = () => {
                           <input
                             type="text"
                             value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
+                              setLastName(val);
+                              setTravelerError('');
+                            }}
+                            maxLength={50}
                             placeholder="Required"
                             className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.lastName ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                           />
@@ -1484,7 +1494,8 @@ const HotelReviewBooking = () => {
                         <input
                           type="email"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => { setEmail(e.target.value); setTravelerError(''); }}
+                          maxLength={100}
                           placeholder="Confirmation will be sent here"
                           className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.email ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                         />

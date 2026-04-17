@@ -7,8 +7,10 @@ import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
 import DateSelector from './Common/DateSelector';
-import PaginationControls from './OneWayFlights/PaginationControls';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
+import { useToast } from '../components/useToast';
+import ToastContainer from '../components/ToastContainer';
+import FlightFilterSidebar from './Common/filterSidebar';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -59,8 +61,16 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const initialFetchDone = useRef(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const { toasts, removeToast, success, error, warning, info } = useToast();
 
-
+  // State for filter sidebar
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
+  const [isFilterApplied, setIsFilterApplied] = useState(false);
 
   useEffect(() => {
     if (initialFetchDone.current) return;
@@ -71,7 +81,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
 
-      // Use the actual traveler counts from parsedParams
       const travelerDetails = parsedParams.travelerDetails || {
         adults: 1,
         children: 0,
@@ -80,7 +89,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       const payload = {
         searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+          cabinClass: parsedParams.class?.toUpperCase() || '',
           paxInfo: {
             ADULT: travelerDetails.adults.toString(),
             CHILD: travelerDetails.children.toString(),
@@ -96,53 +105,157 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
         },
       };
+      console.log("################",payload);
 
       setLastSearchPayload(payload);
-      fetchFlights(payload);
+      fetchFlights(payload, false, null);
       initialFetchDone.current = true;
     }
   }, []);
+
+  // Add this effect to show toast when filters result in no flights
+  useEffect(() => {
+    if (flights.length > 0 && filteredFlights.length === 0 && !isFetching && !isFilterLoading) {
+      warning(
+        'No flights match your current filters. Try adjusting your search criteria.',
+        'No Matching Flights'
+      );
+    }
+  }, [filteredFlights.length, flights.length, isFetching, isFilterLoading]);
 
   /**
    * Fetch flight from API
    * @param payload
    */
-  const fetchFlights = async (payload: any) => {
+  const fetchFlights = async (payload: any, isLoadMore = false, cursor?: string | null) => {
     try {
-      setIsFetching(true);
+      if (isLoadMore) {
+        setIsLoadingMore(true);
+      } else {
+        setIsFetching(true);
+        setFlights([]);
+        setFilteredFlights([]);
+        setNextCursor(null);
+        setHasMore(true);
+        setIsFilterApplied(false);
+      }
+
       setFetchError('');
 
-      const response = await searchFlights(payload);
+      // Prepare request payload with cursor-based pagination
+      const requestPayload: any = {
+        searchQuery: payload.searchQuery,
+        limit: itemsPerPage,
+        sortBy: getSortByField(sortBy),
+        sortOrder: sortOrder
+      };
+
+
+      console.log("@@@@@@@@@@@@@@@@",requestPayload);
+
+      if (cursor) {
+        requestPayload.cursor = cursor;
+      }
+
+      const response = await searchFlights(requestPayload);
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];
+        const newCursor = response.data.nextCursor || null;
+        const hasMoreData = response.data.hasMore || false;
 
-        if (flightsData.length > 0) {
+        if (flightsData.length === 0) {
+          // No flights found
+          error(
+            'No flights available for this route. Please try different dates or destinations.',
+            'Flights Not Available'
+          );
+        } 
+
+        if (isLoadMore) {
+          // Append new flights to existing list
+          setFlights(prev => [...prev, ...flightsData]);
+          setFilteredFlights(prev => [...prev, ...flightsData]);
+        } else {
+          // Replace flights for new search
           setFlights(flightsData);
           setFilteredFlights(flightsData);
-        } else {
-          setFlights([]);
-          setFilteredFlights([]);
         }
+
+        setNextCursor(newCursor);
+        setHasMore(hasMoreData);
+        setTotalCount(response.data.totalCount || flightsData.length);
 
         setSearchMetadata({
           searchParams: response.data.searchParams,
           searchType: response.data.searchType,
-          totalFlights: response.data.totalFlights || flightsData.length,
+          totalFlights: response.data.totalCount || flightsData.length,
           routeCount: response.data.routeCount || 1,
         });
       } else {
-        setFetchError('No flights found for the selected route');
+        // API returned success = false
+        const errorMessage = response.message || 'No flights found for the selected route. Please try different search criteria.';
+        error(
+          errorMessage,
+          'Flight Search Failed'
+        );
+        setFetchError(errorMessage);
         setFlights([]);
         setFilteredFlights([]);
+        setHasMore(false);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching flights:', err);
+
+      // Handle different types of errors
+      if (err.code === 'NETWORK_ERROR') {
+        error(
+          'Network error occurred. Please check your internet connection and try again.',
+          'Connection Error'
+        );
+      } else if (err.response?.status === 404) {
+        error(
+          'Flight service is temporarily unavailable. Please try again later.',
+          'Service Unavailable'
+        );
+      } else if (err.response?.status === 500) {
+        error(
+          'Server error occurred. Our team has been notified. Please try again later.',
+          'Server Error'
+        );
+      } else if (err.response?.status === 429) {
+        error(
+          'Too many requests. Please wait a moment before trying again.',
+          'Rate Limit Exceeded'
+        );
+      } else {
+        error(
+          err.message || 'An error occurred while searching for flights. Please try again.',
+          'Error'
+        );
+      }
+
       setFetchError('An error occurred while searching for flights');
       setFlights([]);
       setFilteredFlights([]);
+      setHasMore(false);
     } finally {
       setIsFetching(false);
+      setIsLoadingMore(false);
+    }
+  };
+
+  // Helper function to map sortBy to backend field
+  const getSortByField = (sort: string): string => {
+    switch (sort) {
+      case 'cheapest':
+        return 'price';
+      case 'quickest':
+        return 'duration';
+      case 'earliest':
+        return 'departureTime';
+      default:
+        return 'price';
     }
   };
 
@@ -151,9 +264,31 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
    * @param payload
    */
   const handleSearch = async (payload: any) => {
+    // Validate search parameters
+    if (!payload.searchQuery.routeInfos[0].fromCityOrAirport.code) {
+      error('Please select a departure city', 'Validation Error');
+      return;
+    }
+
+    if (!payload.searchQuery.routeInfos[0].toCityOrAirport.code) {
+      error('Please select an arrival city', 'Validation Error');
+      return;
+    }
+
+    if (!payload.searchQuery.routeInfos[0].travelDate) {
+      error('Please select a travel date', 'Validation Error');
+      return;
+    }
+
     setLastSearchPayload(payload);
     const sq = payload.searchQuery;
     const firstRoute = sq.routeInfos[0];
+
+    // Reset pagination for new search
+    setCurrentPage(1);
+    setNextCursor(null);
+    setHasMore(true);
+    setIsFilterApplied(false);
 
     // Get traveler counts from the payload
     const adults = parseInt(sq.paxInfo.ADULT) || 1;
@@ -177,22 +312,16 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
-    const payloadWithPagination = {
-      ...payload,
-      page: currentPage,
-      limit: itemsPerPage,
-    };
-
-    fetchFlights(payloadWithPagination);
+    await fetchFlights(payload, false, null);
   };
 
   useEffect(() => {
-    if (flights.length > 0) {
-      applyFiltersAndSort(true);
+    if (flights.length > 0 && !isFilterApplied) {
+      applyFiltersAndSort();
     }
-  }, [sortBy, earliestSort, filters]);
+  }, [sortBy, earliestSort, filters, flights, isFilterApplied]);
 
-  const applyFiltersAndSort = (skipPageReset = false) => {
+  const applyFiltersAndSort = () => {
     if (!flights || flights.length === 0) {
       setFilteredFlights([]);
       return;
@@ -249,7 +378,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     if (sortBy === 'cheapest') {
       filtered.sort((a, b) => {
-        // Handle potentially undefined fareOptions
         if (
           !a.fareOptions ||
           !b.fareOptions ||
@@ -312,15 +440,44 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       }
     }
 
-    setFilteredFlights((prev) => {
-      if (prev.length !== filtered.length) return filtered;
-      return filtered;
-    });
+    setFilteredFlights(filtered);
+    setCurrentPage(1);
+  };
 
-    if (!skipPageReset) {
-      setCurrentPage(1);
+  // Handler for filter sidebar
+  const handleFilteredFlights = (filteredFlightsData: FlightData[]) => {
+    setFlights(filteredFlightsData);
+    setFilteredFlights(filteredFlightsData);
+    setCurrentPage(1);
+    setNextCursor(null);
+    setHasMore(false);
+    setIsFilterApplied(true);
+
+    if (filteredFlightsData.length > 0) {
+      // success(`Found ${filteredFlightsData.length} flights with applied filters`, 'Filters Applied');
+    } else {
+      warning('No flights match your filter criteria', 'No Results');
     }
   };
+
+  const loadMoreFlights = async () => {
+    if (!hasMore || isLoadingMore || !nextCursor) {
+      if (!hasMore) {
+        warning('No more flights to load', 'End of Results');
+      }
+      return;
+    }
+
+    if (lastSearchPayload && !isFilterApplied) {
+      try {
+        await fetchFlights(lastSearchPayload, true, nextCursor);
+        setCurrentPage(prev => prev + 1);
+      } catch (err) {
+        error('Failed to load more flights. Please try again.', 'Loading Failed');
+      }
+    }
+  };
+
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -366,28 +523,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           page: newPage,
           limit: itemsPerPage,
         };
-        fetchFlights(payload);
         scrollToTop();
       }
     }
   };
-
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newLimit = parseInt(e.target.value);
-    setItemsPerPage(newLimit);
-    setCurrentPage(1);
-
-    if (searchParams && lastSearchPayload) {
-      const payload = {
-        ...lastSearchPayload,
-        page: 1,
-        limit: newLimit,
-      };
-      fetchFlights(payload);
-    }
-  };
-
-  /* New state for storing the payload */
 
   if (!searchParams) {
     return (
@@ -417,10 +556,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               from: searchParams?.from || '',
               to: searchParams?.to || '',
               departureDate: searchParams?.departureDate || '',
-              cabinClass: searchParams?.class || 'ECONOMY',
+              cabinClass: searchParams?.class || '',
             }}
           />
-
         </div>
       </div>
 
@@ -431,29 +569,74 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         onSelectDate={setSelectedDate}
       />
 
-      {/* Main Content */}
+      {/* Main Content - Fixed scrolling issue */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex gap-6">
-          {/* Left Sidebar - Filters */}
+        <div className="flex gap-6 items-start">
 
-          {/* Flight Results */}
-          <div className="flex-1">
-            {isFetching ? (
+          {/* Left Sidebar - Filters - Sticky and independent scroll */}
+          <div className="w-80 flex-shrink-0 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
+            <FlightFilterSidebar
+              searchQuery={lastSearchPayload?.searchQuery}
+              onFilterChange={handleFilteredFlights}
+              onLoadingChange={setIsFilterLoading}
+              onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+            />
+          </div>
+
+          {/* Flight Results - Independent scroll area */}
+          <div className="flex-1 min-w-0">
+            {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
               <>
+                {/* Show filter applied indicator */}
+                {isFilterApplied && (
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-700">
+                      Showing filtered results • <button
+                        onClick={() => {
+                          setIsFilterApplied(false);
+                          if (lastSearchPayload) {
+                            fetchFlights(lastSearchPayload, false, null);
+                          }
+                        }}
+                        className="underline hover:text-blue-900"
+                      >
+                        Clear filters
+                      </button>
+                    </p>
+                  </div>
+                )}
+
                 <OneWayFlightList flights={filteredFlights} />
 
-                {/*  Pagination */}
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={handleItemsPerPageChange}
-                />
+                {/* Load More Button for Cursor-based Pagination */}
+                {!isFetching && !isFilterApplied && filteredFlights.length > 0 && (
+                  <div className="flex flex-col items-center gap-4 mt-8">
+                    {hasMore && (
+                      <button
+                        onClick={loadMoreFlights}
+                        disabled={isLoadingMore}
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isLoadingMore ? (
+                          <div className="flex items-center gap-2">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            <span>Loading more...</span>
+                          </div>
+                        ) : (
+                          'Load More'
+                        )}
+                      </button>
+                    )}
+
+                    {!hasMore && filteredFlights.length > 0 && (
+                      <p className="text-gray-500 text-sm">No more flights to load</p>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -483,6 +666,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           onBookNow={onBookNow ?? (() => { })}
         />
       )}
+
+      {/* Toast Container */}
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }

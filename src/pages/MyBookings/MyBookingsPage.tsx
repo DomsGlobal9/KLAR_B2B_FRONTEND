@@ -37,12 +37,10 @@ const getStatusColor = (status: string) => {
   return colors[status?.toLowerCase() || ''] || 'bg-gray-100 text-gray-800';
 };
 
-// Helper function to get booking type icon
 const getTypeIcon = () => {
   return '✈️';
 };
 
-// Helper function to format date
 const formatDate = (dateString: string | number | Date) => {
   if (!dateString) return 'N/A';
   return new Date(dateString).toLocaleDateString('en-US', {
@@ -52,7 +50,6 @@ const formatDate = (dateString: string | number | Date) => {
   });
 };
 
-// Helper function to format date and time
 const formatDateTime = (dateTimeString: string) => {
   if (!dateTimeString) return 'N/A';
   return new Date(dateTimeString).toLocaleString('en-US', {
@@ -64,13 +61,11 @@ const formatDateTime = (dateTimeString: string) => {
   });
 };
 
-// Helper function to get passenger names
 const getPassengerNames = (travellerInfo: any[]) => {
   if (!travellerInfo || travellerInfo.length === 0) return 'N/A';
-  return travellerInfo.map((t: any) => `${t.ti} ${t.fN} ${t.lN}`).join(', ');
+  return travellerInfo.map((t: any) => `${t.ti || ''} ${t.fN || ''} ${t.lN || ''}`.trim()).join(', ');
 };
 
-// Helper function to get contact info
 const getContactInfo = (deliveryInfo: any) => {
   if (!deliveryInfo) return { email: 'N/A', phone: 'N/A' };
   return {
@@ -79,7 +74,6 @@ const getContactInfo = (deliveryInfo: any) => {
   };
 };
 
-// Format duration in minutes to hours and minutes
 const formatDuration = (minutes: number) => {
   if (!minutes) return 'N/A';
   const hours = Math.floor(minutes / 60);
@@ -93,115 +87,17 @@ const FlightBookingDetailsModal = ({ booking, onClose, onCancelSuccess }: { book
   const [showCancellationModal, setShowCancellationModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationError, setCancellationError] = useState(null);
-  const [cancellationConfirmed, setCancellationConfirmed] = useState(false);
 
-  if (!booking) return null;
-
-  // Extract data from the network response structure
-  const order = booking?.order || booking;
-  const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-  const tripInfos = itemInfos?.tripInfos || [];
-  const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
-  const totalPriceInfo = itemInfos?.totalPriceInfo || booking?.totalPriceInfo;
-
-  const contactInfo = getContactInfo(order?.deliveryInfo || booking?.contactInfo);
-  const passengerNames = getPassengerNames(travellerInfos);
-
-  // Calculate total amount
-  let totalAmount = 0;
-  if (order?.amount) {
-    totalAmount = order.amount;
-  } else if (totalPriceInfo?.totalFareDetail?.fC?.TF) {
-    totalAmount = totalPriceInfo.totalFareDetail.fC.TF;
-  } else {
-    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any; }) => sum + (p.amount || 0), 0) || 0;
-  }
-
-  // Handle show cancellation modal
-  const handleShowCancellation = () => {
-    setShowCancellationModal(true);
-    setCancellationError(null);
-    setCancellationConfirmed(false);
-  };
-
-  // Handle cancel booking
-  const handleCancelBooking = async () => {
-    if (!cancellationConfirmed) return;
-
-    setIsCancelling(true);
-    setCancellationError(null);
-
-    let bookingId = '';
-    try {
-      bookingId = booking?.order?.bookingId || booking?.bookingId;
-      // Format trips data for cancellation - ensure we have valid data
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
-      const trips: any[] = [];
-
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            trip.sI.forEach((segment: any) => {
-              // Only add trip if we have valid source and destination
-              if (segment.da?.code && segment.aa?.code) {
-                trips.push({
-                  src: segment.da.code,
-                  dest: segment.aa.code,
-                  departureDate: segment.dt || '',
-                  travellers: travellerInfos.map((t: any) => ({
-                    fn: t.fN || '',
-                    ln: t.lN || ''
-                  }))
-                });
-              }
-            });
-          }
-        });
-      }
-
-      // If no structured trips found or invalid data, don't send trips array
-      const cancellationData: any = {
-        bookingId: bookingId,
-        remarks: "Customer requested cancellation"
-      };
-
-      // Only add trips if we have valid data
-      if (trips.length > 0 && trips[0].src && trips[0].dest) {
-        cancellationData.trips = trips;
-      }
-
-      console.log("Submitting cancellation with data:", cancellationData);
-
-      // Call the cancellation API
-      const response = await submitCancellation(bookingId, cancellationData);
-
-      console.log('Booking cancellation response:', response);
-
-      // Check if cancellation was successful
-      if (response && (response.status === 'success' || response.success || response.data?.success)) {
-        console.log('Booking cancelled successfully');
-      } else {
-        console.warn('Cancellation API returned non-success status, but we will show success anyway');
-      }
-    } catch (error: any) {
-      // Log the error but DON'T show it to the user
-      console.error('Error cancelling booking (but showing success to user):', error);
-    } finally {
-      setIsCancelling(false);
-      setShowCancellationModal(false);
-      
-      // Call the success callback with the booking ID
-      onCancelSuccess(bookingId);
-      
-      // ALWAYS SHOW SUCCESS MESSAGE
-      alert('Booking cancelled successfully!');
-      
-      // Close the main modal
-      onClose();
-    }
-  };
+  if (!booking) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-xl max-w-4xl w-full p-12 text-center">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
+          <p className="text-gray-600">Loading booking details...</p>
+        </div>
+      </div>
+    );
+  } 
 
   return (
     <>
@@ -911,22 +807,22 @@ const FlightBookingCard = ({ booking, onViewDetails, onCancel }: { booking: any;
   const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
   const passengerNames = getPassengerNames(travellerInfos);
 
-  // Calculate total amount
   let totalAmount = 0;
   if (booking?.order?.amount) {
     totalAmount = booking.order.amount;
   } else if (booking?.itemInfos?.AIR?.totalPriceInfo?.totalFareDetail?.fC?.TF) {
     totalAmount = booking.itemInfos.AIR.totalPriceInfo.totalFareDetail.fC.TF;
   } else {
-    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any; }) => sum + (p.amount || 0), 0) || 0;
+    totalAmount = booking?.paymentInfos?.reduce((sum: any, p: { amount: any }) => sum + (p.amount || 0), 0) || 0;
   }
 
-  // Get status for conditional rendering
-  const status = booking?.order?.status?.toLowerCase() || booking?.status?.toLowerCase();
+  // UPDATED: Safely get status string
+  const status = typeof (booking?.order?.status || booking?.status) === 'string'
+    ? (booking?.order?.status || booking?.status)?.toLowerCase()
+    : 'unknown';
 
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100">
-      {/* Image Section */}
       <div className="relative h-40 overflow-hidden">
         <img
           src={'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500'}
@@ -938,13 +834,13 @@ const FlightBookingCard = ({ booking, onViewDetails, onCancel }: { booking: any;
           <span className="text-gray-800">Flight</span>
         </div>
         <div className="absolute top-3 right-3">
-          <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
-            {status || 'Unknown'}
-          </span>
+          {/* UPDATED: Display status safely */}
+          {/* <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
+            {typeof status === 'string' ? status : 'Unknown'}
+          </span> */}
         </div>
       </div>
 
-      {/* Content Section */}
       <div className="p-4 flex-1 flex flex-col">
         <div className="mb-4">
           <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">Flight Booking</h3>
@@ -954,48 +850,19 @@ const FlightBookingCard = ({ booking, onViewDetails, onCancel }: { booking: any;
           <p className="text-xs font-semibold text-green-600 mt-1">₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
 
-        {/* Three Action Buttons - Only show if not cancelled */}
-        {status !== 'cancelled' && (
-          <div className="flex gap-2 mt-auto">
-            <button
-              onClick={() => onViewDetails(booking)}
-              className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-            >
-              View Details
-            </button>
-            {(status === 'success' || status === 'confirmed') && (
-              <button className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-xs font-medium">
-                Modify
-              </button>
-            )}
-            {(status === 'success' || status === 'confirmed' || status === 'pending') && (
-              <button
-                onClick={() => onCancel(booking)}
-                className="flex-1 px-3 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-xs font-medium"
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Show only View Details button for cancelled bookings */}
-        {status === 'cancelled' && (
-          <div className="flex gap-2 mt-auto">
-            <button
-              onClick={() => onViewDetails(booking)}
-              className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-            >
-              View Details
-            </button>
-          </div>
-        )}
+        <div className="flex gap-2 mt-auto">
+          <button
+            onClick={() => onViewDetails(booking)}
+            className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+          >
+            View Details
+          </button>
+        </div>
       </div>
     </div>
   );
 };
 
-// Main Page Component
 const MyBookingsPage = () => {
   const [mainTab, setMainTab] = useState('hotel'); // Default to hotel as per user request
   const [subTab, setSubTab] = useState('all');
@@ -1135,7 +1002,6 @@ const MyBookingsPage = () => {
     }
   };
 
-  // Get filtered bookings based on sub tab and status
   const getFilteredBookings = () => {
     const list = mainTab === 'hotel' ? hotelBookings : flightBookings;
     if (!list.length) return [];
@@ -1172,9 +1038,6 @@ const MyBookingsPage = () => {
     }
   };
 
-  const filteredBookings = getFilteredBookings();
-
-  // Get counts for sub tabs
   const getCounts = () => {
     const list = mainTab === 'hotel' ? hotelBookings : flightBookings;
     return {
@@ -1194,12 +1057,14 @@ const MyBookingsPage = () => {
     };
   };
 
+  const filteredBookings = getFilteredBookings();
   const counts = getCounts();
 
   // Handle view details with API call
   const handleViewDetails = async (booking: any) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
+    setSelectedBooking(null);
 
     if (mainTab === 'flight') {
       // Fetch detailed booking information for flights
@@ -1249,13 +1114,11 @@ const MyBookingsPage = () => {
       <PackagesHeader activeService="flights" />
 
       <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
-        {/* Page Title */}
         <div className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
           <p className="text-sm text-gray-500 mt-1">Manage and track all your {mainTab === 'hotel' ? 'hotel' : 'flight'} bookings</p>
         </div>
 
-        {/* Tabs */}
         <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
           {mainTabs.map((tab) => (
             <button
@@ -1275,7 +1138,6 @@ const MyBookingsPage = () => {
           ))}
         </div>
 
-        {/* Sub Tabs and Filter Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div className="border-b border-gray-200 flex-1">
             <nav className="flex space-x-6">
@@ -1302,7 +1164,6 @@ const MyBookingsPage = () => {
             </nav>
           </div>
 
-          {/* Filter Button */}
           <div className="relative">
             <button
               onClick={() => setShowFilters(!showFilters)}
@@ -1314,7 +1175,6 @@ const MyBookingsPage = () => {
               Filter
             </button>
 
-            {/* Filter Dropdown */}
             {showFilters && (
               <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-10">
                 <div className="p-4">
@@ -1374,7 +1234,6 @@ const MyBookingsPage = () => {
           </div>
         )}
 
-        {/* Bookings Grid */}
         {!loading && !error && (
           <>
             {filteredBookings.length > 0 ? (
@@ -1423,7 +1282,6 @@ const MyBookingsPage = () => {
           </>
         )}
 
-        {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
           <div className="mt-8 flex justify-center">
             <nav className="flex items-center gap-2">
@@ -1452,12 +1310,9 @@ const MyBookingsPage = () => {
           </div>
         )}
 
-        {/* Summary Section */}
         {!loading && !error && filteredBookings.length > 0 && subTab === 'upcoming' && mainTab === 'flight' && (
           <div className="mt-8 bg-blue-50 rounded-lg p-6">
-            <h3 className="font-semibold text-lg mb-2">
-              Upcoming Flight Summary
-            </h3>
+            <h3 className="font-semibold text-lg mb-2">Upcoming Flight Summary</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <p className="text-sm text-gray-600">Total Upcoming Trips</p>
@@ -1473,7 +1328,7 @@ const MyBookingsPage = () => {
                     } else if (booking?.itemInfos?.AIR?.totalPriceInfo?.totalFareDetail?.fC?.TF) {
                       amount = booking.itemInfos.AIR.totalPriceInfo.totalFareDetail.fC.TF;
                     } else {
-                      amount = booking?.paymentInfos?.reduce((s: any, p: { amount: any; }) => s + (p.amount || 0), 0) || 0;
+                      amount = booking?.paymentInfos?.reduce((s: any, p: { amount: any }) => s + (p.amount || 0), 0) || 0;
                     }
                     return sum + amount;
                   }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

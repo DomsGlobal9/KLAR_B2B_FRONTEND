@@ -154,13 +154,13 @@ export default function MultiFareDetailsCard({
 
     const extractFareDetails = (fare: any) => {
         // console.log("fare", fare);
-        const empty = { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: 'ECONOMY', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A', seatsRemaining: 0, mealIncluded: false };
+        const empty = { baseFare: 0, taxesAndFees: 0, totalFare: 0, baggage: null, cabinClass: '', fareBasis: 'N/A', isRefundable: false, bookingClass: 'N/A', seatsRemaining: 0, mealIncluded: false };
         if (fare.fd?.ADULT?.fC) {
             const fC = fare.fd.ADULT.fC;
-            return { baseFare: fC.BF || 0, taxesAndFees: fC.TAF || 0, totalFare: fC.TF || (fC.BF + fC.TAF) || 0, baggage: fare.fd.ADULT.bI || null, cabinClass: fare.fd.ADULT.cc || 'ECONOMY', fareBasis: fare.fd.ADULT.fB || 'N/A', isRefundable: fare.fd.ADULT.rT === 1, bookingClass: fare.fd.ADULT.cB || 'N/A', seatsRemaining: fare.fd.ADULT.sR || 0, mealIncluded: fare.fd.ADULT.mI || false };
+            return { baseFare: fC.BF || 0, taxesAndFees: fC.TAF || 0, totalFare: fC.TF || (fC.BF + fC.TAF) || 0, baggage: fare.fd.ADULT.bI || null, cabinClass: fare.fd.ADULT.cc || '', fareBasis: fare.fd.ADULT.fB || 'N/A', isRefundable: fare.fd.ADULT.rT === 1, bookingClass: fare.fd.ADULT.cB || 'N/A', seatsRemaining: fare.fd.ADULT.sR || 0, mealIncluded: fare.fd.ADULT.mI || false };
         }
         if (fare.fC) {
-            return { baseFare: fare.fC.BF || 0, taxesAndFees: fare.fC.TAF || 0, totalFare: fare.fC.TF || (fare.fC.BF + fare.fC.TAF) || 0, baggage: fare.bI || null, cabinClass: fare.cc || 'ECONOMY', fareBasis: fare.fB || 'N/A', isRefundable: fare.rT === 1, bookingClass: fare.cB || 'N/A', seatsRemaining: fare.sR || 0, mealIncluded: fare.mI || false };
+            return { baseFare: fare.fC.BF || 0, taxesAndFees: fare.fC.TAF || 0, totalFare: fare.fC.TF || (fare.fC.BF + fare.fC.TAF) || 0, baggage: fare.bI || null, cabinClass: fare.cc || '', fareBasis: fare.fB || 'N/A', isRefundable: fare.rT === 1, bookingClass: fare.cB || 'N/A', seatsRemaining: fare.sR || 0, mealIncluded: fare.mI || false };
         }
         return empty;
     };

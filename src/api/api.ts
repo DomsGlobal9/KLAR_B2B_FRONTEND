@@ -3,7 +3,7 @@ import { setupInterceptors } from './interceptors';
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_AUTH_URL,
-  timeout: 15000,
+  // timeout: 15000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

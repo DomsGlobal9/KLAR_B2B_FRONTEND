@@ -201,6 +201,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
   });
 
   const handleSelect = () => {
+    if (onRequireLogin) {
+      onRequireLogin();
+      return;
+    }
+
     const roomData = buildRoomData();
     if (onSelect) {
       onSelect(roomData);
@@ -914,6 +919,9 @@ const HotelDetailPage = () => {
   }, []);
 
   const hasFetchedRef = useRef(false);
+
+  const { isAuthenticated } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
   const totalSlots = searchParams?.rooms?.length || 1;
@@ -1883,7 +1891,13 @@ const HotelDetailPage = () => {
                             </p>
                           </div>
                           <button
-                            onClick={() => navigateToBooking()}
+                            onClick={() => {
+                              if (!isAuthenticated) {
+                                setShowLoginModal(true);
+                                return;
+                              }
+                              navigateToBooking();
+                            }}
                             className="bg-white text-green-700 font-bold px-6 py-2.5 rounded-xl hover:bg-green-50 transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide"
                           >
                             Book Selected Rooms →

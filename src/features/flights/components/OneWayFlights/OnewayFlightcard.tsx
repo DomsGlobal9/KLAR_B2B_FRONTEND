@@ -79,7 +79,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
       }
       const details = await getFlightDetailsBySegmentId(segmentId);
 
-console.log("details",details)
+      console.log("details", details)
       setFlightDetails(details);
       setShowDetailsModal(true);
       // onToggleExpand(flight.flightId);
