@@ -156,6 +156,11 @@ const HotelSearchPage = () => {
     setIsLoading(true);
     setCurrentPage(1);
     try {
+      if (!params.location || !params.destinationCode) {
+        console.warn('🏨 Skipping initial search: location or destination code missing', params);
+        setIsLoading(false);
+        return;
+      }
       const apiParams = {
         destination: params.location,
         destinationCode: params.destinationCode,
