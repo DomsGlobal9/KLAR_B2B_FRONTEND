@@ -92,6 +92,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
   try {
     const searchPayload = {
       destination: params.destination,
+      destinationCode: params.destinationCode,
       checkin: params.checkin,
       checkout: params.checkout,
       countryCode: params.countryCode || 'IN',

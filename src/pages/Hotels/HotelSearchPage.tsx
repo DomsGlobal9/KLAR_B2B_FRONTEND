@@ -157,7 +157,8 @@ const HotelSearchPage = () => {
     setCurrentPage(1);
     try {
       const apiParams = {
-        destination: params.location || params.destinationCode,
+        destination: params.location,
+        destinationCode: params.destinationCode,
         checkin: params.checkIn,
         checkout: params.checkOut,
         rooms: params.rooms.map((room: any) => ({
@@ -209,7 +210,8 @@ const HotelSearchPage = () => {
 
     try {
       const apiParams = {
-        destination: searchParams.location || searchParams.destinationCode,
+        destination: searchParams.location,
+        destinationCode: searchParams.destinationCode,
         checkin: searchParams.checkIn,
         checkout: searchParams.checkOut,
         rooms: searchParams.rooms.map((room: any) => ({
