@@ -41,7 +41,8 @@ export default function HotelSearchSection() {
         };
 
         const apiParams: any = {
-            destination: hotelLocation || hotelDestCode,
+            destination: hotelLocation,
+            destinationCode: hotelDestCode,
             checkin: checkIn,
             checkout: checkOut,
             rooms: rooms,

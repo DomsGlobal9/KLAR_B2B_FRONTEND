@@ -20,9 +20,10 @@ export type LoginResult =
 interface LoginProps {
   onNavigateToSignup: () => void;
   onLoginResult: (result: LoginResult) => void;
+  disableRedirect?: boolean;
 }
 
-export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps) {
+export default function Login({ onNavigateToSignup, onLoginResult, disableRedirect = false }: LoginProps) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { isLoading, isError, isSuccess, message, user, token } = useAppSelector(
@@ -60,13 +61,15 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
       handleUserStatus(user);
 
       // Then redirect to dashboard after a short delay (for better UX)
-      const timer = setTimeout(() => {
-        navigate('/dashboard', { replace: true });
-      }, 1500);
+      if (!disableRedirect) {
+        const timer = setTimeout(() => {
+          navigate('/dashboard', { replace: true });
+        }, 1500);
 
-      setRedirectTimer(timer);
+        setRedirectTimer(timer);
+      }
     }
-  }, [isSuccess, user, token, navigate]);
+  }, [isSuccess, user, token, navigate, disableRedirect]);
 
   // Handle error from Redux
   useEffect(() => {
