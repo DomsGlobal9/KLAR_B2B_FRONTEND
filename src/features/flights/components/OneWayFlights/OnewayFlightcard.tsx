@@ -163,6 +163,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
                 <p className="text-xs text-gray-500">
                   {formatDate(flight.from?.date, flight.from?.day)}
                 </p>
+                <p className="text-xs text-gray-400">
+                  {flight.from?.day || ''}
+                </p>
               </div>
 
               {/* Flight Duration */}
@@ -188,6 +191,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
                 </p>
                 <p className="text-xs text-gray-500">
                   {formatDate(flight.to?.date, flight.to?.day)}
+                </p>
+                <p className="text-xs text-gray-400">
+                  {flight.to?.day || ''}
                 </p>
               </div>
             </div>
