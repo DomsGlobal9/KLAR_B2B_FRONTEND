@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { searchFlights } from '../../../api/flights.api';
+import { searchOneWayFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
@@ -11,6 +11,7 @@ import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
 import FlightFilterSidebar from './Common/filterSidebar';
+import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -81,31 +82,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
 
-      const travelerDetails = parsedParams.travelerDetails || {
-        adults: 1,
-        children: 0,
-        infants: 0
-      };
-
-      const payload = {
-        searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || '',
-          paxInfo: {
-            ADULT: travelerDetails.adults.toString(),
-            CHILD: travelerDetails.children.toString(),
-            INFANT: travelerDetails.infants.toString()
-          },
-          routeInfos: [
-            {
-              fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
-              toCityOrAirport: { code: parseLocation(parsedParams.to).code },
-              travelDate: parsedParams.departureDate,
-            },
-          ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
-        },
-      };
-      console.log("################",payload);
+      const payload = buildFlightSearchPayload(parsedParams);
+      console.log("################", payload);
 
       setLastSearchPayload(payload);
       fetchFlights(payload, false, null);
@@ -143,21 +121,36 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setFetchError('');
 
       // Prepare request payload with cursor-based pagination
-      const requestPayload: any = {
-        searchQuery: payload.searchQuery,
-        limit: itemsPerPage,
-        sortBy: getSortByField(sortBy),
-        sortOrder: sortOrder
-      };
-
-
-      console.log("@@@@@@@@@@@@@@@@",requestPayload);
-
+      let requestPayload: any = { ...payload };
+      
       if (cursor) {
         requestPayload.cursor = cursor;
       }
+      
+      if (!isLoadMore && itemsPerPage) {
+        requestPayload.limit = itemsPerPage;
+      }
+      
+      if (sortBy) {
+        const getSortByField = (sort: string): string => {
+          switch (sort) {
+            case 'cheapest':
+              return 'price';
+            case 'quickest':
+              return 'duration';
+            case 'earliest':
+              return 'departureTime';
+            default:
+              return 'price';
+          }
+        };
+        requestPayload.sortBy = getSortByField(sortBy);
+        requestPayload.sortOrder = sortOrder;
+      }
 
-      const response = await searchFlights(requestPayload);
+      console.log("@@@@@@@@@@@@@@@@", requestPayload);
+
+      const response = await searchOneWayFlights(requestPayload);
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];
@@ -245,20 +238,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
-  // Helper function to map sortBy to backend field
-  const getSortByField = (sort: string): string => {
-    switch (sort) {
-      case 'cheapest':
-        return 'price';
-      case 'quickest':
-        return 'duration';
-      case 'earliest':
-        return 'departureTime';
-      default:
-        return 'price';
-    }
-  };
-
   /**
    * Function for handle search
    * @param payload
@@ -280,8 +259,24 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       return;
     }
 
-    setLastSearchPayload(payload);
-    const sq = payload.searchQuery;
+    // Transform the incoming payload to match new API format
+    const transformedPayload = {
+      cabinClass: payload.searchQuery.cabinClass,
+      paxInfo: {
+        ADULT: parseInt(payload.searchQuery.paxInfo.ADULT),
+        CHILD: parseInt(payload.searchQuery.paxInfo.CHILD),
+        INFANT: parseInt(payload.searchQuery.paxInfo.INFANT)
+      },
+      routeInfos: payload.searchQuery.routeInfos,
+      searchModifiers: {
+        isDirectFlight: payload.searchQuery.searchModifiers.isDirectFlight,
+        isConnectingFlight: payload.searchQuery.searchModifiers.isConnectingFlight,
+        pft: ''
+      }
+    };
+
+    setLastSearchPayload(transformedPayload);
+    const sq = transformedPayload;
     const firstRoute = sq.routeInfos[0];
 
     // Reset pagination for new search
@@ -291,9 +286,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setIsFilterApplied(false);
 
     // Get traveler counts from the payload
-    const adults = parseInt(sq.paxInfo.ADULT) || 1;
-    const children = parseInt(sq.paxInfo.CHILD) || 0;
-    const infants = parseInt(sq.paxInfo.INFANT) || 0;
+    const adults = sq.paxInfo.ADULT || 1;
+    const children = sq.paxInfo.CHILD || 0;
+    const infants = sq.paxInfo.INFANT || 0;
 
     setSearchParams({
       tripType: 'oneway',
@@ -312,7 +307,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
-    await fetchFlights(payload, false, null);
+    await fetchFlights(transformedPayload, false, null);
   };
 
   useEffect(() => {
@@ -470,7 +465,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     if (lastSearchPayload && !isFilterApplied) {
       try {
-        await fetchFlights(lastSearchPayload, true, nextCursor);
+        const loadMorePayload = {
+          ...lastSearchPayload,
+          cursor: nextCursor,
+          limit: itemsPerPage,
+          sortBy: getSortByFieldForLoadMore(sortBy),
+          sortOrder: sortOrder
+        };
+        await fetchFlights(loadMorePayload, true, nextCursor);
         setCurrentPage(prev => prev + 1);
       } catch (err) {
         error('Failed to load more flights. Please try again.', 'Loading Failed');
@@ -478,6 +480,18 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
+  const getSortByFieldForLoadMore = (sort: string): string => {
+    switch (sort) {
+      case 'cheapest':
+        return 'price';
+      case 'quickest':
+        return 'duration';
+      case 'earliest':
+        return 'departureTime';
+      default:
+        return 'price';
+    }
+  };
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
