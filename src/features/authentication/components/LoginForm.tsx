@@ -154,7 +154,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
-    console.log('################trying to login', { email, password });
+    
     // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
     dispatch(login({ email, password }));
     console.log('$$$$$$$$$$$$$Login successfull');
