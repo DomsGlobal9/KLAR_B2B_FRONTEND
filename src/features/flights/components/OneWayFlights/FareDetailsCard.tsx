@@ -1,6 +1,6 @@
 import { X, Clock, Plane, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
-import { getFareRule } from '../../../../api/flights.api';
+import { getFareRule } from '../../../../api/flightService.api';
 import FareRuleDetails from '../../components/OneWayFlights/FareRuleDetails';
 
 interface FareDetailsCardProps {
@@ -9,6 +9,7 @@ interface FareDetailsCardProps {
     onConfirm: (selectedFareId: string) => void;
     onError?: (errorMessage: string) => void; // New prop for error handling
     flightType?: 'departure' | 'return'; // Recognizer for flight type
+    flowType?: 'SEARCH' | 'REVIEW' | 'BOOKING_DETAIL';
 }
 
 // ── Colour palette – one entry per card slot (cycles if more fares) ──────────
@@ -80,7 +81,7 @@ const SectionLabel = ({ label }: { label: string }) => (
     <p className="text-[10px] font-bold text-gray-800 uppercase tracking-wide mt-3 mb-1.5">{label}</p>
 );
 
-export default function FareDetailsCard({ fare, onClose, onConfirm, onError, flightType }: FareDetailsCardProps) {
+export default function FareDetailsCard({ fare, onClose, onConfirm, onError, flightType, flowType = 'SEARCH' }: FareDetailsCardProps) {
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
@@ -120,7 +121,12 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
         // For one-way flights: Continue with existing flow (call API and show fare rules)
         try {
             setLoadingFareId(fareId);
-            const response = await getFareRule(fareId);
+
+            // FIX: Pass the correct payload structure
+            const response = await getFareRule({
+                flowType: flowType || 'SEARCH', // or appropriate flow type based on your requirements
+                id: fareId
+            });
 
             // Check if the response is valid
             const isValidResponse = response?.data?.fareRules &&
@@ -343,7 +349,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                                     {lastSegment?.ArrivalAirport?.city}
                                 </p>
                                 <p className="text-xs text-gray-400">
-                                   {lastSegment?.ArrivalAirport?.terminal || 'N/A'}
+                                    {lastSegment?.ArrivalAirport?.terminal || 'N/A'}
                                 </p>
                             </div>
                         </div>

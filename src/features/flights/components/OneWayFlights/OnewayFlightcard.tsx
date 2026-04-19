@@ -272,6 +272,8 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
           onConfirm={() => {
             setShowFareCard(false);
           }}
+          flightType="departure"
+          flowType="SEARCH"
         />
       )}
 

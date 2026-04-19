@@ -33,3 +33,16 @@ export const getFareDetails = async (payload: {
     throw error;
   }
 };
+
+export const getFareRule = async (payload: {
+  flowType: string;
+  id: string;
+}) => {
+  try {
+    const response = await apiClient.post("/fare/rule", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Fare Rule API failed:", error?.response || error);
+    throw error;
+  }
+};
