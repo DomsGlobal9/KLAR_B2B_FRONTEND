@@ -12,6 +12,7 @@ import ToastContainer from '../components/ToastContainer';
 import FlightFilterSidebar from './Common/filterSidebar';
 import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
 import { searchOneWayFlights } from '@/api/flightService.api';
+import SessionStorageService from '../utils/sessionStorage.service';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -83,7 +84,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setSelectedDate(parsedParams.departureDate);
 
       const payload = buildFlightSearchPayload(parsedParams);
-      
+
 
       setLastSearchPayload(payload);
       fetchFlights(payload, false, null);
@@ -122,15 +123,15 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       // Prepare request payload with cursor-based pagination
       let requestPayload: any = { ...payload };
-      
+
       if (cursor) {
         requestPayload.cursor = cursor;
       }
-      
+
       if (!isLoadMore && itemsPerPage) {
         requestPayload.limit = itemsPerPage;
       }
-      
+
       if (sortBy) {
         const getSortByField = (sort: string): string => {
           switch (sort) {
@@ -147,7 +148,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         requestPayload.sortBy = getSortByField(sortBy);
         requestPayload.sortOrder = sortOrder;
       }
-
+      SessionStorageService.set('onewaysearchpayload', requestPayload);
+      const check = sessionStorage.getItem('onewaysearchpayload');
+      console.log("AFTER SET:", check);
+      console.log("$%$%$%%%%%$%$%$%$%$%$%$", requestPayload);
       const response = await searchOneWayFlights(requestPayload);
 
       console.log("OneWay Flight Response:\n", response.data);
@@ -163,7 +167,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             'No flights available for this route. Please try different dates or destinations or class.',
             'Flights Not Available'
           );
-        } 
+        }
 
         if (isLoadMore) {
           // Append new flights to existing list
@@ -450,7 +454,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setNextCursor(null);
     setHasMore(false);
     setIsFilterApplied(true);
-    
+
     // Removed the toast notifications
   };
 
