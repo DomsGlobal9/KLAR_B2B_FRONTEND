@@ -124,13 +124,13 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
         <div className="p-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
             {/* Airline logo */}
-            <div className="flex items-center gap-2 mb-4 lg:mb-0 lg:w-1/5">
-              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
+            <div className="flex flex-col items-center gap-2 mb-4 lg:mb-0 lg:w-1/5 text-center">
+              <div className="w-16 h-16 flex items-center justify-center">
                 {airlineLogo ? (
                   <img 
                     src={airlineLogo} 
                     alt={flight.airline} 
-                    className="w-8 h-8 object-contain"
+                    className="w-12 h-12 object-contain"
                     onError={(e) => {
                       // Fallback to text if image fails to load
                       e.currentTarget.style.display = 'none';
@@ -201,7 +201,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
                 </button>
 
                 {/* View Details Button */}
-                <button
+                {/* <button
                   onClick={handleViewDetails}
                   disabled={isLoading}
                   className={`text-black border border-primary px-4 py-2 rounded-sm hover:bg-gray-50 transition-all text-sm flex items-center justify-center gap-1 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
@@ -209,13 +209,13 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
                 >
                   {isLoading ? 'Loading...' : 'View Details'}
                   {!isLoading && <ChevronDown className="w-4 h-4" />}
-                </button>
+                </button> */}
               </div>
             </div>
           </div>
 
           {/* Quick Fare Summary - Only show if data available */}
-          {(flight.cabinClass || flight.stops !== undefined) && (
+          {/* {(flight.cabinClass || flight.stops !== undefined) && (
             <div className="mt-4 pt-4 border-t border-gray-100">
               <div className="flex items-center gap-4 text-sm text-gray-600">
                 {flight.cabinClass && (
@@ -226,7 +226,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
                 )}
               </div>
             </div>
-          )}
+          )} */}
         </div>
       </div>
 
