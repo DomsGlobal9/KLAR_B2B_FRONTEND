@@ -1,9 +1,10 @@
-import { Clock, BaggageClaim, Briefcase, ChevronDown } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { FlightData } from '../../types/types.oneWayFlight';
 import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import FlightDetailsModal from '../FlightDetailsModal';
 import FareDetailsCard from "./FareDetailsCard";
+import { getFareDetails } from '@/api/flightService.api';
 
 interface OneWayFlightCardProps {
   flight: FlightData;
@@ -93,19 +94,36 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
   /*
   * Handle select button click
   */
-  const handleSelectFare = async () => {
+  const handleDisplayFare = async () => {
     try {
       setIsLoading(true);
-      const segmentId = flight.flightKey;
-      if (!segmentId) {
-        console.error("Segment ID not found");
+
+      const flightKey = flight.flightKey;
+      const sessionId = sessionStorage.getItem("onewayFlightSessionId");
+
+      if (!flightKey || !sessionId) {
+        console.error("Missing flightKey or sessionId");
         return;
       }
-      const details = await getFlightDetailsBySegmentId(segmentId);
-      setSelectedFare(details);
+
+      const payload = {
+        sessionId,
+        flightKey,
+      };
+
+      console.log("THe Payload we get", JSON.stringify(payload, null, 2));
+
+      const response = await getFareDetails(payload);
+
+      console.log("The FARE payload we get",JSON.stringify(response, null, 2));
+
+      setSelectedFare(response);
       setShowFareCard(true);
+
     } catch (error) {
       console.error('Error fetching fare details:', error);
+
+      // fallback (optional)
       setSelectedFare(flight);
       setShowFareCard(true);
     } finally {
@@ -209,7 +227,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
               <div className="flex flex-col gap-2">
                 {/* Select Button */}
                 <button
-                  onClick={handleSelectFare}
+                  onClick={handleDisplayFare}
                   disabled={isLoading}
                   className="bg-primary text-white px-4 py-2 rounded-sm hover:brightness-95 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >

@@ -20,3 +20,16 @@ export const searchOneWayFlights = async (
     throw error;
   }
 };
+
+export const getFareDetails = async (payload: {
+  sessionId: string;
+  flightKey: string;
+}) => {
+  try {
+    const response = await apiClient.post("/fare", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Fare API failed:", error?.response || error);
+    throw error;
+  }
+};
