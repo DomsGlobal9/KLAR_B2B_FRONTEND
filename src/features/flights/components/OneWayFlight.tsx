@@ -149,12 +149,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         requestPayload.sortOrder = sortOrder;
       }
       SessionStorageService.set('onewaysearchpayload', requestPayload);
-      const check = sessionStorage.getItem('onewaysearchpayload');
-      console.log("AFTER SET:", check);
-      console.log("$%$%$%%%%%$%$%$%$%$%$%$", requestPayload);
       const response = await searchOneWayFlights(requestPayload);
-
-      console.log("OneWay Flight Response:\n", response.data);
+      SessionStorageService.set('onewayFlightSessionId', response.data.sessionId);
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];
