@@ -1,0 +1,22 @@
+import axios from "axios";
+
+export const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+
+export const searchOneWayFlights = async (
+  payload: any
+) => {
+  try {
+    const response = await apiClient.post("/search/oneway", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("One-way search failed:", error?.response || error);
+    throw error;
+  }
+};

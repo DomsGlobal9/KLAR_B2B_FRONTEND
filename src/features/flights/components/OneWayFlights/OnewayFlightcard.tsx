@@ -20,34 +20,35 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
   const [showFareCard, setShowFareCard] = useState(false);
 
   /**
-   * Format duration from minutes to hours and minutes
+   * Format duration from string like "4h 40m" to display format
    */
-  const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return `${hours}h ${mins}m`;
+  const formatDuration = (duration: string) => {
+    if (!duration) return 'N/A';
+    return duration;
   };
 
   /**
-   * Format time from ISO string
+   * Format time from time string
    */
-  const formatTime = (datetime: string) => {
-    return new Date(datetime).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
+  const formatTime = (time: string) => {
+    if (!time) return '--:--';
+    return time;
   };
 
   /**
    * Format date
    */
-  const formatDate = (datetime: string) => {
-    return new Date(datetime).toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'short',
-      weekday: 'short',
-    });
+  const formatDate = (date: string, day: string) => {
+    if (!date) return 'N/A';
+    // Format date from "19-04-26" to "26 Apr"
+    const parts = date.split('-');
+    if (parts.length === 3) {
+      const day = parts[2];
+      const month = parts[1];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${parseInt(day)} ${monthNames[parseInt(month) - 1]}`;
+    }
+    return date;
   };
 
   /**
@@ -63,29 +64,18 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
   * Handle view details click
   */
   const handleViewDetails = async () => {
-    // if (isExpanded) {
-    //   onToggleExpand(flight.flightId);
-    //   return;
-    // }
-
     try {
       setIsLoading(true);
-
-      const segmentId = flight.segmentId?.split(',')[0] ?? '';
-      console.log("!*!*!*!*!!*!*!", segmentId);
+      const segmentId = flight.flightKey;
       if (!segmentId) {
         console.error("Segment ID not found");
         return;
       }
       const details = await getFlightDetailsBySegmentId(segmentId);
-
-      console.log("details", details)
       setFlightDetails(details);
       setShowDetailsModal(true);
-      // onToggleExpand(flight.flightId);
     } catch (error) {
       console.error('Error fetching flight details:', error);
-      // onToggleExpand(flight.flightId);
     } finally {
       setIsLoading(false);
     }
@@ -97,24 +87,16 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
   const handleSelectFare = async () => {
     try {
       setIsLoading(true);
-      console.log('Fetching details for selected fare, Segment ID:', flight.segmentId);
-
-      const segmentId = flight.segmentId?.split(',')[0] ?? '';
-      console.log("!*!*!*!*!!*!*!", segmentId);
+      const segmentId = flight.flightKey;
       if (!segmentId) {
         console.error("Segment ID not found");
         return;
       }
-      // Call the same API as view details
       const details = await getFlightDetailsBySegmentId(segmentId);
-      console.log("#$#$#$#$##$#$#$#", details);
-
-      // Pass all data without any filtering
       setSelectedFare(details);
       setShowFareCard(true);
     } catch (error) {
       console.error('Error fetching fare details:', error);
-      // Fallback to existing flight data
       setSelectedFare(flight);
       setShowFareCard(true);
     } finally {
@@ -122,12 +104,20 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
     }
   };
 
+  // Get airline code from airline name
+  const getAirlineCode = (airline: string) => {
+    if (!airline) return '--';
+    if (airline === 'IndiGo') return '6E';
+    if (airline === 'Air India') return 'AI';
+    if (airline === 'AI Express') return 'IX';
+    return airline.substring(0, 2).toUpperCase();
+  };
 
-  if (!flight.fareOptions || flight.fareOptions.length === 0) return null;
-
-  const cheapestFare = flight.fareOptions.reduce(
-    (min, fare) => (fare.totalFare < min.totalFare ? fare : min),
-  );
+  // Get flight number
+  const getFlightNumber = (flightNumber: string) => {
+    if (!flightNumber) return 'N/A';
+    return flightNumber;
+  };
 
   return (
     <>
@@ -138,18 +128,13 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
             {/* Airline logo */}
             <div className="flex items-center gap-2 mb-4 lg:mb-0 lg:w-1/5">
               <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                <span className="text-xl font-bold text-primary">{flight.airline?.code}</span>
+                <span className="text-xl font-bold text-primary">{getAirlineCode(flight.airline)}</span>
               </div>
               <div>
-                <p className="font-semibold">{flight.airline?.name}</p>
+                <p className="font-semibold">{flight.airline || 'N/A'}</p>
                 <p className="text-sm text-gray-500">
-                  {flight.airline?.code} {flight.flightNumber}
+                  {getFlightNumber(flight.flightNumber)}
                 </p>
-                {flight.isInternational && (
-                  <span className="inline-block mt-1 text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded">
-                    International
-                  </span>
-                )}
               </div>
             </div>
 
@@ -157,12 +142,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
             <div className="flex-1 flex items-center justify-between lg:px-8">
               {/* Departure */}
               <div className="text-center">
-                <p className="text-2xl font-bold">{formatTime(flight.departure?.datetime || '')}</p>
-                <p className="font-medium">{flight.departure?.airportCode}</p>
-                <p className="text-xs text-gray-500">{formatDate(flight.departure?.datetime || '')}</p>
-                {flight.departure?.terminal && (
-                  <p className="text-xs text-gray-400">Terminal {flight.departure.terminal}</p>
-                )}
+                <p className="text-2xl font-bold">{formatTime(flight.from?.time)}</p>
+                <p className="font-medium">{flight.from?.airportCode || 'N/A'}</p>
+                <p className="text-xs text-gray-500">{formatDate(flight.from?.date, flight.from?.day)}</p>
               </div>
 
               {/* Flight Duration */}
@@ -181,12 +163,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
 
               {/* Arrival */}
               <div className="text-center">
-                <p className="text-2xl font-bold">{formatTime(flight.arrival?.datetime || '')}</p>
-                <p className="font-medium">{flight.arrival?.airportCode}</p>
-                <p className="text-xs text-gray-500">{formatDate(flight.arrival?.datetime || '')}</p>
-                {flight.arrival?.terminal && (
-                  <p className="text-xs text-gray-400">Terminal {flight.arrival.terminal}</p>
-                )}
+                <p className="text-2xl font-bold">{formatTime(flight.to?.time)}</p>
+                <p className="font-medium">{flight.to?.airportCode || 'N/A'}</p>
+                <p className="text-xs text-gray-500">{formatDate(flight.to?.date, flight.to?.day)}</p>
               </div>
             </div>
 
@@ -194,14 +173,14 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
             <div className="lg:w-1/5 text-right mt-4 lg:mt-0">
               <div className="mb-2">
                 <p className="text-2xl font-bold text-black">
-                  ₹{cheapestFare.totalFare.toFixed(2)}
+                  ₹{flight.price?.toFixed(2) || '0.00'}
                 </p>
                 <p className="text-xs text-gray-700">per adult</p>
               </div>
               <div className="flex flex-col gap-2">
                 {/* Select Button */}
                 <button
-                  onClick={() => handleSelectFare()}
+                  onClick={handleSelectFare}
                   disabled={isLoading}
                   className="bg-primary text-white px-4 py-2 rounded-sm hover:brightness-95 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -215,39 +194,27 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
                   className={`text-black border border-primary px-4 py-2 rounded-sm hover:bg-gray-50 transition-all text-sm flex items-center justify-center gap-1 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                 >
-                  {/* {isLoading ? 'Loading...' : (isExpanded ? 'Hide Details' : 'View Details')} */}
                   {isLoading ? 'Loading...' : 'View Details'}
-                  {/* {!isLoading && (isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />)} */}
                   {!isLoading && <ChevronDown className="w-4 h-4" />}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Quick Fare Summary */}
-          <div className="mt-4 pt-4 border-t border-gray-100">
-            <div className="flex items-center gap-4 text-sm text-gray-600">
-              <div className="flex items-center gap-1">
-                <BaggageClaim className="w-4 h-4" />
-                <span>{cheapestFare.baggage?.checked || 'N/A'}</span>
+          {/* Quick Fare Summary - Only show if data available */}
+          {(flight.cabinClass || flight.stops !== undefined) && (
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="flex items-center gap-4 text-sm text-gray-600">
+                {flight.cabinClass && (
+                  <span className="text-gray-600">Class: {flight.cabinClass}</span>
+                )}
+                {flight.stops !== undefined && flight.stops > 0 && (
+                  <span className="text-gray-400">{flight.stops} stop(s)</span>
+                )}
               </div>
-              <div className="flex items-center gap-1">
-                <Briefcase className="w-4 h-4" />
-                <span>{cheapestFare.baggage?.cabin || 'N/A'}</span>
-              </div>
-              {cheapestFare.refundable ? (
-                <span className="text-green-600">Refundable</span>
-              ) : (
-                <span className="text-red-600">Non-refundable</span>
-              )}
-              {flight.aircraftType && (
-                <span className="text-gray-400">Aircraft: {flight.aircraftType}</span>
-              )}
             </div>
-          </div>
+          )}
         </div>
-
-
       </div>
 
       {/* Fare Details Card - Shows when select button is clicked */}
@@ -256,8 +223,6 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
           fare={selectedFare}
           onClose={() => setShowFareCard(false)}
           onConfirm={() => {
-            // Handle final booking confirmation
-            // console.log('Booking confirmed for:', selectedFare);
             setShowFareCard(false);
           }}
         />
