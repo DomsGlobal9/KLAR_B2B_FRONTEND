@@ -174,25 +174,45 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
     if (!fare?.data) return null;
 
     const { data } = fare;
-    const fareOptions = data.fareOptions || [];
+    const segments = data?.segments || [];
+
+    // First and last segment
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+
+    // Total stops
+    const totalStops = segments.length > 0 ? segments.length - 1 : 0;
+    const fareOptions = data.fares || [];
 
     // ── Fare card ──────────────────────────────────────────────────────────
     const FareCard = ({ fareOption, index }: { fareOption: any; index: number }) => {
-        const fd = fareOption?.fd?.ADULT;
-        const fC = fd?.fC;
-        const bI = fd?.bI;
-        const isSelected = selectedFareId === fareOption.id;
-        const isLoading = loadingFareId === fareOption.id;
-        const lowSeat = (fd?.sR || 0) <= 4;
+
+        const fd = fareOption?.FareDetails?.AdultFare;
+
+        const fC = {
+            TF: fd?.FareComponents?.TotalFare,
+            BF: fd?.FareComponents?.BaseFare,
+            TAF: fd?.FareComponents?.TotalAdditionalFare,
+        };
+
+        const bI = {
+            cB: fd?.BaggageInfo?.ClassCode,
+            iB: fd?.BaggageInfo?.CheckInBaggage,
+        };
+
+        const isSelected = selectedFareId === fareOption.fareId;
+        const isLoading = loadingFareId === fareOption.fareId;
+
+        const lowSeat = (fd?.SeatsRemaining || 0) <= 4;
         const { card, gradient, badge, body } = getFareCardClasses(index, isSelected);
 
-        const totalFare = fC?.TF || 0;
-        const baseFare = fC?.BF || 0;
-        const taxFare = fC?.TAF || 0;
+        const totalFare = fareOption?.priceSummary?.AdultFare?.total || 0;
+        const baseFare = fareOption?.priceSummary?.AdultFare?.baseFare || 0;
+        const taxFare = fareOption?.priceSummary?.AdultFare?.tax || 0;
 
         return (
             <div
-                onClick={() => handleFareSelect(fareOption.id)}
+                onClick={() => handleFareSelect(fareOption.fareId)}
                 className={`flex-none w-64 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 ${card} ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}
             >
                 {/* Gradient header */}
@@ -228,7 +248,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     {/* Fare name + seats */}
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
                         <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${badge}`}>
-                            {fareOption.fareIdentifier || 'STANDARD'}
+                            {fareOption.FareIdentifierType || 'STANDARD'}
                         </span>
                         <span className={`text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full border ${lowSeat ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
                             {fd?.sR || 0} seats left
@@ -243,14 +263,14 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     <FeatureRow ok label={`${bI?.iB || 'N/A'} Check-in Baggage`} />
 
                     <SectionLabel label="Flexibility" />
-                    <FeatureRow ok={fd?.rT === 1} label={fd?.rT === 1 ? 'Refundable' : 'Non-Refundable'} />
+                    <FeatureRow ok={fd?.RefundableType === 1} label={fd?.RefundableType === 1 ? 'Refundable' : 'Non-Refundable'} />
 
                     <SectionLabel label="Seats, Meals & More" />
-                    <FeatureRow ok label={`${fd?.cc || 'ECONOMY'} · Class ${fd?.cB || 'N/A'}`} />
-                    <FeatureRow ok={!!fd?.mI} label={fd?.mI ? 'Meal Included' : 'Meal Not Included'} />
+                    <FeatureRow ok label={`${fd?.CabinClass || 'ECONOMY'} · Class ${fd?.cB || 'N/A'}`} />
+                    <FeatureRow ok={!!fd?.MealIncluded} label={fd?.MealIncluded ? 'Meal Included' : 'Meal Not Included'} />
 
                     <div className="mt-2 pt-2 border-t border-gray-100 text-[10px] text-gray-400">
-                        Fare Basis: {fd?.fB || 'N/A'}
+                        Fare Basis: {fd?.FareBasis || 'N/A'}
                     </div>
                 </div>
             </div>
@@ -296,19 +316,35 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     {isSectionExpanded('flight-summary') && (
                         <div className="mt-3 flex justify-between items-center">
                             <div>
-                                <p className="text-lg font-bold text-gray-900">{data.departure?.airportCode}</p>
-                                <p className="text-sm text-gray-600">{data.departure?.city}</p>
-                                <p className="text-xs text-gray-400">Terminal {data.departure?.terminal}</p>
+                                <p className="text-lg font-bold text-gray-900">
+                                    {firstSegment?.DepartureAirport?.cityCode}
+                                </p>
+                                <p className="text-sm text-gray-600">
+                                    {firstSegment?.DepartureAirport?.city}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                    {firstSegment?.DepartureAirport?.terminal || 'N/A'}
+                                </p>
                             </div>
                             <div className="text-center">
                                 <Clock className="w-4 h-4 text-gray-400 mx-auto" />
-                                <p className="text-xs text-gray-500 mt-0.5">{formatDuration(data.totalDuration)}</p>
-                                <p className="text-xs font-semibold text-gray-600">{getStopText(data.totalStops)}</p>
+                                <p className="text-xs text-gray-500 mt-0.5">{formatDuration(
+                                    segments.reduce((sum: number, seg: any) => sum + (seg.Duration || 0), 0)
+                                )}</p>
+                                <p className="text-xs font-semibold text-gray-600">
+                                    {getStopText(totalStops)}
+                                </p>
                             </div>
                             <div className="text-right">
-                                <p className="text-lg font-bold text-gray-900">{data.arrival?.airportCode}</p>
-                                <p className="text-sm text-gray-600">{data.arrival?.city}</p>
-                                <p className="text-xs text-gray-400">Terminal {data.arrival?.terminal}</p>
+                                <p className="text-lg font-bold text-gray-900">
+                                    {lastSegment?.ArrivalAirport?.cityCode}
+                                </p>
+                                <p className="text-sm text-gray-600">
+                                    {lastSegment?.ArrivalAirport?.city}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                   {lastSegment?.ArrivalAirport?.terminal || 'N/A'}
+                                </p>
                             </div>
                         </div>
                     )}
@@ -331,7 +367,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     </p>
                     <div className="flex gap-3 overflow-x-auto pb-2">
                         {fareOptions.map((fareOption: any, idx: number) => (
-                            <FareCard key={fareOption.id || idx} fareOption={fareOption} index={idx} />
+                            <FareCard key={fareOption.fareId || idx} fareOption={fareOption} index={idx} />
                         ))}
                     </div>
 
