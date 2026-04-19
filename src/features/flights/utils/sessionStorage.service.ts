@@ -1,19 +1,22 @@
-// utils/sessionStorage.service.ts
-
-/**
- * A utility service to handle sessionStorage operations safely and dynamically
- */
 
 class SessionStorageService {
   /**
-   * Set data in sessionStorage
+   * Set data in sessionStorage (replaces existing value if key already exists)
    * @param key string
    * @param value any (will be stringified)
    */
   static set<T>(key: string, value: T): void {
     try {
+      // Remove existing key if present (optional but explicit)
+      if (sessionStorage.getItem(key) !== null) {
+        sessionStorage.removeItem(key);
+        console.log(`Removed existing key: ${key}`);
+      }
+
       const serializedValue = JSON.stringify(value);
       sessionStorage.setItem(key, serializedValue);
+
+      console.log(`Stored key: ${key}`);
     } catch (error) {
       console.error(`Error setting sessionStorage key "${key}":`, error);
     }
@@ -41,7 +44,10 @@ class SessionStorageService {
    */
   static remove(key: string): void {
     try {
-      sessionStorage.removeItem(key);
+      if (sessionStorage.getItem(key) !== null) {
+        sessionStorage.removeItem(key);
+        console.log(`Removed key: ${key}`);
+      }
     } catch (error) {
       console.error(`Error removing sessionStorage key "${key}":`, error);
     }
@@ -53,6 +59,7 @@ class SessionStorageService {
   static clear(): void {
     try {
       sessionStorage.clear();
+      console.log("Cleared entire sessionStorage");
     } catch (error) {
       console.error("Error clearing sessionStorage:", error);
     }
@@ -61,6 +68,7 @@ class SessionStorageService {
   /**
    * Check if key exists
    * @param key string
+   * @returns boolean
    */
   static has(key: string): boolean {
     return sessionStorage.getItem(key) !== null;
