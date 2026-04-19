@@ -40,7 +40,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
    */
   const formatDate = (date: string, day: string) => {
     if (!date) return 'N/A';
-    // Format date from "19-04-26" to "26 Apr"
+    // Format date from "08-05-26" to "26 May"
     const parts = date.split('-');
     if (parts.length === 3) {
       const day = parts[2];
@@ -58,6 +58,15 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
     if (stops === 0) return 'Non-stop';
     if (stops === 1) return '1 Stop';
     return `${stops} Stops`;
+  };
+
+  /**
+   * Get airline logo URL
+   */
+  const getAirlineLogo = (airlineCode: string) => {
+    if (!airlineCode) return null;
+    // Logo files are named like "6E.png", "AI.png", "IX.png" in public/airline-logos/
+    return `/airline-logos/${airlineCode}.png`;
   };
 
   /**
@@ -104,20 +113,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
     }
   };
 
-  // Get airline code from airline name
-  const getAirlineCode = (airline: string) => {
-    if (!airline) return '--';
-    if (airline === 'IndiGo') return '6E';
-    if (airline === 'Air India') return 'AI';
-    if (airline === 'AI Express') return 'IX';
-    return airline.substring(0, 2).toUpperCase();
-  };
-
-  // Get flight number
-  const getFlightNumber = (flightNumber: string) => {
-    if (!flightNumber) return 'N/A';
-    return flightNumber;
-  };
+  // Get airline code (from API response)
+  const airlineCode = flight.airlineCode || '';
+  const airlineLogo = getAirlineLogo(airlineCode);
 
   return (
     <>
@@ -127,13 +125,28 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
             {/* Airline logo */}
             <div className="flex items-center gap-2 mb-4 lg:mb-0 lg:w-1/5">
-              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                <span className="text-xl font-bold text-primary">{getAirlineCode(flight.airline)}</span>
+              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
+                {airlineLogo ? (
+                  <img 
+                    src={airlineLogo} 
+                    alt={flight.airline} 
+                    className="w-8 h-8 object-contain"
+                    onError={(e) => {
+                      // Fallback to text if image fails to load
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.parentElement!.innerHTML = `<span className="text-xl font-bold text-primary">${airlineCode || flight.airline?.substring(0, 2)}</span>`;
+                    }}
+                  />
+                ) : (
+                  <span className="text-xl font-bold text-primary">
+                    {airlineCode || flight.airline?.substring(0, 2) || 'NA'}
+                  </span>
+                )}
               </div>
               <div>
                 <p className="font-semibold">{flight.airline || 'N/A'}</p>
                 <p className="text-sm text-gray-500">
-                  {getFlightNumber(flight.flightNumber)}
+                  {flight.flightNumber || 'N/A'}
                 </p>
               </div>
             </div>
