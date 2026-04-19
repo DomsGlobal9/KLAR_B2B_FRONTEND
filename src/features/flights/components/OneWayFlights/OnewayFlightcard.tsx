@@ -127,9 +127,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
             <div className="flex flex-col items-center gap-2 mb-4 lg:mb-0 lg:w-1/5 text-center">
               <div className="w-16 h-16 flex items-center justify-center">
                 {airlineLogo ? (
-                  <img 
-                    src={airlineLogo} 
-                    alt={flight.airline} 
+                  <img
+                    src={airlineLogo}
+                    alt={flight.airline}
                     className="w-12 h-12 object-contain"
                     onError={(e) => {
                       // Fallback to text if image fails to load
@@ -156,8 +156,13 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
               {/* Departure */}
               <div className="text-center">
                 <p className="text-2xl font-bold">{formatTime(flight.from?.time)}</p>
-                <p className="font-medium">{flight.from?.airportCode || 'N/A'}</p>
-                <p className="text-xs text-gray-500">{formatDate(flight.from?.date, flight.from?.day)}</p>
+                <p className="font-medium">
+                  {flight.from?.city || 'N/A'}
+                  {flight.from?.airportCode && ` (${flight.from.airportCode})`}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {formatDate(flight.from?.date, flight.from?.day)}
+                </p>
               </div>
 
               {/* Flight Duration */}
@@ -177,8 +182,13 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
               {/* Arrival */}
               <div className="text-center">
                 <p className="text-2xl font-bold">{formatTime(flight.to?.time)}</p>
-                <p className="font-medium">{flight.to?.airportCode || 'N/A'}</p>
-                <p className="text-xs text-gray-500">{formatDate(flight.to?.date, flight.to?.day)}</p>
+                <p className="font-medium">
+                  {flight.to?.city || 'N/A'}
+                  {flight.to?.airportCode && ` (${flight.to.airportCode})`}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {formatDate(flight.to?.date, flight.to?.day)}
+                </p>
               </div>
             </div>
 
