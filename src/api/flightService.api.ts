@@ -46,3 +46,15 @@ export const getFareRule = async (payload: {
     throw error;
   }
 };
+
+export const getReviewDetails = async (payload: {
+  priceIds: string[];
+}) => {
+  try {
+    const response = await apiClient.post("/review", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Review API failed:", error?.response || error);
+    throw error;
+  }
+};

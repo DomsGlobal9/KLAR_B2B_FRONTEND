@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Plane, Clock, Calendar, ArrowLeft, Download, Printer, X, AlertCircle, CreditCard, Luggage, User, Info } from 'lucide-react';
 import { useState } from 'react';
+import { getReviewDetails } from '@/api/flightService.api';
 
 interface FareRulesPageProps {
     onConfirm?: () => void;
@@ -49,18 +50,44 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
     const getTimeRangeText = (st: string, et: string) => {
         const startHour = parseInt(st);
         const endHour = parseInt(et);
-        
+
         if (endHour >= 8760) return `${startHour}+ hours before departure`;
         if (endHour >= 168) return `${startHour} hours to ${Math.floor(endHour / 24)} days before departure`;
         if (endHour >= 24) return `${startHour} to ${Math.floor(endHour / 24)} days before departure`;
         return `${startHour} to ${endHour} hours before departure`;
     };
 
-    const handleConfirm = () => {
-        if (onConfirm) {
-            onConfirm();
+    const handleConfirm = async () => {
+        try {
+            // Prepare the payload with fareId(s)
+            const payload = {
+                priceIds: [fareId] // or [selectedFare?.FareId] depending on your data structure
+            };
+
+            // Call the review API
+            const reviewData = await getReviewDetails(payload);
+
+            // Store the review data if needed for next page
+            // You can pass it via navigate state or store in context
+            if (onConfirm) {
+                onConfirm();
+            }
+
+            // Navigate to confirmation page with review data
+            navigate('/booking/traveller-info', {
+                state: {
+                    reviewData,
+                    fareRuleData,
+                    flightDetails,
+                    selectedFare,
+                    fareId
+                }
+            });
+        } catch (error) {
+            console.error("Error calling review API:", error);
+            // Handle error - show error message to user
+            alert("Failed to get review details. Please try again.");
         }
-        navigate('/booking-confirmation');
     };
 
     const handlePrint = () => {
@@ -69,7 +96,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
 
     const handleDownload = () => {
         const dataStr = JSON.stringify(fareRuleData, null, 2);
-        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
         const exportFileDefaultName = `fare_rules_${routeKey}_${Date.now()}.json`;
         const linkElement = document.createElement('a');
         linkElement.setAttribute('href', dataUri);
@@ -191,8 +218,8 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                                     disabled={tab.hasData === false}
                                     className={`
                                         px-6 py-3 text-sm font-medium transition-all relative
-                                        ${activeTab === tab.id 
-                                            ? 'text-blue-600 border-b-2 border-blue-600' 
+                                        ${activeTab === tab.id
+                                            ? 'text-blue-600 border-b-2 border-blue-600'
                                             : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                                         }
                                         ${tab.hasData === false ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
@@ -229,7 +256,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                                             <p className="text-xs text-gray-600">Total Amount</p>
                                             <p className="text-2xl font-bold text-blue-600">{formatCurrency(selectedFare.priceSummary?.AdultFare?.total || 0)}</p>
                                             <p className="text-xs text-gray-500">
-                                                Base: {formatCurrency(selectedFare.priceSummary?.AdultFare?.baseFare || 0)} + 
+                                                Base: {formatCurrency(selectedFare.priceSummary?.AdultFare?.baseFare || 0)} +
                                                 Tax: {formatCurrency(selectedFare.priceSummary?.AdultFare?.tax || 0)}
                                             </p>
                                         </div>
