@@ -703,7 +703,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {/* Flight Lists - Displayed in a Row with Independent Scrolling */}
-            {/* Flight Lists - Displayed in a Row with Independent Scrolling */}
             {!isFetching && !isFilterLoading && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 6rem)' }}>
                 {/* Onward Flights Column with Independent Scroll - Hidden Scrollbar */}
