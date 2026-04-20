@@ -30,6 +30,21 @@ export default function FlightCard({
   const [isLoadingFareOptions, setIsLoadingFareOptions] = useState(false);
   const [fareSelectionError, setFareSelectionError] = useState<string | null>(null);
 
+  const departureCity = (flight as any).from?.city || flight.departure?.city || 'N/A';
+const departureAirportCode = (flight as any).from?.airportCode || flight.departure?.airportCode || 'N/A';
+const departureTime = (flight as any).from?.time || flight.departure?.time || '--:--';
+const departureDate = (flight as any).from?.date || flight.departure?.date || '';
+const departureDay = (flight as any).from?.day || flight.departure?.day || '';
+
+const arrivalCity = (flight as any).to?.city || flight.arrival?.city || 'N/A';
+const arrivalAirportCode = (flight as any).to?.airportCode || flight.arrival?.airportCode || 'N/A';
+const arrivalTime = (flight as any).to?.time || flight.arrival?.time || '--:--';
+const arrivalDate = (flight as any).to?.date || flight.arrival?.date || '';
+const arrivalDay = (flight as any).to?.day || flight.arrival?.day || '';
+
+  const stops = flight.stops || 0;
+  const duration = flight.duration || '0h 0m';
+
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
@@ -42,14 +57,16 @@ export default function FlightCard({
     return `${stops} Stops`;
   };
 
-  const formatDateTime = (dateTimeStr: string) => {
-    if (!dateTimeStr) return { time: '--:--', date: '--', day: '--' };
-    const date = new Date(dateTimeStr);
-    return {
-      time: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
-      date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      day: date.toLocaleDateString('en-US', { weekday: 'short' })
-    };
+  const formatDate = (date: string, day: string) => {
+    if (!date) return 'N/A';
+    const parts = date.split('-');
+    if (parts.length === 3) {
+      const dayNum = parts[2];
+      const month = parts[1];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${parseInt(dayNum)} ${monthNames[parseInt(month) - 1]}`;
+    }
+    return date;
   };
 
   const getAirlineLogo = (airlineCode: string) => {
@@ -147,8 +164,8 @@ export default function FlightCard({
     setFlightDetailsData(null);
   };
 
-  const departure = formatDateTime(flight.departure?.datetime || flight.departure?.time);
-  const arrival = formatDateTime(flight.arrival?.datetime || flight.arrival?.time);
+  // const departure = formatDateTime(flight.departure?.datetime || flight.departure?.time);
+  // const arrival = formatDateTime(flight.arrival?.datetime || flight.arrival?.time);
   const cheapestFare = getCheapestFare();
   const baggage = getBaggageInfo();
   const isRefundable = getRefundableStatus();
@@ -203,28 +220,32 @@ export default function FlightCard({
 
           <div className="flex items-center justify-between mb-3">
             <div className="flex-1">
-              <p className="text-lg font-bold text-gray-900">{departure.time}</p>
+              <p className="text-lg font-bold text-gray-900">{departureTime}</p>
               <p className="text-sm font-medium text-gray-900">
-                {flight.departure?.airportCode || flight.departure?.airport || 'N/A'}
+                {departureCity} ({departureAirportCode})
               </p>
-              <p className="text-xs text-gray-500">{departure.date}</p>
+              <p className="text-xs text-gray-500">
+                {formatDate(departureDate, departureDay)} • {departureDay}
+              </p>
             </div>
             <div className="flex flex-col items-center px-3">
-              <p className="text-xs text-gray-500">{formatDuration(flight.duration || 0)}</p>
+              <p className="text-xs text-gray-500">{duration}</p>
               <div className="relative w-16 my-1">
                 <div className="w-full h-px bg-gray-300" />
                 <div className="absolute -top-1.5 left-1/2 transform -translate-x-1/2">
                   <Plane className="w-2.5 h-2.5 text-gray-400 transform rotate-90" />
                 </div>
               </div>
-              <p className="text-xs text-blue-600 font-medium">{getStopsText(flight.stops || 0)}</p>
+              <p className="text-xs text-blue-600 font-medium">{getStopsText(stops)}</p>
             </div>
             <div className="flex-1 text-right">
-              <p className="text-lg font-bold text-gray-900">{arrival.time}</p>
+              <p className="text-lg font-bold text-gray-900">{arrivalTime}</p>
               <p className="text-sm font-medium text-gray-900">
-                {flight.arrival?.airportCode || flight.arrival?.airport || 'N/A'}
+                {arrivalCity} ({arrivalAirportCode})
               </p>
-              <p className="text-xs text-gray-500">{arrival.date}</p>
+              <p className="text-xs text-gray-500">
+                {formatDate(arrivalDate, arrivalDay)} • {arrivalDay}
+              </p>
             </div>
           </div>
 
