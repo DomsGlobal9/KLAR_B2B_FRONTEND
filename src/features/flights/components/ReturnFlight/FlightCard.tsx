@@ -1,6 +1,6 @@
 import { Plane, ChevronDown, Luggage, AlertCircle } from 'lucide-react';
 import { Flight } from '../../types/types.returnFlight';
-import { getFlightDetailsBySegmentId } from '@/api/flights.api';
+// import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import ReturnFareDetailsCard from './ReturnFareDetailsCard';
 import { getFareDetails } from '@/api/flightService.api';
@@ -169,71 +169,59 @@ export default function FlightCard({
     return flight.class || '';
   };
 
-  const getSegmentId = () => {
-    if (flight.segmentId) {
-      return flight.segmentId.split(',')[0];
-    }
-    return null;
-  };
+  // const getSegmentId = () => {
+  //   if (flight.segmentId) {
+  //     return flight.segmentId.split(',')[0];
+  //   }
+  //   return null;
+  // };
 
   const handleSelectClick = async () => {
-    if (isSelected) {
-      onDeselect();
-      setShowFareDetailsPopup(false);
-      setFlightDetailsData(null);
-      setFareSelectionError(null);
-    } else {
-      // Show loading state
-      setIsLoadingFareOptions(true);
-      setFareSelectionError(null);
+  if (isSelected) {
+    onDeselect();
+    setShowFareDetailsPopup(false);
+    setFlightDetailsData(null);
+    setFareSelectionError(null);
+  } else {
+    setIsLoadingFareOptions(true);
+    setFareSelectionError(null);
 
-      try {
-        const segmentId = getSegmentId();
-        if (!segmentId) {
-          setFareSelectionError('Flight information unavailable');
-          onDeselect();
-          return;
-        }
+    try {
+      const sessionId = sessionStorage.getItem('returnFlightSessionId');
+      const flightKey = flight.segmentId || flight.flightId;
 
-        // First, get flight details
-        const flightDetailsResponse = await getFlightDetailsBySegmentId(segmentId);
-
-        if (!flightDetailsResponse?.data) {
-          setFareSelectionError('Unable to load fare options. Please try again.');
-          onDeselect();
-          return;
-        }
-
-        // Call getFareDetails API with sessionId and flightKey
-        const sessionId = flight.searchId || flightDetailsResponse.data.sessionId;
-        const flightKey = flight.segmentId || flight.flightId;
-
-        const fareDetailsResponse = await getFareDetails({
-          sessionId: sessionId,
-          flightKey: flightKey
-        });
-
-        if (fareDetailsResponse?.success !== false) {
-          // Store fare details in state
-          setFlightDetailsData({
-            ...flightDetailsResponse,
-            fareDetails: fareDetailsResponse.data
-          });
-          setShowFareDetailsPopup(true);
-          onSelect(); // Select the flight only after successful API call
-        } else {
-          setFareSelectionError(fareDetailsResponse?.message || 'Unable to load fare details. Please try again.');
-          onDeselect();
-        }
-      } catch (error) {
-        console.error('Failed to fetch fare details:', error);
-        setFareSelectionError('Failed to load fare options. Please try again.');
+      if (!sessionId || !flightKey) {
+        setFareSelectionError('Flight information missing');
         onDeselect();
-      } finally {
-        setIsLoadingFareOptions(false);
+        return;
       }
+
+      const fareDetailsResponse = await getFareDetails({
+        sessionId,
+        flightKey
+      });
+
+      if (fareDetailsResponse?.success !== false) {
+        setFlightDetailsData({
+          fareDetails: fareDetailsResponse.data
+        });
+        setShowFareDetailsPopup(true);
+        onSelect();
+      } else {
+        setFareSelectionError(
+          fareDetailsResponse?.message || 'Unable to load fare details. Please try again.'
+        );
+        onDeselect();
+      }
+    } catch (error) {
+      console.error('Failed to fetch fare details:', error);
+      setFareSelectionError('Flight not found, search another.');
+      onDeselect();
+    } finally {
+      setIsLoadingFareOptions(false);
     }
-  };
+  }
+};
 
   const handleClosePopup = () => {
     setShowFareDetailsPopup(false);
