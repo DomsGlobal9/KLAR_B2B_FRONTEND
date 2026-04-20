@@ -703,10 +703,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {/* Flight Lists - Displayed in a Row with Independent Scrolling */}
+            {/* Flight Lists - Displayed in a Row with Independent Scrolling */}
             {!isFetching && !isFilterLoading && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 6rem)' }}>
-                {/* Onward Flights Column with Independent Scroll */}
-                <div className="overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                {/* Onward Flights Column with Independent Scroll - Hidden Scrollbar */}
+                <div className="overflow-y-auto pr-2 scrollbar-hide">
                   <FlightList
                     title="Departure Flights"
                     flights={onwardFlights}
@@ -733,8 +734,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   />
                 </div>
 
-                {/* Return Flights Column with Independent Scroll */}
-                <div className="overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                {/* Return Flights Column with Independent Scroll - Hidden Scrollbar */}
+                <div className="overflow-y-auto pr-2 scrollbar-hide">
                   <FlightList
                     title="Return Flights"
                     flights={returnFlights}
