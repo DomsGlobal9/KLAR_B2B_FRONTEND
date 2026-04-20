@@ -3,6 +3,7 @@ import { Flight } from '../../types/types.returnFlight';
 import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import ReturnFareDetailsCard from './ReturnFareDetailsCard';
+import { getFareDetails } from '@/api/flightService.api';
 
 interface FlightCardProps {
   flight: Flight;
@@ -182,30 +183,54 @@ export default function FlightCard({
       setFlightDetailsData(null);
       setFareSelectionError(null);
     } else {
-      onSelect();
-      const segmentId = getSegmentId();
-      if (segmentId) {
-        setIsLoadingFareOptions(true);
-        setFareSelectionError(null);
-        try {
-          const flightDetailsResponse = await getFlightDetailsBySegmentId(segmentId);
-          if (flightDetailsResponse?.data) {
-            setFlightDetailsData(flightDetailsResponse);
-            setShowFareDetailsPopup(true);
-          } else {
-            setFareSelectionError('Unable to load fare options. Please try again.');
-            onDeselect();
-          }
-        } catch (error) {
-          console.error('Failed to fetch flight details:', error);
-          setFareSelectionError('Failed to load fare options. Please try again.');
+      // Show loading state
+      setIsLoadingFareOptions(true);
+      setFareSelectionError(null);
+
+      try {
+        const segmentId = getSegmentId();
+        if (!segmentId) {
+          setFareSelectionError('Flight information unavailable');
           onDeselect();
-        } finally {
-          setIsLoadingFareOptions(false);
+          return;
         }
-      } else {
-        setFareSelectionError('Flight information unavailable');
+
+        // First, get flight details
+        const flightDetailsResponse = await getFlightDetailsBySegmentId(segmentId);
+
+        if (!flightDetailsResponse?.data) {
+          setFareSelectionError('Unable to load fare options. Please try again.');
+          onDeselect();
+          return;
+        }
+
+        // Call getFareDetails API with sessionId and flightKey
+        const sessionId = flight.searchId || flightDetailsResponse.data.sessionId;
+        const flightKey = flight.segmentId || flight.flightId;
+
+        const fareDetailsResponse = await getFareDetails({
+          sessionId: sessionId,
+          flightKey: flightKey
+        });
+
+        if (fareDetailsResponse?.success !== false) {
+          // Store fare details in state
+          setFlightDetailsData({
+            ...flightDetailsResponse,
+            fareDetails: fareDetailsResponse.data
+          });
+          setShowFareDetailsPopup(true);
+          onSelect(); // Select the flight only after successful API call
+        } else {
+          setFareSelectionError(fareDetailsResponse?.message || 'Unable to load fare details. Please try again.');
+          onDeselect();
+        }
+      } catch (error) {
+        console.error('Failed to fetch fare details:', error);
+        setFareSelectionError('Failed to load fare options. Please try again.');
         onDeselect();
+      } finally {
+        setIsLoadingFareOptions(false);
       }
     }
   };
@@ -222,6 +247,20 @@ export default function FlightCard({
     }
     setShowFareDetailsPopup(false);
     setFlightDetailsData(null);
+
+    // Store the selected fare details in sessionStorage for the next page
+    sessionStorage.setItem('selectedReturnFare', JSON.stringify({
+      fareId: selectedFareId,
+      fareDetails: selectedFareDetails,
+      flightDetails: flightDetailsData,
+      timestamp: new Date().toISOString()
+    }));
+
+    // Close the modal
+    onClose();
+
+    // Optional: Redirect to a confirmation page or show success message
+    // You can add navigation logic here if needed
   };
 
   // const departure = formatDateTime(flight.departure?.datetime || flight.departure?.time);

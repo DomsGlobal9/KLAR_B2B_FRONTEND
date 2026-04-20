@@ -135,6 +135,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       // Call the new searchReturnFlights API
       const response = await searchReturnFlights(payload);
+      sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
+
 
       console.log('API Response:', JSON.stringify(response, null, 2)); // Debug log
 
@@ -353,6 +355,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       fetchFlights(payload);
     }
   }, [fetchFlights]);
+
+  
 
   const handleSearch = async (payload: any) => {
     // Extract the searchQuery from the payload (if wrapped)
