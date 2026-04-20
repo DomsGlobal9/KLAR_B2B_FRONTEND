@@ -1,15 +1,15 @@
 import { X, Clock, Plane, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { getFareRule } from '../../../../api/flightService.api';
-import FareRuleDetails from '../../components/OneWayFlights/FareRuleDetails';
+import { useNavigate } from 'react-router-dom';
 import { CgLayoutGrid } from 'react-icons/cg';
 
 interface FareDetailsCardProps {
     fare: any;
     onClose: () => void;
     onConfirm: (selectedFareId: string) => void;
-    onError?: (errorMessage: string) => void; // New prop for error handling
-    flightType?: 'departure' | 'return'; // Recognizer for flight type
+    onError?: (errorMessage: string) => void;
+    flightType?: 'departure' | 'return';
     flowType?: 'SEARCH' | 'REVIEW' | 'BOOKING_DETAIL';
 }
 
@@ -66,18 +66,21 @@ const GreenCheck = () => (
         <path d="M4.5 8l2.5 2.5 4.5-4.5" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
+
 const RedCross = () => (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5">
         <circle cx="8" cy="8" r="8" fill="#ef4444" fillOpacity="0.12" />
         <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
 );
+
 const FeatureRow = ({ ok, label }: { ok: boolean; label: string }) => (
     <div className="flex items-start gap-1.5 mb-1.5 text-xs text-gray-700 leading-snug">
         {ok ? <GreenCheck /> : <RedCross />}
         <span>{label}</span>
     </div>
 );
+
 const SectionLabel = ({ label }: { label: string }) => (
     <p className="text-[10px] font-bold text-gray-800 uppercase tracking-wide mt-3 mb-1.5">{label}</p>
 );
@@ -86,9 +89,8 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
-    const [fareRuleData, setFareRuleData] = useState<any>(null);
-    const [showFareRule, setShowFareRule] = useState(false);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
+    const navigate = useNavigate();
 
     const formatDuration = (minutes: number) => {
         const hours = Math.floor(minutes / 60);
@@ -107,39 +109,36 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
 
     const isSectionExpanded = (sectionId: string) => expandedSections.includes(sectionId);
 
-    const handleFareSelect = async (fareId: string) => {
+    const handleFareSelect = async (fareId: string, fareOption: any) => {
         setSelectedFareId(fareId);
         setErrorBanner(null);
 
         // For return flights: Don't call API, just select the fare immediately
         if (flightType === 'return') {
-            // Immediately confirm the fare selection without API call
             onConfirm(fareId);
-            onClose(); // Close the popup
+            onClose();
             return;
         }
 
-        // For one-way flights: Continue with existing flow (call API and show fare rules)
+        // For one-way flights: Call API and navigate to fare rules page
         try {
             setLoadingFareId(fareId);
 
-            // FIX: Pass the correct payload structure
             const response = await getFareRule({
-                flowType: flowType || 'SEARCH', // or appropriate flow type based on your requirements
+                flowType: flowType || 'SEARCH',
                 id: fareId
             });
-            console.log("@%@%@%@%@%@%@%%@%@%",JSON.stringify(response, null, 2));
+            
+            console.log("Fare Rule Response:", JSON.stringify(response, null, 2));
+            
             // Check if the response is valid
-            const isValidResponse = response?.data?.fareRules &&
-                response.data.fareRules.length > 0 &&
-                response.data.fareRules[0]?.structuredRules;
+            const isValidResponse = response?.fareRule &&
+                Object.keys(response.fareRule).length > 0;
 
             if (!isValidResponse) {
                 const errorMsg = 'This fare option is not available. Please select another fare.';
                 setErrorBanner(errorMsg);
                 setSelectedFareId(null);
-                setFareRuleData(null);
-                setShowFareRule(false);
 
                 if (onError) {
                     onError(errorMsg);
@@ -147,34 +146,29 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 return;
             }
 
-            setFareRuleData(response);
-            setShowFareRule(true);
+            // Navigate to fare rules page with the response data
+            navigate('/fare-rules', {
+                state: {
+                    fareRuleData: response,
+                    flightDetails: fare,
+                    selectedFare: fareOption,
+                    fareId: fareId
+                }
+            });
+            
+            onClose(); // Close the current modal
 
         } catch (error: any) {
             console.error('Error fetching fare rule:', error);
             const errorMsg = error?.message || 'Failed to fetch fare rules. Please try another fare.';
             setErrorBanner(errorMsg);
             setSelectedFareId(null);
-            setFareRuleData(null);
-            setShowFareRule(false);
 
             if (onError) {
                 onError(errorMsg);
             }
         } finally {
             setLoadingFareId(null);
-        }
-    };
-
-    const handleConfirmWithValidation = () => {
-        if (selectedFareId) {
-            onConfirm(selectedFareId);
-            setShowFareRule(false);
-            setFareRuleData(null);
-            setSelectedFareId(null);
-            setErrorBanner(null);
-        } else {
-            setErrorBanner('Please select a fare first.');
         }
     };
 
@@ -219,7 +213,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
 
         return (
             <div
-                onClick={() => handleFareSelect(fareOption.fareId)}
+                onClick={() => handleFareSelect(fareOption.fareId, fareOption)}
                 className={`flex-none w-64 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 ${card} ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}
             >
                 {/* Gradient header */}
@@ -395,17 +389,6 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                         </div>
                     )}
                 </div>
-
-                {/* ── Fare Rule Details Modal (Only for one-way flights) ── */}
-                {showFareRule && fareRuleData && flightType !== 'return' && (
-                    <FareRuleDetails
-                        fullFlightDetails={fare}
-                        fareRuleData={fareRuleData}
-                        onClose={() => { setShowFareRule(false); setFareRuleData(null); }}
-                        onConfirm={handleConfirmWithValidation}
-                        selectedFare={fareOptions.find((f: { id: string | null }) => f.id === selectedFareId)}
-                    />
-                )}
             </div>
         </div>
     );
