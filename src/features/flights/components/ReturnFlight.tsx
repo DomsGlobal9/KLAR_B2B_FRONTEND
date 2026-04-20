@@ -669,7 +669,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Right Content - Flight Lists in a Row */}
+          {/* Right Content - Flight Lists with Independent Scrolling */}
           <div className="flex-1 min-w-0">
             {/* Filter Applied Indicator */}
             {isFilterApplied && (
@@ -702,11 +702,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             )}
 
-            {/* Flight Lists - Displayed in a Row */}
+            {/* Flight Lists - Displayed in a Row with Independent Scrolling */}
             {!isFetching && !isFilterLoading && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Onward Flights Column */}
-                <div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 280px)' }}>
+                {/* Onward Flights Column with Independent Scroll */}
+                <div className="overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                   <FlightList
                     title="Departure Flights"
                     flights={onwardFlights}
@@ -729,12 +729,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     date={activeSearchParams.departure}
                     isLoading={false}
                     onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true} // ✅ Pass identifier to FlightList
+                    isReturnFlight={true}
                   />
                 </div>
 
-                {/* Return Flights Column */}
-                <div>
+                {/* Return Flights Column with Independent Scroll */}
+                <div className="overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                   <FlightList
                     title="Return Flights"
                     flights={returnFlights}
@@ -757,7 +757,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     date={activeSearchParams.returnDate}
                     isLoading={false}
                     onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true} // ✅ Pass identifier to FlightList
+                    isReturnFlight={true}
                   />
                 </div>
               </div>
