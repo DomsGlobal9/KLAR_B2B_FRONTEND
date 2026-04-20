@@ -80,3 +80,30 @@ export const getAncillaryDetails = async (sessionId: string) => {
     throw error;
   }
 };
+
+export const searchReturnFlights = async (payload: {
+  cabinClass: string;
+  paxInfo: {
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
+  };
+  routeInfos: Array<{
+    fromCityOrAirport: { code: string };
+    toCityOrAirport: { code: string };
+    travelDate: string;
+  }>;
+  searchModifiers: {
+    isDirectFlight: boolean;
+    isConnectingFlight: boolean;
+    pft: string;
+  };
+}) => {
+  try {
+    const response = await apiClient.post("/search/return", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Return flight search failed:", error?.response || error);
+    throw error;
+  }
+};

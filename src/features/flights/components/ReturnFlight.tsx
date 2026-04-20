@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { searchFlights } from '../../../api/flights.api';
+// import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -11,6 +11,7 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
 import FlightList from './ReturnFlight/FlightList';
+import { searchReturnFlights } from '../../../api/flightService.api';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
@@ -112,6 +113,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }));
   };
 
+  // Replace the fetchFlights function in ReturnFlight.tsx with this updated version:
+
   const fetchFlights = useCallback(async (payload: any, isLoadMore = false, onwardCursor?: string | null, returnCursor?: string | null) => {
     try {
       if (isLoadMore) {
@@ -130,112 +133,138 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       setFetchError('');
 
-      const requestPayload: any = {
-        searchQuery: payload.searchQuery,
-        limit: itemsPerPage,
-      };
+      // Call the new searchReturnFlights API
+      const response = await searchReturnFlights(payload);
 
-      if (onwardCursor) {
-        requestPayload.onwardCursor = onwardCursor;
-      }
-      if (returnCursor) {
-        requestPayload.returnCursor = returnCursor;
-      }
+      console.log('API Response:', response); // Debug log
 
-      const response = await searchFlights(requestPayload);
+      if (response && response.success !== false) {
+        // Handle different possible response structures
+        let onwardFlightsList: Flight[] = [];
+        let returnFlightsList: Flight[] = [];
 
-      if (response.success && response.data) {
-        const onwardFlightsList: Flight[] = response.data.onwardFlights?.map((flight: any) => ({
-          flightId: flight.flightId,
-          id: flight.flightId,
-          airline: flight.airline,
-          airlineCode: flight.airline?.code,
-          flightNumber: flight.flightNumber,
-          departure: {
-            airportCode: flight.departure?.airportCode,
-            airport: flight.departure?.airportName,
-            time: flight.departure?.time,
-            date: flight.departure?.date,
-            datetime: flight.departure?.datetime,
-            terminal: flight.departure?.terminal,
-          },
-          arrival: {
-            airportCode: flight.arrival?.airportCode,
-            airport: flight.arrival?.airportName,
-            time: flight.arrival?.time,
-            date: flight.arrival?.date,
-            datetime: flight.arrival?.datetime,
-            terminal: flight.arrival?.terminal,
-          },
-          duration: flight.duration,
-          stops: flight.stops,
-          price: flight.fareOptions?.[0]?.totalFare || 0,
-          currency: '₹',
-          class: flight.fareOptions?.[0]?.cabinClass || '',
-          searchId: flight.segmentId,
-          segmentId: flight.segmentId,
-          isRefundable: flight.fareOptions?.[0]?.refundable || false,
-          baggage: flight.fareOptions?.[0]?.baggage,
-          fareOptions: flight.fareOptions,
-        })) || [];
+        // Check if response has data wrapper
+        const responseData = response.data || response;
 
-        const returnFlightsList: Flight[] = response.data.returnFlights?.map((flight: any) => ({
-          flightId: flight.flightId,
-          id: flight.flightId,
-          airline: flight.airline,
-          airlineCode: flight.airline?.code,
-          flightNumber: flight.flightNumber,
-          departure: {
-            airportCode: flight.departure?.airportCode,
-            airport: flight.departure?.airportName,
-            time: flight.departure?.time,
-            date: flight.departure?.date,
-            datetime: flight.departure?.datetime,
-            terminal: flight.departure?.terminal,
-          },
-          arrival: {
-            airportCode: flight.arrival?.airportCode,
-            airport: flight.arrival?.airportName,
-            time: flight.arrival?.time,
-            date: flight.arrival?.date,
-            datetime: flight.arrival?.datetime,
-            terminal: flight.arrival?.terminal,
-          },
-          duration: flight.duration,
-          stops: flight.stops,
-          price: flight.fareOptions?.[0]?.totalFare || 0,
-          currency: '₹',
-          class: flight.fareOptions?.[0]?.cabinClass || '',
-          searchId: flight.segmentId,
-          segmentId: flight.segmentId,
-          isRefundable: flight.fareOptions?.[0]?.refundable || false,
-          baggage: flight.fareOptions?.[0]?.baggage,
-          fareOptions: flight.fareOptions,
-        })) || [];
+        // Extract onward/departure flights
+        const onwardData = responseData.onwardFlights || responseData.departureFlights || responseData.flights?.onward || responseData.flights?.departure || [];
+
+        // Extract return flights
+        const returnData = responseData.returnFlights || responseData.flights?.return || [];
+
+        // Map onward flights
+        if (Array.isArray(onwardData) && onwardData.length > 0) {
+          onwardFlightsList = onwardData.map((flight: any) => ({
+            flightId: flight.flightId || flight.id,
+            id: flight.flightId || flight.id,
+            airline: flight.airline,
+            airlineCode: flight.airline?.code || flight.airlineCode,
+            flightNumber: flight.flightNumber,
+            departure: {
+              airportCode: flight.departure?.airportCode,
+              airport: flight.departure?.airportName || flight.departure?.airport,
+              time: flight.departure?.time,
+              date: flight.departure?.date,
+              datetime: flight.departure?.datetime,
+              terminal: flight.departure?.terminal,
+            },
+            arrival: {
+              airportCode: flight.arrival?.airportCode,
+              airport: flight.arrival?.airportName || flight.arrival?.airport,
+              time: flight.arrival?.time,
+              date: flight.arrival?.date,
+              datetime: flight.arrival?.datetime,
+              terminal: flight.arrival?.terminal,
+            },
+            duration: flight.duration,
+            stops: flight.stops,
+            price: flight.fareOptions?.[0]?.totalFare || flight.price || 0,
+            currency: flight.currency || '₹',
+            class: flight.fareOptions?.[0]?.cabinClass || flight.cabinClass || '',
+            searchId: flight.segmentId || flight.searchId,
+            segmentId: flight.segmentId,
+            isRefundable: flight.fareOptions?.[0]?.refundable || flight.isRefundable || false,
+            baggage: flight.fareOptions?.[0]?.baggage || flight.baggage,
+            fareOptions: flight.fareOptions,
+          }));
+        }
+
+        // Map return flights
+        if (Array.isArray(returnData) && returnData.length > 0) {
+          returnFlightsList = returnData.map((flight: any) => ({
+            flightId: flight.flightId || flight.id,
+            id: flight.flightId || flight.id,
+            airline: flight.airline,
+            airlineCode: flight.airline?.code || flight.airlineCode,
+            flightNumber: flight.flightNumber,
+            departure: {
+              airportCode: flight.departure?.airportCode,
+              airport: flight.departure?.airportName || flight.departure?.airport,
+              time: flight.departure?.time,
+              date: flight.departure?.date,
+              datetime: flight.departure?.datetime,
+              terminal: flight.departure?.terminal,
+            },
+            arrival: {
+              airportCode: flight.arrival?.airportCode,
+              airport: flight.arrival?.airportName || flight.arrival?.airport,
+              time: flight.arrival?.time,
+              date: flight.arrival?.date,
+              datetime: flight.arrival?.datetime,
+              terminal: flight.arrival?.terminal,
+            },
+            duration: flight.duration,
+            stops: flight.stops,
+            price: flight.fareOptions?.[0]?.totalFare || flight.price || 0,
+            currency: flight.currency || '₹',
+            class: flight.fareOptions?.[0]?.cabinClass || flight.cabinClass || '',
+            searchId: flight.segmentId || flight.searchId,
+            segmentId: flight.segmentId,
+            isRefundable: flight.fareOptions?.[0]?.refundable || flight.isRefundable || false,
+            baggage: flight.fareOptions?.[0]?.baggage || flight.baggage,
+            fareOptions: flight.fareOptions,
+          }));
+        }
+
+        console.log('Mapped Onward Flights:', onwardFlightsList);
+        console.log('Mapped Return Flights:', returnFlightsList);
 
         if (isLoadMore) {
           setOnwardFlights(prev => [...prev, ...onwardFlightsList]);
           setReturnFlights(prev => [...prev, ...returnFlightsList]);
-          success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+          if (onwardFlightsList.length > 0 || returnFlightsList.length > 0) {
+            success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+          }
         } else {
           setOnwardFlights(onwardFlightsList);
           setReturnFlights(returnFlightsList);
+
+          // Debug: Check if state is being set
+          console.log('Setting onward flights:', onwardFlightsList.length);
+          console.log('Setting return flights:', returnFlightsList.length);
         }
 
-        setOnwardNextCursor(response.data.onwardNextCursor || null);
-        setReturnNextCursor(response.data.returnNextCursor || null);
-        setOnwardHasMore(response.data.onwardHasMore || false);
-        setReturnHasMore(response.data.returnHasMore || false);
-        setTotalOnwardFlights(response.data.totalOnwardFlights || 0);
-        setTotalReturnFlights(response.data.totalReturnFlights || 0);
+        // Update cursor/pagination info if available
+        setOnwardNextCursor(responseData.onwardNextCursor || responseData.nextCursor || null);
+        setReturnNextCursor(responseData.returnNextCursor || null);
+        setOnwardHasMore(responseData.onwardHasMore || false);
+        setReturnHasMore(responseData.returnHasMore || false);
+        setTotalOnwardFlights(responseData.totalOnwardFlights || onwardFlightsList.length);
+        setTotalReturnFlights(responseData.totalReturnFlights || returnFlightsList.length);
 
         if (!isLoadMore) {
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
         }
+
+        // Show message if no flights found
+        if (!isLoadMore && onwardFlightsList.length === 0 && returnFlightsList.length === 0) {
+          setFetchError('No flights found for the selected route');
+          error('No flights found for the selected route', 'Search Failed');
+        }
       } else {
-        setFetchError('No flights found for the selected route');
-        error('No flights found for the selected route', 'Search Failed');
+        setFetchError(response?.message || 'No flights found for the selected route');
+        error(response?.message || 'No flights found for the selected route', 'Search Failed');
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
@@ -246,7 +275,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       setIsLoadingMoreOnward(false);
       setIsLoadingMoreReturn(false);
     }
-  }, [error, itemsPerPage]);
+  }, [error, success]);
+
 
   const handleFilteredFlights = (filteredFlightsData: any) => {
     if (filteredFlightsData.onwardFlights) {
@@ -281,57 +311,74 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         infants: 0
       };
 
-      // ✅ Store traveler counts for later use
+      // Store traveler counts for later use
       sessionStorage.setItem('travelerCounts', JSON.stringify(travelerDetails));
 
+      // Parse from and to locations
+      const fromCode = parseLocation(parsedParams.from).code;
+      const toCode = parseLocation(parsedParams.to).code;
+
+      // Prepare payload for searchReturnFlights API
       const payload = {
-        searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || '',
-          paxInfo: {
-            ADULT: travelerDetails.adults || 1,
-            CHILD: travelerDetails.children || 0,
-            INFANT: travelerDetails.infants || 0
+        cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+        paxInfo: {
+          ADULT: travelerDetails.adults || 1,
+          CHILD: travelerDetails.children || 0,
+          INFANT: travelerDetails.infants || 0
+        },
+        routeInfos: [
+          {
+            fromCityOrAirport: { code: fromCode },
+            toCityOrAirport: { code: toCode },
+            travelDate: departureDate,
           },
-          routeInfos: [
-            {
-              fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
-              toCityOrAirport: { code: parseLocation(parsedParams.to).code },
-              travelDate: departureDate,
-            },
-            {
-              fromCityOrAirport: { code: parseLocation(parsedParams.to).code },
-              toCityOrAirport: { code: parseLocation(parsedParams.from).code },
-              travelDate: initialReturnDate,
-            },
-          ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
+          {
+            fromCityOrAirport: { code: toCode },
+            toCityOrAirport: { code: fromCode },
+            travelDate: initialReturnDate,
+          },
+        ],
+        searchModifiers: {
+          isDirectFlight: false,
+          isConnectingFlight: true,
+          pft: "REGULAR"
         },
       };
+
+      console.log('Search Payload:', payload); // Debug log
 
       setLastSearchPayload(payload);
       fetchFlights(payload);
     }
-  }, []);
+  }, [fetchFlights]);
 
   const handleSearch = async (payload: any) => {
-    const sq = payload.searchQuery;
-    const firstRoute = sq.routeInfos[0];
-    const secondRoute = sq.routeInfos[1];
+    // Extract the searchQuery from the payload (if wrapped)
+    const searchQuery = payload.searchQuery || payload;
 
-    setActiveSearchParams({
-      from: firstRoute.fromCityOrAirport.code,
-      to: firstRoute.toCityOrAirport.code,
-      departure: firstRoute.travelDate,
-      returnDate: secondRoute?.travelDate || '',
-      travelers: `${sq.paxInfo.ADULT} Adult, ${sq.cabinClass}`,
-    });
+    // Extract route information
+    const firstRoute = searchQuery.routeInfos?.[0];
+    const secondRoute = searchQuery.routeInfos?.[1];
+
+    if (firstRoute && secondRoute) {
+      setActiveSearchParams({
+        from: firstRoute.fromCityOrAirport.code,
+        to: firstRoute.toCityOrAirport.code,
+        departure: firstRoute.travelDate,
+        returnDate: secondRoute.travelDate,
+        travelers: `${searchQuery.paxInfo?.ADULT || 1} Adult, ${searchQuery.cabinClass || 'Economy'}`,
+      });
+    }
 
     setSelectedOnwardFlight(null);
     setSelectedReturnFlight(null);
     setIsFilterApplied(false);
-    setLastSearchPayload(payload);
 
-    fetchFlights(payload);
+    // Store the search payload for later use (e.g., when clearing filters)
+    setLastSearchPayload(searchQuery);
+
+    // Call fetchFlights with the search query
+    await fetchFlights(searchQuery);
   };
 
   const handleBookNow = async () => {
