@@ -25,19 +25,13 @@ export default function FlightCard({
   isReturnFlightSearch = false // ✅ Default to false
 }: FlightCardProps) {
 
-  console.log('Full flight object:', flight);
-  console.log('Flight departure:', flight.departure);
-  console.log('Flight arrival:', flight.arrival);
-  console.log('Flight origin:', flight.origin);
-  console.log('Flight destination:', flight.destination);
-
   const [showFareDetailsPopup, setShowFareDetailsPopup] = useState(false);
   const [flightDetailsData, setFlightDetailsData] = useState<any>(null);
   const [isLoadingFareOptions, setIsLoadingFareOptions] = useState(false);
   const [fareSelectionError, setFareSelectionError] = useState<string | null>(null);
 
   const departureCity = flight.departure?.airport || 'N/A';
- const departureAirportCode = flight.departure?.airportCode || 'N/A';
+  const departureAirportCode = flight.departure?.airportCode || 'N/A';
   const departureTime = flight.departure?.time || '--:--';
   const departureDate = flight.departure?.date || '';
   const departureDay = flight.departure?.day || '';
@@ -48,6 +42,7 @@ export default function FlightCard({
   const arrivalDate = flight.arrival?.date || '';
   const arrivalDay = flight.arrival?.day || '';
 
+
   const stops = flight.stops || 0;
   const duration = typeof flight.duration === 'number'
     ? `${Math.floor(flight.duration / 60)}h ${flight.duration % 60}m`
@@ -57,6 +52,63 @@ export default function FlightCard({
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
     return `${hours}h ${mins}m`;
+  };
+
+
+  // ADD THIS HELPER FUNCTION RIGHT AFTER THE ABOVE VARIABLES
+  const getFormattedDateWithDay = (dateStr: string) => {
+    if (!dateStr) return { formattedDate: 'N/A', day: 'N/A' };
+
+    try {
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const day = parseInt(parts[0]);
+        const month = parts[1];
+        const year = parseInt(parts[2]);
+
+        const fullYear = 2000 + year;
+        const months: { [key: string]: number } = {
+          'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+          'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+        };
+        const monthNumber = months[month] || 0;
+        const date = new Date(fullYear, monthNumber, day);
+
+        const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const dayName = dayNames[date.getDay()];
+
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthName = monthNames[monthNumber];
+
+        return {
+          formattedDate: `${day} ${monthName}`,
+          day: dayName
+        };
+      }
+    } catch (error) {
+      console.error('Error parsing date:', error);
+    }
+
+    return { formattedDate: dateStr, day: '' };
+  };
+
+  const formatDateDisplay = (dateStr: string, dayStr: string) => {
+    if (!dateStr) return 'N/A';
+
+    if (dayStr) {
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const dayNum = parts[0];
+        const month = parts[1];
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthIndex = monthNames.findIndex(m => m === month);
+        return `${parseInt(dayNum)} ${monthNames[monthIndex]}`;
+      }
+      return dateStr;
+    }
+
+    const { formattedDate } = getFormattedDateWithDay(dateStr);
+    return formattedDate;
   };
 
   const getStopsText = (stops: number) => {
@@ -233,7 +285,8 @@ export default function FlightCard({
                 {departureCity} ({departureAirportCode})
               </p>
               <p className="text-xs text-gray-500">
-                {formatDate(departureDate, departureDay)} • {departureDay}
+                {formatDateDisplay(departureDate, departureDay)}
+                {departureDay && ` • ${departureDay}`}
               </p>
             </div>
             <div className="flex flex-col items-center px-3">
@@ -252,7 +305,8 @@ export default function FlightCard({
                 {arrivalCity} ({arrivalAirportCode})
               </p>
               <p className="text-xs text-gray-500">
-                {formatDate(arrivalDate, arrivalDay)} • {arrivalDay}
+                {formatDateDisplay(arrivalDate, arrivalDay)}
+                {arrivalDay && ` • ${arrivalDay}`}
               </p>
             </div>
           </div>

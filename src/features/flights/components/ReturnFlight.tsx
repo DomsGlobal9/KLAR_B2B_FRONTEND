@@ -136,7 +136,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       // Call the new searchReturnFlights API
       const response = await searchReturnFlights(payload);
 
-      console.log('API Response:', response); // Debug log
+      console.log('API Response:', JSON.stringify(response, null, 2)); // Debug log
 
       if (response && response.success !== false) {
         let onwardFlightsList: Flight[] = [];
