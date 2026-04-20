@@ -2,6 +2,7 @@ import { X, Clock, Plane, ChevronDown, ChevronUp, AlertCircle } from 'lucide-rea
 import { useState } from 'react';
 import { getFareRule } from '../../../../api/flightService.api';
 import FareRuleDetails from '../../components/OneWayFlights/FareRuleDetails';
+import { CgLayoutGrid } from 'react-icons/cg';
 
 interface FareDetailsCardProps {
     fare: any;
@@ -127,7 +128,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 flowType: flowType || 'SEARCH', // or appropriate flow type based on your requirements
                 id: fareId
             });
-
+            console.log("@%@%@%@%@%@%@%%@%@%",JSON.stringify(response, null, 2));
             // Check if the response is valid
             const isValidResponse = response?.data?.fareRules &&
                 response.data.fareRules.length > 0 &&
