@@ -66,7 +66,8 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
 
             // Call the review API
             const reviewData = await getReviewDetails(payload);
-
+            sessionStorage.setItem("ancillarySessionId", reviewData.data.sessionId);
+            sessionStorage.setItem("bookingId", JSON.stringify(reviewData.data.mappedData.bookingId));
             // Store the review data if needed for next page
             // You can pass it via navigate state or store in context
             if (onConfirm) {
