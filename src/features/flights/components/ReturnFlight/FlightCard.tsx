@@ -14,7 +14,6 @@ interface FlightCardProps {
   onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
   isReturnFlightSearch?: boolean; // ✅ Identifier from parent - true for return flight search
 }
-
 export default function FlightCard({
   flight,
   isSelected,
@@ -25,19 +24,26 @@ export default function FlightCard({
   onFareRuleLoaded,
   isReturnFlightSearch = false // ✅ Default to false
 }: FlightCardProps) {
+
+  console.log('Full flight object:', flight);
+  console.log('Flight departure:', flight.departure);
+  console.log('Flight arrival:', flight.arrival);
+  console.log('Flight origin:', flight.origin);
+  console.log('Flight destination:', flight.destination);
+
   const [showFareDetailsPopup, setShowFareDetailsPopup] = useState(false);
   const [flightDetailsData, setFlightDetailsData] = useState<any>(null);
   const [isLoadingFareOptions, setIsLoadingFareOptions] = useState(false);
   const [fareSelectionError, setFareSelectionError] = useState<string | null>(null);
 
-  const departureCity = flight.departure?.city || 'N/A';
-  const departureAirportCode = flight.departure?.airport || 'N/A';
+  const departureCity = flight.departure?.airport || 'N/A';
+ const departureAirportCode = flight.departure?.airportCode || 'N/A';
   const departureTime = flight.departure?.time || '--:--';
   const departureDate = flight.departure?.date || '';
   const departureDay = flight.departure?.day || '';
 
-  const arrivalCity = flight.arrival?.city || 'N/A';
-  const arrivalAirportCode = flight.arrival?.airportCode || flight.arrival?.airport || 'N/A';
+  const arrivalCity = flight.arrival?.airport || 'N/A';
+  const arrivalAirportCode = flight.arrival?.airportCode || 'N/A';
   const arrivalTime = flight.arrival?.time || '--:--';
   const arrivalDate = flight.arrival?.date || '';
   const arrivalDay = flight.arrival?.day || '';
