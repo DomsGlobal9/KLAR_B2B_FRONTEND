@@ -139,90 +139,92 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       console.log('API Response:', response); // Debug log
 
       if (response && response.success !== false) {
-        // Handle different possible response structures
         let onwardFlightsList: Flight[] = [];
         let returnFlightsList: Flight[] = [];
 
-        // Check if response has data wrapper
-        const responseData = response.data || response;
-
-        // Extract onward/departure flights
-        const onwardData = responseData.onwardFlights || responseData.departureFlights || responseData.flights?.onward || responseData.flights?.departure || [];
-
-        // Extract return flights
-        const returnData = responseData.returnFlights || responseData.flights?.return || [];
+        // Extract flights from the correct nested structure: data.flights.onward and data.flights.return
+        const onwardData = response?.data?.flights?.onward || [];
+        const returnData = response?.data?.flights?.return || [];
 
         // Map onward flights
         if (Array.isArray(onwardData) && onwardData.length > 0) {
           onwardFlightsList = onwardData.map((flight: any) => ({
-            flightId: flight.flightId || flight.id,
-            id: flight.flightId || flight.id,
+            flightId: flight.flightKey || flight.id,
+            id: flight.flightKey || flight.id,
             airline: flight.airline,
-            airlineCode: flight.airline?.code || flight.airlineCode,
+            airlineCode: flight.airlineCode,
             flightNumber: flight.flightNumber,
             departure: {
-              airportCode: flight.departure?.airportCode,
-              airport: flight.departure?.airportName || flight.departure?.airport,
-              time: flight.departure?.time,
-              date: flight.departure?.date,
-              datetime: flight.departure?.datetime,
-              terminal: flight.departure?.terminal,
+              airportCode: flight.from?.airportCode,
+              airport: flight.from?.city,
+              time: flight.from?.time,
+              date: flight.from?.date,
+              datetime: flight.from?.date ? `${flight.from.date} ${flight.from.time}` : null,
+              terminal: flight.from?.terminal,
             },
             arrival: {
-              airportCode: flight.arrival?.airportCode,
-              airport: flight.arrival?.airportName || flight.arrival?.airport,
-              time: flight.arrival?.time,
-              date: flight.arrival?.date,
-              datetime: flight.arrival?.datetime,
-              terminal: flight.arrival?.terminal,
+              airportCode: flight.to?.airportCode,
+              airport: flight.to?.city,
+              time: flight.to?.time,
+              date: flight.to?.date,
+              datetime: flight.to?.date ? `${flight.to.date} ${flight.to.time}` : null,
+              terminal: flight.to?.terminal,
             },
             duration: flight.duration,
-            stops: flight.stops,
-            price: flight.fareOptions?.[0]?.totalFare || flight.price || 0,
-            currency: flight.currency || '₹',
-            class: flight.fareOptions?.[0]?.cabinClass || flight.cabinClass || '',
-            searchId: flight.segmentId || flight.searchId,
-            segmentId: flight.segmentId,
-            isRefundable: flight.fareOptions?.[0]?.refundable || flight.isRefundable || false,
-            baggage: flight.fareOptions?.[0]?.baggage || flight.baggage,
-            fareOptions: flight.fareOptions,
+            stops: flight.stops || 0,
+            price: flight.price || 0,
+            currency: '₹',
+            class: flight.cabinClass || '',
+            searchId: response.sessionId || flight.flightKey,
+            segmentId: flight.flightKey,
+            isRefundable: false,
+            baggage: null,
+            fareOptions: flight.fareOptions || [{
+              totalFare: flight.price,
+              cabinClass: flight.cabinClass,
+              priceId: flight.priceId
+            }],
           }));
         }
 
         // Map return flights
         if (Array.isArray(returnData) && returnData.length > 0) {
           returnFlightsList = returnData.map((flight: any) => ({
-            flightId: flight.flightId || flight.id,
-            id: flight.flightId || flight.id,
+            flightId: flight.flightKey || flight.id,
+            id: flight.flightKey || flight.id,
             airline: flight.airline,
-            airlineCode: flight.airline?.code || flight.airlineCode,
+            airlineCode: flight.airlineCode,
             flightNumber: flight.flightNumber,
             departure: {
-              airportCode: flight.departure?.airportCode,
-              airport: flight.departure?.airportName || flight.departure?.airport,
-              time: flight.departure?.time,
-              date: flight.departure?.date,
-              datetime: flight.departure?.datetime,
-              terminal: flight.departure?.terminal,
+              airportCode: flight.from?.airportCode,
+              airport: flight.from?.city,
+              time: flight.from?.time,
+              date: flight.from?.date,
+              datetime: flight.from?.date ? `${flight.from.date} ${flight.from.time}` : null,
+              terminal: flight.from?.terminal,
             },
             arrival: {
-              airportCode: flight.arrival?.airportCode,
-              airport: flight.arrival?.airportName || flight.arrival?.airport,
-              time: flight.arrival?.time,
-              date: flight.arrival?.date,
-              datetime: flight.arrival?.datetime,
-              terminal: flight.arrival?.terminal,
+              airportCode: flight.to?.airportCode,
+              airport: flight.to?.city,
+              time: flight.to?.time,
+              date: flight.to?.date,
+              datetime: flight.to?.date ? `${flight.to.date} ${flight.to.time}` : null,
+              terminal: flight.to?.terminal,
             },
             duration: flight.duration,
-            stops: flight.stops,
-            price: flight.fareOptions?.[0]?.totalFare || flight.price || 0,
-            currency: flight.currency || '₹',
-            class: flight.fareOptions?.[0]?.cabinClass || flight.cabinClass || '',
-            searchId: flight.segmentId || flight.searchId,
-            segmentId: flight.segmentId,
-            isRefundable: flight.fareOptions?.[0]?.refundable || flight.isRefundable || false,
-            baggage: flight.fareOptions?.[0]?.baggage || flight.baggage,
-            fareOptions: flight.fareOptions,
+            stops: flight.stops || 0,
+            price: flight.price || 0,
+            currency: '₹',
+            class: flight.cabinClass || '',
+            searchId: response.sessionId || flight.flightKey,
+            segmentId: flight.flightKey,
+            isRefundable: false,
+            baggage: null,
+            fareOptions: flight.fareOptions || [{
+              totalFare: flight.price,
+              cabinClass: flight.cabinClass,
+              priceId: flight.priceId
+            }],
           }));
         }
 
@@ -245,12 +247,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         }
 
         // Update cursor/pagination info if available
-        setOnwardNextCursor(responseData.onwardNextCursor || responseData.nextCursor || null);
-        setReturnNextCursor(responseData.returnNextCursor || null);
-        setOnwardHasMore(responseData.onwardHasMore || false);
-        setReturnHasMore(responseData.returnHasMore || false);
-        setTotalOnwardFlights(responseData.totalOnwardFlights || onwardFlightsList.length);
-        setTotalReturnFlights(responseData.totalReturnFlights || returnFlightsList.length);
+        setOnwardNextCursor(response.data?.onwardNextCursor || null);
+        setReturnNextCursor(response.data?.returnNextCursor || null);
+        setOnwardHasMore(response.data?.onwardHasMore || false);
+        setReturnHasMore(response.data?.returnHasMore || false);
+        setTotalOnwardFlights(onwardFlightsList.length);
+        setTotalReturnFlights(returnFlightsList.length);
 
         if (!isLoadMore) {
           setSelectedOnwardFlight(null);

@@ -30,20 +30,22 @@ export default function FlightCard({
   const [isLoadingFareOptions, setIsLoadingFareOptions] = useState(false);
   const [fareSelectionError, setFareSelectionError] = useState<string | null>(null);
 
-  const departureCity = (flight as any).from?.city || flight.departure?.city || 'N/A';
-const departureAirportCode = (flight as any).from?.airportCode || flight.departure?.airportCode || 'N/A';
-const departureTime = (flight as any).from?.time || flight.departure?.time || '--:--';
-const departureDate = (flight as any).from?.date || flight.departure?.date || '';
-const departureDay = (flight as any).from?.day || flight.departure?.day || '';
+  const departureCity = flight.departure?.city || 'N/A';
+  const departureAirportCode = flight.departure?.airport || 'N/A';
+  const departureTime = flight.departure?.time || '--:--';
+  const departureDate = flight.departure?.date || '';
+  const departureDay = flight.departure?.day || '';
 
-const arrivalCity = (flight as any).to?.city || flight.arrival?.city || 'N/A';
-const arrivalAirportCode = (flight as any).to?.airportCode || flight.arrival?.airportCode || 'N/A';
-const arrivalTime = (flight as any).to?.time || flight.arrival?.time || '--:--';
-const arrivalDate = (flight as any).to?.date || flight.arrival?.date || '';
-const arrivalDay = (flight as any).to?.day || flight.arrival?.day || '';
+  const arrivalCity = flight.arrival?.city || 'N/A';
+  const arrivalAirportCode = flight.arrival?.airportCode || flight.arrival?.airport || 'N/A';
+  const arrivalTime = flight.arrival?.time || '--:--';
+  const arrivalDate = flight.arrival?.date || '';
+  const arrivalDay = flight.arrival?.day || '';
 
   const stops = flight.stops || 0;
-  const duration = flight.duration || '0h 0m';
+  const duration = typeof flight.duration === 'number'
+    ? `${Math.floor(flight.duration / 60)}h ${flight.duration % 60}m`
+    : flight.duration || '0h 0m';
 
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
@@ -249,7 +251,7 @@ const arrivalDay = (flight as any).to?.day || flight.arrival?.day || '';
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+          {/* <div className="flex items-center justify-between pt-2 border-t border-gray-100">
             <div className="flex items-center gap-3 text-xs">
               <span
                 className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${isRefundable ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
@@ -281,7 +283,7 @@ const arrivalDay = (flight as any).to?.day || flight.arrival?.day || '';
               Flight Details
               <ChevronDown className="w-3 h-3" />
             </button>
-          </div>
+          </div> */}
         </div>
 
         {fareSelectionError && (
