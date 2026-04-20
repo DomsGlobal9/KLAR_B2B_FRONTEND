@@ -58,3 +58,25 @@ export const getReviewDetails = async (payload: {
     throw error;
   }
 };
+
+export const getSeatDetails = async (payload: {
+  bookingId: string;
+}) => {
+  try {
+    const response = await apiClient.post("/seat", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Seat API failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getAncillaryDetails = async (sessionId: string) => {
+  try {
+    const response = await apiClient.get(`/ancillary/${sessionId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Ancillary API failed:", error?.response || error);
+    throw error;
+  }
+};
