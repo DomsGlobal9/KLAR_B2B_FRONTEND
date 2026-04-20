@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 // import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
@@ -15,6 +15,7 @@ import { searchReturnFlights } from '../../../api/flightService.api';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
+  const hasFetched = useRef(false);
 
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
@@ -294,67 +295,67 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   useEffect(() => {
-    const paramsString = sessionStorage.getItem('flightSearchParams');
-    if (paramsString) {
-      const parsedParams = JSON.parse(paramsString);
-      const departureDate = parsedParams.departureDate || parsedParams.departure;
+  if (hasFetched.current) return; // ✅ prevent double call
+  hasFetched.current = true;
 
-      const initialReturnDate =
-        parsedParams.returnDate ||
-        (departureDate
-          ? (() => {
-            const date = new Date(departureDate);
-            date.setDate(date.getDate() + 3);
-            return date.toISOString().split('T')[0];
-          })()
-          : '');
+  const paramsString = sessionStorage.getItem('flightSearchParams');
+  if (!paramsString) return;
 
-      const travelerDetails = parsedParams.travelerDetails || {
-        adults: 1,
-        children: 0,
-        infants: 0
-      };
+  const parsedParams = JSON.parse(paramsString);
 
-      // Store traveler counts for later use
-      sessionStorage.setItem('travelerCounts', JSON.stringify(travelerDetails));
+  const departureDate = parsedParams.departureDate || parsedParams.departure;
 
-      // Parse from and to locations
-      const fromCode = parseLocation(parsedParams.from).code;
-      const toCode = parseLocation(parsedParams.to).code;
+  const initialReturnDate =
+    parsedParams.returnDate ||
+    (departureDate
+      ? (() => {
+          const date = new Date(departureDate);
+          date.setDate(date.getDate() + 3);
+          return date.toISOString().split('T')[0];
+        })()
+      : '');
 
-      // Prepare payload for searchReturnFlights API
-      const payload = {
-        cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
-        paxInfo: {
-          ADULT: travelerDetails.adults || 1,
-          CHILD: travelerDetails.children || 0,
-          INFANT: travelerDetails.infants || 0
-        },
-        routeInfos: [
-          {
-            fromCityOrAirport: { code: fromCode },
-            toCityOrAirport: { code: toCode },
-            travelDate: departureDate,
-          },
-          {
-            fromCityOrAirport: { code: toCode },
-            toCityOrAirport: { code: fromCode },
-            travelDate: initialReturnDate,
-          },
-        ],
-        searchModifiers: {
-          isDirectFlight: false,
-          isConnectingFlight: true,
-          pft: "REGULAR"
-        },
-      };
+  const travelerDetails = parsedParams.travelerDetails || {
+    adults: 1,
+    children: 0,
+    infants: 0
+  };
 
-      console.log('Search Payload:', payload); // Debug log
+  const fromCode = parseLocation(parsedParams.from).code;
+  const toCode = parseLocation(parsedParams.to).code;
 
-      setLastSearchPayload(payload);
-      fetchFlights(payload);
-    }
-  }, [fetchFlights]);
+  const payload = {
+    cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+    paxInfo: {
+      ADULT: travelerDetails.adults,
+      CHILD: travelerDetails.children,
+      INFANT: travelerDetails.infants
+    },
+    routeInfos: [
+      {
+        fromCityOrAirport: { code: fromCode },
+        toCityOrAirport: { code: toCode },
+        travelDate: departureDate,
+      },
+      {
+        fromCityOrAirport: { code: toCode },
+        toCityOrAirport: { code: fromCode },
+        travelDate: initialReturnDate,
+      },
+    ],
+    searchModifiers: {
+      isDirectFlight: false,
+      isConnectingFlight: true,
+      pft: "REGULAR"
+    },
+  };
+
+  console.log("✅ FINAL PAYLOAD:", payload);
+
+  setLastSearchPayload(payload);
+  fetchFlights(payload);
+
+}, []); // ✅ EMPTY dependency
 
   
 
