@@ -34,7 +34,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
 
     const { fareRule, status } = fareRuleData;
     const routeKey = Object.keys(fareRule)[0];
-    const ruleData = fareRule[routeKey];
+    const ruleData = routeKey && fareRule[routeKey] ? fareRule[routeKey] : undefined;
     const { tfr } = ruleData;
 
     const formatCurrency = (amount: number) =>
@@ -112,7 +112,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                                 </p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-2 print:hidden">
+                        {/* <div className="flex items-center gap-2 print:hidden">
                             <button
                                 onClick={handlePrint}
                                 className="p-2 hover:bg-gray-100 rounded-full transition-colors"
@@ -127,7 +127,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                             >
                                 <Download className="w-5 h-5 text-gray-600" />
                             </button>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
             </div>
