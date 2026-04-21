@@ -96,6 +96,84 @@ const getStopText = (stops: number) => {
     return `${stops} Stops`;
 };
 
+// Helper function to transform backend fare data to component format
+const transformFareData = (fare: any) => {
+    if (!fare?.data?.fares) return [];
+    
+    return fare.data.fares.map((fareItem: any, index: number) => {
+        const adultFare = fareItem.FareDetails?.AdultFare || fareItem.passengerBreakup?.AdultFare || {};
+        const fareComponents = adultFare.FareComponents || {};
+        const baggageInfo = adultFare.BaggageInfo || {};
+        const additionalFare = adultFare.AdditionalFareComponents?.TotalAdditionalFare || {};
+        
+        // Calculate total fare
+        const totalFare = fareComponents.TotalFare || fareComponents.NetFare || fareItem.priceSummary?.AdultFare?.total || 0;
+        const baseFare = fareComponents.BaseFare || fareItem.priceSummary?.AdultFare?.baseFare || 0;
+        
+        // Calculate tax fare
+        let taxFare = fareComponents.TotalAdditionalFare || fareItem.priceSummary?.AdultFare?.tax || 0;
+        if (taxFare === 0 && Object.keys(additionalFare).length > 0) {
+            taxFare = Object.values(additionalFare).reduce((sum: number, val: any) => sum + (typeof val === 'number' ? val : 0), 0);
+        }
+        
+        // Extract baggage info
+        let cabinBaggage = "7 Kg";
+        let checkInBaggage = "15 kg";
+        
+        if (baggageInfo.ClassCode) {
+            cabinBaggage = baggageInfo.ClassCode;
+        }
+        if (baggageInfo.CheckInBaggage) {
+            checkInBaggage = baggageInfo.CheckInBaggage;
+        }
+        
+        // Get fare identifier
+        const fareIdentifier = fareItem.FareIdentifierType || 
+                              (fareItem.meta?.fareType) || 
+                              `FARE ${index + 1}`;
+        
+        // Get seats remaining
+        const seatsRemaining = adultFare.SeatsRemaining || 9;
+        
+        // Check if refundable
+        const isRefundable = adultFare.RefundableType === 1;
+        
+        // Get cabin class
+        const cabinClass = adultFare.CabinClass || "ECONOMY";
+        const classCode = adultFare.ClassCode || "N/A";
+        
+        // Get fare basis
+        const fareBasis = adultFare.FareBasis || "N/A";
+        
+        // Check if meal included (you might need to determine this from your data)
+        const mealIncluded = fareItem.mealIncluded || false;
+        
+        return {
+            id: fareItem.fareId || fareItem.SegmentID || `fare_${index}`,
+            fareIdentifier: fareIdentifier,
+            fd: {
+                ADULT: {
+                    fC: {
+                        TF: totalFare,
+                        BF: baseFare,
+                        TAF: taxFare
+                    },
+                    bI: {
+                        cB: cabinBaggage,
+                        iB: checkInBaggage
+                    },
+                    rT: isRefundable ? 1 : 0,
+                    sR: seatsRemaining,
+                    cc: cabinClass,
+                    cB: classCode,
+                    mI: mealIncluded,
+                    fB: fareBasis
+                }
+            }
+        };
+    });
+};
+
 export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: ReturnFareDetailsCardProps) {
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
@@ -112,6 +190,9 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: Retu
     };
 
     const isSectionExpanded = (sectionId: string) => expandedSections.includes(sectionId);
+
+    // Transform the fare data
+    const fareOptions = transformFareData(fare);
 
     const handleFareSelect = async (fareOption: any) => {
         setSelectedFareId(fareOption.id);
@@ -151,10 +232,18 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: Retu
         setFareRuleData(null);
     };
 
-    if (!fare?.data) return null;
+    if (!fare?.data?.fares || fare.data.fares.length === 0) return null;
 
     const { data } = fare;
-    const fareOptions = data.fareOptions || [];
+    const segments = data.segments || [];
+    
+    // Calculate flight summary data from segments
+    const airlines = [...new Set(segments.map((s: any) => s.FlightDetails?.AirlineInfo?.AirlineName).filter(Boolean))];
+    const flightNumbers = segments.map((s: any) => `${s.FlightDetails?.AirlineInfo?.AirlineCode} ${s.FlightDetails?.FlightNumber}`).filter(Boolean);
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+    const totalDuration = segments.reduce((total: number, segment: any) => total + (segment.Duration || 0), 0);
+    const totalStops = segments.length - 1;
 
     // Fare card component
     const FareCard = ({ fareOption, index }: { fareOption: any; index: number }) => {
@@ -257,41 +346,72 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: Retu
                     </div>
 
                     {/* Flight Summary */}
-                    <div
-                        className="mx-6 mt-4 mb-0 bg-blue-50 border border-blue-100 rounded-xl p-3 cursor-pointer"
-                        onClick={() => toggleSection('flight-summary')}
-                    >
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <Plane className="w-4 h-4 text-blue-600" />
-                                <span className="text-sm font-semibold text-blue-800">Flight Summary</span>
+                    {/* {firstSegment && lastSegment && (
+                        <div
+                            className="mx-6 mt-4 mb-0 bg-blue-50 border border-blue-100 rounded-xl p-3 cursor-pointer"
+                            onClick={() => toggleSection('flight-summary')}
+                        >
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Plane className="w-4 h-4 text-blue-600" />
+                                    <span className="text-sm font-semibold text-blue-800">Flight Summary</span>
+                                </div>
+                                <div className="flex items-center gap-3 text-xs text-gray-500">
+                                    <span>{airlines.join(', ')} · {flightNumbers.join(', ')}</span>
+                                    {isSectionExpanded('flight-summary') ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                </div>
                             </div>
-                            <div className="flex items-center gap-3 text-xs text-gray-500">
-                                <span>{data.airlines?.[0]?.name} · {data.flightNumbers?.join(', ')}</span>
-                                {isSectionExpanded('flight-summary') ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                            </div>
-                        </div>
 
-                        {isSectionExpanded('flight-summary') && (
-                            <div className="mt-3 flex justify-between items-center">
-                                <div>
-                                    <p className="text-lg font-bold text-gray-900">{data.departure?.airportCode}</p>
-                                    <p className="text-sm text-gray-600">{data.departure?.city}</p>
-                                    <p className="text-xs text-gray-400">Terminal {data.departure?.terminal}</p>
+                            {isSectionExpanded('flight-summary') && (
+                                <div className="mt-3">
+                                    {segments.map((segment: any, idx: number) => (
+                                        <div key={idx} className="mb-4 last:mb-0">
+                                            <div className="flex justify-between items-center">
+                                                <div>
+                                                    <p className="text-lg font-bold text-gray-900">{segment.DepartureAirport?.AirlineCode}</p>
+                                                    <p className="text-sm text-gray-600">{segment.DepartureAirport?.city}</p>
+                                                    <p className="text-xs text-gray-400">Terminal {segment.DepartureAirport?.terminal || 'N/A'}</p>
+                                                    {segment.DepartureTime && (
+                                                        <p className="text-xs text-gray-500 mt-1">
+                                                            {new Date(segment.DepartureTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <div className="text-center">
+                                                    <Clock className="w-4 h-4 text-gray-400 mx-auto" />
+                                                    <p className="text-xs text-gray-500 mt-0.5">{formatDuration(segment.Duration || 0)}</p>
+                                                    <p className="text-xs font-semibold text-gray-600">{getStopText(segment.NumberOfStops || 0)}</p>
+                                                    <p className="text-xs text-gray-400 mt-1">
+                                                        {segment.FlightDetails?.AirlineInfo?.AirlineCode} {segment.FlightDetails?.FlightNumber}
+                                                    </p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="text-lg font-bold text-gray-900">{segment.ArrivalAirport?.AirlineCode}</p>
+                                                    <p className="text-sm text-gray-600">{segment.ArrivalAirport?.city}</p>
+                                                    <p className="text-xs text-gray-400">Terminal {segment.ArrivalAirport?.terminal || 'N/A'}</p>
+                                                    {segment.ArrivalTime && (
+                                                        <p className="text-xs text-gray-500 mt-1">
+                                                            {new Date(segment.ArrivalTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            {idx < segments.length - 1 && (
+                                                <div className="relative my-3">
+                                                    <div className="absolute inset-0 flex items-center">
+                                                        <div className="w-full border-t border-gray-200"></div>
+                                                    </div>
+                                                    <div className="relative flex justify-center">
+                                                        <span className="bg-blue-50 px-2 text-xs text-gray-400">Layover</span>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
-                                <div className="text-center">
-                                    <Clock className="w-4 h-4 text-gray-400 mx-auto" />
-                                    <p className="text-xs text-gray-500 mt-0.5">{formatDuration(data.totalDuration)}</p>
-                                    <p className="text-xs font-semibold text-gray-600">{getStopText(data.totalStops)}</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-lg font-bold text-gray-900">{data.arrival?.airportCode}</p>
-                                    <p className="text-sm text-gray-600">{data.arrival?.city}</p>
-                                    <p className="text-xs text-gray-400">Terminal {data.arrival?.terminal}</p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                            )}
+                        </div>
+                    )} */}
 
                     {/* Info message */}
                     <div className="mx-6 mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
