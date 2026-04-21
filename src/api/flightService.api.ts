@@ -133,3 +133,17 @@ export const searchMultiCityFlights = async (payload: {
     throw error;
   }
 };
+
+export const getMultiCityFareDetails = async (payload: {
+  sessionId: string;
+  legIndex: number;
+  flightKey: string;
+}) => {
+  try {
+    const response = await apiClient.post("/fare/multicity", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city fare API failed:", error?.response || error);
+    throw error;
+  }
+};
