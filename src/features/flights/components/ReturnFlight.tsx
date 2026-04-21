@@ -11,7 +11,7 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
 import FlightList from './ReturnFlight/FlightList';
-import { searchReturnFlights } from '../../../api/flightService.api';
+import { getReviewDetails, searchReturnFlights } from '../../../api/flightService.api';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
@@ -422,55 +422,31 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       const buttonLoader = document.querySelector('#bookNowButtonLoader') as HTMLDivElement;
 
       if (bookNowButton) bookNowButton.disabled = true;
-      if (buttonText) buttonText.textContent = 'Checking Prices...';
+      if (buttonText) buttonText.textContent = 'Getting Review Details...';
       if (buttonLoader) buttonLoader.classList.remove('hidden');
 
       try {
-        const priceIds = [departurePriceId, returnPriceId];
-        const searchId = selectedOnwardFlight.searchId ||
-          selectedReturnFlight.searchId ||
-          selectedOnwardFlight.segmentId ||
-          selectedReturnFlight.segmentId;
+        // Call getReviewDetails API
+        const reviewResponse = await getReviewDetails({
+          priceIds: [departurePriceId, returnPriceId]
+        });
 
-        console.log('Price IDs to check:', priceIds);
-        console.log('Search ID:', searchId);
+        console.log('Review Details Response:', reviewResponse);
 
-        const availabilityResponse = await checkPriceAvailability(priceIds, searchId);
-        console.log('Availability Response:', availabilityResponse);
-
-        const isSuccess = availabilityResponse?.success === true ||
-          availabilityResponse?.status === 'success' ||
-          availabilityResponse?.data?.success === true;
+        // Check if the response is successful
+        const isSuccess = reviewResponse?.success === true ||
+          reviewResponse?.status === 'success' ||
+          reviewResponse?.data?.success === true;
 
         if (isSuccess) {
-          let bookingId = null;
-          let responseDeparturePriceId = null;
-          let responseReturnPriceId = null;
-
-          if (availabilityResponse?.data) {
-            bookingId = availabilityResponse.data.bookingId ||
-              availabilityResponse.data.booking_id ||
-              availabilityResponse.data.id;
-
-            if (availabilityResponse.data.flights && Array.isArray(availabilityResponse.data.flights)) {
-              responseDeparturePriceId = availabilityResponse.data.flights[0]?.priceId ||
-                availabilityResponse.data.flights[0]?.id;
-              responseReturnPriceId = availabilityResponse.data.flights[1]?.priceId ||
-                availabilityResponse.data.flights[1]?.id;
-            }
-          } else if (availabilityResponse?.bookingId) {
-            bookingId = availabilityResponse.bookingId;
+          // Store review details in sessionStorage if needed
+          if (reviewResponse?.data) {
+            sessionStorage.setItem('reviewDetails', JSON.stringify(reviewResponse.data));
           }
 
-          const finalDeparturePriceId = responseDeparturePriceId || departurePriceId;
-          const finalReturnPriceId = responseReturnPriceId || returnPriceId;
-
-          if (bookingId) {
-            sessionStorage.setItem('bookingId', bookingId);
-          }
-
-          sessionStorage.setItem('selectedDepartureFareId', finalDeparturePriceId);
-          sessionStorage.setItem('selectedReturnFareId', finalReturnPriceId);
+          // Store the price IDs for the next step
+          sessionStorage.setItem('selectedDepartureFareId', departurePriceId);
+          sessionStorage.setItem('selectedReturnFareId', returnPriceId);
 
           const totalPrice = (selectedOnwardFlight.price || 0) + (selectedReturnFlight.price || 0);
           const flightData = {
@@ -483,31 +459,31 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             to: toLocation.code,
             departureDate: activeSearchParams.departure,
             returnDate: activeSearchParams.returnDate,
-            bookingId: bookingId,
-            departurePriceId: finalDeparturePriceId,
-            returnPriceId: finalReturnPriceId,
+            departurePriceId: departurePriceId,
+            returnPriceId: returnPriceId,
+            reviewData: reviewResponse.data // Store review data
           };
 
           sessionStorage.setItem('selectedFlight', JSON.stringify(flightData));
 
-          alert('Price confirmed! Proceeding to traveler information');
+          alert('Flight details confirmed! Proceeding to traveler information');
 
           setTimeout(() => {
             onBookNow?.();
           }, 500);
         } else {
-          let errorMessage = 'Flight prices have changed or are no longer available. Please search again.';
+          let errorMessage = 'Unable to get flight review details. Please try again.';
 
-          if (availabilityResponse?.message) errorMessage = availabilityResponse.message;
-          else if (availabilityResponse?.error) errorMessage = availabilityResponse.error;
+          if (reviewResponse?.message) errorMessage = reviewResponse.message;
+          else if (reviewResponse?.error) errorMessage = reviewResponse.error;
 
           alert(errorMessage);
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
         }
       } catch (err: any) {
-        console.error('Error checking price availability:', err);
-        alert('Unable to confirm flight prices. Please try again.');
+        console.error('Error getting review details:', err);
+        alert('Unable to confirm flight details. Please try again.');
       } finally {
         if (bookNowButton) bookNowButton.disabled = false;
         if (buttonText) buttonText.textContent = 'Book Now';
