@@ -608,6 +608,33 @@ export default function MultiFareDetailsCard({
                         </div>
                     )}
                 </div>
+
+                {/* ── Confirm Button Section ─────────────────────────────── */}
+                <div className="border-t border-gray-200 px-6 py-4 bg-gray-50">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            {selectedFareId && (
+                                <p className="text-xs text-gray-500">
+                                    Selected fare total: <span className="font-bold text-gray-900">{formatCurrency(getSelectedFareTotal())}</span>
+                                </p>
+                            )}
+                        </div>
+                        <button
+                            onClick={handleFareSelectAndClose}
+                            disabled={!selectedFareId}
+                            className={`
+                px-6 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200
+                flex items-center gap-2
+                ${selectedFareId
+                                    ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg cursor-pointer'
+                                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'}
+            `}
+                        >
+                            Confirm Selection
+                            <Check size={16} />
+                        </button>
+                    </div>
+                </div>
             </div>
 
             {showFareRuleCard && fareRuleData && selectedFareId && (
