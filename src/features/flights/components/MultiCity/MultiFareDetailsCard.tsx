@@ -3,7 +3,7 @@ import {
     X, Check, ArrowRight,
     AlertCircle, Loader2
 } from 'lucide-react';
-import { getFareRule } from '@/api/flights.api';
+import { getFareRule } from '@/api/flightService.api';
 import MultiFareRuleCard from './MultiFareRuleCard';
 
 interface MultiFareDetailsCardProps {
@@ -14,6 +14,7 @@ interface MultiFareDetailsCardProps {
     fromLocation?: { code: string; city: string };
     toLocation?: { code: string; city: string };
     travelDate?: string;
+    flowType?: string;
 }
 
 interface FareRuleData {
@@ -99,7 +100,8 @@ export default function MultiFareDetailsCard({
     flightDetails,
     fromLocation,
     toLocation,
-    travelDate
+    travelDate,
+    flowType = 'SEARCH'
 }: MultiFareDetailsCardProps) {
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [fareRuleData, setFareRuleData] = useState<FareRuleData | null>(null);
@@ -167,7 +169,7 @@ export default function MultiFareDetailsCard({
 
     const extractFareDetails = (fare: any) => {
         const fareData = fare.FareDetails?.AdultFare || fare.passengerBreakup?.AdultFare || fare;
-        
+
         return {
             baseFare: fareData.FareComponents?.BaseFare || fareData.priceSummary?.AdultFare?.baseFare || 0,
             taxesAndFees: fareData.FareComponents?.TotalAdditionalFare || fareData.priceSummary?.AdultFare?.tax || 0,
@@ -183,12 +185,15 @@ export default function MultiFareDetailsCard({
         };
     };
 
-    const handleFareSelect = async (fareId: string) => {
+      const handleFareSelect = async (fareId: string) => {
         setSelectedFareId(fareId);
         setFareRuleError(null);
         setIsLoadingFareRule(true);
         try {
-            const response = await getFareRule(fareId);
+            const response = await getFareRule({
+                flowType: flowType,
+                id: fareId
+            });
             setFareRuleData(response);
             setShowFareRuleCard(true);
         } catch (error) {
@@ -296,7 +301,7 @@ export default function MultiFareDetailsCard({
         const airlineInfo = flightDetails.AirlineInfo || {};
         const departureAirport = segment.DepartureAirport || {};
         const arrivalAirport = segment.ArrivalAirport || {};
-        
+
         const departureDateTime = formatDateTime(segment.DepartureTime);
         const arrivalDateTime = formatDateTime(segment.ArrivalTime);
 
@@ -372,12 +377,12 @@ export default function MultiFareDetailsCard({
                         </div>
                     </div>
                 </div>
-                
+
                 {!isLast && (
                     <div className="flex justify-center my-2">
                         <div className="text-xs text-gray-400 flex items-center gap-1">
                             <ArrowRight size={12} />
-                            <span>Layover: {formatDuration(segments[index + 1]?.DepartureTime && segment.ArrivalTime ? 
+                            <span>Layover: {formatDuration(segments[index + 1]?.DepartureTime && segment.ArrivalTime ?
                                 (new Date(segments[index + 1].DepartureTime).getTime() - new Date(segment.ArrivalTime).getTime()) / (1000 * 60) : 0)}</span>
                         </div>
                     </div>
@@ -445,7 +450,7 @@ export default function MultiFareDetailsCard({
                                 )}
                                 <p className="text-[10px] text-gray-400 mt-0.5">{mainDepartureDateTime.date}</p>
                             </div>
-                            
+
                             {/* Journey Info */}
                             <div className="text-center min-w-[100px]">
                                 <p className="text-[10px] text-gray-400 mb-1">{formatDuration(totalDuration)}</p>
@@ -458,7 +463,7 @@ export default function MultiFareDetailsCard({
                                     {totalStops === 0 ? 'Non-stop' : `${totalStops} stop${totalStops > 1 ? 's' : ''}`}
                                 </p>
                             </div>
-                            
+
                             {/* Arrival City */}
                             <div className="text-center min-w-[120px]">
                                 <p className="text-lg font-bold text-gray-900">{arrivalInfo.AirlineCode}</p>
