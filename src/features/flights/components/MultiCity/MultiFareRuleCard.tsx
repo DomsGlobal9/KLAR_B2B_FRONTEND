@@ -342,18 +342,30 @@ export default function MultiFareRuleCard({
                                 currency,
                             };
 
+                            // Get existing selections
                             const raw = sessionStorage.getItem('selectedMultiCityFares');
                             let selections: any[] = raw ? JSON.parse(raw) : [];
 
+                            // Remove existing selection for this route if any
                             if (fromLocation && toLocation) {
                                 selections = selections.filter((s: any) =>
                                     !(s.fromLocation?.code === fromLocation.code && s.toLocation?.code === toLocation.code)
                                 );
                             }
 
+                            // Add new selection
                             selections.push(newSelection);
+
+                            // Store back to sessionStorage
                             sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
+
+                            // Also store just the fare IDs separately for easy access
+                            const fareIds = selections.map(s => s.selectedFareId);
+                            sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
+
+                            // Dispatch event to notify other components
                             window.dispatchEvent(new Event('selectedFaresUpdated'));
+                            window.dispatchEvent(new CustomEvent('fareIdsUpdated', { detail: fareIds }));
 
                             onSelect();
                             onClose();
@@ -362,6 +374,7 @@ export default function MultiFareRuleCard({
                     >
                         Select This Fare
                     </button>
+
                 </div>
             </div>
         </div>

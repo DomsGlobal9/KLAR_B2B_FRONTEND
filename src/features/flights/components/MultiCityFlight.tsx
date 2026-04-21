@@ -90,21 +90,21 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   };
 
   const parseDuration = (durationString: string): number => {
-  if (!durationString) return 0;
-  
-  let totalMinutes = 0;
-  const hoursMatch = durationString.match(/(\d+)h/);
-  const minutesMatch = durationString.match(/(\d+)m/);
-  
-  if (hoursMatch) {
-    totalMinutes += parseInt(hoursMatch[1]) * 60;
-  }
-  if (minutesMatch) {
-    totalMinutes += parseInt(minutesMatch[1]);
-  }
-  
-  return totalMinutes;
-};
+    if (!durationString) return 0;
+
+    let totalMinutes = 0;
+    const hoursMatch = durationString.match(/(\d+)h/);
+    const minutesMatch = durationString.match(/(\d+)m/);
+
+    if (hoursMatch) {
+      totalMinutes += parseInt(hoursMatch[1]) * 60;
+    }
+    if (minutesMatch) {
+      totalMinutes += parseInt(minutesMatch[1]);
+    }
+
+    return totalMinutes;
+  };
 
   const handleDateSelect = (dateStr: string) => {
     setSelectedDate(dateStr);
@@ -255,7 +255,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               totalFare: flight.price
             }],
             cabinClass: flight.cabinClass,
-            legIndex: legIndex 
+            legIndex: legIndex
           }));
 
           console.log(`Leg ${legIndex} has ${mappedFlights.length} mapped flights`);
@@ -502,7 +502,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const newSelected = new Map(selectedFlights);
     newSelected.set(currentSegment, updatedFlight);
     setSelectedFlights(newSelected);
-    // Also update sessionStorage when a fare is selected through modal
+
+    // Update sessionStorage when a fare is selected
     const segment = segments[currentSegment];
     if (segment) {
       const fromCode = extractCodeFromLocation(segment.from);
@@ -515,7 +516,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         fareType: updatedFlight.fareOptions?.[0]?.fareIdentifier || 'STANDARD',
         totalFare: getFlightPrice(updatedFlight),
         currency: 'INR',
-        flight: updatedFlight // Store the full flight object
+        flight: updatedFlight
       };
 
       // Get existing selections
@@ -524,7 +525,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       if (existingSelections) {
         selections = JSON.parse(existingSelections);
-        // Remove any existing selection for this route
+        // Remove existing selection for this route
         selections = selections.filter((s: any) =>
           !(s.fromLocation?.code === fromCode && s.toLocation?.code === toCode)
         );
@@ -533,12 +534,19 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       // Add new selection
       selections.push(newSelection);
 
-      // Store back in sessionStorage
+      // Store back to sessionStorage
       sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
+
+      // Also update the fare IDs list
+      const allFareIds = selections.map((s: any) => s.selectedFareId);
+      sessionStorage.setItem('selectedFareIds', JSON.stringify(allFareIds));
+
       console.log("Updated stored fares:", selections);
+      console.log("All fare IDs:", allFareIds);
 
       // Dispatch custom event to notify bottom bar
       window.dispatchEvent(new Event('selectedFaresUpdated'));
+      window.dispatchEvent(new CustomEvent('fareIdsUpdated', { detail: allFareIds }));
     }
   };
 
@@ -562,6 +570,43 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       }
     }
   };
+
+  const getAllSelectedFareIds = useCallback(() => {
+    const fareIds: string[] = [];
+
+    // Get from selectedFlights
+    selectedFlights.forEach(flight => {
+      if (flight.id) {
+        fareIds.push(flight.id);
+      }
+    });
+
+    // Get from stored selections
+    const stored = sessionStorage.getItem('selectedMultiCityFares');
+    if (stored) {
+      try {
+        const storedSelections = JSON.parse(stored);
+        storedSelections.forEach((selection: any) => {
+          if (selection.selectedFareId && !fareIds.includes(selection.selectedFareId)) {
+            fareIds.push(selection.selectedFareId);
+          }
+        });
+      } catch (e) {
+        console.error('Error parsing stored selections:', e);
+      }
+    }
+
+    return fareIds;
+  }, [selectedFlights]);
+
+  // Add useEffect to sync fare IDs whenever selectedFlights changes
+  useEffect(() => {
+    const fareIds = getAllSelectedFareIds();
+    if (fareIds.length > 0) {
+      sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
+      console.log("Synced fare IDs to sessionStorage:", fareIds);
+    }
+  }, [selectedFlights, getAllSelectedFareIds]);
 
   const handleNextFlight = () => {
     if (currentSegment < segments.length - 1) {
