@@ -202,38 +202,73 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
       console.log("Full API Response:", JSON.stringify(response, null, 2));
 
-      // FIX: Change 'response.data.flights' to 'response.data.legs'
-      if (response.success && response.data && Array.isArray(response.data.legs)) {
-        const legs = response.data.legs;  // ✅ CORRECT - use 'legs' not 'flights'
+      // Check response structure and map correctly
+      if (response.success && response.data) {
+        let legs = [];
+
+        // Handle different possible response structures
+        if (Array.isArray(response.data.legs)) {
+          legs = response.data.legs;
+        } else if (Array.isArray(response.data.flights)) {
+          // Fallback: if API returns 'flights' instead of 'legs'
+          legs = response.data.flights;
+        } else if (response.data.legs && typeof response.data.legs === 'object') {
+          // If legs is an object with numeric keys
+          legs = Object.values(response.data.legs);
+        }
+
+        if (legs.length === 0) {
+          console.warn('No legs found in response');
+          setLegFlights(new Map());
+          setTotalFlights(0);
+          return;
+        }
+
         const newLegFlights = new Map<number, FlightOption[]>();
 
-        legs.forEach((leg: any) => {
-          const legIndex = leg.legNumber - 1;
-          const flightOptions = leg.flights || [];
-          console.log(`Leg ${legIndex} has ${flightOptions.length} flights`); // Debug log
+        legs.forEach((leg: any, index: number) => {
+          // Get leg number from response or use index
+          const legIndex = leg.legNumber
+            ? leg.legNumber - 1
+            : index;
+
+          // Get flights array from the leg
+          let flightOptions = [];
+          if (Array.isArray(leg.flights)) {
+            flightOptions = leg.flights;
+          } else if (Array.isArray(leg)) {
+            flightOptions = leg;
+          } else {
+            flightOptions = [];
+          }
+
+          console.log(`Leg ${legIndex} has ${flightOptions.length} flights`);
           newLegFlights.set(legIndex, flightOptions);
         });
 
         setLegFlights(newLegFlights);
-        setTotalFlights(response.data.totalFlights || legs.length);
+        setTotalFlights(newLegFlights.get(currentSegment)?.length || 0);
         console.log("Successfully loaded flights for all legs:", newLegFlights.size);
+        console.log("Flights for current segment:", newLegFlights.get(currentSegment));
+
       } else {
-        console.error('No legs array found in response. Response structure:', {
+        console.error('Invalid response structure:', {
           success: response.success,
           hasData: !!response.data,
           dataKeys: response.data ? Object.keys(response.data) : [],
-          expectedLegs: response.data?.legs,
-          usingFlightsInstead: response.data?.flights
+          response: response
         });
         setLegFlights(new Map());
+        setTotalFlights(0);
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
       setLegFlights(new Map());
+      setTotalFlights(0);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentSegment]);
 
   useEffect(() => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -331,27 +366,37 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, []);
 
   useEffect(() => {
-    if (searchPayload) {
-      // Validate that all segments have required data
-      const isValid = searchPayload.searchQuery.routeInfos.every(
-        (route: any) => route.fromCityOrAirport?.code &&
-          route.toCityOrAirport?.code &&
-          route.travelDate
-      );
+  if (searchPayload) {
+    // Validate that all segments have required data
+    const isValid = searchPayload.searchQuery.routeInfos.every(
+      (route: any) => route.fromCityOrAirport?.code &&
+        route.toCityOrAirport?.code &&
+        route.travelDate
+    );
 
-      if (!isValid) {
-        console.error('Invalid search payload:', searchPayload);
-        return;
-      }
-
-      loadFlights({
-        ...searchPayload,
-        searchQuery: { ...searchPayload.searchQuery, searchType: 'MULTICITY' },
-        page: currentPage,
-        limit: itemsPerPage,
-      });
+    if (!isValid) {
+      console.error('Invalid search payload:', searchPayload);
+      return;
     }
-  }, [searchPayload, currentPage, itemsPerPage, loadFlights]);
+
+    // Reset pagination when new search is performed
+    setCurrentPage(1);
+    
+    // Clear existing flights before new search
+    setLegFlights(new Map());
+    setFilteredFlightsPerSegment(new Map());
+    
+    loadFlights({
+      ...searchPayload,
+      searchQuery: { 
+        ...searchPayload.searchQuery, 
+        searchType: 'MULTICITY' 
+      },
+      page: currentPage,
+      limit: itemsPerPage,
+    });
+  }
+}, [searchPayload]); // Remove currentPage and itemsPerPage dependencies to avoid re-triggering
 
   const handleSearch = async (payload: any) => {
     const sq = payload.searchQuery;

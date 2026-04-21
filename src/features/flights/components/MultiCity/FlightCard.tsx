@@ -161,7 +161,7 @@ export default function FlightCard({
       </div>
 
       {/* Bottom Row - Baggage & Flight Details */}
-      <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+      {/* <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
         <div className="flex items-center gap-6 text-xs">
           <div className="flex items-center gap-1.5">
             <svg
@@ -241,7 +241,7 @@ export default function FlightCard({
             </>
           )}
         </button>
-      </div>
+      </div> */}
       {showFlightDetailsModal && selectedFlightDetails && (
         <MultiFlightDetailsModal
           isOpen={showFlightDetailsModal}
