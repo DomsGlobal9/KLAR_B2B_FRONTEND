@@ -95,6 +95,7 @@ export interface FlightOption {
   isInternational?: boolean;
   isRedEye?: boolean;
   searchId?: string;
+  airlineCode?: string;
 }
 
 export interface FlightLeg {

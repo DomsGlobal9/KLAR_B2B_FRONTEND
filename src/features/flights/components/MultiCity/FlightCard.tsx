@@ -36,6 +36,13 @@ export default function FlightCard({
     setShowFlightDetailsModal(true);
   };
 
+  /**
+ * Get airline logo URL
+ */
+  const getAirlineLogo = (airlineCode: string) => {
+    if (!airlineCode) return null;
+    return `/airline-logos/${airlineCode}.png`;
+  };
   return (
     <div
       className={`bg-white rounded-xl p-5 transition-all ${isSelected
@@ -47,11 +54,31 @@ export default function FlightCard({
         {/* Airline Info */}
         <div className="flex items-center gap-3 min-w-[140px]">
           <div className="w-10 h-10 bg-white rounded flex items-center justify-center border border-gray-200">
-            <Plane className="w-5 h-5 text-blue-600" />
+            {(() => {
+              const airlineCode = flight.airline?.code || flight.airlineCode || '';
+              const airlineLogo = getAirlineLogo(airlineCode);
+
+              if (airlineLogo) {
+                return (
+                  <img
+                    src={airlineLogo}
+                    alt={flight.airline?.name || 'Airline'}
+                    className="w-6 h-6 object-contain"
+                    onError={(e) => {
+                      // Fallback to Plane icon if image fails to load
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plane text-blue-600"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>';
+                    }}
+                  />
+                );
+              }
+
+              return <Plane className="w-5 h-5 text-blue-600" />;
+            })()}
           </div>
           <div>
             <div className="font-bold text-gray-900 text-sm">
-              {flight.airline?.name || 'Unknown'}
+              {flight.airline?.name || flight.airline || 'Unknown'}
             </div>
             <div className="text-xs text-gray-500">{flight.flightNumber}</div>
             <div className="text-xs text-gray-600 mt-0.5">Economy</div>
