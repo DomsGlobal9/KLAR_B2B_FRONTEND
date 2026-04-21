@@ -1,0 +1,269 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Filter, Car, IndianRupee, Clock, Info, ShieldCheck, Search } from 'lucide-react';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import Footer from '@/components/layout/Footer';
+import CabResultCard from '@/features/cabs/components/CabResultCard';
+import { getCabQuotes } from '@/api/cabs.api';
+
+export default function CabSearchResultsPage() {
+    const navigate = useNavigate();
+    const [cabs, setCabs] = useState<any[]>([]);
+    const [filteredCabs, setFilteredCabs] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [searchParams, setSearchParams] = useState<any>(null);
+    
+    // Filters
+    const [activeFilter, setActiveFilter] = useState<'all' | 'sedan' | 'suv' | 'luxury'>('all');
+
+    useEffect(() => {
+        const storedParams = sessionStorage.getItem('cabSearchParams');
+        if (storedParams) {
+            const parsed = JSON.parse(storedParams);
+            setSearchParams(parsed);
+            fetchQuotes(parsed);
+        } else {
+            navigate('/dashboard');
+        }
+    }, [navigate]);
+
+    const fetchQuotes = async (params: any) => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            const result = await getCabQuotes(params);
+            
+            // TripJack v2 returns { success: true, data: { quotesInfo: [ { quotes: [...] } ] } }
+            const quotesInfo = result?.data?.quotesInfo || [];
+            const allQuotes: any[] = [];
+            
+            quotesInfo.forEach((category: any) => {
+                const categoryQuotes = category.quotes || [];
+                categoryQuotes.forEach((q: any) => {
+                    allQuotes.push({
+                        ...q,
+                        vehicleType: category.vehicleType,
+                        vehicleCategory: category.vehicleCategory,
+                        paxCapacity: category.paxCapacity,
+                        luggageCapacity: category.luggageCapacity
+                    });
+                });
+            });
+
+            const mappedCabs = allQuotes.map((q: any, index: number) => ({
+                cabId: q.quotationId || `cab-${index}`,
+                vehicleName: q.vehicleName || `${q.vehicleType} ${q.vehicleCategory}`,
+                vehicleType: q.vehicleType || 'Sedan',
+                provider: q.vendorName || 'Klar Partner',
+                rating: 4.5 + (Math.random() * 0.5),
+                seats: q.paxCapacity || 4,
+                bags: q.luggageCapacity || 2,
+                price: Number(q.fareBreakup?.totalFare || q.totalAmount || 0),
+                image: getVehicleImage(q.vehicleType),
+                features: ['AC', 'GPS', 'Professional Driver'],
+                cancellationPolicy: 'Free cancellation before pickup',
+                rawQuote: q
+            }));
+
+            setCabs(mappedCabs);
+            setFilteredCabs(mappedCabs);
+        } catch (err: any) {
+            console.error('Failed to fetch cab quotes:', err);
+            setError('We couldn\'t find any cabs for your selection. Please try another route or time.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const getVehicleImage = (type: string) => {
+        const t = type?.toLowerCase() || '';
+        if (t.includes('suv')) return 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&q=80&w=400';
+        if (t.includes('luxury')) return 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80&w=400';
+        return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80&w=400'; // Default Sedan
+    };
+
+    const applyFilter = (filter: 'all' | 'sedan' | 'suv' | 'luxury') => {
+        setActiveFilter(filter);
+        if (filter === 'all') {
+            setFilteredCabs(cabs);
+        } else {
+            setFilteredCabs(cabs.filter(c => c.vehicleType.toLowerCase().includes(filter)));
+        }
+    };
+
+    const handleSelectCab = (cab: any) => {
+        sessionStorage.setItem('selectedCab', JSON.stringify(cab));
+        navigate('/cabs/review');
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-50 flex flex-col pt-16">
+            <MainNavbar activeService="cabs" />
+
+            <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
+                {/* Header Section */}
+                <div className="mb-8">
+                    <button 
+                        onClick={() => navigate('/dashboard')}
+                        className="flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors mb-4 group"
+                    >
+                        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                        <span className="text-sm font-bold uppercase tracking-tight">Modify Search</span>
+                    </button>
+
+                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div>
+                            <h1 className="text-2xl font-black text-gray-900 mb-1 flex items-center gap-3">
+                                Cabs in {searchParams?.to?.split(',')[0] || 'Delhi'}
+                                <span className="text-sm font-bold px-3 py-1 bg-blue-50 text-blue-600 rounded-full">
+                                    {filteredCabs.length} Options Found
+                                </span>
+                            </h1>
+                            <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                                <Clock className="w-4 h-4" />
+                                {searchParams?.pickupDate || 'Sat, 24 May, 12:00 AM'} • {searchParams?.passengers || 1} Passenger
+                            </p>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 bg-blue-50 p-3 rounded-xl border border-blue-100">
+                             <ShieldCheck className="w-5 h-5 text-blue-600" />
+                             <div>
+                                 <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest leading-none">Safe Journey Promise</p>
+                                 <p className="text-[11px] font-medium text-blue-700 leading-tight">All cabs are sanitized professionally</p>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex flex-col lg:flex-row gap-8">
+                    {/* Filters Sidebar */}
+                    <aside className="w-full lg:w-72 shrink-0">
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24">
+                            <div className="flex items-center justify-between mb-6">
+                                <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight flex items-center gap-2">
+                                    <Filter className="w-5 h-5 text-blue-600" />
+                                    Filters
+                                </h2>
+                                <button 
+                                    onClick={() => applyFilter('all')}
+                                    className="text-xs font-bold text-blue-600 hover:underline"
+                                >
+                                    Reset
+                                </button>
+                            </div>
+
+                            <div className="space-y-6">
+                                <div>
+                                    <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4">Vehicle Type</h3>
+                                    <div className="flex flex-col gap-2">
+                                        {[
+                                            { id: 'all', label: 'All Vehicles', icon: <Car className="w-4 h-4" /> },
+                                            { id: 'sedan', label: 'Sedan', icon: <Car className="w-4 h-4" /> },
+                                            { id: 'suv', label: 'SUV', icon: <Car className="w-4 h-4" /> },
+                                            { id: 'luxury', label: 'Luxury', icon: <ShieldCheck className="w-4 h-4" /> }
+                                        ].map((option) => (
+                                            <button
+                                                key={option.id}
+                                                onClick={() => applyFilter(option.id as any)}
+                                                className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${
+                                                    activeFilter === option.id 
+                                                    ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' 
+                                                    : 'bg-white border-gray-100 text-gray-600 hover:border-blue-200'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    {option.icon}
+                                                    <span className="text-sm font-bold">{option.label}</span>
+                                                </div>
+                                                {activeFilter === option.id && <Check className="w-4 h-4" />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                                    <div className="flex gap-3">
+                                        <Info className="w-5 h-5 text-blue-500 shrink-0" />
+                                        <p className="text-[11px] font-medium text-gray-600 leading-relaxed">
+                                            Prices shown are inclusive of all taxes, toll, and state permits. No hidden charges!
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+
+                    {/* Results Section */}
+                    <main className="flex-1 min-w-0">
+                        {isLoading ? (
+                            <div className="space-y-6">
+                                {[1, 2, 3].map(i => (
+                                    <div key={i} className="bg-white rounded-2xl h-48 animate-pulse border border-gray-100 shadow-sm" />
+                                ))}
+                            </div>
+                        ) : error ? (
+                            <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 shadow-sm">
+                                <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <Search className="w-10 h-10 text-red-400" />
+                                </div>
+                                <h2 className="text-xl font-black text-gray-900 mb-2">No Cabs Available</h2>
+                                <p className="text-gray-500 text-sm max-w-xs mx-auto mb-8 font-medium">
+                                    {error}
+                                </p>
+                                <button 
+                                    onClick={() => navigate('/dashboard')}
+                                    className="bg-blue-600 text-white font-bold px-8 py-3 rounded-xl shadow-lg hover:bg-blue-700 transition-all"
+                                >
+                                    Try Another Search
+                                </button>
+                            </div>
+                        ) : filteredCabs.length === 0 ? (
+                            <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 shadow-sm">
+                                <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <Filter className="w-10 h-10 text-blue-400" />
+                                </div>
+                                <h2 className="text-xl font-black text-gray-900 mb-2">No Matching Cabs</h2>
+                                <p className="text-gray-500 text-sm max-w-xs mx-auto mb-8 font-medium">
+                                    Try clearing your filters to see more vehicle options.
+                                </p>
+                                <button 
+                                    onClick={() => applyFilter('all')}
+                                    className="text-blue-600 font-bold hover:underline"
+                                >
+                                    Clear all filters
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex flex-col gap-6">
+                                {filteredCabs.map((cab) => (
+                                    <CabResultCard 
+                                        key={cab.cabId} 
+                                        cab={cab} 
+                                        onSelect={handleSelectCab} 
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </main>
+                </div>
+            </div>
+            
+            <Footer />
+        </div>
+    );
+}
+
+function Check({ className }: { className?: string }) {
+    return (
+        <svg 
+            className={className} 
+            fill="none" 
+            viewBox="0 0 24 24" 
+            stroke="currentColor" 
+            strokeWidth={3}
+        >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+    );
+}
