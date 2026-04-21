@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { MultiCitySearchFlights, searchFlights } from '../../../api/flights.api';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
@@ -11,6 +10,7 @@ import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import DateSelector from './Common/DateSelector';
 import FlightFilterSidebar from '../components/Common/filterSidebar';
+import { searchMultiCityFlights } from '@/api/flightService.api';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -198,8 +198,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     setLegFlights(new Map());
     try {
       console.log("The multicity search payload we get", payload);
-      const response = await MultiCitySearchFlights(payload);
-      console.log("Full API Response:", response);
+      const response = await searchMultiCityFlights(payload.searchQuery);
+      sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
+      console.log("Full API Response:", JSON.stringify(response, null, 2));
 
       // FIX: Change 'response.data.flights' to 'response.data.legs'
       if (response.success && response.data && Array.isArray(response.data.legs)) {
@@ -312,9 +313,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         searchQuery: {
           cabinClass: parsedParams.class?.toUpperCase() || '',
           paxInfo: {
-            ADULT: travelerDetails.adults.toString(),
-            CHILD: travelerDetails.children.toString(),
-            INFANT: travelerDetails.infants.toString()
+            ADULT: travelerDetails.adults,
+            CHILD: travelerDetails.children,
+            INFANT: travelerDetails.infants
           },
           routeInfos: routeInfos,
           searchModifiers: { isDirectFlight: false, isConnectingFlight: true },

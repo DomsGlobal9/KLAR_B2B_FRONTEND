@@ -107,3 +107,29 @@ export const searchReturnFlights = async (payload: {
     throw error;
   }
 };
+
+export const searchMultiCityFlights = async (payload: {
+  cabinClass: string;
+  paxInfo: {
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
+  };
+  routeInfos: Array<{
+    fromCityOrAirport: { code: string };
+    toCityOrAirport: { code: string };
+    travelDate: string;
+  }>;
+  searchModifiers: {
+    isDirectFlight: boolean;
+    isConnectingFlight: boolean;
+  };
+}) => {
+  try {
+    const response = await apiClient.post("/search/multicity", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city flight search failed:", error?.response || error);
+    throw error;
+  }
+};
