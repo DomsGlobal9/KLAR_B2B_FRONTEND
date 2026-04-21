@@ -150,6 +150,18 @@ export default function MultiFareDetailsCard({
         return dateString;
     };
 
+    const formatDateTime = (dateTimeString: string) => {
+        if (!dateTimeString) return { date: 'N/A', time: 'N/A' };
+        if (dateTimeString.includes('T')) {
+            const date = new Date(dateTimeString);
+            return {
+                date: date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', weekday: 'short' }),
+                time: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+            };
+        }
+        return { date: dateTimeString, time: 'N/A' };
+    };
+
     const formatCurrency = (amount: number) =>
         new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
 
@@ -277,18 +289,21 @@ export default function MultiFareDetailsCard({
         );
     };
 
-    // ── Segment Card Component for displaying flight segments ──
+    // ── Segment Card Component for displaying flight segments with terminal, date, and time ──
     const SegmentCard = ({ segment, index }: { segment: any; index: number }) => {
         const isLast = index === segments.length - 1;
         const flightDetails = segment.FlightDetails || {};
         const airlineInfo = flightDetails.AirlineInfo || {};
         const departureAirport = segment.DepartureAirport || {};
         const arrivalAirport = segment.ArrivalAirport || {};
+        
+        const departureDateTime = formatDateTime(segment.DepartureTime);
+        const arrivalDateTime = formatDateTime(segment.ArrivalTime);
 
         return (
             <div className="relative">
                 <div className="bg-white border border-gray-200 rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                             <div className="text-xs font-semibold text-gray-700">
                                 {airlineInfo.AirlineCode} {flightDetails.FlightNumber}
@@ -303,23 +318,28 @@ export default function MultiFareDetailsCard({
                     </div>
 
                     <div className="flex items-center justify-between">
-                        <div className="text-left">
+                        {/* Departure */}
+                        <div className="text-left flex-1">
                             <div className="text-sm font-bold text-gray-900">
-                                {formatTime(segment.DepartureTime)}
+                                {departureDateTime.time}
                             </div>
-                            <div className="text-xs font-semibold text-gray-700">
+                            <div className="text-xs font-semibold text-gray-700 mt-0.5">
                                 {departureAirport.AirlineCode}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-gray-600">
                                 {departureAirport.city}
                             </div>
                             {departureAirport.terminal && (
-                                <div className="text-xs text-gray-400">
-                                    Terminal {departureAirport.terminal}
+                                <div className="text-[11px] text-gray-500 mt-0.5">
+                                    Terminal: {departureAirport.terminal}
                                 </div>
                             )}
+                            <div className="text-[10px] text-gray-400 mt-1">
+                                {departureDateTime.date}
+                            </div>
                         </div>
 
+                        {/* Arrow/Route */}
                         <div className="flex-1 px-4">
                             <div className="relative flex items-center">
                                 <div className="flex-1 h-px bg-gray-300"></div>
@@ -330,21 +350,25 @@ export default function MultiFareDetailsCard({
                             </div>
                         </div>
 
-                        <div className="text-right">
+                        {/* Arrival */}
+                        <div className="text-right flex-1">
                             <div className="text-sm font-bold text-gray-900">
-                                {formatTime(segment.ArrivalTime)}
+                                {arrivalDateTime.time}
                             </div>
-                            <div className="text-xs font-semibold text-gray-700">
+                            <div className="text-xs font-semibold text-gray-700 mt-0.5">
                                 {arrivalAirport.AirlineCode}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-gray-600">
                                 {arrivalAirport.city}
                             </div>
                             {arrivalAirport.terminal && (
-                                <div className="text-xs text-gray-400">
-                                    Terminal {arrivalAirport.terminal}
+                                <div className="text-[11px] text-gray-500 mt-0.5">
+                                    Terminal: {arrivalAirport.terminal}
                                 </div>
                             )}
+                            <div className="text-[10px] text-gray-400 mt-1">
+                                {arrivalDateTime.date}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -361,6 +385,10 @@ export default function MultiFareDetailsCard({
             </div>
         );
     };
+
+    // Format departure and arrival with terminal info for main display
+    const mainDepartureDateTime = formatDateTime(departureTime);
+    const mainArrivalDateTime = formatDateTime(arrivalTime);
 
     return (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -407,11 +435,18 @@ export default function MultiFareDetailsCard({
                         </div>
                         <div className="w-px h-8 bg-gray-200" />
                         <div className="flex items-center gap-3">
-                            <div className="text-center">
+                            {/* Departure City */}
+                            <div className="text-center min-w-[120px]">
                                 <p className="text-lg font-bold text-gray-900">{departureInfo.AirlineCode}</p>
-                                <p className="text-xs font-semibold text-gray-600">{formatTime(departureTime)}</p>
-                                <p className="text-[10px] text-gray-400">{departureInfo.city}</p>
+                                <p className="text-xs font-semibold text-gray-600">{mainDepartureDateTime.time}</p>
+                                <p className="text-xs text-gray-600">{departureInfo.city}</p>
+                                {departureInfo.terminal && (
+                                    <p className="text-[10px] text-gray-500 mt-0.5">Terminal: {departureInfo.terminal}</p>
+                                )}
+                                <p className="text-[10px] text-gray-400 mt-0.5">{mainDepartureDateTime.date}</p>
                             </div>
+                            
+                            {/* Journey Info */}
                             <div className="text-center min-w-[100px]">
                                 <p className="text-[10px] text-gray-400 mb-1">{formatDuration(totalDuration)}</p>
                                 <div className="relative h-[2px] bg-gray-200 w-full">
@@ -423,10 +458,16 @@ export default function MultiFareDetailsCard({
                                     {totalStops === 0 ? 'Non-stop' : `${totalStops} stop${totalStops > 1 ? 's' : ''}`}
                                 </p>
                             </div>
-                            <div className="text-center">
+                            
+                            {/* Arrival City */}
+                            <div className="text-center min-w-[120px]">
                                 <p className="text-lg font-bold text-gray-900">{arrivalInfo.AirlineCode}</p>
-                                <p className="text-xs font-semibold text-gray-600">{formatTime(arrivalTime)}</p>
-                                <p className="text-[10px] text-gray-400">{arrivalInfo.city}</p>
+                                <p className="text-xs font-semibold text-gray-600">{mainArrivalDateTime.time}</p>
+                                <p className="text-xs text-gray-600">{arrivalInfo.city}</p>
+                                {arrivalInfo.terminal && (
+                                    <p className="text-[10px] text-gray-500 mt-0.5">Terminal: {arrivalInfo.terminal}</p>
+                                )}
+                                <p className="text-[10px] text-gray-400 mt-0.5">{mainArrivalDateTime.date}</p>
                             </div>
                         </div>
                     </div>
