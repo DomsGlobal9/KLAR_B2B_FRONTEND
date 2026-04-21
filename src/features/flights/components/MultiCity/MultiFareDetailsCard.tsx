@@ -417,93 +417,93 @@ export default function MultiFareDetailsCard({
                     {/* Route strip and Flight Segments combined row */}
                     <div className="flex gap-4 mb-4">
                         {/* Route Information */}
-                        {fromLocation && toLocation && (
-                            <div className="flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs flex-1">
-                                <span className="font-bold text-gray-900">{fromLocation.city}</span>
-                                <span className="text-gray-400">({fromLocation.code})</span>
-                                <ArrowRight size={11} className="text-gray-400" />
-                                <span className="font-bold text-gray-900">{toLocation.city}</span>
-                                <span className="text-gray-400">({toLocation.code})</span>
-                                {travelDate && (
-                                    <span className="bg-blue-50 text-blue-600 border border-blue-200 rounded-full px-2 py-0.5 text-[10.5px] font-semibold">
-                                        {formatDate(travelDate)}
-                                    </span>
-                                )}
-                            </div>
-                        )}
+                        {/* {fromLocation && toLocation && (
+        <div className="flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs flex-1">
+            <span className="font-bold text-gray-900">{fromLocation.city}</span>
+            <span className="text-gray-400">({fromLocation.code})</span>
+            <ArrowRight size={11} className="text-gray-400" />
+            <span className="font-bold text-gray-900">{toLocation.city}</span>
+            <span className="text-gray-400">({toLocation.code})</span>
+            {travelDate && (
+                <span className="bg-blue-50 text-blue-600 border border-blue-200 rounded-full px-2 py-0.5 text-[10.5px] font-semibold">
+                    {formatDate(travelDate)}
+                </span>
+            )}
+        </div>
+    )} */}
 
                         {/* Flight Segments - shown when multiple segments exist */}
                         {segments.length > 1 && (
-                            <div className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5">
-                                <div className="flex items-center gap-4 overflow-x-auto">
+                            <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 w-full">
+                                <div className="flex items-center gap-6 overflow-x-auto">
                                     {segments.map((segment: any, idx: number) => {
                                         const departureDateTime = formatDateTime(segment.DepartureTime);
                                         const arrivalDateTime = formatDateTime(segment.ArrivalTime);
                                         const isLast = idx === segments.length - 1;
 
                                         return (
-                                            <div key={segment.SegmentID || idx} className="flex items-center gap-3">
+                                            <div key={segment.SegmentID || idx} className="flex items-center gap-4">
                                                 {/* Segment Details */}
-                                                <div className="min-w-[180px]">
+                                                <div className="min-w-[220px]">
                                                     {/* Flight Number */}
-                                                    <div className="flex items-center gap-1.5 mb-1">
-                                                        <span className="text-xs font-bold text-gray-800">
+                                                    {/* <div className="flex items-center gap-2 mb-1.5">
+                                                        <span className="text-sm font-bold text-gray-800">
                                                             {segment.FlightDetails?.AirlineCode}{segment.FlightDetails?.FlightNumber}
                                                         </span>
                                                         {segment.FlightDetails?.EquipmentType && (
-                                                            <span className="text-[9px] text-gray-400">
+                                                            <span className="text-[10px] text-gray-400">
                                                                 {segment.FlightDetails.EquipmentType}
                                                             </span>
                                                         )}
-                                                    </div>
+                                                    </div> */}
 
                                                     {/* Departure Info */}
-                                                    <div className="flex items-start gap-2 mb-1">
-                                                        <div className="text-left">
-                                                            <p className="text-[11px] font-semibold text-gray-700">
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="text-left min-w-[90px]">
+                                                            <p className="text-xs font-semibold text-gray-700">
                                                                 {departureDateTime.time}
                                                             </p>
-                                                            <p className="text-xs font-medium text-gray-900">
+                                                            <p className="text-sm font-bold text-gray-900">
                                                                 {segment.DepartureAirport?.AirlineCode}
                                                             </p>
-                                                            <p className="text-[10px] text-gray-500">
+                                                            <p className="text-[11px] text-gray-500">
                                                                 {segment.DepartureAirport?.city}
                                                             </p>
                                                             {segment.DepartureAirport?.terminal && (
-                                                                <p className="text-[9px] text-gray-400">
+                                                                <p className="text-[10px] text-gray-400">
                                                                     Terminal: {segment.DepartureAirport.terminal}
                                                                 </p>
                                                             )}
-                                                            <p className="text-[9px] text-gray-400">
+                                                            <p className="text-[10px] text-gray-400">
                                                                 {departureDateTime.date}
                                                             </p>
                                                         </div>
 
                                                         {/* Arrow */}
-                                                        <div className="flex flex-col items-center px-1">
-                                                            <ArrowRight size={10} className="text-gray-400" />
-                                                            <p className="text-[9px] text-gray-400 mt-0.5">
+                                                        <div className="flex flex-col items-center px-2">
+                                                            <ArrowRight size={12} className="text-gray-400" />
+                                                            <p className="text-[10px] text-gray-400 mt-1">
                                                                 {formatDuration(segment.Duration)}
                                                             </p>
                                                         </div>
 
                                                         {/* Arrival Info */}
-                                                        <div className="text-right">
-                                                            <p className="text-[11px] font-semibold text-gray-700">
+                                                        <div className="text-right min-w-[90px]">
+                                                            <p className="text-xs font-semibold text-gray-700">
                                                                 {arrivalDateTime.time}
                                                             </p>
-                                                            <p className="text-xs font-medium text-gray-900">
+                                                            <p className="text-sm font-bold text-gray-900">
                                                                 {segment.ArrivalAirport?.AirlineCode}
                                                             </p>
-                                                            <p className="text-[10px] text-gray-500">
+                                                            <p className="text-[11px] text-gray-500">
                                                                 {segment.ArrivalAirport?.city}
                                                             </p>
                                                             {segment.ArrivalAirport?.terminal && (
-                                                                <p className="text-[9px] text-gray-400">
+                                                                <p className="text-[10px] text-gray-400">
                                                                     Terminal: {segment.ArrivalAirport.terminal}
                                                                 </p>
                                                             )}
-                                                            <p className="text-[9px] text-gray-400">
+                                                            <p className="text-[10px] text-gray-400">
                                                                 {arrivalDateTime.date}
                                                             </p>
                                                         </div>
@@ -513,8 +513,8 @@ export default function MultiFareDetailsCard({
                                                 {/* Separator between segments */}
                                                 {!isLast && (
                                                     <div className="flex flex-col items-center">
-                                                        <div className="w-px h-8 bg-gray-300"></div>
-                                                        <p className="text-[9px] text-gray-400 mt-1 whitespace-nowrap">
+                                                        <div className="w-px h-10 bg-gray-300"></div>
+                                                        <p className="text-[10px] text-amber-600 mt-1 whitespace-nowrap font-medium">
                                                             Layover: {formatDuration(segment.LayoverDuration || 0)}
                                                         </p>
                                                     </div>
