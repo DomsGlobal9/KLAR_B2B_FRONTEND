@@ -4,6 +4,7 @@ import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import MultiFlightDetailsModal from './MultiFlightDetailsModalProps';
 import MultiFareDetailsCard from './MultiFareDetailsCard';
+import { getMultiCityFareDetails } from '@/api/flightService.api';
 
 
 interface FlightCardProps {
@@ -184,18 +185,32 @@ export default function FlightCard({
               try {
                 setIsSelecting(true);
                 setSelectedSegmentId(segmentId);
-                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
 
+                // Get session ID from sessionStorage
+                const sessionId = sessionStorage.getItem("multiCitySessionId");
+                if (!sessionId) {
+                  console.error("No session ID found in sessionStorage");
+                  return;
+                }
+
+                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
                 if (!filterSegmentId) {
                   console.error("Segment ID not found");
                   return;
                 }
-                const specificFlightData = await getFlightDetailsBySegmentId(filterSegmentId);
-                console.log("Flight details for fare selection:", specificFlightData);
-                setSelectedFareDetails(specificFlightData);
+
+                // Call the multi-city fare details API
+                const fareDetails = await getMultiCityFareDetails({
+                  sessionId: String(sessionId), // Convert to string
+                  legIndex: flight.legIndex || 0, // Assuming flight has legIndex property
+                  flightKey: filterSegmentId // Using segmentId as flightKey
+                });
+
+                console.log("Multi-city fare details:", fareDetails);
+                setSelectedFareDetails(fareDetails);
                 setShowFareDetailsModal(true);
               } catch (error) {
-                console.error('Failed to fetch flight details:', error);
+                console.error('Failed to fetch fare details:', error);
               } finally {
                 setIsSelecting(false);
               }
