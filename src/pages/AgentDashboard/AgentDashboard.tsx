@@ -1,19 +1,17 @@
 // src/pages/AgentDashboard.tsx
 import React, { useEffect, useState } from 'react';
-import { Wallet, Calendar, TrendingUp, Search, Plane, FileText } from 'lucide-react';
+import { Wallet, Calendar, TrendingUp, Search, Plane, FileText, ArrowLeft } from 'lucide-react';
 import { walletService } from '@/api/wallet.api';
 import StatCard from '@/components/DashboardComponents/AgentDashboard/StatCard';
 import QuickActionButton from '@/components/DashboardComponents/AgentDashboard/QuickActionButton';
 import RecentBookings from '@/components/DashboardComponents/AgentDashboard/RecentBookings';
 import WalletActivity from '@/components/DashboardComponents/AgentDashboard/WalletActivity';
-import MarkupSection from '@/components/DashboardComponents/AgentDashboard/MarkupSection';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
-import Footer from '../../components/layout/Footer';
-// import AddFundsModal from '../../components/wallet/components/AddFundsModal';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { fetchWalletData, fetchTransactionHistory } from '@/features/wallet/walletSlice';
 import AddFundsModal from '../Wallet/components/AddFundsModal';
+import MarkupSection from '@/components/DashboardComponents/AgentDashboard/MarkupSection';
 
 interface DashboardStats {
   walletBalance: number;
@@ -87,16 +85,32 @@ const AgentDashboard: React.FC = () => {
     <div className="min-h-screen bg-gray-50">
       <MainNavbar showHomeOnly={true} />
       <div className="max-w-7xl mx-auto p-6 pt-24">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Welcome back</h1>
-            <p className="text-gray-600 mt-1">Here's what's happening with your business today</p>
+        <div className="mb-8">
+
+          {/* 🔙 Back Button (same as Settings page) */}
+          <div className="mb-4">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-2 text-gray-600 hover:text-black transition"
+            >
+              <ArrowLeft size={20} />
+              <span className="text-sm font-medium">Back</span>
+            </button>
           </div>
+
+          {/* Header */}
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Welcome back</h1>
+              <p className="text-gray-600 mt-1">Here's what's happening with your business today</p>
+            </div>
+          </div>
+
         </div>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard 
+          <StatCard
             icon={<Wallet className="w-6 h-6" />}
             title="Wallet Balance"
             value={`₹${walletBalance.toLocaleString('en-IN')}`}
@@ -104,14 +118,14 @@ const AgentDashboard: React.FC = () => {
             color="green"
             onClick={() => navigate('/wallet')}
           />
-          <StatCard 
+          <StatCard
             icon={<Calendar className="w-6 h-6" />}
             title="Today's Bookings"
             value={stats.todaysBookings}
             subtitle="+4 from yesterday"
             color="blue"
           />
-          <StatCard 
+          <StatCard
             icon={<TrendingUp className="w-6 h-6" />}
             title="Monthly Revenue"
             value={`₹${(stats.monthlyRevenue / 100000).toFixed(1)}L`}
@@ -124,15 +138,15 @@ const AgentDashboard: React.FC = () => {
         <div className="mb-8">
           <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <QuickActionButton 
-              icon={<Wallet/>} 
-              label="Add Money" 
+            <QuickActionButton
+              icon={<Wallet />}
+              label="Add Money"
               onClick={() => setIsAddFundsOpen(true)}
-              color="primary" 
+              color="primary"
             />
-            <QuickActionButton icon={<Search/>} label="Search Hotels" href="/hotels/search" />
-            <QuickActionButton icon={<Plane/>} label="Book Flights" href="/flights/search" color="blue" />
-            <QuickActionButton icon={<FileText/>} label="View Bookings" href="/bookings" />
+            <QuickActionButton icon={<Search />} label="Search Hotels" href="/hotels/search" />
+            <QuickActionButton icon={<Plane />} label="Book Flights" href="/flights/search" color="blue" />
+            <QuickActionButton icon={<FileText />} label="View Bookings" href="/bookings" />
           </div>
         </div>
 
@@ -147,7 +161,7 @@ const AgentDashboard: React.FC = () => {
       </div>
 
       {/* Add Funds Modal */}
-      <AddFundsModal 
+      <AddFundsModal
         isOpen={isAddFundsOpen}
         onClose={() => setIsAddFundsOpen(false)}
         onProceed={handleAddFundsProceed}

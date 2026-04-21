@@ -26,12 +26,89 @@ export interface UpdateProfilePayload {
   mobile: string;
 }
 
-// Get Current User Profile
+export interface MarkupService {
+  serviceType: string;
+  percentageMarkup: number;
+  fixedMarkup: number;
+}
+
+export interface CreateMarkupPayload {
+  services: MarkupService[];
+  appliedTo: string;
+}
+
+export interface MarkupServiceResponse {
+  serviceType: string;
+  percentageMarkup: number;
+  fixedMarkup: number;
+}
+
+export interface CreateMarkupResponse {
+  success: boolean;
+  message: string;
+  data: {
+    _id: string;
+    userId: string;
+    __v: number;
+    appliedTo: string;
+    createdAt: string;
+    isActive: boolean;
+    services: MarkupServiceResponse[];
+    updatedAt: string;
+    updatedBy: string;
+  };
+}
+
+export interface GetMyMarkupResponse {
+  success: boolean;
+  data: {
+    _id: string;
+    userId: string;
+    appliedTo: string;
+    createdAt: string;
+    updatedAt: string;
+    updatedBy: string;
+    isActive: boolean;
+    services: MarkupServiceResponse[];
+  };
+}
+
+/**
+ * Get Current User Profile
+ * @returns 
+ */
 export const getMyProfile = () => {
-  return API.get<ProfileResponse>('/b2b/auth/me');
+  return API.get<ProfileResponse>('/user/auth/me');
 };
 
-// Update User Profile
+/**
+ * Update User Profile
+ * @param payload 
+ * @returns 
+ */
 export const updateProfile = (payload: UpdateProfilePayload) => {
-  return API.put<ProfileResponse>('/b2b/auth/profile', payload);
+  return API.put<ProfileResponse>('/user/auth/profile', payload);
 };
+
+/**
+ * Create/Update Markup Configuration
+ * @param payload - Markup configuration payload
+ * @returns 
+ */
+export const createMarkup = (payload: CreateMarkupPayload) => {
+  return API.post<CreateMarkupResponse>('/user/markup', payload);
+};
+
+/**
+ * Get My Markup Configuration
+ */
+export const getMyMarkup = () => {
+  return API.get<GetMyMarkupResponse>('/user/markup/my-markup');
+};
+
+/**
+ * Delete markup by service name
+ */
+export const deleteMarkupByServiceType = (serviceType: string) => {
+  return API.delete(`/user/markup/${serviceType}`)
+}
