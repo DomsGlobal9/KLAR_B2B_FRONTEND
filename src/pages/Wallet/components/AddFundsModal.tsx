@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { X, Landmark, CreditCard, Smartphone, Globe, Loader2, Check, AlertCircle, Download, Printer, Mail, Share2, Send, Copy, QrCode, FileText, Image, MessageSquare, Info, Plus } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Landmark, CreditCard, Smartphone, Globe, Loader2, Check, Download, Printer, Mail, Share2, Send, Copy, QrCode, FileText, Image, MessageSquare, Info, Plus } from 'lucide-react';
 import CreditCardForm from '../../../features/bookings/components/CreditCardForm';
-import { createOrder, verifyPaymentStatus } from '../../api/payment.service';
+import { createOrder, verifyPaymentStatus } from '@/api/payment.service';
+
 
 interface AddFundsModalProps {
     isOpen: boolean;
@@ -62,7 +63,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
             const backendUrl = import.meta.env.VITE_BACKEND_AUTH_URL || 'http://localhost:5010';
 
             // Fetch user data
-            const userResponse = await fetch(`${backendUrl}/b2b/auth/me`, {
+            const userResponse = await fetch(`${backendUrl}/user/auth/me`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'

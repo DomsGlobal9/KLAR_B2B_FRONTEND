@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import {
     Plus,
     ArrowUpRight,
+    ArrowUpLeft,
     CheckCircle2,
     Filter,
     Download,
     RefreshCcw,
     Building2,
     ArrowDownLeft,
+    ArrowDownRight,
     Loader2,
     X, CreditCard, Wallet,
 } from 'lucide-react';
@@ -21,11 +23,6 @@ import CardManagementModal from './components/CardManagementModal';
 import WithdrawMoneyModal from './components/WithdrawMoneyModal';
 import AddFundsModal from './components/AddFundsModal';
 
-interface AddFundsModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onProceed?: (amount: number) => void;
-}
 
 const WalletPage: React.FC = () => {
     const dispatch = useAppDispatch();
@@ -138,14 +135,14 @@ const WalletPage: React.FC = () => {
                                 onClick={() => setIsAddFundsOpen(true)}
                                 className="bg-white text-[#FF5A5F] px-8 py-4 rounded-2xl font-black text-sm flex items-center gap-2 hover:bg-white/90 transition-all active:scale-[0.98] shadow-lg shadow-black/5"
                             >
-                                <Plus size={20} />
                                 Add Money
+                                <ArrowDownRight size={20} />
                             </button>
                             <button
                                 onClick={() => setIsWithdrawOpen(true)}
                                 className="bg-transparent text-white border-2 border-white/20 px-8 py-4 rounded-2xl font-black text-sm flex items-center gap-2 hover:bg-white/10 transition-all active:scale-[0.98]"
                             >
-                                <ArrowUpRight size={20} />
+                                <ArrowUpLeft size={20} />
                                 Withdraw
                             </button>
                         </div>
