@@ -66,12 +66,23 @@ export default function FlightCard({
           <div className="text-lg font-bold text-gray-900">{flight.departure?.time}</div>
           <div className="text-xs text-gray-500">
             {flight.departure?.date &&
-              new Date(flight.departure.date).toLocaleDateString('en-US', {
-                weekday: 'short',
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-              })}
+              (() => {
+                const dateParts = flight.departure.date.split('-');
+                if (dateParts.length === 3) {
+                  // If date is in DD-MMM-YY format (e.g., "21-Apr-26")
+                  return `${dateParts[0]}-${dateParts[1]}-${dateParts[2]}`;
+                }
+                // For other date formats
+                const date = new Date(flight.departure.date);
+                if (!isNaN(date.getTime())) {
+                  return date.toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  });
+                }
+                return flight.departure.date;
+              })()}
           </div>
         </div>
 
@@ -102,12 +113,23 @@ export default function FlightCard({
           <div className="text-lg font-bold text-gray-900">{flight.arrival?.time}</div>
           <div className="text-xs text-gray-500">
             {flight.arrival?.date &&
-              new Date(flight.arrival.date).toLocaleDateString('en-US', {
-                weekday: 'short',
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-              })}
+              (() => {
+                const dateParts = flight.arrival.date.split('-');
+                if (dateParts.length === 3) {
+                  // If date is in DD-MMM-YY format (e.g., "21-Apr-26")
+                  return `${dateParts[0]}-${dateParts[1]}-${dateParts[2]}`;
+                }
+                // For other date formats
+                const date = new Date(flight.arrival.date);
+                if (!isNaN(date.getTime())) {
+                  return date.toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  });
+                }
+                return flight.arrival.date;
+              })()}
           </div>
         </div>
 
