@@ -208,7 +208,7 @@ export default function FlightCard({
                   flightKey: filterSegmentId 
                 });
 
-                console.log("Multi-city fare details:", fareDetails);
+                console.log("Multi-city fare details:", JSON.stringify(fareDetails, null, 2));
                 setSelectedFareDetails(fareDetails);
                 setShowFareDetailsModal(true);
               } catch (error) {
