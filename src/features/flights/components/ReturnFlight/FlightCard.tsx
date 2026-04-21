@@ -177,51 +177,54 @@ export default function FlightCard({
   // };
 
   const handleSelectClick = async () => {
-  if (isSelected) {
-    onDeselect();
-    setShowFareDetailsPopup(false);
-    setFlightDetailsData(null);
-    setFareSelectionError(null);
-  } else {
-    setIsLoadingFareOptions(true);
-    setFareSelectionError(null);
-
-    try {
-      const sessionId = sessionStorage.getItem('returnFlightSessionId');
-      const flightKey = flight.segmentId || flight.flightId;
-
-      if (!sessionId || !flightKey) {
-        setFareSelectionError('Flight information missing');
-        onDeselect();
-        return;
-      }
-
-      const fareDetailsResponse = await getFareDetails({
-        sessionId,
-        flightKey
-      });
-
-      if (fareDetailsResponse?.success !== false) {
-        setFlightDetailsData({
-          fareDetails: fareDetailsResponse.data
-        });
-        setShowFareDetailsPopup(true);
-        onSelect();
-      } else {
-        setFareSelectionError(
-          fareDetailsResponse?.message || 'Unable to load fare details. Please try again.'
-        );
-        onDeselect();
-      }
-    } catch (error) {
-      console.error('Failed to fetch fare details:', error);
-      setFareSelectionError('Flight not found, search another.');
+    if (isSelected) {
       onDeselect();
-    } finally {
-      setIsLoadingFareOptions(false);
+      setShowFareDetailsPopup(false);
+      setFlightDetailsData(null);
+      setFareSelectionError(null);
+    } else {
+      setIsLoadingFareOptions(true);
+      setFareSelectionError(null);
+
+      try {
+        const sessionId = sessionStorage.getItem('returnFlightSessionId');
+        const flightKey = flight.segmentId || flight.flightId;
+
+        if (!sessionId || !flightKey) {
+          setFareSelectionError('Flight information missing');
+          onDeselect();
+          return;
+        }
+
+        const fareDetailsResponse = await getFareDetails({
+          sessionId,
+          flightKey
+        });
+
+        console.log('Fare Details Response:', fareDetailsResponse); // Debug log
+
+        if (fareDetailsResponse?.success !== false && fareDetailsResponse?.data) {
+          // Store the fare details in the expected format for ReturnFareDetailsCard
+          setFlightDetailsData({
+            data: fareDetailsResponse.data // Wrap in data property as expected by ReturnFareDetailsCard
+          });
+          setShowFareDetailsPopup(true);
+          onSelect();
+        } else {
+          setFareSelectionError(
+            fareDetailsResponse?.message || 'Unable to load fare details. Please try again.'
+          );
+          onDeselect();
+        }
+      } catch (error) {
+        console.error('Failed to fetch fare details:', error);
+        setFareSelectionError('Flight not found, search another.');
+        onDeselect();
+      } finally {
+        setIsLoadingFareOptions(false);
+      }
     }
-  }
-};
+  };
 
   const handleClosePopup = () => {
     setShowFareDetailsPopup(false);
