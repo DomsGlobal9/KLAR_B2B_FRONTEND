@@ -236,22 +236,34 @@ export default function FlightCard({
     if (onFareRuleLoaded) {
       onFareRuleLoaded(selectedFareDetails, type, selectedFareId);
     }
+
+    // Store fare ID based on flight type - THIS IS THE KEY FIX
+    if (type === 'departure') {
+      // This is an onward/departure flight
+      sessionStorage.setItem('selectedDepartureFareId', selectedFareId);
+      sessionStorage.setItem('selectedDepartureFareData', JSON.stringify({
+        fareId: selectedFareId,
+        fareDetails: selectedFareDetails,
+        flightType: 'departure',
+        flightId: flight.flightId,
+        timestamp: new Date().toISOString()
+      }));
+      console.log('✅ DEPARTURE/ONWARD fare ID stored:', selectedFareId);
+    } else if (type === 'return') {
+      // This is a return flight
+      sessionStorage.setItem('selectedReturnFareId', selectedFareId);
+      sessionStorage.setItem('selectedReturnFareData', JSON.stringify({
+        fareId: selectedFareId,
+        fareDetails: selectedFareDetails,
+        flightType: 'return',
+        flightId: flight.flightId,
+        timestamp: new Date().toISOString()
+      }));
+      console.log('✅ RETURN fare ID stored:', selectedFareId);
+    }
+
     setShowFareDetailsPopup(false);
     setFlightDetailsData(null);
-
-    // Store the selected fare details in sessionStorage for the next page
-    sessionStorage.setItem('selectedReturnFare', JSON.stringify({
-      fareId: selectedFareId,
-      fareDetails: selectedFareDetails,
-      flightDetails: flightDetailsData,
-      timestamp: new Date().toISOString()
-    }));
-
-    // Close the modal
-    onClose();
-
-    // Optional: Redirect to a confirmation page or show success message
-    // You can add navigation logic here if needed
   };
 
   // const departure = formatDateTime(flight.departure?.datetime || flight.departure?.time);
@@ -412,6 +424,7 @@ export default function FlightCard({
           fare={flightDetailsData}
           onClose={handleClosePopup}
           onConfirm={handleConfirmFare}
+          flightType={type} 
         />
       )}
     </>

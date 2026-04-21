@@ -7,6 +7,7 @@ interface ReturnFareDetailsCardProps {
     fare: any;
     onClose: () => void;
     onConfirm: (selectedFareId: string, selectedFareDetails: any) => void;
+    flightType?: 'departure' | 'return';
 }
 
 // Colour palette for fare cards
@@ -174,7 +175,7 @@ const transformFareData = (fare: any) => {
     });
 };
 
-export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: ReturnFareDetailsCardProps) {
+export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flightType }: ReturnFareDetailsCardProps) {
     const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [selectedFareDetails, setSelectedFareDetails] = useState<any>(null);
@@ -226,6 +227,25 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: Retu
 
     const handleConfirmFareRule = () => {
         if (selectedFareId && selectedFareDetails) {
+            // Store with flight type info
+            const fareData = {
+                fareId: selectedFareId,
+                fareDetails: selectedFareDetails,
+                flightType: flightType,
+                timestamp: new Date().toISOString()
+            };
+
+            // Store based on flight type
+            if (flightType === 'departure') {
+                sessionStorage.setItem('selectedDepartureFareId', selectedFareId);
+                sessionStorage.setItem('selectedDepartureFareData', JSON.stringify(fareData));
+                console.log('✅ Departure fare ID stored from FareDetailsCard:', selectedFareId);
+            } else {
+                sessionStorage.setItem('selectedReturnFareId', selectedFareId);
+                sessionStorage.setItem('selectedReturnFareData', JSON.stringify(fareData));
+                console.log('✅ Return fare ID stored from FareDetailsCard:', selectedFareId);
+            }
+
             onConfirm(selectedFareId, selectedFareDetails);
             setShowFareRuleCard(false);
             onClose();
