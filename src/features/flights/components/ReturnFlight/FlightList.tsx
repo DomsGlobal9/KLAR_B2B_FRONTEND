@@ -14,7 +14,8 @@ interface FlightListProps {
   date: string;
   isLoading?: boolean;
   onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
-  isReturnFlight?: boolean; // ✅ New prop to identify return flight search
+  isReturnFlight?: boolean;
+  type?: 'departure' | 'return';
 }
 
 export default function FlightList({

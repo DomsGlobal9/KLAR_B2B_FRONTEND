@@ -36,6 +36,7 @@ const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
 const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
+const FareRulesPage = lazy(() => import('../features/flights/components/OneWayFlights/FareRuleDetails'));
 
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
@@ -127,6 +128,8 @@ export const AppRouter = () => {
             <Route path={ROUTES.ABOUT_US} element={<ContactInfo />} />
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
+
+            <Route path="/fare-rules" element={<FareRulesPage />} />
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

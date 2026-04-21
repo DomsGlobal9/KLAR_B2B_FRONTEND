@@ -46,3 +46,104 @@ export const getFareRule = async (payload: {
     throw error;
   }
 };
+
+export const getReviewDetails = async (payload: {
+  priceIds: string[];
+}) => {
+  try {
+    const response = await apiClient.post("/review", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Review API failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getSeatDetails = async (payload: {
+  bookingId: string;
+}) => {
+  try {
+    const response = await apiClient.post("/seat", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Seat API failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getAncillaryDetails = async (sessionId: string) => {
+  try {
+    const response = await apiClient.get(`/ancillary/${sessionId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Ancillary API failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchReturnFlights = async (payload: {
+  cabinClass: string;
+  paxInfo: {
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
+  };
+  routeInfos: Array<{
+    fromCityOrAirport: { code: string };
+    toCityOrAirport: { code: string };
+    travelDate: string;
+  }>;
+  searchModifiers: {
+    isDirectFlight: boolean;
+    isConnectingFlight: boolean;
+    pft: string;
+  };
+}) => {
+  try {
+    const response = await apiClient.post("/search/return", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Return flight search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchMultiCityFlights = async (payload: {
+  cabinClass: string;
+  paxInfo: {
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
+  };
+  routeInfos: Array<{
+    fromCityOrAirport: { code: string };
+    toCityOrAirport: { code: string };
+    travelDate: string;
+  }>;
+  searchModifiers: {
+    isDirectFlight: boolean;
+    isConnectingFlight: boolean;
+  };
+}) => {
+  try {
+    const response = await apiClient.post("/search/multicity", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city flight search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getMultiCityFareDetails = async (payload: {
+  sessionId: string;
+  legIndex: number[];
+  flightKey: string;
+}) => {
+  try {
+    const response = await apiClient.post("/fare/multicity", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city fare API failed:", error?.response || error);
+    throw error;
+  }
+};
