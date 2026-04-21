@@ -432,7 +432,7 @@ export default function MultiFareDetailsCard({
                     </div>
 
                     {/* Individual segment details */}
-                    {segments.length > 1 && (
+                    {/* {segments.length > 1 && (
                         <div className="border-t border-gray-200 pt-3 mt-2">
                             <p className="text-xs font-semibold text-gray-500 mb-2">Flight Segments:</p>
                             <div className="space-y-2">
@@ -441,7 +441,7 @@ export default function MultiFareDetailsCard({
                                 ))}
                             </div>
                         </div>
-                    )}
+                    )} */}
                 </div>
 
                 {/* ── Scrollable fare cards ─────────────────────────────── */}
