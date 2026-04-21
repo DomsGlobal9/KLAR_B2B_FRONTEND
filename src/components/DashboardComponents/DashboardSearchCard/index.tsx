@@ -2,6 +2,7 @@ import { Plane, Building2, Palmtree, FileText, Shield } from 'lucide-react';
 import FlightSearchSection from './FlightSearchSection';
 import HotelSearchSection from './HotelSearchSection';
 import VisaSearchSection from './VisaSearchSection';
+import InsuranceSearchSection from './InsuranceSearchSection';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -63,7 +64,8 @@ export default function DashboardSearchCard({
       <div className="flex-1 flex flex-col">
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
-        {['visa', 'tours', 'insurance'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
     </div>
   );
