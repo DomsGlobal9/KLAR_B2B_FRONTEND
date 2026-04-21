@@ -634,126 +634,124 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     // Check if we have stored selections
     const storedFares = sessionStorage.getItem('selectedMultiCityFares');
     const priceResponse = sessionStorage.getItem('priceAvailabilityResponse');
+    const reviewDetailsResponse = sessionStorage.getItem('reviewDetailsResponse');
 
     console.log("Stored fares exist:", !!storedFares);
     console.log("Price response exist:", !!priceResponse);
+    console.log("Review details response exist:", !!reviewDetailsResponse);
 
-    // If we have price response, we already validated the prices
-    if (priceResponse) {
-      console.log("Price already validated, proceeding to traveller info");
+    // If we have review details response, we already validated successfully
+    if (reviewDetailsResponse) {
+      console.log("Review already validated, proceeding to traveller info");
 
-      // Prepare booking data
-      const firstSegment = segments[0];
-      const lastSegment = segments[segments.length - 1] || segments[0];
-
-      const firstFlight = Array.from(selectedFlights.values())[0];
-      const lastFlight = Array.from(selectedFlights.values())[selectedFlights.size - 1];
-
-      // Get stored selections
-      let storedSelectionsData = [];
-      if (storedFares) {
-        try {
-          storedSelectionsData = JSON.parse(storedFares);
-          console.log("Stored selections data:", storedSelectionsData);
-        } catch (e) {
-          console.error('Error parsing stored fares:', e);
-        }
-      }
-
-      // Parse price response
-      let parsedPriceResponse = null;
       try {
-        parsedPriceResponse = JSON.parse(priceResponse);
-        console.log("Parsed price response:", parsedPriceResponse);
-      } catch (e) {
-        console.error('Error parsing price response:', e);
+        const parsedReviewResponse = JSON.parse(reviewDetailsResponse);
+
+        // Prepare booking data
+        const firstSegment = segments[0];
+        const lastSegment = segments[segments.length - 1] || segments[0];
+
+        const firstFlight = Array.from(selectedFlights.values())[0];
+        const lastFlight = Array.from(selectedFlights.values())[selectedFlights.size - 1];
+
+        // Get stored selections
+        let storedSelectionsData = [];
+        if (storedFares) {
+          try {
+            storedSelectionsData = JSON.parse(storedFares);
+            console.log("Stored selections data:", storedSelectionsData);
+          } catch (e) {
+            console.error('Error parsing stored fares:', e);
+          }
+        }
+
+        // Build flight legs from stored selections
+        const flightLegs = storedSelectionsData.map((selection: any, index: number) => ({
+          legIndex: index,
+          airline: selection.flight?.airline?.name || 'Unknown',
+          flightNumber: selection.flight?.flightNumber || 'N/A',
+          departure: selection.flight?.departure,
+          arrival: selection.flight?.arrival,
+          duration: selection.flight?.duration,
+          price: selection.totalFare || 0,
+          segmentId: selection.selectedFareId,
+          fareIdentifier: selection.fareType || 'STANDARD',
+          fromLocation: selection.fromLocation,
+          toLocation: selection.toLocation
+        }));
+
+        // Get traveler details from search payload
+        const travelerDetails = searchPayload?.searchQuery?.paxInfo || { ADULT: '1', CHILD: '0', INFANT: '0' };
+        const adults = parseInt(travelerDetails.ADULT) || 1;
+        const children = parseInt(travelerDetails.CHILD) || 0;
+        const infants = parseInt(travelerDetails.INFANT) || 0;
+
+        // Calculate total price from stored selections
+        const totalPriceFromStored = storedSelectionsData.reduce((sum: number, selection: any) => sum + (selection.totalFare || 0), 0);
+
+        const bookingData = {
+          tripType: 'multicity',
+          airline: firstFlight?.airline?.name || storedSelectionsData[0]?.flight?.airline?.name,
+          flightNumber: firstFlight?.flightNumber || storedSelectionsData[0]?.flight?.flightNumber,
+          from: firstSegment?.from,
+          to: lastSegment?.to,
+          departureDate: firstSegment?.date,
+          departureTime: firstFlight?.departure?.time || storedSelectionsData[0]?.flight?.departure?.time,
+          arrivalDate: lastSegment?.date,
+          arrivalTime: lastFlight?.arrival?.time || storedSelectionsData[storedSelectionsData.length - 1]?.flight?.arrival?.time,
+          duration: firstFlight?.duration || storedSelectionsData[0]?.flight?.duration,
+          stops: `Multi-City (${segments.length} segments)`,
+          basefare: totalPriceFromStored,
+          taxes: 0,
+          insurance: 0,
+          flightLegs: flightLegs,
+          segments: segments,
+          selectedFlights: Array.from(selectedFlights.entries()).map(([index, flight]) => ({
+            segmentIndex: index,
+            flight: flight,
+            from: segments[index]?.from,
+            to: segments[index]?.to,
+            date: segments[index]?.date
+          })),
+          storedSelections: storedSelectionsData,
+          reviewDetailsResponse: parsedReviewResponse,
+          totalPrice: totalPriceFromStored,
+          travelerDetails: {
+            adults,
+            children,
+            infants,
+            total: adults + children + infants
+          },
+          cabinClass: searchPayload?.searchQuery?.cabinClass || ''
+        };
+
+        console.log("Saving booking data to sessionStorage:", bookingData);
+        sessionStorage.setItem('selectedFlight', JSON.stringify(bookingData));
+
+        // Navigate to traveller info
+        if (onBookNow) {
+          console.log("Calling onBookNow prop");
+          onBookNow();
+        } else {
+          console.log("Navigating directly to /traveller-info");
+          navigate('/traveller-info');
+        }
+        return;
+      } catch (error) {
+        console.error('Error parsing review details response:', error);
+        alert('Something went wrong, please try again.');
+        return;
       }
-
-      // Build flight legs from stored selections
-      const flightLegs = storedSelectionsData.map((selection: any, index: number) => ({
-        legIndex: index,
-        airline: selection.flight?.airline?.name || 'Unknown',
-        flightNumber: selection.flight?.flightNumber || 'N/A',
-        departure: selection.flight?.departure,
-        arrival: selection.flight?.arrival,
-        duration: selection.flight?.duration,
-        price: selection.totalFare || 0,
-        segmentId: selection.selectedFareId,
-        fareIdentifier: selection.fareType || 'STANDARD',
-        fromLocation: selection.fromLocation,
-        toLocation: selection.toLocation
-      }));
-
-      // Get traveler details from search payload
-      const travelerDetails = searchPayload?.searchQuery?.paxInfo || { ADULT: '1', CHILD: '0', INFANT: '0' };
-      const adults = parseInt(travelerDetails.ADULT) || 1;
-      const children = parseInt(travelerDetails.CHILD) || 0;
-      const infants = parseInt(travelerDetails.INFANT) || 0;
-
-      // Calculate total price from stored selections
-      const totalPriceFromStored = storedSelectionsData.reduce((sum: number, selection: any) => sum + (selection.totalFare || 0), 0);
-
-      const bookingData = {
-        tripType: 'multicity',
-        airline: firstFlight?.airline?.name || storedSelectionsData[0]?.flight?.airline?.name,
-        flightNumber: firstFlight?.flightNumber || storedSelectionsData[0]?.flight?.flightNumber,
-        from: firstSegment?.from,
-        to: lastSegment?.to,
-        departureDate: firstSegment?.date,
-        departureTime: firstFlight?.departure?.time || storedSelectionsData[0]?.flight?.departure?.time,
-        arrivalDate: lastSegment?.date,
-        arrivalTime: lastFlight?.arrival?.time || storedSelectionsData[storedSelectionsData.length - 1]?.flight?.arrival?.time,
-        duration: firstFlight?.duration || storedSelectionsData[0]?.flight?.duration,
-        stops: `Multi-City (${segments.length} segments)`,
-        basefare: totalPriceFromStored,
-        taxes: 0,
-        insurance: 0,
-        flightLegs: flightLegs,
-        segments: segments,
-        selectedFlights: Array.from(selectedFlights.entries()).map(([index, flight]) => ({
-          segmentIndex: index,
-          flight: flight,
-          from: segments[index]?.from,
-          to: segments[index]?.to,
-          date: segments[index]?.date
-        })),
-        storedSelections: storedSelectionsData,
-        priceAvailabilityResponse: parsedPriceResponse,
-        totalPrice: totalPriceFromStored,
-        travelerDetails: {
-          adults,
-          children,
-          infants,
-          total: adults + children + infants
-        },
-        cabinClass: searchPayload?.searchQuery?.cabinClass || ''
-      };
-
-      console.log("Saving booking data to sessionStorage:", bookingData);
-      sessionStorage.setItem('selectedFlight', JSON.stringify(bookingData));
-
-      // Clear the price response after using it (optional)
-      // sessionStorage.removeItem('priceAvailabilityResponse');
-
-      // Navigate to traveller info
-      if (onBookNow) {
-        console.log("Calling onBookNow prop");
-        onBookNow();
-      } else {
-        console.log("Navigating directly to /traveller-info");
-        navigate('/traveller-info');
-      }
-      return;
     }
 
-    // If no price response, check if all segments are selected directly
+    // If no review response, check if all segments are selected directly
     if (selectedFlights.size !== segments.length) {
       alert(`Please select a flight for all ${segments.length} segments before booking. You have selected ${selectedFlights.size} segment(s).`);
       return;
     }
 
     // Original booking flow when flights are selected directly (not from stored selections)
-    console.log("No price response found, using direct selected flights");
+    console.log("No review response found, using direct selected flights");
 
     const firstSegment = segments[0];
     const lastSegment = segments[segments.length - 1] || segments[0];

@@ -269,17 +269,18 @@ export default function SelectedFlightsBottomBar({
                 setIsBooking(false);
                 onBookNow();
             } else {
-                // API returned unsuccessful response
-                const errorMessage = reviewResponse?.message || 'Review verification failed. Please try again.';
+                // API returned unsuccessful response - show error message and stay on page
+                const errorMessage = reviewResponse?.message || 'Something went wrong, please try again.';
                 setErrorBanner(errorMessage);
                 setIsBooking(false);
+                // Do NOT call onBookNow() - stay on current page
             }
 
         } catch (error: any) {
             console.error('Failed to get review details:', error);
 
             // Show error message based on error type
-            let errorMessage = 'Unable to get flight details. Please check your connection and try again.';
+            let errorMessage = 'Something went wrong, please try again.';
 
             if (error.response?.status === 404) {
                 errorMessage = 'Flight review service is temporarily unavailable. Please try again later.';
@@ -293,7 +294,7 @@ export default function SelectedFlightsBottomBar({
 
             setErrorBanner(errorMessage);
             setIsBooking(false);
-            // Do NOT call onBookNow() here - only on success
+            // Do NOT call onBookNow() here - stay on current page on failure
         }
     };
 
