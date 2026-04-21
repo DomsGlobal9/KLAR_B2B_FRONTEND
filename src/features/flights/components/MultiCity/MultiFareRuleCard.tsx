@@ -87,6 +87,10 @@ export default function MultiFareRuleCard({
             YQ: 'Fuel Surcharge',
             WO: 'Airport Tax',
             PSF: 'Passenger Service Fee',
+            TripjackCancellationFee: 'Platform Cancellation Fee',
+            TripjackRescheduleFee: 'Platform Reschedule Fee',
+            AirlineCancellationFee: 'Airline Cancellation Fee',
+            AirlineRescheduleFee: 'Airline Reschedule Fee',
         };
         return taxMap[code] ?? code;
     };
@@ -94,20 +98,21 @@ export default function MultiFareRuleCard({
     // ── Tab renderers ──────────────────────────────────────────────────────
     const renderCancellationRules = () => {
         const cancellation = fareRules?.cancellation;
-        if (!cancellation)
+        if (!cancellation || !cancellation.timeWindows || cancellation.timeWindows.length === 0) {
             return <EmptyState message="No cancellation rules available" />;
+        }
 
         return (
             <div className="space-y-3">
-                {summary && (
+                {summary && summary.cancellationFee !== undefined && (
                     <SummaryBanner color="red" icon={<Ban className="w-4 h-4 text-red-600" />} title="Cancellation Summary">
                         <p className="text-sm text-gray-700">
                             Fee: {formatCurrency(summary.cancellationFee ?? 0)} + {formatCurrency(summary.cancellationAdditionalFee ?? 0)} additional
                         </p>
-                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.cancellationTimeWindow}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.cancellationTimeWindow || 'N/A'}</p>
                     </SummaryBanner>
                 )}
-                {cancellation.timeWindows?.map((w: TimeWindow, i: number) => (
+                {cancellation.timeWindows.map((w: TimeWindow, i: number) => (
                     <FeeWindow
                         key={i}
                         window={w}
@@ -123,23 +128,24 @@ export default function MultiFareRuleCard({
 
     const renderDateChangeRules = () => {
         const dateChange = fareRules?.dateChange;
-        if (!dateChange)
+        if (!dateChange || !dateChange.timeWindows || dateChange.timeWindows.length === 0) {
             return <EmptyState message="No date change rules available" />;
+        }
 
         return (
             <div className="space-y-3">
-                {summary && (
+                {summary && summary.dateChangeFee !== undefined && (
                     <SummaryBanner color="blue" icon={<CalendarX className="w-4 h-4 text-blue-600" />} title="Date Change Summary">
                         <p className="text-sm text-gray-700">
                             Fee: {formatCurrency(summary.dateChangeFee ?? 0)} + {formatCurrency(summary.dateChangeAdditionalFee ?? 0)} additional
                         </p>
-                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.dateChangeTimeWindow}</p>
-                        {summary.dateChangePolicy && (
+                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.dateChangeTimeWindow || 'N/A'}</p>
+                        {summary.dateChangePolicy && summary.dateChangePolicy !== 'N/A' && (
                             <p className="text-xs text-blue-600 mt-1 font-medium">{summary.dateChangePolicy}</p>
                         )}
                     </SummaryBanner>
                 )}
-                {dateChange.timeWindows?.map((w: TimeWindow, i: number) => (
+                {dateChange.timeWindows.map((w: TimeWindow, i: number) => (
                     <FeeWindow
                         key={i}
                         window={w}
@@ -155,18 +161,19 @@ export default function MultiFareRuleCard({
 
     const renderNoShowRules = () => {
         const noShow = fareRules?.noShow;
-        if (!noShow)
+        if (!noShow || !noShow.timeWindows || noShow.timeWindows.length === 0) {
             return <EmptyState message="No show rules not available" />;
+        }
 
         return (
             <div className="space-y-3">
-                {summary && (
+                {summary && summary.noShowPolicy && summary.noShowPolicy !== 'N/A' && (
                     <SummaryBanner color="orange" icon={<AlertCircle className="w-4 h-4 text-orange-600" />} title="No Show Policy">
                         <p className="text-sm text-gray-700">{summary.noShowPolicy}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.noShowTimeWindow}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Window: {summary.noShowTimeWindow || 'N/A'}</p>
                     </SummaryBanner>
                 )}
-                {noShow.timeWindows?.map((w: TimeWindow, i: number) => (
+                {noShow.timeWindows.map((w: TimeWindow, i: number) => (
                     <div key={i} className="border border-amber-100 rounded-xl p-4">
                         <div className="flex items-center gap-2 mb-2">
                             <Clock className="w-4 h-4 text-amber-500" />
@@ -187,8 +194,9 @@ export default function MultiFareRuleCard({
 
     const renderSeatCharges = () => {
         const seatCharges = fareRules?.seatCharges;
-        if (!seatCharges || seatCharges.length === 0)
+        if (!seatCharges || seatCharges.length === 0) {
             return <EmptyState message="No seat charge information available" />;
+        }
 
         return (
             <div className="space-y-3">
@@ -200,8 +208,13 @@ export default function MultiFareRuleCard({
                                 {formatTimeWindow(charge.st, charge.et)}
                             </span>
                         </div>
+                        {charge.amount !== undefined && charge.amount > 0 && (
+                            <div className="mt-2 text-sm text-gray-600">
+                                Fee: {formatCurrency(charge.amount)} + {formatCurrency(charge.additionalFee || 0)} additional
+                            </div>
+                        )}
                         {charge.policyInfo && (
-                            <div className="bg-purple-50 border border-purple-100 rounded-lg p-3">
+                            <div className="bg-purple-50 border border-purple-100 rounded-lg p-3 mt-2">
                                 <p className="text-sm text-purple-800">{charge.policyInfo}</p>
                             </div>
                         )}
@@ -263,8 +276,8 @@ export default function MultiFareRuleCard({
                                 key={key}
                                 onClick={() => setActiveTab(key)}
                                 className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key
-                                        ? active
-                                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                    ? active
+                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                                     }`}
                             >
                                 {icon}
@@ -279,8 +292,8 @@ export default function MultiFareRuleCard({
                     {/* Refundable status */}
                     {summary && (
                         <div className={`mb-4 p-3 rounded-xl border flex items-center gap-2 ${summary.isRefundable
-                                ? 'bg-green-50 border-green-200'
-                                : 'bg-red-50 border-red-200'
+                            ? 'bg-green-50 border-green-200'
+                            : 'bg-red-50 border-red-200'
                             }`}>
                             {summary.isRefundable ? (
                                 <>

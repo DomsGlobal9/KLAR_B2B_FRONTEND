@@ -116,6 +116,91 @@ export default function MultiFareDetailsCard({
     const segments = flightData.segments || [];
     const fares = flightData.fares || [];
 
+    // ── Transform API response to expected format ───────────────────────────────
+    const transformFareRuleResponse = (response: any) => {
+        // Get the first route key (like "BOM-HYD")
+        const routeKey = Object.keys(response.fareRule || {})[0];
+        const routeData = response.fareRule?.[routeKey];
+        
+        if (!routeData?.tfr) {
+            return { data: { fareRules: [{}], summary: {} } };
+        }
+        
+        const tfr = routeData.tfr;
+        
+        // Transform cancellation data
+        const cancellationWindows = (tfr.CANCELLATION || []).map((item: any) => ({
+            st: item.st,
+            et: item.et,
+            amount: item.amount,
+            additionalFee: item.additionalFee,
+            policyInfo: item.policyInfo,
+            fcs: item.FareComponentsSummary
+        }));
+        
+        // Transform date change data
+        const dateChangeWindows = (tfr.DATECHANGE || []).map((item: any) => ({
+            st: item.st,
+            et: item.et,
+            amount: item.amount,
+            additionalFee: item.additionalFee,
+            policyInfo: item.policyInfo,
+            fcs: item.FareComponentsSummary
+        }));
+        
+        // Transform no show data
+        const noShowWindows = (tfr.NO_SHOW || []).map((item: any) => ({
+            st: item.st,
+            et: item.et,
+            policyInfo: item.policyInfo
+        }));
+        
+        // Transform seat charges
+        const seatCharges = (tfr.SEAT_CHARGEABLE || []).map((item: any) => ({
+            st: item.st,
+            et: item.et,
+            amount: item.amount,
+            additionalFee: item.additionalFee,
+            policyInfo: item.policyInfo
+        }));
+        
+        // Calculate summary data from first window of each type
+        const firstCancellation = tfr.CANCELLATION?.[0];
+        const firstDateChange = tfr.DATECHANGE?.[0];
+        const firstNoShow = tfr.NO_SHOW?.[0];
+        
+        // Determine if fare is refundable (fee is 0)
+        const isRefundable = firstCancellation?.amount === 0 && firstCancellation?.additionalFee === 0;
+        
+        return {
+            data: {
+                fareRules: [{
+                    structuredRules: {
+                        cancellation: { timeWindows: cancellationWindows },
+                        dateChange: { timeWindows: dateChangeWindows },
+                        noShow: { timeWindows: noShowWindows },
+                        seatCharges: seatCharges
+                    }
+                }],
+                summary: {
+                    summaries: [{
+                        isRefundable: isRefundable,
+                        cancellationFee: firstCancellation?.amount || 0,
+                        cancellationAdditionalFee: firstCancellation?.additionalFee || 0,
+                        cancellationTimeWindow: firstCancellation ? `${firstCancellation.st}–${firstCancellation.et} hours` : 'N/A',
+                        dateChangeFee: firstDateChange?.amount || 0,
+                        dateChangeAdditionalFee: firstDateChange?.additionalFee || 0,
+                        dateChangeTimeWindow: firstDateChange ? `${firstDateChange.st}–${firstDateChange.et} hours` : 'N/A',
+                        dateChangePolicy: firstDateChange?.policyInfo || 'N/A',
+                        noShowPolicy: firstNoShow?.policyInfo || 'N/A',
+                        noShowTimeWindow: firstNoShow ? `${firstNoShow.st}–${firstNoShow.et} hours` : 'N/A',
+                        route: routeKey
+                    }]
+                }
+            }
+        };
+    };
+
     const handleFareSelectAndClose = () => {
         setShowFareRuleCard(false);
         onClose();
@@ -195,7 +280,10 @@ export default function MultiFareDetailsCard({
                 id: fareId
             });
             console.log(JSON.stringify(response, null, 2));
-            setFareRuleData(response);
+            
+            // Transform the backend response to match expected structure
+            const transformedData = transformFareRuleResponse(response);
+            setFareRuleData(transformedData);
             setShowFareRuleCard(true);
         } catch (error) {
             console.error('Failed to fetch fare rule:', error);
@@ -417,22 +505,6 @@ export default function MultiFareDetailsCard({
 
                     {/* Route strip and Flight Segments combined row */}
                     <div className="flex gap-4 mb-4">
-                        {/* Route Information */}
-                        {/* {fromLocation && toLocation && (
-        <div className="flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs flex-1">
-            <span className="font-bold text-gray-900">{fromLocation.city}</span>
-            <span className="text-gray-400">({fromLocation.code})</span>
-            <ArrowRight size={11} className="text-gray-400" />
-            <span className="font-bold text-gray-900">{toLocation.city}</span>
-            <span className="text-gray-400">({toLocation.code})</span>
-            {travelDate && (
-                <span className="bg-blue-50 text-blue-600 border border-blue-200 rounded-full px-2 py-0.5 text-[10.5px] font-semibold">
-                    {formatDate(travelDate)}
-                </span>
-            )}
-        </div>
-    )} */}
-
                         {/* Flight Segments - shown when multiple segments exist */}
                         {segments.length > 1 && (
                             <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 w-full">
@@ -446,18 +518,6 @@ export default function MultiFareDetailsCard({
                                             <div key={segment.SegmentID || idx} className="flex items-center gap-4">
                                                 {/* Segment Details */}
                                                 <div className="min-w-[220px]">
-                                                    {/* Flight Number */}
-                                                    {/* <div className="flex items-center gap-2 mb-1.5">
-                                                        <span className="text-sm font-bold text-gray-800">
-                                                            {segment.FlightDetails?.AirlineCode}{segment.FlightDetails?.FlightNumber}
-                                                        </span>
-                                                        {segment.FlightDetails?.EquipmentType && (
-                                                            <span className="text-[10px] text-gray-400">
-                                                                {segment.FlightDetails.EquipmentType}
-                                                            </span>
-                                                        )}
-                                                    </div> */}
-
                                                     {/* Departure Info */}
                                                     <div className="flex items-start gap-3">
                                                         <div className="text-left min-w-[90px]">
@@ -529,54 +589,6 @@ export default function MultiFareDetailsCard({
                     </div>
                 </div>
 
-
-                {/* ── Flight summary strip with all segments ──────────────── */}
-                {/* <div className="mx-6 bg-gray-50 border border-gray-200 rounded-xl p-3"> */}
-                    {/* <div className="flex items-center gap-3 flex-wrap"> */}
-                        {/* <div>
-                            <p className="text-sm font-bold text-gray-900">{airlineInfo.AirlineName || 'Airline'}</p>
-                            <p className="text-xs text-gray-400">{flightNumbers.join(' · ')}</p>
-                        </div> */}
-                        {/* <div className="w-px h-6 bg-gray-200" /> */}
-                        {/* <div className="flex items-center gap-2">
-                            
-                            <div className="text-center min-w-[100px]">
-                                <p className="text-base font-bold text-gray-900">{departureInfo.AirlineCode}</p>
-                                <p className="text-[11px] font-semibold text-gray-600">{mainDepartureDateTime.time}</p>
-                                <p className="text-[11px] text-gray-600">{departureInfo.city}</p>
-                                {departureInfo.terminal && (
-                                    <p className="text-[9px] text-gray-500">Terminal: {departureInfo.terminal}</p>
-                                )}
-                                <p className="text-[9px] text-gray-400">{mainDepartureDateTime.date}</p>
-                            </div>
-
-                            
-                            <div className="text-center min-w-[80px]">
-                                <p className="text-[9px] text-gray-400 mb-0.5">{formatDuration(totalDuration)}</p>
-                                <div className="relative h-[1px] bg-gray-200 w-full">
-                                    {totalStops > 0 && (
-                                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-amber-400 border border-white ring-[1px] ring-amber-400" />
-                                    )}
-                                </div>
-                                <p className={`text-[9px] font-semibold mt-0.5 ${totalStops === 0 ? 'text-green-500' : 'text-amber-500'}`}>
-                                    {totalStops === 0 ? 'Non-stop' : `${totalStops} stop${totalStops > 1 ? 's' : ''}`}
-                                </p>
-                            </div>
-
-                            
-                            <div className="text-center min-w-[100px]">
-                                <p className="text-base font-bold text-gray-900">{arrivalInfo.AirlineCode}</p>
-                                <p className="text-[11px] font-semibold text-gray-600">{mainArrivalDateTime.time}</p>
-                                <p className="text-[11px] text-gray-600">{arrivalInfo.city}</p>
-                                {arrivalInfo.terminal && (
-                                    <p className="text-[9px] text-gray-500">Terminal: {arrivalInfo.terminal}</p>
-                                )}
-                                <p className="text-[9px] text-gray-400">{mainArrivalDateTime.date}</p>
-                            </div>
-                        </div> */}
-                    {/* </div> */}
-                {/* </div> */}
-
                 {/* ── Scrollable fare cards ─────────────────────────────── */}
                 <div className="overflow-y-auto flex-1 px-6 py-5">
                     <p className="text-sm font-bold text-gray-700 mb-3">
@@ -620,20 +632,6 @@ export default function MultiFareDetailsCard({
                                 </p>
                             )}
                         </div>
-                        <button
-                            onClick={handleFareSelectAndClose}
-                            disabled={!selectedFareId}
-                            className={`
-                px-6 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200
-                flex items-center gap-2
-                ${selectedFareId
-                                    ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg cursor-pointer'
-                                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'}
-            `}
-                        >
-                            Confirm Selection
-                            <Check size={16} />
-                        </button>
                     </div>
                 </div>
             </div>
