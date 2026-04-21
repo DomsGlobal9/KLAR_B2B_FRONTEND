@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Landmark, CreditCard, Smartphone, Globe, Loader2, Check, AlertCircle, Download, Printer, Mail, Share2, Send, Copy, QrCode, FileText, Image, MessageSquare, Info, Plus } from 'lucide-react';
 import CreditCardForm from '../../../features/bookings/components/CreditCardForm';
+import { createOrder, verifyPaymentStatus } from '../../api/payment.service';
 
 interface AddFundsModalProps {
     isOpen: boolean;
@@ -15,30 +16,185 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
     const [selectedCard, setSelectedCard] = useState<string | null>(null);
     const [isAddingNewCard, setIsAddingNewCard] = useState(false);
     const [isCardValid, setIsCardValid] = useState(false);
+    const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+    const [paymentError, setPaymentError] = useState<string | null>(null);
 
-    // Auto-advance for processing steps
-    useEffect(() => {
-        if (step === 4) {
-            const timer = setTimeout(() => setStep(5), 2000);
-            return () => clearTimeout(timer);
+    // Load Cashfree SDK
+    const loadCashfreeSDK = (): Promise<void> => {
+        return new Promise((resolve, reject) => {
+            if ((window as any).Cashfree) {
+                resolve();
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+            script.async = true;
+            script.onload = () => {
+                console.log('Cashfree SDK loaded successfully');
+                resolve();
+            };
+            script.onerror = () => {
+                console.error('Failed to load Cashfree SDK');
+                reject(new Error('Failed to load payment gateway'));
+            };
+            document.body.appendChild(script);
+        });
+    };
+
+    // Handle Cashfree Payment
+    const handleCashfreePayment = async () => {
+        const amountValue = parseInt(amount);
+        if (isNaN(amountValue) || amountValue <= 0) {
+            setPaymentError('Please enter a valid amount');
+            return;
         }
-        if (step === 5) {
-            const timer = setTimeout(() => {
-                setStep(6);
-                // Trigger parent callback on success
-                if (onProceed && amount) {
-                    onProceed(parseInt(amount));
+
+        setIsProcessingPayment(true);
+        setPaymentError(null);
+
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                throw new Error('No authentication token found');
+            }
+
+            const backendUrl = import.meta.env.VITE_BACKEND_AUTH_URL || 'http://localhost:5010';
+
+            // Fetch user data
+            const userResponse = await fetch(`${backendUrl}/b2b/auth/me`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
                 }
-            }, 3000); // Success 
-            return () => clearTimeout(timer);
-        }
-    }, [step, amount, onProceed]);
+            });
 
-    if (!isOpen) return null;
+            if (!userResponse.ok) {
+                throw new Error('Failed to fetch user data');
+            }
+
+            const userDataResponse = await userResponse.json();
+            const userData = userDataResponse.data?.user || userDataResponse;
+
+            const userId = userData.id || userData._id || userData.userId || 'guest_' + Date.now();
+            const userEmail = userData.email || '';
+            const mobile = userData.mobile || userData.phone || userData.mobileNumber || '';
+            const clientType = userData.clientType || 'b2b';
+
+            // Create order payload
+            const orderPayload = {
+                userId: userId,
+                userEmail: userEmail,
+                mobile: mobile,
+                clientType: clientType,
+                amount: amountValue,
+                currency: 'INR',
+                environment: 'sandbox',
+                purpose: 'WALLET_TOPUP'
+            };
+
+            const orderResponse = await createOrder(orderPayload);
+
+            if (orderResponse?.success && orderResponse?.data) {
+                const paymentSessionId = orderResponse.data.paymentSessionId;
+
+                // Store order data in sessionStorage
+                sessionStorage.setItem('walletTopupOrder', JSON.stringify(orderResponse.data));
+
+                // Load Cashfree SDK
+                await loadCashfreeSDK();
+
+                const cashfree = (window as any).Cashfree({
+                    mode: "sandbox"
+                });
+
+                const checkoutOptions = {
+                    paymentSessionId: paymentSessionId,
+                    redirectTarget: "_modal"
+                };
+
+                // Open checkout and handle payment
+                cashfree.checkout(checkoutOptions).then(async (paymentResult: any) => {
+                    console.log('Payment completed:', paymentResult);
+                    
+                    const orderData = JSON.parse(sessionStorage.getItem('walletTopupOrder') || '{}');
+                    const orderId = orderData.orderId;
+                    
+                    if (!orderId) {
+                        console.error('No order ID found');
+                        setPaymentError('Unable to verify payment. Please contact support.');
+                        setIsProcessingPayment(false);
+                        return;
+                    }
+                    
+                    try {
+                        // Verify payment status
+                        const verificationResult = await verifyPaymentStatus(orderId);
+                        
+                        console.log('Verification result:', verificationResult);
+                        
+                        if (verificationResult?.success && verificationResult?.data?.status === 'SUCCESS') {
+                            console.log('Payment verified successfully!');
+                            // Move to success step
+                            setStep(6);
+                            // Call parent callback if provided
+                            if (onProceed) {
+                                onProceed(amountValue);
+                            }
+                        } else {
+                            console.log('Payment verification failed:', verificationResult);
+                            setPaymentError('Payment verification failed. Please contact support.');
+                            setStep(7); // Show error step
+                        }
+                    } catch (error) {
+                        console.error('Verification error:', error);
+                        setPaymentError('Could not verify payment status. Please contact support.');
+                        setStep(7);
+                    } finally {
+                        setIsProcessingPayment(false);
+                    }
+                }).catch((error: any) => {
+                    console.error('Payment error:', error);
+                    setPaymentError(error?.message || 'Payment failed or was cancelled');
+                    setStep(7);
+                    setIsProcessingPayment(false);
+                });
+                
+            } else {
+                throw new Error('Failed to create order');
+            }
+
+        } catch (error: any) {
+            console.error('Payment processing failed:', error);
+            let errorMessage = 'Unable to process payment. Please try again.';
+            if (error.message?.includes('network') || error.message?.includes('fetch')) {
+                errorMessage = 'Network connection issue. Please check your internet and try again.';
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+            setPaymentError(errorMessage);
+            setStep(7);
+            setIsProcessingPayment(false);
+        }
+    };
+
+    const handleProceedToPayment = () => {
+        if (selectedMethod === 'card') {
+            // For card payments, show the card selection step
+            setStep(3);
+        } else {
+            // For UPI and Net Banking, proceed directly to Cashfree
+            handleCashfreePayment();
+        }
+    };
+
+    const handlePayWithCard = () => {
+        // For card payments, proceed to Cashfree
+        handleCashfreePayment();
+    };
 
     const quickAmounts = [2000, 5000, 10000, 25000];
 
-    // Mock Payment Methods
     const paymentMethods = [
         { id: 'card', name: 'Credit/Debit Card', icon: CreditCard, detail: 'Visa, Mastercard', color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-100' },
         { id: 'upi', name: 'UPI', icon: Smartphone, detail: 'GPay, PhonePe', color: 'text-green-500', bg: 'bg-green-50', border: 'border-green-100' },
@@ -59,6 +215,8 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
         setAmount(val.toString());
     };
 
+    if (!isOpen) return null;
+
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-300 p-4">
             <div
@@ -76,12 +234,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                         )}
                         {step === 8 && (
                             <p className="text-gray-400 font-bold mt-1">Official transaction document</p>
-                        )}
-                        {step === 9 && (
-                            <p className="text-gray-400 font-bold mt-1">Send transaction receipt via email</p>
-                        )}
-                        {step === 10 && (
-                            <p className="text-gray-400 font-bold mt-1">Share transaction receipt with others</p>
                         )}
                     </div>
                     <button
@@ -182,6 +334,13 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                             ))}
                         </div>
 
+                        {/* Error Display */}
+                        {paymentError && (
+                            <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+                                <p className="text-sm text-red-600">{paymentError}</p>
+                            </div>
+                        )}
+
                         {/* Buttons Footer */}
                         <div className="flex gap-4 mt-8">
                             <button
@@ -191,17 +350,18 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 Back
                             </button>
                             <button
-                                onClick={() => {
-                                    if (selectedMethod === 'card') {
-                                        setStep(3);
-                                    } else {
-                                        setStep(4);
-                                    }
-                                }}
-                                disabled={!selectedMethod}
+                                onClick={handleProceedToPayment}
+                                disabled={!selectedMethod || isProcessingPayment}
                                 className="flex-1 h-20 bg-[#FF5A5F] text-white rounded-2xl text-xl font-black shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:grayscale disabled:shadow-none"
                             >
-                                {selectedMethod === 'card' ? 'Continue' : `Pay ₹${parseInt(amount).toLocaleString()}`}
+                                {isProcessingPayment ? (
+                                    <div className="flex items-center justify-center gap-2">
+                                        <Loader2 className="animate-spin" size={24} />
+                                        <span>Processing...</span>
+                                    </div>
+                                ) : (
+                                    `Pay ₹${parseInt(amount).toLocaleString()}`
+                                )}
                             </button>
                         </div>
                     </div>
@@ -273,6 +433,13 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                             </div>
                         )}
 
+                        {/* Error Display */}
+                        {paymentError && (
+                            <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+                                <p className="text-sm text-red-600">{paymentError}</p>
+                            </div>
+                        )}
+
                         {/* Buttons Footer */}
                         <div className="flex gap-4 mt-8">
                             <button
@@ -288,11 +455,18 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 Back
                             </button>
                             <button
-                                onClick={() => setStep(4)}
-                                disabled={isAddingNewCard ? !isCardValid : !selectedCard}
+                                onClick={handlePayWithCard}
+                                disabled={(isAddingNewCard ? !isCardValid : !selectedCard) || isProcessingPayment}
                                 className="flex-1 h-20 bg-[#FF5A5F] text-white rounded-2xl text-xl font-black shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:grayscale disabled:shadow-none"
                             >
-                                {isAddingNewCard ? 'Save & Pay' : 'Continue'}
+                                {isProcessingPayment ? (
+                                    <div className="flex items-center justify-center gap-2">
+                                        <Loader2 className="animate-spin" size={24} />
+                                        <span>Processing...</span>
+                                    </div>
+                                ) : (
+                                    isAddingNewCard ? 'Save & Pay' : `Pay ₹${parseInt(amount).toLocaleString()}`
+                                )}
                             </button>
                         </div>
                     </div>
@@ -317,23 +491,19 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                     </div>
                 ) : step === 6 ? (
                     <div className="py-8 text-center space-y-6">
-                        {/* Wrapper for slight scale up animation */}
                         <div className="animate-in zoom-in-95 duration-500">
-                            {/* Success Icon */}
                             <div className="flex justify-center mb-6">
                                 <div className="w-28 h-28 bg-[#22C55E] rounded-full flex items-center justify-center shadow-lg shadow-green-200 shadow-xl">
                                     <Check className="text-white w-14 h-14 drop-shadow-md" strokeWidth={3} />
                                 </div>
                             </div>
 
-                            {/* Success Message */}
                             <div className="space-y-2">
                                 <h3 className="text-3xl font-black text-gray-900">Funds Added!</h3>
                                 <p className="text-gray-500 font-medium">Your wallet has been topped up successfully.</p>
                             </div>
                         </div>
 
-                        {/* Transaction Details Card */}
                         <div className="bg-gray-50 rounded-3xl p-6 border border-gray-100 max-w-sm mx-auto">
                             <div className="space-y-4">
                                 <div className="flex justify-between items-center text-sm">
@@ -352,7 +522,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                             </div>
                         </div>
 
-                        {/* Action Buttons */}
                         <div className="flex flex-col gap-3 max-w-sm mx-auto pt-4">
                             <button
                                 onClick={() => setStep(8)}
@@ -370,34 +539,21 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                     </div>
                 ) : step === 7 ? (
                     <div className="py-8 text-center space-y-6">
-                        {/* Wrapper for slight scale up animation */}
                         <div className="animate-in zoom-in-95 duration-500">
-                            {/* Failed Icon */}
                             <div className="flex justify-center mb-6">
                                 <div className="w-28 h-28 bg-red-500 rounded-full flex items-center justify-center shadow-lg shadow-red-200 shadow-xl">
                                     <X className="text-white w-14 h-14 drop-shadow-md" strokeWidth={3} />
                                 </div>
                             </div>
 
-                            {/* Failed Message */}
                             <div className="space-y-2">
                                 <h3 className="text-3xl font-black text-gray-900">Transaction Failed</h3>
                                 <p className="text-gray-500 font-medium max-w-xs mx-auto">
-                                    We couldn't process your payment. Any deducted amount will be refunded within 3-5 business days.
+                                    {paymentError || "We couldn't process your payment. Please try again."}
                                 </p>
                             </div>
                         </div>
 
-                        {/* Error Info Card */}
-                        <div className="bg-red-50 border border-red-100 rounded-2xl p-4 flex gap-3 text-left max-w-sm mx-auto">
-                            <AlertCircle className="text-red-500 w-5 h-5 flex-shrink-0" />
-                            <div>
-                                <h4 className="text-sm font-bold text-red-900">Payment Declined</h4>
-                                <p className="text-xs text-red-700 mt-0.5">Bank server did not respond. Please try again or use a different payment method.</p>
-                            </div>
-                        </div>
-
-                        {/* Action Buttons */}
                         <div className="flex gap-4 max-w-sm mx-auto pt-4">
                             <button
                                 onClick={onClose}
@@ -406,7 +562,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 Close
                             </button>
                             <button
-                                onClick={() => setStep(1)}
+                                onClick={() => setStep(2)}
                                 className="flex-1 h-14 bg-[#FF5A5F] text-white rounded-2xl text-lg font-bold shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98] flex items-center justify-center gap-2"
                             >
                                 Try Again
@@ -433,8 +589,8 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                     Success
                                 </span>
                                 <p className="text-xs font-bold text-gray-900">Receipt #TXN{Date.now().toString().slice(-8)}</p>
-                                <p className="text-xs text-gray-500 mt-1">2 January 2026</p>
-                                <p className="text-xs text-gray-500">10:56 am</p>
+                                <p className="text-xs text-gray-500 mt-1">{new Date().toLocaleDateString()}</p>
+                                <p className="text-xs text-gray-500">{new Date().toLocaleTimeString()}</p>
                             </div>
                         </div>
 
@@ -442,12 +598,10 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                         <div>
                             <h3 className="text-lg font-black text-gray-900 mb-4">Transaction Details</h3>
                             <div className="border border-gray-200 rounded-2xl overflow-hidden">
-                                {/* Table Header */}
                                 <div className="bg-gray-100 p-3 flex justify-between text-xs font-black text-gray-500 uppercase tracking-wider">
                                     <span>Description</span>
                                     <span>Amount</span>
                                 </div>
-                                {/* Amount Added */}
                                 <div className="p-4 flex justify-between items-center border-b border-gray-100 bg-white">
                                     <div>
                                         <p className="text-sm font-black text-gray-900">Wallet Top-up</p>
@@ -455,7 +609,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                     </div>
                                     <span className="text-sm font-black text-gray-900">₹{parseInt(amount).toLocaleString()}</span>
                                 </div>
-                                {/* Processing Fee */}
                                 <div className="p-4 flex justify-between items-center border-b border-gray-100 bg-white">
                                     <div>
                                         <p className="text-sm font-black text-gray-900">Processing Fee</p>
@@ -463,7 +616,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                     </div>
                                     <span className="text-sm font-black text-gray-900">₹0.00</span>
                                 </div>
-                                {/* Total */}
                                 <div className="p-4 flex justify-between items-center bg-gray-50">
                                     <p className="text-sm font-black text-gray-900">Total Amount Paid</p>
                                     <span className="text-xl font-black text-[#1D4ED8]">₹{parseInt(amount).toLocaleString()}</span>
@@ -528,9 +680,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                     </div>
                 ) : step === 9 ? (
                     <div className="space-y-8">
-                        {/* Two Column Layout */}
                         <div className="flex flex-col lg:flex-row gap-8">
-                            {/* Left Column: Email Form */}
                             <div className="flex-1 space-y-6">
                                 <div>
                                     <label className="block text-sm font-black text-gray-900 mb-2">Recipient Email</label>
@@ -563,7 +713,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 </div>
                             </div>
 
-                            {/* Right Column: Preview */}
                             <div className="flex-1 bg-gray-50 rounded-3xl p-6 border border-gray-100">
                                 <h4 className="text-sm font-black text-gray-900 mb-4 flex items-center gap-2">
                                     <div className="w-2 h-2 rounded-full bg-blue-500"></div>
@@ -571,16 +720,14 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 </h4>
 
                                 <div className="bg-white rounded-2xl p-6 shadow-sm space-y-6">
-                                    {/* Email Header Mock */}
                                     <div className="border-b border-gray-100 pb-6">
                                         <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center mb-4">
                                             <Mail className="text-blue-500 w-5 h-5" />
                                         </div>
                                         <h5 className="text-lg font-black text-gray-900">Transaction Receipt</h5>
-                                        <p className="text-sm text-gray-500 mt-1">Found added to wallet successfully</p>
+                                        <p className="text-sm text-gray-500 mt-1">Funds added to wallet successfully</p>
                                     </div>
 
-                                    {/* Email Body Mock */}
                                     <div className="space-y-4">
                                         <div className="flex justify-between items-center py-3 border-b border-gray-50">
                                             <span className="text-xs text-gray-400 font-bold">Amount</span>
@@ -588,7 +735,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                         </div>
                                         <div className="flex justify-between items-center py-3 border-b border-gray-50">
                                             <span className="text-xs text-gray-400 font-bold">Date</span>
-                                            <span className="text-sm font-bold text-gray-900">Jan 02, 2026</span>
+                                            <span className="text-sm font-bold text-gray-900">{new Date().toLocaleDateString()}</span>
                                         </div>
                                         <div className="flex justify-between items-center py-3 border-b border-gray-50">
                                             <span className="text-xs text-gray-400 font-bold">Transaction ID</span>
@@ -596,7 +743,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                         </div>
                                     </div>
 
-                                    {/* Attachment Indicator */}
                                     <div className="mt-4 flex items-center gap-2 text-xs text-gray-500 font-medium px-2">
                                         <Check className="text-green-500 w-3 h-3" />
                                         PDF attachment: receipt.pdf
@@ -605,7 +751,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                             </div>
                         </div>
 
-                        {/* Footer Buttons */}
                         <div className="flex gap-4 pt-4 border-t border-gray-100">
                             <button
                                 onClick={() => setStep(8)}
@@ -623,11 +768,8 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                     </div>
                 ) : step === 10 ? (
                     <div className="space-y-8">
-                        {/* Two Column Layout */}
                         <div className="flex flex-col lg:flex-row gap-8">
-                            {/* Left Column: Share Options */}
                             <div className="flex-1 space-y-8">
-                                {/* Share via Grid */}
                                 <div>
                                     <h4 className="text-sm font-black text-gray-900 mb-4">Share via</h4>
                                     <div className="grid grid-cols-2 gap-4">
@@ -658,7 +800,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                     </div>
                                 </div>
 
-                                {/* Receipt Link */}
                                 <div>
                                     <h4 className="text-sm font-black text-gray-900 mb-4">Receipt Link</h4>
                                     <div className="flex gap-2">
@@ -674,7 +815,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                     <p className="text-[10px] text-gray-400 mt-2">Share this link with anyone to view the receipt</p>
                                 </div>
 
-                                {/* Secure Sharing Info */}
                                 <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 flex gap-3">
                                     <Info className="text-blue-500 w-5 h-5 flex-shrink-0" />
                                     <div>
@@ -686,9 +826,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 </div>
                             </div>
 
-                            {/* Right Column: QR & Downloads */}
                             <div className="flex-1 space-y-8">
-                                {/* QR Code */}
                                 <div>
                                     <h4 className="text-sm font-black text-gray-900 mb-4">QR Code</h4>
                                     <div className="bg-gray-50 border border-gray-100 rounded-3xl p-8 flex flex-col items-center text-center">
@@ -704,7 +842,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                     </div>
                                 </div>
 
-                                {/* Download Options */}
                                 <div>
                                     <h4 className="text-sm font-black text-gray-900 mb-4">Download Options</h4>
                                     <div className="space-y-3">
@@ -737,7 +874,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                             </div>
                         </div>
 
-                        {/* Footer */}
                         <div className="pt-4 border-t border-gray-100">
                             <button
                                 onClick={() => setStep(8)}

@@ -8,7 +8,8 @@ import {
     RefreshCcw,
     Building2,
     ArrowDownLeft,
-    Loader2
+    Loader2,
+    X, CreditCard, Wallet,
 } from 'lucide-react';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import Footer from '../../components/layout/Footer';
@@ -20,7 +21,11 @@ import CardManagementModal from './components/CardManagementModal';
 import WithdrawMoneyModal from './components/WithdrawMoneyModal';
 import AddFundsModal from './components/AddFundsModal';
 
-
+interface AddFundsModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onProceed?: (amount: number) => void;
+}
 
 const WalletPage: React.FC = () => {
     const dispatch = useAppDispatch();
@@ -53,11 +58,11 @@ const WalletPage: React.FC = () => {
                 referenceId: `TXN${Date.now()}`,
                 description: "Wallet Top-up from Wallet Page"
             });
-            
+
             // Re-fetch everything to ensure sync across all components
             await dispatch(fetchWalletData()).unwrap();
             await dispatch(fetchTransactionHistory()).unwrap();
-            
+
             setIsAddFundsOpen(false);
         } catch (error) {
             console.error("Failed to add funds via API:", error);
@@ -73,7 +78,7 @@ const WalletPage: React.FC = () => {
         try {
             setWithdrawalStatus('processing');
             setWithdrawalError(null);
-            
+
             const result = await dispatch(debitWallet({
                 amount,
                 type: "WITHDRAWAL",
@@ -84,11 +89,11 @@ const WalletPage: React.FC = () => {
 
             setLastTransaction(result.data);
             setWithdrawalStatus('success');
-            
+
             // Refresh balance and transactions
             dispatch(fetchWalletData());
             dispatch(fetchTransactionHistory());
-            
+
         } catch (error: any) {
             console.error("Withdrawal failed:", error);
             // Ensure we're setting a string as the error
@@ -185,9 +190,8 @@ const WalletPage: React.FC = () => {
                                             <tr key={t._id} className="group hover:bg-gray-50/50 transition-colors">
                                                 <td className="px-8 py-6">
                                                     <div className="flex items-center gap-4">
-                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center border border-gray-100 ${
-                                                            isCredit ? 'bg-green-50' : 'bg-gray-50'
-                                                        }`}>
+                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center border border-gray-100 ${isCredit ? 'bg-green-50' : 'bg-gray-50'
+                                                            }`}>
                                                             <Icon size={18} className={isCredit ? 'text-green-500' : 'text-gray-400'} />
                                                         </div>
                                                         <span className="text-sm font-medium text-gray-900">{t.description || t.type}</span>
