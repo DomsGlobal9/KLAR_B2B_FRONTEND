@@ -9,6 +9,8 @@ import { ROUTES } from './routes.config';
 import AuthContainer from '../features/authentication/AuthContainer';
 import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
 import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmation';
+import WalletPage from '@/pages/Wallet';
+import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 
 // Loading component
 const PageLoader = () => (
@@ -107,6 +109,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
               <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
               <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
+              <Route path={ROUTES.WALLET} element={<WalletPage />} />
+              <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
               {/* Tour & Package Routes */}
               <Route path="/packages/search" element={<PackagesPage />} />
