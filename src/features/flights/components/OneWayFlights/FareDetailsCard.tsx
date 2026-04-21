@@ -129,7 +129,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 id: fareId
             });
             
-            console.log("Fare Rule Response:", JSON.stringify(response, null, 2));
+            
             
             // Check if the response is valid
             const isValidResponse = response?.fareRule &&

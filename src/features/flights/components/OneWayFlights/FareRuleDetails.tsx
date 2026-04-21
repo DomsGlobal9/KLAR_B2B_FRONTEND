@@ -66,8 +66,16 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
 
             // Call the review API
             const reviewData = await getReviewDetails(payload);
+
+            console.log(JSON.stringify(reviewData, null, 2));
+            console.log("BOOKING ID", reviewData.data.mappedData.bookingId);
+            if (reviewData.data.mappedData.status.success === false){
+                console.log("ERROR: Not get review data");
+                alert("ERROR: Not get review data");
+                return;
+            }
             sessionStorage.setItem("ancillarySessionId", reviewData.data.sessionId);
-            sessionStorage.setItem("bookingId", JSON.stringify(reviewData.data.mappedData.bookingId));
+            sessionStorage.setItem("bookingId", reviewData.data.mappedData.bookingId);
             // Store the review data if needed for next page
             // You can pass it via navigate state or store in context
             if (onConfirm) {
