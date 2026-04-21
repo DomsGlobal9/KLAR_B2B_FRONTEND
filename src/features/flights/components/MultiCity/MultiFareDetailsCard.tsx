@@ -194,6 +194,7 @@ export default function MultiFareDetailsCard({
                 flowType: flowType,
                 id: fareId
             });
+            console.log(JSON.stringify(response, null, 2));
             setFareRuleData(response);
             setShowFareRuleCard(true);
         } catch (error) {
