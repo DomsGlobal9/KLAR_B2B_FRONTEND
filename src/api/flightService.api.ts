@@ -136,7 +136,7 @@ export const searchMultiCityFlights = async (payload: {
 
 export const getMultiCityFareDetails = async (payload: {
   sessionId: string;
-  legIndex: number;
+  legIndex: number[];
   flightKey: string;
 }) => {
   try {

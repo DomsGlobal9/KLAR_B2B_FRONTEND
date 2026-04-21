@@ -13,6 +13,7 @@ interface FlightCardProps {
   onSelect: () => void;
   onViewDetails: (fareRuleData?: any) => void;
   getFlightPrice: (flight: FlightOption) => number;
+  legIndex?: number;
 }
 
 export default function FlightCard({
@@ -21,6 +22,7 @@ export default function FlightCard({
   onSelect,
   onViewDetails,
   getFlightPrice,
+  legIndex,
 }: FlightCardProps) {
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
@@ -202,7 +204,7 @@ export default function FlightCard({
                 // Call the multi-city fare details API
                 const fareDetails = await getMultiCityFareDetails({
                   sessionId: String(sessionId),
-                  legIndex: flight.legIndex || 0, 
+                  legIndex: [legIndex ?? flight.legIndex ?? 0],
                   flightKey: filterSegmentId 
                 });
 

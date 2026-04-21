@@ -76,6 +76,7 @@ export default function FlightList({
                 onSelect={() => onSelectFlight(flight)}
                 onViewDetails={() => onViewDetails(flight)}
                 getFlightPrice={getFlightPrice}
+                legIndex={currentSegment}
               />
             ))}
 

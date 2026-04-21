@@ -254,7 +254,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               fareIdentifier: flight.cabinClass,
               totalFare: flight.price
             }],
-            cabinClass: flight.cabinClass
+            cabinClass: flight.cabinClass,
+            legIndex: legIndex 
           }));
 
           console.log(`Leg ${legIndex} has ${mappedFlights.length} mapped flights`);
