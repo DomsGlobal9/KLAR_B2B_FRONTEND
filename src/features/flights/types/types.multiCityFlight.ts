@@ -90,6 +90,7 @@ export interface FlightOption {
   };
   duration: number;
   stops: number;
+  price?: number;
   fareOptions: FareOption[];
   isInternational?: boolean;
   isRedEye?: boolean;
