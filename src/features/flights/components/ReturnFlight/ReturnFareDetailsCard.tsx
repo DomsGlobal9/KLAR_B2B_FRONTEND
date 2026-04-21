@@ -1,6 +1,6 @@
 import { X, Clock, Plane, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
-import { getFareRule } from '../../../../api/flights.api';
+import { getFareRule } from '../../../../api/flightService.api';
 import ReturnFareRuleCard from './ReturnFareRuleCard';
 
 interface ReturnFareDetailsCardProps {
@@ -99,55 +99,55 @@ const getStopText = (stops: number) => {
 // Helper function to transform backend fare data to component format
 const transformFareData = (fare: any) => {
     if (!fare?.data?.fares) return [];
-    
+
     return fare.data.fares.map((fareItem: any, index: number) => {
         const adultFare = fareItem.FareDetails?.AdultFare || fareItem.passengerBreakup?.AdultFare || {};
         const fareComponents = adultFare.FareComponents || {};
         const baggageInfo = adultFare.BaggageInfo || {};
         const additionalFare = adultFare.AdditionalFareComponents?.TotalAdditionalFare || {};
-        
+
         // Calculate total fare
         const totalFare = fareComponents.TotalFare || fareComponents.NetFare || fareItem.priceSummary?.AdultFare?.total || 0;
         const baseFare = fareComponents.BaseFare || fareItem.priceSummary?.AdultFare?.baseFare || 0;
-        
+
         // Calculate tax fare
         let taxFare = fareComponents.TotalAdditionalFare || fareItem.priceSummary?.AdultFare?.tax || 0;
         if (taxFare === 0 && Object.keys(additionalFare).length > 0) {
             taxFare = Object.values(additionalFare).reduce((sum: number, val: any) => sum + (typeof val === 'number' ? val : 0), 0);
         }
-        
+
         // Extract baggage info
         let cabinBaggage = "7 Kg";
         let checkInBaggage = "15 kg";
-        
+
         if (baggageInfo.ClassCode) {
             cabinBaggage = baggageInfo.ClassCode;
         }
         if (baggageInfo.CheckInBaggage) {
             checkInBaggage = baggageInfo.CheckInBaggage;
         }
-        
+
         // Get fare identifier
-        const fareIdentifier = fareItem.FareIdentifierType || 
-                              (fareItem.meta?.fareType) || 
-                              `FARE ${index + 1}`;
-        
+        const fareIdentifier = fareItem.FareIdentifierType ||
+            (fareItem.meta?.fareType) ||
+            `FARE ${index + 1}`;
+
         // Get seats remaining
         const seatsRemaining = adultFare.SeatsRemaining || 9;
-        
+
         // Check if refundable
         const isRefundable = adultFare.RefundableType === 1;
-        
+
         // Get cabin class
         const cabinClass = adultFare.CabinClass || "ECONOMY";
         const classCode = adultFare.ClassCode || "N/A";
-        
+
         // Get fare basis
         const fareBasis = adultFare.FareBasis || "N/A";
-        
+
         // Check if meal included (you might need to determine this from your data)
         const mealIncluded = fareItem.mealIncluded || false;
-        
+
         return {
             id: fareItem.fareId || fareItem.SegmentID || `fare_${index}`,
             fareIdentifier: fareIdentifier,
@@ -202,10 +202,15 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: Retu
         // Fetch fare rules for the selected fare
         try {
             setLoadingFareId(fareOption.id);
-            const response = await getFareRule(fareOption.id);
+            const response = await getFareRule({
+                flowType: "SEARCH",
+                id: fareOption.id
+            });
+            console.log(JSON.stringify(response, null, 2));
 
-            // Check if response is valid
-            if (response?.data?.fareRules?.[0]?.structuredRules) {
+            // Check if response is valid - UPDATED CONDITION
+            // The response has fareRule object directly, not nested in data.fareRules
+            if (response?.fareRule && Object.keys(response.fareRule).length > 0) {
                 setFareRuleData(response);
                 setShowFareRuleCard(true);
             } else {
@@ -236,7 +241,7 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm }: Retu
 
     const { data } = fare;
     const segments = data.segments || [];
-    
+
     // Calculate flight summary data from segments
     const airlines = [...new Set(segments.map((s: any) => s.FlightDetails?.AirlineInfo?.AirlineName).filter(Boolean))];
     const flightNumbers = segments.map((s: any) => `${s.FlightDetails?.AirlineInfo?.AirlineCode} ${s.FlightDetails?.FlightNumber}`).filter(Boolean);
