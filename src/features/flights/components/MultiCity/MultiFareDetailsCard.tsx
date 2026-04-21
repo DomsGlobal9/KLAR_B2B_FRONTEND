@@ -530,15 +530,15 @@ export default function MultiFareDetailsCard({
 
 
                 {/* ── Flight summary strip with all segments ──────────────── */}
-                <div className="mx-6 bg-gray-50 border border-gray-200 rounded-xl p-3">
-                    <div className="flex items-center gap-3 flex-wrap">
-                        <div>
+                {/* <div className="mx-6 bg-gray-50 border border-gray-200 rounded-xl p-3"> */}
+                    {/* <div className="flex items-center gap-3 flex-wrap"> */}
+                        {/* <div>
                             <p className="text-sm font-bold text-gray-900">{airlineInfo.AirlineName || 'Airline'}</p>
                             <p className="text-xs text-gray-400">{flightNumbers.join(' · ')}</p>
-                        </div>
-                        <div className="w-px h-6 bg-gray-200" />
-                        <div className="flex items-center gap-2">
-                            {/* Departure City */}
+                        </div> */}
+                        {/* <div className="w-px h-6 bg-gray-200" /> */}
+                        {/* <div className="flex items-center gap-2">
+                            
                             <div className="text-center min-w-[100px]">
                                 <p className="text-base font-bold text-gray-900">{departureInfo.AirlineCode}</p>
                                 <p className="text-[11px] font-semibold text-gray-600">{mainDepartureDateTime.time}</p>
@@ -549,7 +549,7 @@ export default function MultiFareDetailsCard({
                                 <p className="text-[9px] text-gray-400">{mainDepartureDateTime.date}</p>
                             </div>
 
-                            {/* Journey Info */}
+                            
                             <div className="text-center min-w-[80px]">
                                 <p className="text-[9px] text-gray-400 mb-0.5">{formatDuration(totalDuration)}</p>
                                 <div className="relative h-[1px] bg-gray-200 w-full">
@@ -562,7 +562,7 @@ export default function MultiFareDetailsCard({
                                 </p>
                             </div>
 
-                            {/* Arrival City */}
+                            
                             <div className="text-center min-w-[100px]">
                                 <p className="text-base font-bold text-gray-900">{arrivalInfo.AirlineCode}</p>
                                 <p className="text-[11px] font-semibold text-gray-600">{mainArrivalDateTime.time}</p>
@@ -572,9 +572,9 @@ export default function MultiFareDetailsCard({
                                 )}
                                 <p className="text-[9px] text-gray-400">{mainArrivalDateTime.date}</p>
                             </div>
-                        </div>
-                    </div>
-                </div>
+                        </div> */}
+                    {/* </div> */}
+                {/* </div> */}
 
                 {/* ── Scrollable fare cards ─────────────────────────────── */}
                 <div className="overflow-y-auto flex-1 px-6 py-5">
