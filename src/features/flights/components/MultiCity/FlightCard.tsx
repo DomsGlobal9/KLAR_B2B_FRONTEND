@@ -201,9 +201,9 @@ export default function FlightCard({
 
                 // Call the multi-city fare details API
                 const fareDetails = await getMultiCityFareDetails({
-                  sessionId: String(sessionId), // Convert to string
-                  legIndex: flight.legIndex || 0, // Assuming flight has legIndex property
-                  flightKey: filterSegmentId // Using segmentId as flightKey
+                  sessionId: String(sessionId),
+                  legIndex: flight.legIndex || 0, 
+                  flightKey: filterSegmentId 
                 });
 
                 console.log("Multi-city fare details:", fareDetails);
