@@ -27,10 +27,7 @@ export default function PriceInformation({
     bookingError,
     isProcessing,
     handleContinue,
-    getFlightInfoBySegmentId
 }: PriceInformationProps) {
-
-    console.log(reviewData);
 
     const getPricingInfo = () => {
         let totalFare = 0;

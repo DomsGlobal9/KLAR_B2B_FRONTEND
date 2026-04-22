@@ -9,12 +9,6 @@ import {
   Package,
   Utensils,
 } from 'lucide-react';
-import {
-  getMealPricing,
-  getBaggagePricing,
-  type MealPricing,
-  type BaggagePricing,
-} from '../services/addonsPricing';
 
 
 import { createInstantBooking, getBookingDetails } from '../api/flights.api';;
@@ -25,6 +19,7 @@ import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
 import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
 import PriceInformation from './SeatSelection/PriceInformation';
 import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
+import { getMealsAndBaggages } from '@/api/flightService.api';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -46,7 +41,6 @@ interface Seat {
   isWindow?: boolean;
 }
 
-
 export default function SeatSelection({
   onBack,
   onContinue,
@@ -56,6 +50,7 @@ export default function SeatSelection({
   const [activeMainTab, setActiveMainTab] = useState('flights');
   const [activeSubTab, setActiveSubTab] = useState<'seat' | 'baggage' | 'meal'>('seat');
   const [selectedClass, setSelectedClass] = useState<'economy' | 'business' | 'first'>('economy');
+  const [selectedTravelerForMeals, setSelectedTravelerForMeals] = useState(0);
 
   const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: number }>({});
   const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: number }>({});
@@ -65,8 +60,8 @@ export default function SeatSelection({
   const [flightDetails, setFlightDetails] = useState({});
 
   // Dynamic pricing from API
-  const [mealOptions, setMealOptions] = useState<MealPricing[]>([]);
-  const [baggageOptions, setBaggageOptions] = useState<BaggagePricing[]>([]);
+  const [mealOptions, setMealOptions] = useState([]);
+  const [baggageOptions, setBaggageOptions] = useState([]);
   const [isMealAvailable, setIsMealAvailable] = useState<boolean>(true);
   const [isBaggageAvailable, setIsBaggageAvailable] = useState<boolean>(true);
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
@@ -391,37 +386,94 @@ export default function SeatSelection({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-
   useEffect(() => {
-    const loadPricing = async () => {
+    const loadMealsAndBaggage = async () => {
       try {
-        const [meals, baggage] = await Promise.all([
-          getMealPricing(selectedClass),
-          getBaggagePricing(selectedClass),
-        ]);
-
-        setIsMealAvailable(meals && meals.length > 0);
-        setMealOptions(meals || []);
-
-
-        setIsBaggageAvailable(baggage && baggage.length > 0);
-        setBaggageOptions(baggage || []);
-
-        // Clear selections if not available
-        if (!meals || meals.length === 0) {
-          setSelectedMeals([]);
-          setSelectedMealsPerTraveler([]);
-          setSelectedMealsPerTravelerPerSegment({});
+        const ancillarySessionId = sessionStorage.getItem("ancillarySessionId");
+        if (!ancillarySessionId) {
+          alert("Baggage and Meals session expired. Try again after sometime.");
+          return;
         }
 
-        if (!baggage || baggage.length === 0) {
-          setSelectedBaggage([]);
-          setSelectedBaggagePerTraveler([]);
-          setSelectedBaggagePerTravelerPerSegment({});
-        }
+        const response = await getMealsAndBaggages(ancillarySessionId as string);
 
+        console.log("The response we get for baggage and meals", JSON.stringify(response, null, 2));
+
+        if (response && response.success && response.data) {
+          // The response has data array with segments
+          const segmentsData = response.data[0]?.segments || [];
+
+          // Create maps for meals and baggage per segment
+          const mealsBySegment: { [segmentId: string]: any[] } = {};
+          const baggageBySegment: { [segmentId: string]: any[] } = {};
+
+          segmentsData.forEach((segment: any) => {
+            const segmentId = segment.segmentId;
+            if (segment.meals && segment.meals.length > 0) {
+              mealsBySegment[segmentId] = segment.meals;
+            }
+            if (segment.baggage && segment.baggage.length > 0) {
+              baggageBySegment[segmentId] = segment.baggage;
+            }
+          });
+
+          // Store in sessionStorage for child components to access
+          sessionStorage.setItem('mealsBySegment', JSON.stringify(mealsBySegment));
+          sessionStorage.setItem('baggageBySegment', JSON.stringify(baggageBySegment));
+
+          // Get available segments
+          const availableSegmentIds = Object.keys(mealsBySegment).length > 0
+            ? Object.keys(mealsBySegment)
+            : Object.keys(baggageBySegment);
+
+          if (availableSegmentIds.length > 0) {
+            setAvailableSegments(availableSegmentIds);
+
+            // Set current segment if not already set
+            if (!currentSegmentIdForMeals && availableSegmentIds[0]) {
+              setCurrentSegmentIdForMeals(availableSegmentIds[0]);
+            }
+            if (!currentSegmentIdForBaggage && availableSegmentIds[0]) {
+              setCurrentSegmentIdForBaggage(availableSegmentIds[0]);
+            }
+          }
+
+          // For backward compatibility, also set mealOptions and baggageOptions
+          // using the first segment's data
+          const firstSegment = segmentsData[0];
+          if (firstSegment) {
+            const meals = firstSegment.meals || [];
+            const baggage = firstSegment.baggage || [];
+
+            setIsMealAvailable(meals && meals.length > 0);
+            setMealOptions(meals || []);
+
+            setIsBaggageAvailable(baggage && baggage.length > 0);
+            setBaggageOptions(baggage || []);
+
+            // Clear selections if not available
+            if (!meals || meals.length === 0) {
+              setSelectedMeals([]);
+              setSelectedMealsPerTraveler([]);
+              setSelectedMealsPerTravelerPerSegment({});
+            }
+
+            if (!baggage || baggage.length === 0) {
+              setSelectedBaggage([]);
+              setSelectedBaggagePerTraveler([]);
+              setSelectedBaggagePerTravelerPerSegment({});
+            }
+          }
+        } else {
+          // Handle case where API returns unexpected structure
+          console.warn('Unexpected response structure from getMealsAndBaggages');
+          setIsMealAvailable(false);
+          setIsBaggageAvailable(false);
+          setMealOptions([]);
+          setBaggageOptions([]);
+        }
       } catch (error) {
-        console.error('Failed to load pricing:', error);
+        console.error('Failed to load meals and baggage from API:', error);
         // Handle error case - assume services are unavailable
         setIsMealAvailable(false);
         setIsBaggageAvailable(false);
@@ -430,7 +482,8 @@ export default function SeatSelection({
       }
     };
 
-    loadPricing();
+    loadMealsAndBaggage();
+
     // Clear selections when class changes
     setSelectedMeals({});
     setSelectedBaggage({});
@@ -467,13 +520,6 @@ export default function SeatSelection({
       setSelectedBaggagePerTraveler(Array(travelerCount).fill({}));
     }
   }, [travelerCount]);
-
-
-  useEffect(() => {
-    // Session state retrieval handled silently
-  }, []);
-
-
 
   const fetchSeatMap = async () => {
     try {
@@ -700,7 +746,6 @@ export default function SeatSelection({
     });
   };
 
-
   const currentStep = 3; // Seat & Meal step
 
   const steps = [
@@ -710,10 +755,6 @@ export default function SeatSelection({
     { id: 4, name: 'Payment method' },
     { id: 5, name: 'Booking Confirmed' },
   ];
-
-
-
-
 
   useEffect(() => {
     if (selectedSeatPrices.length > 0) {
@@ -731,12 +772,6 @@ export default function SeatSelection({
       console.log('No seats currently selected');
     }
   }, [selectedSeatPrices]);
-
-
-
-
-
-
 
   const handleContinue = async () => {
     if (activeSubTab === 'seat') {
@@ -1143,8 +1178,6 @@ export default function SeatSelection({
     return travelers;
   };
 
-  
-
   const getFlightInfoBySegmentId = (segmentId: string): { flightNumber: string; departure: string; arrival: string } | null => {
     try {
       const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
@@ -1176,7 +1209,6 @@ export default function SeatSelection({
       return null;
     }
   };
-  
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -1389,8 +1421,8 @@ export default function SeatSelection({
                   availableSegments={availableSegments}
                   currentSegmentIdForMeals={currentSegmentIdForMeals}
                   setCurrentSegmentIdForMeals={setCurrentSegmentIdForMeals}
-                  selectedTravelerForBaggage={selectedTravelerForBaggage}
-                  setSelectedTravelerForBaggage={setSelectedTravelerForBaggage}
+                  selectedTravelerForMeals={selectedTravelerForMeals}  
+                  setSelectedTravelerForMeals={setSelectedTravelerForMeals}
                   selectedMealsPerTravelerPerSegment={selectedMealsPerTravelerPerSegment}
                   setSelectedMealsPerTravelerPerSegment={setSelectedMealsPerTravelerPerSegment}
                   selectedMeals={selectedMeals}
@@ -1404,7 +1436,6 @@ export default function SeatSelection({
           <div className="w-96">
             {/* Seat Type Legend */}
             <SeatTypeLegend />
-            
 
             {/* Price Information */}
             <PriceInformation
@@ -1421,11 +1452,10 @@ export default function SeatSelection({
               handleContinue={handleContinue}
               getFlightInfoBySegmentId={getFlightInfoBySegmentId}
             />
-
           </div>
-
         </div>
       </div>
+
       {showTimerExpiredModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 shadow-2xl transform transition-all">

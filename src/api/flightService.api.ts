@@ -203,3 +203,13 @@ export const initLocalBooking = async (payload: {
     throw error;
   }
 };
+
+export const getMealsAndBaggages = async (sessionId: string) => {
+  try {
+    const response = await apiClient.get(`/ancillary/${sessionId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Ancillary API failed:", error?.response || error);
+    throw error;
+  }
+};
