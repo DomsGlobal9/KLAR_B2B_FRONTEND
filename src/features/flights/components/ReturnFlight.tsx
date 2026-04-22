@@ -430,7 +430,22 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         const reviewResponse = await getReviewDetails({
           priceIds: [departurePriceId, returnPriceId]
         });
-
+        if (reviewResponse.data.mappedData.status.success === false) {
+                console.log("ERROR: Not get review data");
+                alert("ERROR: Not get review data");
+                return;
+            }
+            const bookingId = reviewResponse.data?.mappedData?.bookingId;
+            const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
+            keysToCheck.forEach(key => {
+                if (sessionStorage.getItem(key)) {
+                    console.log(`Clearing existing ${key} from session storage`);
+                    sessionStorage.removeItem(key);
+                }
+            });
+            sessionStorage.setItem('bookingId', bookingId);
+            sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
+            sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
         console.log('Review Details Response:', reviewResponse);
 
         // Check if the response is successful

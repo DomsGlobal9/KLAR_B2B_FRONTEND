@@ -218,19 +218,24 @@ export default function SelectedFlightsBottomBar({
 
             // Call the new Review API
             const reviewResponse = await getReviewDetails({ priceIds: fareIds });
-            if (reviewResponse.data.mappedData.status.success === false){
+            if (reviewResponse.data.mappedData.status.success === false) {
                 console.log("ERROR: Not get review data");
                 alert("ERROR: Not get review data");
                 return;
             }
             const bookingId = reviewResponse.data?.mappedData?.bookingId;
+            const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
+            keysToCheck.forEach(key => {
+                if (sessionStorage.getItem(key)) {
+                    console.log(`Clearing existing ${key} from session storage`);
+                    sessionStorage.removeItem(key);
+                }
+            });
             sessionStorage.setItem('bookingId', bookingId);
             sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
             sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
-            sessionStorage.setItem("bookingId", reviewResponse.data.mappedData.bookingId);
-           
+            
             console.log('Review API response:', JSON.stringify(reviewResponse, null, 2));
-
             // Check if response is successful
             if (reviewResponse && reviewResponse.success === true) {
                 // Store the response if successful

@@ -67,11 +67,18 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             // Call the review API
             const reviewData = await getReviewDetails(payload);
 
-            if (reviewData.data.mappedData.status.success === false){
+            if (reviewData.data.mappedData.status.success === false) {
                 console.log("ERROR: Not get review data");
                 alert("ERROR: Not get review data");
                 return;
             }
+            const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
+            keysToCheck.forEach(key => {
+                if (sessionStorage.getItem(key)) {
+                    console.log(`Clearing existing ${key} from session storage`);
+                    sessionStorage.removeItem(key);
+                }
+            });
             sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewData.data));
             sessionStorage.setItem("ancillarySessionId", reviewData.data.sessionId);
             sessionStorage.setItem("bookingId", reviewData.data.mappedData.bookingId);
