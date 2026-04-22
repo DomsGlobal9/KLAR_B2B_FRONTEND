@@ -4,6 +4,7 @@ import { persistStore, persistReducer } from 'redux-persist';
 import storage from 'redux-persist/lib/storage'; // defaults to localStorage for web
 import { combineReducers } from 'redux';
 import authReducer from '../features/authentication/authSlice';
+import walletReducer from '../features/wallet/walletSlice';
 
 // Configuration for redux-persist
 const persistConfig = {
@@ -16,6 +17,7 @@ const persistConfig = {
 // Combine reducers
 const rootReducer = combineReducers({
   auth: authReducer,
+  wallet: walletReducer,
 });
 
 // Create persisted reducer

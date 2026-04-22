@@ -55,83 +55,134 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
     });
   };
 
-  const handleViewCharges = async () => {
-    if (!remarks.trim()) {
-      setRemarksError('Remark is required before proceeding.');
-      return;
-    }
+const handleViewCharges = async () => {
+  if (!remarks.trim()) {
+    setRemarksError('Remark is required before proceeding.');
+    return;
+  }
 
-    if (selectedTravellers.length === 0) {
-      setRemarksError('Please select at least one traveller to cancel.');
-      return;
-    }
+  if (selectedTravellers.length === 0) {
+    setRemarksError('Please select at least one traveller to cancel.');
+    return;
+  }
 
-    setRemarksError('');
-    setLoading(true);
-    setError('');
+  setRemarksError('');
+  setLoading(true);
+  setError('');
 
-    try {
-      const bookingId = booking?.order?.bookingId || booking?.bookingId;
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+  try {
+    const bookingId = booking?.order?.bookingId || booking?.bookingId;
+    const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+    const tripInfos = itemInfos?.tripInfos || [];
+    const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
-      const selectedTravellerInfos = travellerInfos.filter((traveller: Traveller, index: number) => {
-        const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
-        return selectedTravellers.includes(travellerId);
+    // Filter selected travellers
+    const selectedTravellerInfos = travellerInfos.filter((traveller: Traveller, index: number) => {
+      const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
+      return selectedTravellers.includes(travellerId);
+    });
+
+    const trips = [];
+    if (tripInfos.length > 0) {
+      tripInfos.forEach((trip: any) => {
+        if (trip.sI && trip.sI.length > 0) {
+          const firstSegment = trip.sI[0];
+          const lastSegment = trip.sI[trip.sI.length - 1];
+          const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
+
+          trips.push({
+            src: firstSegment.da.code,
+            dest: lastSegment.aa.code,
+            departureDate: pureDate,
+            travellers: selectedTravellerInfos.map((t: any) => ({
+              fn: t.fN || '',
+              ln: t.lN || ''
+            }))
+          });
+        }
       });
+    }
 
-      const trips = [];
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            const firstSegment = trip.sI[0];
-            const lastSegment = trip.sI[trip.sI.length - 1];
-            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
+    const cancellationData: any = {
+      bookingId: bookingId,
+      remarks: remarks.trim(),
+      selectedTravellers: selectedTravellers
+    };
 
-            trips.push({
-              src: firstSegment.da.code,
-              dest: lastSegment.aa.code,
-              departureDate: pureDate,
-              travellers: selectedTravellerInfos.map((t: any) => ({
-                fn: t.fN || '',
-                ln: t.lN || ''
-              }))
-            });
-          }
-        });
-      }
+    if (trips.length > 0) {
+      cancellationData.trips = trips;
+    }
 
-      const sortedTrips = trips.sort((a, b) => a.departureDate.localeCompare(b.departureDate));
+    const response = await getCancellationCharges(bookingId, cancellationData);
+    console.log("Cancellation charges API response:", response);
 
-      const cancellationData: any = {
-        bookingId: bookingId,
-        remarks: remarks.trim(),
-        selectedTravellers: selectedTravellers
-      };
-
-      if (sortedTrips.length > 0) {
-        cancellationData.trips = sortedTrips;
-      }
-
-      console.log('📅 Sorted trips by date:', sortedTrips.map(t => `${t.src}→${t.dest} on ${t.departureDate}`).join(' | '));
-
-      const response = await getCancellationCharges(bookingId, cancellationData);
-      console.log("Cancellation charges API response:", response);
-
+    // Check for error structure in response
+    const responseData = response?.data || response;
+    
+    // Case 1: Error nested in data.data.status
+    if (responseData?.data?.status?.success === false) {
+      const errorObj = responseData.data;
+      const errorMessage = errorObj.errors?.[0]?.details || 
+                          errorObj.errors?.[0]?.message ||
+                          'Unable to process cancellation request';
+      
+      // Pass error to parent but still allow cancellation
       onProceed({
-        charges: response?.data || response,
+        charges: { error: true, message: errorMessage, allowCancellation: true },
         remarks: remarks.trim(),
         selectedTravellers: selectedTravellers
       });
-
-    } catch (err: any) {
-      console.error('Error fetching cancellation charges:', err);
-      setError(err.response?.data?.message || err.message || 'Failed to fetch cancellation charges. Please try again.');
-    } finally {
-      setLoading(false);
+      return;
     }
-  };
+    
+    // Case 2: Direct error in response
+    if (responseData?.statusCode === 400 || responseData?.status === false) {
+      const errorMessage = responseData?.errors?.[0]?.details ||
+                          responseData?.errors?.[0]?.message ||
+                          responseData?.message ||
+                          'Unable to process cancellation request';
+      
+      onProceed({
+        charges: { error: true, message: errorMessage, allowCancellation: true },
+        remarks: remarks.trim(),
+        selectedTravellers: selectedTravellers
+      });
+      return;
+    }
+
+    // No error - normal flow with charges data
+    onProceed({
+      charges: responseData,
+      remarks: remarks.trim(),
+      selectedTravellers: selectedTravellers
+    });
+
+  } catch (err: any) {
+    console.error('Error fetching cancellation charges:', err);
+    
+    // Extract error message from catch
+    let errorMessage = 'Failed to fetch cancellation charges. Please try again.';
+    
+    if (err.response?.data?.data?.errors?.[0]?.details) {
+      errorMessage = err.response.data.data.errors[0].details;
+    } else if (err.response?.data?.data?.errors?.[0]?.message) {
+      errorMessage = err.response.data.data.errors[0].message;
+    } else if (err.response?.data?.message) {
+      errorMessage = err.response.data.message;
+    } else if (err.message) {
+      errorMessage = err.message;
+    }
+    
+    // Pass error to parent but still allow cancellation
+    onProceed({
+      charges: { error: true, message: errorMessage, allowCancellation: true },
+      remarks: remarks.trim(),
+      selectedTravellers: selectedTravellers
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[80] p-4">

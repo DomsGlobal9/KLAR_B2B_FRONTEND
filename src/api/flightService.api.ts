@@ -147,3 +147,45 @@ export const getMultiCityFareDetails = async (payload: {
     throw error;
   }
 };
+
+export const initLocalBooking = async (payload: {
+  bookingId: string;
+  amount: number;
+  email: string;
+  phone: string;
+  isHold: boolean;
+  travellers: Array<{
+    title: string;
+    paxType: string;
+    firstName: string;
+    lastName: string;
+    dob: string;
+    passportNumber?: string;
+    passportNationality?: string;
+    passportIssueDate?: string;
+    passportExpiryDate?: string;
+    ssrSeatInfos: Array<{ key: string; code: string }>;
+    ssrMealInfos: Array<{ key: string; code: string }>;
+    ssrBaggageInfos: Array<{ key: string; code: string }>;
+  }>;
+  gstInfo?: {
+    gstNumber: string;
+    registeredName: string;
+    email: string;
+    mobile: string;
+    address: string;
+  };
+  emergencyContact: {
+    name: string;
+    email: string;
+    phone: string;
+  };
+}) => {
+  try {
+    const response = await apiClient.post("/book-local/init", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Book Local Init failed:", error?.response || error);
+    throw error;
+  }
+};

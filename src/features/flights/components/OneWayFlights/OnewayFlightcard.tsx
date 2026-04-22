@@ -111,11 +111,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
         flightKey,
       };
 
-      console.log("THe Payload we get", JSON.stringify(payload, null, 2));
-
       const response = await getFareDetails(payload);
-
-      console.log("The FARE payload we get",JSON.stringify(response, null, 2));
 
       setSelectedFare(response);
       setShowFareCard(true);
