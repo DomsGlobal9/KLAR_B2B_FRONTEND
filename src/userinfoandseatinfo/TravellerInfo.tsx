@@ -67,6 +67,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [timeLeft, setTimeLeft] = useState(15 * 60);
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [hasTimerExpired, setHasTimerExpired] = useState(false);
+  const [reviewData, setReviewData] = useState<any>(null);
 
   // New state for GST and Emergency Contact
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
@@ -221,6 +222,19 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     { id: 1, name: 'Flights' }, { id: 2, name: 'Traveller Information' },
     { id: 3, name: 'Seat & Meal' }, { id: 4, name: 'Payment method' }, { id: 5, name: 'Booking Confirmed' }
   ];
+
+  useEffect(() => {
+    const storedReviewData = sessionStorage.getItem('reviewData');
+    if (storedReviewData) {
+      try {
+        const parsedReviewData = JSON.parse(storedReviewData);
+        setReviewData(parsedReviewData);
+        console.log('Loaded review data from sessionStorage:', parsedReviewData);
+      } catch (error) {
+        console.error('Error parsing review data:', error);
+      }
+    }
+  }, []);
 
   // Timer effect
   useEffect(() => {
@@ -571,7 +585,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.removeItem('bookingTimer');
       sessionStorage.removeItem('timerStartTime');
 
-      // Use the booking ID from response if available, otherwise use the stored one
+      /**
+       * Use the booking ID from response if available, otherwise use the stored one
+       */
       const responseBookingId = bookingResponse.data?.bookingId || finalBookingId;
       if (responseBookingId) {
         try {
@@ -587,7 +603,23 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
 
       await new Promise(resolve => setTimeout(resolve, 500));
-      if (onContinue) onContinue();
+
+      // Navigate with reviewData as state
+      if (onContinue) {
+        onContinue();
+      } else {
+        navigate('/seat-selection', {
+          state: {
+            reviewData: reviewData,
+            bookingId: responseBookingId,
+            travelerInfo: payload.travellers,
+            contactDetails: {
+              email: payload.email,
+              phone: payload.phone
+            }
+          }
+        });
+      }
     } catch (error) {
       console.error('Error in handleContinue:', error);
       alert('An error occurred while processing your request. Please try again.');

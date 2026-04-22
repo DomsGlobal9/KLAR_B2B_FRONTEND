@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArmchairIcon as SeatIcon } from 'lucide-react';
 
 interface SeatSelectionComponentProps {
     travelerCount: number;
@@ -146,45 +147,32 @@ export default function SeatSelectionComponent({
         return acc;
     }, {} as Record<number, Seat[]>);
 
-    if (seatApiError) {
+    // Check if seat selection is available from API
+    const isSeatAvailableFromAPI = seats.length > 0 && seats.some(seat =>
+        seat.status === 'available' || seat.status === 'free'
+    );
+
+    // Show error dialog when API error or no seats available
+    if (seatApiError || !isSeatAvailableFromAPI) {
         return (
-            <div className="bg-yellow-50 rounded-lg p-6 text-center">
-                <div className="flex flex-col items-center">
-                    <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mb-4">
-                        <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            <div className="p-8 text-center">
+                <div className="mb-4">
+                    <div className="mx-auto w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center">
+                        <SeatIcon className="w-8 h-8 text-amber-600" />
+                    </div>
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Seat Pre-booking Not Available</h3>
+                <p className="text-gray-600 mb-4">
+                    Seat pre-selection is not available for this flight segment.
+                    You can select seats at the airport check-in counter.
+                </p>
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 inline-block mx-auto">
+                    <p className="text-sm text-amber-700 flex items-center gap-2">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                    </div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                        Seat Selection Unavailable
-                    </h3>
-                    <p className="text-gray-600 mb-4 max-w-md">
-                        We're currently unable to load the seat map for this flight.
-                        You can proceed with your booking without selecting seats and choose them later,
-                        or contact our customer support for assistance.
+                        <span>Standard seat allocation will be done at check-in</span>
                     </p>
-                    <div className="flex gap-3">
-                        {onRetrySeatMap && (
-                            <button
-                                onClick={onRetrySeatMap}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                            >
-                                Retry Loading Seats
-                            </button>
-                        )}
-                        <button
-                            onClick={() => {
-                                // Proceed without seat selection
-                                const continueButton = document.querySelector('button[data-continue-booking]');
-                                if (continueButton) {
-                                    (continueButton as HTMLButtonElement).click();
-                                }
-                            }}
-                            className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-                        >
-                            Proceed Without Seats
-                        </button>
-                    </div>
                 </div>
             </div>
         );
@@ -241,8 +229,8 @@ export default function SeatSelectionComponent({
                                         setSeats(updatedSeats);
                                     }}
                                     className={`px-4 py-2 rounded-lg font-medium transition-all ${currentSegmentId === segmentId
-                                            ? 'bg-blue-600 text-white shadow-md'
-                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        ? 'bg-blue-600 text-white shadow-md'
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                         }`}
                                 >
                                     <div className="flex flex-col items-start">
@@ -351,101 +339,97 @@ export default function SeatSelectionComponent({
             )}
 
             {/* Seat Map */}
-            {!showSeatDisclaimer && (
-                <div className="bg-blue-50 p-6 rounded-lg">
-                    {availableSegments.length > 1 && currentSegmentId && (
-                        <div className="mb-4 pb-2 border-b border-blue-200">
-                            <p className="text-sm text-blue-700 font-medium">
-                                Currently showing seats for: {currentSegmentId}
-                            </p>
-                        </div>
-                    )}
+            <div className="bg-blue-50 p-6 rounded-lg">
+                {availableSegments.length > 1 && currentSegmentId && (
+                    <div className="mb-4 pb-2 border-b border-blue-200">
+                        <p className="text-sm text-blue-700 font-medium">
+                            Currently showing seats for: {currentSegmentId}
+                        </p>
+                    </div>
+                )}
 
-                    <div className="space-y-2 max-w-md mx-auto">
-
-
-                        {Object.keys(seatsByRow).sort((a, b) => Number(a) - Number(b)).map(rowNum => (
-                            <div key={rowNum} className="flex items-center gap-2">
-                                <span className="w-6 text-xs font-semibold text-gray-500">{rowNum}</span>
-                                <div className="flex gap-1 flex-1 justify-center">
-                                    {seatsByRow[Number(rowNum)]
-                                        .sort((a, b) => a.column.localeCompare(b.column))
-                                        .map((seat) => (
-                                            <div key={seat.id} className="flex flex-col items-center">
-                                                <button
-                                                    onClick={() => handleSeatClick(seat)}
-                                                    disabled={seat.status === 'booked' || seat.status === 'blocked'}
-                                                    className={`
+                <div className="space-y-2 max-w-md mx-auto">
+                    {Object.keys(seatsByRow).sort((a, b) => Number(a) - Number(b)).map(rowNum => (
+                        <div key={rowNum} className="flex items-center gap-2">
+                            <span className="w-6 text-xs font-semibold text-gray-500">{rowNum}</span>
+                            <div className="flex gap-1 flex-1 justify-center">
+                                {seatsByRow[Number(rowNum)]
+                                    .sort((a, b) => a.column.localeCompare(b.column))
+                                    .map((seat) => (
+                                        <div key={seat.id} className="flex flex-col items-center">
+                                            <button
+                                                onClick={() => handleSeatClick(seat)}
+                                                disabled={seat.status === 'booked' || seat.status === 'blocked'}
+                                                className={`
                                 w-10 h-10 rounded text-xs font-semibold flex items-center justify-center
                                 transition-all relative group
                                 ${getSeatColor(seat.status)}
                             `}
-                                                    title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
-                                                >
-                                                    <span className={`text-[10px] font-bold ${seat.status === 'selected' ? 'text-white' : 'text-gray-700'}`}>
-                                                        {seat.row}{seat.column}
-                                                    </span>
+                                                title={`${seat.row}${seat.column} - ${seat.status}${seat.price ? ` - ₹${seat.price}` : ''}`}
+                                            >
+                                                <span className={`text-[10px] font-bold ${seat.status === 'selected' ? 'text-white' : 'text-gray-700'}`}>
+                                                    {seat.row}{seat.column}
+                                                </span>
 
-                                                    <div className="absolute -top-1 -right-1 flex flex-col gap-0.5">
-                                                        {seat.isLegroom && (
-                                                            <div className="w-3 h-3 bg-blue-800 rounded-full flex items-center justify-center" title="Extra Legroom">
-                                                                <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                                                                </svg>
-                                                            </div>
-                                                        )}
-                                                        {seat.isWindow && (
-                                                            <div className="w-3 h-3 text-green-800" title="Window Seat">
-                                                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h2l.5-1.5L7 12l2.5-2.5L11 12l2-3 3 3 2-1.5L20 12" />
-                                                                    <rect x="2" y="15" width="20" height="3" rx="1" stroke="currentColor" />
-                                                                </svg>
-                                                            </div>
-                                                        )}
-                                                        {seat.isAisle && (
-                                                            <div className="w-3 h-3 text-yellow-800" title="Aisle Seat">
-                                                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8M4 8h16M4 16h16" />
-                                                                </svg>
-                                                            </div>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
-                                                        <div className="font-semibold">{seat.row}{seat.column}</div>
-                                                        {seat.price !== undefined && seat.price > 0 && (
-                                                            <div>Price: ₹{seat.price}</div>
-                                                        )}
-                                                        {seat.price === 0 && <div>Free</div>}
-                                                    </div>
-                                                </button>
-
-                                                {/* Price display below the seat button */}
-                                                <div className="text-center mt-1">
-                                                    {seat.status !== 'booked' && seat.status !== 'blocked' && (
-                                                        seat.price === 0 ? (
-                                                            <span className="text-xs font-medium text-green-600">Free</span>
-                                                        ) : seat.price ? (
-                                                            <span className="text-xs font-medium text-gray-700">₹{seat.price}</span>
-                                                        ) : null
+                                                <div className="absolute -top-1 -right-1 flex flex-col gap-0.5">
+                                                    {seat.isLegroom && (
+                                                        <div className="w-3 h-3 bg-blue-800 rounded-full flex items-center justify-center" title="Extra Legroom">
+                                                            <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                                                            </svg>
+                                                        </div>
+                                                    )}
+                                                    {seat.isWindow && (
+                                                        <div className="w-3 h-3 text-green-800" title="Window Seat">
+                                                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h2l.5-1.5L7 12l2.5-2.5L11 12l2-3 3 3 2-1.5L20 12" />
+                                                                <rect x="2" y="15" width="20" height="3" rx="1" stroke="currentColor" />
+                                                            </svg>
+                                                        </div>
+                                                    )}
+                                                    {seat.isAisle && (
+                                                        <div className="w-3 h-3 text-yellow-800" title="Aisle Seat">
+                                                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8M4 8h16M4 16h16" />
+                                                            </svg>
+                                                        </div>
                                                     )}
                                                 </div>
-                                            </div>
-                                        ))}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
 
-                    {availableSegments.length > 1 && (
-                        <div className="mt-4 pt-4 border-t border-blue-200 text-center">
-                            <p className="text-xs text-blue-600">
-                                💡 Tip: Select seats for each flight segment above
-                            </p>
+                                                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
+                                                    <div className="font-semibold">{seat.row}{seat.column}</div>
+                                                    {seat.price !== undefined && seat.price > 0 && (
+                                                        <div>Price: ₹{seat.price}</div>
+                                                    )}
+                                                    {seat.price === 0 && <div>Free</div>}
+                                                </div>
+                                            </button>
+
+                                            {/* Price display below the seat button */}
+                                            <div className="text-center mt-1">
+                                                {seat.status !== 'booked' && seat.status !== 'blocked' && (
+                                                    seat.price === 0 ? (
+                                                        <span className="text-xs font-medium text-green-600">Free</span>
+                                                    ) : seat.price ? (
+                                                        <span className="text-xs font-medium text-gray-700">₹{seat.price}</span>
+                                                    ) : null
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                            </div>
                         </div>
-                    )}
+                    ))}
                 </div>
-            )}
+
+                {availableSegments.length > 1 && (
+                    <div className="mt-4 pt-4 border-t border-blue-200 text-center">
+                        <p className="text-xs text-blue-600">
+                            💡 Tip: Select seats for each flight segment above
+                        </p>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
