@@ -64,33 +64,78 @@ export default function PriceInformation({
 
     const seatTotal = selectedSeatPrices.reduce((sum, item) => sum + (item.price || 0), 0);
 
+    // Helper function to get meal price from meal options
+    const getMealPrice = (segmentId: string, mealId: string): number => {
+        // First try to get from mealsBySegment in sessionStorage
+        const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
+        const segmentMeals = mealsBySegment[segmentId] || [];
+        
+        // Extract index from mealId (format: meal_segmentId_index)
+        const match = mealId.match(/meal_.*_(\d+)$/);
+        if (match && match[1]) {
+            const index = parseInt(match[1]);
+            if (segmentMeals[index] && (segmentMeals[index].price !== undefined || segmentMeals[index].amount !== undefined)) {
+                return segmentMeals[index].price || segmentMeals[index].amount || 0;
+            }
+        }
+
+        // Fallback to priceData
+        const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+        const flights = priceData?.data?.flights || [];
+        for (const flight of flights) {
+            const meals = flight?.fareOptions?.[0]?.meals?.[segmentId];
+            if (meals && match && match[1]) {
+                const index = parseInt(match[1]);
+                if (meals[index] && (meals[index].price !== undefined || meals[index].amount !== undefined)) {
+                    return meals[index].price || meals[index].amount || 0;
+                }
+            }
+        }
+
+        return 0;
+    };
+
+    // Helper function to get baggage price from baggage options
+    const getBaggagePrice = (segmentId: string, baggageId: string): number => {
+        // First try to get from baggageBySegment in sessionStorage
+        const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
+        const segmentBaggage = baggageBySegment[segmentId] || [];
+        
+        // Extract index from baggageId (format: baggage_segmentId_index)
+        const match = baggageId.match(/baggage_.*_(\d+)$/);
+        if (match && match[1]) {
+            const index = parseInt(match[1]);
+            if (segmentBaggage[index] && (segmentBaggage[index].price !== undefined || segmentBaggage[index].amount !== undefined)) {
+                return segmentBaggage[index].price || segmentBaggage[index].amount || 0;
+            }
+        }
+
+        // Fallback to priceData
+        const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+        const flights = priceData?.data?.flights || [];
+        for (const flight of flights) {
+            const baggage = flight?.fareOptions?.[0]?.baggageOptions?.[segmentId];
+            if (baggage && match && match[1]) {
+                const index = parseInt(match[1]);
+                if (baggage[index] && (baggage[index].price !== undefined || baggage[index].amount !== undefined)) {
+                    return baggage[index].price || baggage[index].amount || 0;
+                }
+            }
+        }
+
+        return 0;
+    };
+
     let mealTotal = 0;
     let totalMealItems = 0;
 
-    Object.values(selectedMealsPerTravelerPerSegment).forEach((travelerSelections) => {
+    Object.entries(selectedMealsPerTravelerPerSegment).forEach(([travelerIndex, travelerSelections]) => {
         Object.entries(travelerSelections || {}).forEach(([segmentId, segmentMeals]) => {
             Object.entries(segmentMeals || {}).forEach(([mealId, quantity]) => {
                 if (quantity <= 0) return;
                 totalMealItems += quantity;
-
-                let pricePerItem = 0;
-
-                if (reviewData?.data?.mappedData?.TripInformation) {
-                    const trips = reviewData.data.mappedData.TripInformation;
-                    for (const trip of trips) {
-                        const segment = trip.SegmentInformation?.find((s: any) => s.SegmentID === segmentId);
-                        if (segment?.ssrInfo?.MEAL) {
-                            const mealOption = segment.ssrInfo.MEAL.find((m: any, idx: number) =>
-                                `meal_${segmentId}_${idx}` === mealId
-                            );
-                            if (mealOption) {
-                                pricePerItem = mealOption.amount || 0;
-                                break;
-                            }
-                        }
-                    }
-                }
-
+                
+                const pricePerItem = getMealPrice(segmentId, mealId);
                 mealTotal += pricePerItem * quantity;
             });
         });
@@ -99,30 +144,13 @@ export default function PriceInformation({
     let baggageTotal = 0;
     let totalBaggageItems = 0;
 
-    Object.values(selectedBaggagePerTravelerPerSegment).forEach((travelerSelections) => {
+    Object.entries(selectedBaggagePerTravelerPerSegment).forEach(([travelerIndex, travelerSelections]) => {
         Object.entries(travelerSelections || {}).forEach(([segmentId, segmentBaggage]) => {
             Object.entries(segmentBaggage || {}).forEach(([baggageId, quantity]) => {
                 if (quantity <= 0) return;
                 totalBaggageItems += quantity;
-
-                let pricePerItem = 0;
-
-                if (reviewData?.data?.mappedData?.TripInformation) {
-                    const trips = reviewData.data.mappedData.TripInformation;
-                    for (const trip of trips) {
-                        const segment = trip.SegmentInformation?.find((s: any) => s.SegmentID === segmentId);
-                        if (segment?.ssrInfo?.BAGGAGE) {
-                            const baggageOption = segment.ssrInfo.BAGGAGE.find((b: any, idx: number) =>
-                                `baggage_${segmentId}_${idx}` === baggageId
-                            );
-                            if (baggageOption) {
-                                pricePerItem = baggageOption.amount || 0;
-                                break;
-                            }
-                        }
-                    }
-                }
-
+                
+                const pricePerItem = getBaggagePrice(segmentId, baggageId);
                 baggageTotal += pricePerItem * quantity;
             });
         });
@@ -178,12 +206,33 @@ export default function PriceInformation({
                     <span>{currency} {totalFare.toFixed(2)}</span>
                 </div>
 
-                <div className="flex justify-between text-sm">
-                    <span>Add-ons</span>
-                    <span>{currency} {addonsTotal.toFixed(2)}</span>
+                {seatTotal > 0 && (
+                    <div className="flex justify-between text-sm">
+                        <span>Seats ({selectedSeatPrices.length} item{selectedSeatPrices.length !== 1 ? 's' : ''})</span>
+                        <span>{currency} {seatTotal.toFixed(2)}</span>
+                    </div>
+                )}
+
+                {mealTotal > 0 && (
+                    <div className="flex justify-between text-sm">
+                        <span>Meals ({totalMealItems} item{totalMealItems !== 1 ? 's' : ''})</span>
+                        <span>{currency} {mealTotal.toFixed(2)}</span>
+                    </div>
+                )}
+
+                {baggageTotal > 0 && (
+                    <div className="flex justify-between text-sm">
+                        <span>Baggage ({totalBaggageItems} item{totalBaggageItems !== 1 ? 's' : ''})</span>
+                        <span>{currency} {baggageTotal.toFixed(2)}</span>
+                    </div>
+                )}
+
+                <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
+                    <span className="font-medium">Add-ons Total</span>
+                    <span className="font-medium">{currency} {addonsTotal.toFixed(2)}</span>
                 </div>
 
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between text-sm items-center">
                     <span>Markup</span>
                     <input
                         type="text"
@@ -194,7 +243,8 @@ export default function PriceInformation({
                                 setMakedPrice(value === '' ? 0 : parseFloat(value));
                             }
                         }}
-                        className="w-24 text-right border rounded px-2"
+                        className="w-24 text-right border rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="0"
                     />
                 </div>
 
@@ -202,24 +252,38 @@ export default function PriceInformation({
 
             <div className="border-t pt-4">
                 <div className="flex justify-between mb-4">
-                    <span className="font-bold">Total Amount</span>
+                    <span className="font-bold text-lg">Total Amount</span>
                     <span className="text-xl font-bold text-blue-600">
                         {currency} {grandTotal.toFixed(2)}
                     </span>
                 </div>
 
                 {bookingError && (
-                    <div className="mb-3 text-red-600 text-sm">
-                        {bookingError}
+                    <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <p className="text-red-600 text-sm">{bookingError}</p>
                     </div>
                 )}
 
                 <button
                     onClick={handleContinue}
                     disabled={isProcessing}
-                    className={`w-full py-3 rounded-lg ${isProcessing ? 'bg-gray-400' : 'bg-blue-900 text-white'}`}
+                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${
+                        isProcessing 
+                            ? 'bg-gray-400 cursor-not-allowed' 
+                            : 'bg-blue-900 hover:bg-blue-800 text-white'
+                    }`}
                 >
-                    {isProcessing ? 'Processing...' : 'Continue'}
+                    {isProcessing ? (
+                        <div className="flex items-center justify-center gap-2">
+                            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Processing...
+                        </div>
+                    ) : (
+                        'Continue'
+                    )}
                 </button>
             </div>
         </div>
