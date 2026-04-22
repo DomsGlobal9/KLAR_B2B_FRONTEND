@@ -21,12 +21,26 @@ export const searchOneWayFlights = async (
   }
 };
 
-export const getFareDetails = async (payload: {
+export const getOnewayFareDetails = async (payload: {
   sessionId: string;
   flightKey: string;
 }) => {
   try {
-    const response = await apiClient.post("/fare", payload);
+    const response = await apiClient.post("/fare/oneway", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Fare API failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getReturnFareDetails = async (payload: {
+  sessionId: string;
+  flightKey: string;
+  segment: string
+}) => {
+  try {
+    const response = await apiClient.post("/fare/return", payload);
     return response.data;
   } catch (error: any) {
     console.error("Fare API failed:", error?.response || error);

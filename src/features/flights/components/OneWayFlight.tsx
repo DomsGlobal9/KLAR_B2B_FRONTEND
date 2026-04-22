@@ -261,7 +261,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     // Transform the incoming payload to match new API format
     const transformedPayload = {
-      cabinClass: payload.searchQuery.cabinClass,
+      cabinClass: payload.searchQuery.cabinClass || 'ECONOMY',
       paxInfo: {
         ADULT: parseInt(payload.searchQuery.paxInfo.ADULT),
         CHILD: parseInt(payload.searchQuery.paxInfo.CHILD),

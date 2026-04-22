@@ -3,7 +3,7 @@ import { Flight } from '../../types/types.returnFlight';
 // import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import ReturnFareDetailsCard from './ReturnFareDetailsCard';
-import { getFareDetails } from '@/api/flightService.api';
+import { getReturnFareDetails } from '@/api/flightService.api';
 
 interface FlightCardProps {
   flight: Flight;
@@ -13,7 +13,7 @@ interface FlightCardProps {
   onViewDetails: () => void;
   type: 'departure' | 'return';
   onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
-  isReturnFlightSearch?: boolean; // ✅ Identifier from parent - true for return flight search
+  isReturnFlightSearch?: boolean;
 }
 export default function FlightCard({
   flight,
@@ -23,7 +23,7 @@ export default function FlightCard({
   onViewDetails,
   type,
   onFareRuleLoaded,
-  isReturnFlightSearch = false // ✅ Default to false
+  isReturnFlightSearch = false
 }: FlightCardProps) {
 
   const [showFareDetailsPopup, setShowFareDetailsPopup] = useState(false);
@@ -169,13 +169,6 @@ export default function FlightCard({
     return flight.class || '';
   };
 
-  // const getSegmentId = () => {
-  //   if (flight.segmentId) {
-  //     return flight.segmentId.split(',')[0];
-  //   }
-  //   return null;
-  // };
-
   const handleSelectClick = async () => {
     if (isSelected) {
       onDeselect();
@@ -196,17 +189,17 @@ export default function FlightCard({
           return;
         }
 
-        const fareDetailsResponse = await getFareDetails({
+        const segment = type === 'return' ? 'RETURN' : 'ONWARD';
+
+        const fareDetailsResponse = await getReturnFareDetails({
           sessionId,
-          flightKey
+          flightKey,
+          segment
         });
 
-        console.log('Fare Details Response:', fareDetailsResponse); // Debug log
-
         if (fareDetailsResponse?.success !== false && fareDetailsResponse?.data) {
-          // Store the fare details in the expected format for ReturnFareDetailsCard
           setFlightDetailsData({
-            data: fareDetailsResponse.data // Wrap in data property as expected by ReturnFareDetailsCard
+            data: fareDetailsResponse.data
           });
           setShowFareDetailsPopup(true);
           onSelect();
@@ -216,8 +209,7 @@ export default function FlightCard({
           );
           onDeselect();
         }
-      } catch (error) {
-        console.error('Failed to fetch fare details:', error);
+      } catch {
         setFareSelectionError('Flight not found, search another.');
         onDeselect();
       } finally {
@@ -424,7 +416,7 @@ export default function FlightCard({
           fare={flightDetailsData}
           onClose={handleClosePopup}
           onConfirm={handleConfirmFare}
-          flightType={type} 
+          flightType={type}
         />
       )}
     </>

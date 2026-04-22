@@ -4,7 +4,7 @@ import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import FlightDetailsModal from '../FlightDetailsModal';
 import FareDetailsCard from "./FareDetailsCard";
-import { getFareDetails } from '@/api/flightService.api';
+import { getOnewayFareDetails } from '@/api/flightService.api';
 
 interface OneWayFlightCardProps {
   flight: FlightData;
@@ -111,7 +111,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
         flightKey,
       };
 
-      const response = await getFareDetails(payload);
+      const response = await getOnewayFareDetails(payload);
 
       setSelectedFare(response);
       setShowFareCard(true);

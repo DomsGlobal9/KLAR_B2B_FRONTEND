@@ -15,7 +15,7 @@ export const buildFlightSearchPayload = (
   };
 
   const basePayload = {
-    cabinClass: searchParams.class?.toUpperCase() || '',
+    cabinClass: searchParams.class?.toUpperCase() || 'ECONOMY',
     paxInfo: {
       ADULT: travelerDetails.adults,
       CHILD: travelerDetails.children,

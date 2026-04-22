@@ -288,7 +288,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   useEffect(() => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
-    console.log('MultiCityFlight - Retrieved params:', paramsString);
 
     if (!paramsString) {
       console.warn('No flightSearchParams found in sessionStorage');
@@ -297,8 +296,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
     try {
       const parsedParams = JSON.parse(paramsString);
-      console.log('MultiCityFlight - Parsed params:', parsedParams);
-
       let segmentsData = [];
 
       // Handle different trip types
@@ -343,8 +340,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         console.error('No segments found in stored params');
         return;
       }
-
-      console.log('MultiCityFlight - Setting segments:', segmentsData);
       setSegments(segmentsData);
 
       const travelerDetails = parsedParams.travelerDetails || {
@@ -362,7 +357,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       const payload = {
         searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || '',
+          cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
           paxInfo: {
             ADULT: travelerDetails.adults,
             CHILD: travelerDetails.children,
