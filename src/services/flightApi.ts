@@ -1,3 +1,5 @@
+import airportData from "airport-codes/airports.json";
+
 export interface Airport {
   city: string;
   code: string;
@@ -27,6 +29,25 @@ export interface Flight {
   stops: number;
   price: number;
   currency: string;
+}
+
+function searchGlobalAirports(query: string): Airport[] {
+  const lowerQuery = query.toLowerCase();
+
+  return (airportData as any[])
+    .filter((a) =>
+      a.iata?.toLowerCase().includes(lowerQuery) ||
+      a.city?.toLowerCase().includes(lowerQuery) ||
+      a.name?.toLowerCase().includes(lowerQuery) ||
+      a.country?.toLowerCase().includes(lowerQuery)
+    )
+    .slice(0, 20)
+    .map((a) => ({
+      city: a.city || "",
+      code: a.iata || "",
+      country: a.country || "",
+      name: a.name || "",
+    }));
 }
 
 // Local airport data as fallback
@@ -143,68 +164,41 @@ function setCachedData(key: string, data: any): void {
  */
 export async function searchAirports(query: string): Promise<Airport[]> {
   if (!query || query.trim().length === 0) {
-    console.log('📢 Using LOCAL airport data (default top 10 - query empty)');
     return localAirports.slice(0, 10);
   }
 
   const cacheKey = `airports:${query.toLowerCase()}`;
   const cached = getCachedData<Airport[]>(cacheKey);
-  if (cached) {
-    console.log('✅ Using CACHED airport data');
-    return cached;
-  }
+  if (cached) return cached;
 
-  // Try API first
-  try {
-    const apiKey = import.meta.env.VITE_AVIATION_API_KEY;
-    const apiUrl = import.meta.env.VITE_AVIATION_API_URL;
+  let results: Airport[] = [];
 
-    if (apiKey && apiUrl) {
-      console.log('🌐 Attempting API call (Aviation API)...');
-      const response = await fetch(
-        `${apiUrl}/autocomplete?access_key=${apiKey}&search=${encodeURIComponent(query)}`,
-      );
+  // 🌍 1. Global dataset (from npm)
+  const globalResults = searchGlobalAirports(query);
 
-      if (response.ok) {
-        const data = await response.json();
-
-        if (data.data?.length > 0) {
-          console.log(`✅ Using API data - ${data.data.length} results found for "${query}"`);
-          const airports: Airport[] = data.data.map((item: any) => ({
-            city: item.city_name || item.city,
-            code: item.iata_code || item.code,
-            country: item.country_name || item.country,
-            name: item.airport_name || item.name,
-          }));
-
-          setCachedData(cacheKey, airports);
-          return airports;
-        } else {
-          console.log(`⚠️ API call successful, but 0 results found for "${query}". Falling back to local.`);
-        }
-      } else {
-        console.warn(`❌ API response not OK: ${response.status} ${response.statusText}`);
-      }
-    } else {
-      console.log('ℹ️ API keys missing in .env. Skipping API call.');
-    }
-  } catch (error) {
-    console.warn('❌ API call failed:', error);
-  }
-
-  // Fallback to local filtering
-  console.log(`📁 Using LOCAL airport data (filtered for "${query}")`);
+  // 📁 2. Local fallback
   const lowerQuery = query.toLowerCase();
-  const filtered = localAirports.filter(
+  const localResults = localAirports.filter(
     (airport) =>
       airport.city.toLowerCase().includes(lowerQuery) ||
       airport.code.toLowerCase().includes(lowerQuery) ||
       airport.name.toLowerCase().includes(lowerQuery) ||
-      airport.country.toLowerCase().includes(lowerQuery),
+      airport.country.toLowerCase().includes(lowerQuery)
   );
 
-  setCachedData(cacheKey, filtered);
-  return filtered;
+  // 🔀 3. Merge + remove duplicates
+  const map = new Map<string, Airport>();
+
+  [...globalResults, ...localResults].forEach((a) => {
+    if (a.code) {
+      map.set(a.code, a);
+    }
+  });
+
+  results = Array.from(map.values()).slice(0, 20);
+
+  setCachedData(cacheKey, results);
+  return results;
 }
 
 /**

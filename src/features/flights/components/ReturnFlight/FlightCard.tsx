@@ -49,14 +49,12 @@ export default function FlightCard({
     ? `${Math.floor(flight.duration / 60)}h ${flight.duration % 60}m`
     : flight.duration || '0h 0m';
 
-  const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return `${hours}h ${mins}m`;
-  };
 
-
-  // ADD THIS HELPER FUNCTION RIGHT AFTER THE ABOVE VARIABLES
+  /**
+   * ADD THIS HELPER FUNCTION RIGHT AFTER THE ABOVE VARIABLES
+   * @param dateStr 
+   * @returns 
+   */
   const getFormattedDateWithDay = (dateStr: string) => {
     if (!dateStr) return { formattedDate: 'N/A', day: 'N/A' };
 
