@@ -42,7 +42,7 @@ export default function DashboardSearchCard({
       }}
     >
       {/* Tab bar */}
-      <div className="flex items-center gap-3 overflow-x-auto thin-scrollbar">
+      <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           const Icon = tab.icon;

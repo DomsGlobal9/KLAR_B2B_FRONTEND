@@ -12,8 +12,9 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
     const [cabMode, setCabMode] = useState<'airport' | 'outstation' | 'local'>('airport');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
-    const [fromCoords, setFromCoords] = useState<{ lat: number, long: number } | null>(null);
-    const [toCoords, setToCoords] = useState<{ lat: number, long: number } | null>(null);
+    const [fromPoints, setFromPoints] = useState<{ lat: number, long: number, city?: string, country?: string } | null>(null);
+    const [toPoints, setToPoints] = useState<{ lat: number, long: number, city?: string, country?: string } | null>(null);
+    const [fromCity, setFromCity] = useState<string | undefined>(undefined);
     const [showGlobalError, setShowGlobalError] = useState(false);
     
     // Initialize with a date in the future (e.g., tomorrow at 10 AM)
@@ -62,8 +63,8 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
         const newErrors: Record<string, string> = {};
         if (!from.trim()) newErrors.from = "Pickup location is required.";
         if (!to.trim()) newErrors.to = "Destination is required.";
-        if (!fromCoords) newErrors.from = "Please select a location from the dropdown.";
-        if (!toCoords) newErrors.to = "Please select a location from the dropdown.";
+        if (!fromPoints) newErrors.from = "Please select a location from the dropdown.";
+        if (!toPoints) newErrors.to = "Please select a location from the dropdown.";
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -76,8 +77,26 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 journeyType: cabMode === 'airport' ? 'airport_transfer' : cabMode,
                 tripType: cabMode === 'outstation' ? 'round_trip' : 'oneway',
                 pickupDate: pickupDateRaw.replace('T', ' '), // Format: 2025-05-24 10:00
-                origin: fromCoords,
-                destination: toCoords,
+                origin: fromPoints ? {
+                    type: "location",
+                    lat: fromPoints.lat.toString(),
+                    long: fromPoints.long.toString(),
+                    displayAddress: from,
+                    address: {
+                        city: fromPoints.city || "",
+                        country: fromPoints.country || "India" // Default to India if not specified
+                    }
+                } : null,
+                destination: toPoints ? {
+                    type: "location",
+                    lat: toPoints.lat.toString(),
+                    long: toPoints.long.toString(),
+                    displayAddress: to,
+                    address: {
+                        city: toPoints.city || "",
+                        country: toPoints.country || "India"
+                    }
+                } : null,
                 passengers,
                 bags,
                 from,
@@ -93,11 +112,13 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
     const handleSwap = (e: React.MouseEvent) => {
         e.stopPropagation();
         const temp = from;
-        const tempCoords = fromCoords;
+        const tempCoords = fromPoints;
+        const tempCity = fromCity;
         setFrom(to);
-        setFromCoords(toCoords);
+        setFromPoints(toPoints);
+        setFromCity(undefined); // Reset city context on swap to be safe
         setTo(temp);
-        setToCoords(tempCoords);
+        setToPoints(tempCoords);
     };
 
     return (
@@ -143,14 +164,16 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-0 items-start mb-4 relative z-[60]">
                 <div className="flex flex-col gap-1 w-full">
                     <div className={inputWrapperClass('from')}>
-                        <MapPin className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <CabLocationAutocomplete 
                             value={from}
                             onFocus={() => setFocusedField('from')}
                             onBlur={() => setFocusedField(null)}
-                            onChange={(val, coords) => {
+                            onChange={(val, details) => {
                                 setFrom(val);
-                                if (coords) setFromCoords(coords);
+                                if (details) {
+                                    setFromPoints(details);
+                                    if (details.city) setFromCity(details.city);
+                                }
                                 if (touched.from) validate();
                             }}
                             placeholder="Where from?"
@@ -170,14 +193,14 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
 
                 <div className="flex flex-col gap-1 w-full">
                     <div className={inputWrapperClass('to')}>
-                        <MapPin className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <CabLocationAutocomplete 
                             value={to}
+                            contextCity={fromCity}
                             onFocus={() => setFocusedField('to')}
                             onBlur={() => setFocusedField(null)}
-                            onChange={(val, coords) => {
+                            onChange={(val, details) => {
                                 setTo(val);
-                                if (coords) setToCoords(coords);
+                                if (details) setToPoints(details);
                                 if (touched.to) validate();
                             }}
                             placeholder="Where to?"

@@ -1,239 +1,196 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, MapPin, Loader2 } from 'lucide-react';
-import { searchCabLocations, getCabLatLong } from '@/api/cabs.api';
-
-interface CabLocation {
-  place_id: string;
-  description: string;
-  structured_formatting?: {
-    main_text: string;
-    secondary_text: string;
-  };
-  lat?: number;
-  long?: number;
-}
-
-const POPULAR_LOCATIONS: CabLocation[] = [
-  { 
-    place_id: 'pop_del_air', 
-    description: 'Indira Gandhi International Airport (DEL), Delhi', 
-    structured_formatting: { main_text: 'Delhi Airport (IGI)', secondary_text: 'New Delhi, Delhi, India' },
-    lat: 28.5562, long: 77.0878 
-  },
-  { 
-    place_id: 'pop_del_rly', 
-    description: 'New Delhi Railway Station, Bhavbhuti Marg, Delhi', 
-    structured_formatting: { main_text: 'New Delhi Railway Station', secondary_text: 'Bhavbhuti Marg, New Delhi, India' },
-    lat: 28.6431, long: 77.2223 
-  },
-  { 
-    place_id: 'pop_mum', 
-    description: 'Mumbai, Maharashtra, India', 
-    structured_formatting: { main_text: 'Mumbai', secondary_text: 'Maharashtra, India' },
-    lat: 19.0760, long: 72.8777 
-  },
-  { 
-    place_id: 'pop_hyd', 
-    description: 'Hyderabad, Telangana, India', 
-    structured_formatting: { main_text: 'Hyderabad', secondary_text: 'Telangana, India' },
-    lat: 17.3850, long: 78.4867 
-  },
-  { 
-    place_id: 'pop_del', 
-    description: 'Delhi, India', 
-    structured_formatting: { main_text: 'Delhi', secondary_text: 'India' },
-    lat: 28.6139, long: 77.2090 
-  },
-  { 
-    place_id: 'pop_lon', 
-    description: 'London, United Kingdom', 
-    structured_formatting: { main_text: 'London', secondary_text: 'United Kingdom' },
-    lat: 51.5074, long: -0.1278 
-  },
-  { 
-    place_id: 'pop_lhr', 
-    description: 'London Heathrow Airport (LHR), London', 
-    structured_formatting: { main_text: 'London Heathrow Airport', secondary_text: '(LHR), London, UK' },
-    lat: 51.4700, long: -0.4543 
-  },
-  { 
-    place_id: 'pop_blr', 
-    description: 'Bangalore, Karnataka, India', 
-    structured_formatting: { main_text: 'Bangalore', secondary_text: 'Karnataka, India' },
-    lat: 12.9716, long: 77.5946 
-  },
-  { 
-    place_id: 'pop_pun', 
-    description: 'Pune, Maharashtra, India', 
-    structured_formatting: { main_text: 'Pune', secondary_text: 'Maharashtra, India' },
-    lat: 18.5204, long: 73.8567 
-  }
-];
+import React, { useState, useEffect } from 'react';
+import AsyncSelect from 'react-select/async';
+import { MapPin, Loader2 } from 'lucide-react';
 
 interface CabLocationAutocompleteProps {
   value: string;
-  onChange: (value: string, coords?: { lat: number, long: number }) => void;
+  onChange: (value: string, details?: { lat: number, long: number, city?: string, country?: string }) => void;
   placeholder?: string;
   className?: string;
+  contextCity?: string; 
 }
 
+/**
+ * CabLocationAutocomplete - Free OpenStreetMap (Photon) version
+ * No API key required, zero-config, worldwide coverage.
+ */
 export default function CabLocationAutocomplete({
   value,
   onChange,
   placeholder = 'Search location...',
   className = '',
 }: CabLocationAutocompleteProps) {
-  const [query, setQuery] = useState(value);
-  const [suggestions, setSuggestions] = useState<CabLocation[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [valueState, setValueState] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
-
+  
+  // Sync internal state with external value string
   useEffect(() => {
-    setQuery(value);
+    if (!value) {
+      setValueState(null);
+    } else if (typeof value === 'string' && (!valueState || valueState.label !== value)) {
+      setValueState({ label: value, value: null });
+    }
   }, [value]);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  /**
+   * Fetches suggestions from Photon (OpenStreetMap) API
+   */
+  const loadOptions = async (inputValue: string) => {
+    if (inputValue.length < 3) return [];
 
-  const fetchSuggestions = async (searchTerm: string) => {
-    if (searchTerm.length < 3) {
-      setSuggestions([]);
+    try {
+        // Photon API is free and fast
+        const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(inputValue)}&limit=10`);
+        const data = await response.json();
+
+        if (!data.features) return [];
+
+        return data.features.map((feature: any) => {
+            const props = feature.properties;
+            const name = props.name || '';
+            const city = props.city || props.state || '';
+            const country = props.country || '';
+            
+            // Construct a clean, professional label
+            const labelParts = [name, city, country].filter(p => p !== '' && p !== name);
+            const fullLabel = labelParts.length > 0 ? `${name}, ${labelParts.join(', ')}` : name;
+
+            return {
+                label: fullLabel,
+                value: feature, // Full GeoJSON feature for resolution
+            };
+        });
+    } catch (error) {
+        console.error("Photon Autocomplete fetch error:", error);
+        return [];
+    }
+  };
+
+  /**
+   * Handles selection and extracts coordinates/metadata
+   */
+  const handleSelect = (selection: any) => {
+    if (!selection) {
+      setValueState(null);
+      onChange('');
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const response = await searchCabLocations(searchTerm);
-      const predictions = response?.response?.predictions || [];
-      
-      // If API returns no results, we still show our filtered fallbacks
-      setSuggestions(predictions);
-    } catch (error) {
-      console.error('Error fetching cab locations:', error);
-      setSuggestions([]); // Fallback to local filtering will happen in render
-    } finally {
-      setIsLoading(false);
+    setValueState(selection);
+    const feature = selection.value;
+    const description = selection.label;
+
+    if (feature && feature.geometry && feature.geometry.coordinates) {
+        // Photon returns [longitude, latitude]
+        const [long, lat] = feature.geometry.coordinates;
+        
+        const props = feature.properties;
+        const city = props.city || props.state || props.name || '';
+        const country = props.country || '';
+
+        onChange(description, { 
+            lat, 
+            long, 
+            city, 
+            country 
+        });
+    } else {
+        onChange(description);
     }
   };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    setQuery(newValue);
-    onChange(newValue);
-
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => {
-      fetchSuggestions(newValue);
-    }, 400);
-
-    setShowSuggestions(true);
-  };
-
-  const handleSelectLocation = async (location: CabLocation) => {
-    setQuery(location.description);
-    setShowSuggestions(false);
-
-    // If it's a popular location with hardcoded coords, use them
-    if (location.lat && location.long) {
-      onChange(location.description, { lat: location.lat, long: location.long });
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const latLongRes = await getCabLatLong(location.place_id);
-      const coords = latLongRes?.response;
-      if (coords?.lat && coords?.lng) {
-        onChange(location.description, { lat: coords.lat, long: coords.lng });
-      } else {
-        onChange(location.description);
-      }
-    } catch (error) {
-      console.error('Error selecting location:', error);
-      onChange(location.description);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const getVisibleSuggestions = () => {
-    // If we have API suggestions, show those
-    if (suggestions.length > 0) return suggestions;
-    
-    // If query is small or loading or empty results, show filtered popular locations
-    if (!query) return POPULAR_LOCATIONS;
-    
-    const lowerQuery = query.toLowerCase();
-    return POPULAR_LOCATIONS.filter(loc => 
-      loc.description.toLowerCase().includes(lowerQuery) || 
-      loc.structured_formatting?.main_text.toLowerCase().includes(lowerQuery)
-    );
-  };
-
-  const visibleSuggestions = getVisibleSuggestions();
 
   return (
-    <div className="relative w-full h-full" ref={containerRef}>
-      <div className="relative w-full h-full flex items-center">
-        <input
-          type="text"
-          value={query}
-          onChange={handleInputChange}
-          onFocus={() => setShowSuggestions(true)}
-          placeholder={placeholder}
-          className={`w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none placeholder:text-gray-400 ${className}`}
-        />
-        {isLoading && <Loader2 className="w-4 h-4 text-orange-500 animate-spin ml-2" />}
+    <div className={`relative w-full ${className}`}>
+      <div className="absolute left-0 top-1/2 -translate-y-1/2 z-10 pl-1 pointer-events-none">
+        {isLoading ? (
+          <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
+        ) : (
+          <MapPin className="w-4 h-4 text-gray-400" />
+        )}
       </div>
-
-      {showSuggestions && (visibleSuggestions.length > 0 || isLoading) && (
-        <div className="absolute top-[calc(100%+8px)] left-0 right-0 bg-white border border-gray-100 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] z-[100] max-h-80 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="sticky top-0 bg-gray-50 px-4 py-2 border-b border-gray-100 flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-              {suggestions.length > 0 ? "Search Results" : "Popular Destinations"}
-            </span>
-            {isLoading && <Loader2 className="w-3 h-3 text-orange-500 animate-spin" />}
-          </div>
-          
-          <ul className="py-2">
-            {visibleSuggestions.map((loc) => (
-              <li key={loc.place_id}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault(); // Prevent blur before selection
-                    handleSelectLocation(loc);
-                  }}
-                  className="w-full px-5 py-3 text-left hover:bg-orange-50/50 focus:bg-orange-50/50 focus:outline-none transition-colors group border-b border-gray-50 last:border-0"
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="mt-1 p-1.5 bg-gray-50 rounded-lg group-hover:bg-white transition-colors">
-                      <MapPin className="w-4 h-4 text-gray-400 group-hover:text-orange-500 transition-colors" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-bold text-gray-900 line-clamp-1 leading-tight mb-0.5">
-                        {loc.structured_formatting?.main_text || loc.description.split(',')[0]}
-                      </p>
-                      <p className="text-[11px] font-medium text-gray-500 line-clamp-1">
-                        {loc.structured_formatting?.secondary_text || loc.description.split(',').slice(1).join(',').trim()}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <AsyncSelect
+        cacheOptions
+        loadOptions={loadOptions}
+        value={valueState}
+        onChange={handleSelect}
+        onInputChange={(val) => {
+            if (val.length > 0) setIsLoading(true);
+            else setIsLoading(false);
+        }}
+        // Stop loading spinner once options are loaded
+        noOptionsMessage={({ inputValue }) => {
+            if (inputValue.length < 3) return "Type at least 3 characters...";
+            return "No locations found";
+        }}
+        onBlur={() => setIsLoading(false)}
+        placeholder={placeholder}
+        isClearable
+        className="free-places-autocomplete"
+        classNamePrefix="react-select"
+        styles={{
+          input: (provided) => ({
+            ...provided,
+            color: '#374151',
+            fontSize: '14px',
+            fontWeight: '500',
+            paddingLeft: '24px',
+          }),
+          placeholder: (provided) => ({
+            ...provided,
+            color: '#9ca3af',
+            fontSize: '14px',
+            fontWeight: '500',
+            paddingLeft: '24px',
+          }),
+          control: (provided) => ({
+            ...provided,
+            backgroundColor: 'transparent',
+            border: 'none',
+            boxShadow: 'none',
+            minHeight: '40px',
+          }),
+          singleValue: (provided) => ({
+            ...provided,
+            color: '#374151',
+            fontSize: '14px',
+            fontWeight: '600',
+            paddingLeft: '24px',
+          }),
+          menu: (provided) => ({
+            ...provided,
+            borderRadius: '12px',
+            marginTop: '8px',
+            boxShadow: '0 20px 50px rgba(0,0,0,0.15)',
+            border: '1px solid #f3f4f6',
+            zIndex: 100,
+            padding: '8px',
+            backgroundColor: '#ffffff',
+          }),
+          option: (provided, state) => ({
+            ...provided,
+            backgroundColor: state.isFocused ? '#fff7ed' : 'transparent',
+            color: state.isFocused ? '#f97316' : '#374151',
+            fontSize: '13px',
+            fontWeight: '600',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            padding: '12px 16px',
+            transition: 'all 0.2s ease',
+            '&:active': {
+              backgroundColor: '#ffedd5',
+            }
+          }),
+          noOptionsMessage: (provided) => ({
+            ...provided,
+            fontSize: '12px',
+            color: '#9ca3af',
+            fontWeight: '500',
+          }),
+          loadingIndicator: () => ({ display: 'none' }),
+          dropdownIndicator: () => ({ display: 'none' }),
+          indicatorSeparator: () => ({ display: 'none' }),
+        }}
+      />
     </div>
   );
 }

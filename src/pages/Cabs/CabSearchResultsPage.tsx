@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Filter, Car, IndianRupee, Clock, Info, ShieldCheck, Search } from 'lucide-react';
+import { ArrowLeft, Filter, Car, IndianRupee, Clock, Info, ShieldCheck, Search, Loader2, Star, Users, Briefcase, Check } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import Footer from '@/components/layout/Footer';
 import CabResultCard from '@/features/cabs/components/CabResultCard';
 import { getCabQuotes } from '@/api/cabs.api';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 
 export default function CabSearchResultsPage() {
     const navigate = useNavigate();
+    const { user, token } = useAuth();
     const [cabs, setCabs] = useState<any[]>([]);
     const [filteredCabs, setFilteredCabs] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -46,23 +48,29 @@ export default function CabSearchResultsPage() {
                         vehicleType: category.vehicleType,
                         vehicleCategory: category.vehicleCategory,
                         paxCapacity: category.paxCapacity,
-                        luggageCapacity: category.luggageCapacity
+                        luggageCapacity: category.luggageCapacity,
+                        vehicleImages: category.vehicleImages,
+                        similarType: category.similarType,
+                        label: category.label
                     });
                 });
             });
 
             const mappedCabs = allQuotes.map((q: any, index: number) => ({
-                cabId: q.quotationId || `cab-${index}`,
-                vehicleName: q.vehicleName || `${q.vehicleType} ${q.vehicleCategory}`,
+                cabId: q.quotationId ? `${q.quotationId}-${q.quoteChildId || ''}-${index}` : `cab-${index}`,
+                vehicleName: q.model || q.similarType || q.label || `${q.vehicleType} ${q.vehicleCategory}`,
                 vehicleType: q.vehicleType || 'Sedan',
-                provider: q.vendorName || 'Klar Partner',
+                vehicleCategory: q.vehicleCategory || 'Standard',
+                provider: q.vendorName || `Partner ${q.vendorId || ''}`.trim() || 'Klar Partner',
                 rating: 4.5 + (Math.random() * 0.5),
-                seats: q.paxCapacity || 4,
-                bags: q.luggageCapacity || 2,
+                seats: q.paxCount || q.paxCapacity || 4,
+                bags: q.luggageCount || q.luggageCapacity || 2,
                 price: Number(q.fareBreakup?.totalFare || q.totalAmount || 0),
-                image: getVehicleImage(q.vehicleType),
-                features: ['AC', 'GPS', 'Professional Driver'],
-                cancellationPolicy: 'Free cancellation before pickup',
+                tax: Number(q.fareBreakup?.totalTax || 0),
+                image: (q.vehicleImages && q.vehicleImages.length > 0) ? q.vehicleImages[0] : getVehicleImage(q.vehicleType),
+                features: q.policies?.inclusions || ['AC', 'GPS', 'Professional Driver'],
+                cancellationPolicy: q.policies?.cancellationPolicy?.[0]?.description || 'Free cancellation before pickup',
+                waitingTime: q.policies?.waitingTime || 'Wait time included',
                 rawQuote: q
             }));
 
@@ -94,6 +102,16 @@ export default function CabSearchResultsPage() {
 
     const handleSelectCab = (cab: any) => {
         sessionStorage.setItem('selectedCab', JSON.stringify(cab));
+        
+        const activeToken = token || localStorage.getItem('token') || localStorage.getItem('authToken');
+        
+        if (!activeToken) {
+            // Store target path to return after login
+            sessionStorage.setItem('redirectPath', '/cabs/review');
+            navigate('/login');
+            return;
+        }
+        
         navigate('/cabs/review');
     };
 
@@ -197,10 +215,12 @@ export default function CabSearchResultsPage() {
                     {/* Results Section */}
                     <main className="flex-1 min-w-0">
                         {isLoading ? (
-                            <div className="space-y-6">
-                                {[1, 2, 3].map(i => (
-                                    <div key={i} className="bg-white rounded-2xl h-48 animate-pulse border border-gray-100 shadow-sm" />
-                                ))}
+                            <div className="bg-white rounded-3xl p-16 text-center border border-gray-100 shadow-sm flex flex-col items-center justify-center">
+                                <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-6" />
+                                <h2 className="text-xl font-black text-gray-900 mb-2">Fetching Best Deals...</h2>
+                                <p className="text-gray-500 text-sm max-w-xs mx-auto font-medium">
+                                    We're polling our partners for the most affordable and comfortable cabs for your route.
+                                </p>
                             </div>
                         ) : error ? (
                             <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 shadow-sm">
@@ -251,19 +271,5 @@ export default function CabSearchResultsPage() {
             
             <Footer />
         </div>
-    );
-}
-
-function Check({ className }: { className?: string }) {
-    return (
-        <svg 
-            className={className} 
-            fill="none" 
-            viewBox="0 0 24 24" 
-            stroke="currentColor" 
-            strokeWidth={3}
-        >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
     );
 }

@@ -22,9 +22,11 @@ import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import { createCabBooking } from '@/api/cabs.api';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 
 export default function CabReviewPage() {
     const navigate = useNavigate();
+    const { user, token } = useAuth();
     const [selectedCab, setSelectedCab] = useState<any>(null);
     const [searchParams, setSearchParams] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -54,14 +56,17 @@ export default function CabReviewPage() {
         } else {
             navigate('/dashboard');
         }
-    }, [navigate]);
 
-    const travellersList = [
-        { name: 'Piyush Waliyan', gender: 'Male', age: 26, email: 'piyush@example.com', phone: '9876543210' },
-        { name: 'Ujjwal Raniwal', gender: 'Male', age: 26, email: 'ujjwal@example.com', phone: '9876543211' },
-        { name: 'Ashutosh Rawat', gender: 'Male', age: 31, email: 'ashutosh@example.com', phone: '9876543212' },
-        { name: 'Sakshi Dwivedi', gender: 'Female', age: 27, email: 'sakshi@example.com', phone: '9876543213' }
-    ];
+        // Auth check - should have been handled by search results, but for direct access/refresh:
+        const activeToken = token || localStorage.getItem('token') || localStorage.getItem('authToken');
+        if (!activeToken) {
+           sessionStorage.setItem('redirectPath', '/cabs/review');
+           navigate('/login');
+        }
+    }, [navigate, token]);
+
+    // Removed hardcoded travellersList for strictly dynamic behavior
+    const travellersList: any[] = []; 
 
     const toggleAddon = (id: string) => {
         setSelectedAddons(prev => 
@@ -86,27 +91,53 @@ export default function CabReviewPage() {
 
         setIsSubmitting(true);
         try {
+            const q = selectedCab.rawQuote;
             const bookingPayload = {
-                quoteId: selectedCab.cabId,
-                passengers: searchParams.passengers,
-                travellerInfo: {
-                    title: "Mr", // Simplified
+                journeyInfo: {
+                    pickupDate: searchParams.pickupDate,
+                    journeyType: (searchParams.journeyType || 'airport_transfer').toUpperCase(),
+                    tripType: (searchParams.tripType || 'oneway').toUpperCase(),
+                    passengers: Number(searchParams.passengers || 1)
+                },
+                routeDetail: {
+                    origin: {
+                        displayAddress: searchParams.from,
+                        lat: searchParams.origin?.lat,
+                        long: searchParams.origin?.long
+                    },
+                    destination: {
+                        displayAddress: searchParams.to,
+                        lat: searchParams.destination?.lat,
+                        long: searchParams.destination?.long
+                    }
+                },
+                quotationInfo: {
+                    vehicleType: q.vehicleType,
+                    vehicleCategory: q.vehicleCategory,
+                    quoteId: q.quotationId,
+                    childQuoteId: q.quoteChildId || "",
+                    paxCount: q.paxCount || searchParams.passengers || 1,
+                    luggageCount: q.luggageCount || searchParams.bags || 2,
+                    vendorId: q.vendorId
+                },
+                pricingInfo: {
+                    netAmount: String(q.fareBreakup?.totalFare || q.totalAmount || selectedCab.price),
+                    addonsPrice: "0",
+                    grossAmount: String(q.fareBreakup?.totalFare || q.totalAmount || selectedCab.price)
+                },
+                passengerDetail: {
                     firstName: travellerForm.firstName,
                     lastName: travellerForm.lastName,
                     email: travellerForm.email,
                     phone: travellerForm.phone,
-                    countryCode: "91"
+                    flightDetails: travellerForm.flightNumber ? { number: travellerForm.flightNumber } : undefined
                 },
-                paymentInfo: {
-                    amount: selectedCab.price,
-                    currency: "INR"
-                }
+                consent: "yes"
             };
 
+            console.log('Sending booking request:', bookingPayload);
             const response = await createCabBooking(bookingPayload);
             setBookingSuccess(response);
-            // Optionally clear session storage
-            // sessionStorage.removeItem('selectedCab');
         } catch (error) {
             console.error('Booking failed:', error);
             alert('Failed to process booking. Please try again.');
@@ -411,11 +442,11 @@ export default function CabReviewPage() {
                                 <div className="p-8 space-y-6">
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Base Fare</span>
-                                        <span className="text-sm font-black text-gray-900">₹{(selectedCab.price * 0.9).toFixed(0)}</span>
+                                        <span className="text-sm font-black text-gray-900">₹{(selectedCab.price - (selectedCab.tax || 0)).toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
-                                        <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">GST (12%)</span>
-                                        <span className="text-sm font-black text-gray-900">₹{(selectedCab.price * 0.1).toFixed(0)}</span>
+                                        <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Taxes & Fees</span>
+                                        <span className="text-sm font-black text-gray-900">₹{(selectedCab.tax || 0).toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Service Fee</span>
@@ -426,7 +457,7 @@ export default function CabReviewPage() {
                                         <span className="text-lg font-black text-gray-900">Grand Total</span>
                                         <div className="text-right">
                                             <div className="text-3xl font-black text-orange-500">₹{selectedCab.price.toLocaleString()}</div>
-                                            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Non-Refundable</div>
+                                            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">{selectedCab.cancellationPolicy?.includes('Free') ? 'Partially Refundable' : 'Non-Refundable'}</div>
                                         </div>
                                     </div>
                                 </div>

@@ -39,10 +39,16 @@ export const getCabLatLong = async (placeId: string) => {
  */
 export const getCabQuotes = async (searchParams: any) => {
   try {
+    console.log('Fetching cab quotes with payload:', JSON.stringify(searchParams, null, 2));
     const response = await cabsAPI.post('/search/quotes', searchParams);
+    console.log('Cab quotes response:', response.data);
     return response.data;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching cab quotes:', error);
+    if (error.response) {
+      console.error('Error Response Data:', error.response.data);
+      console.error('Error Response Status:', error.response.status);
+    }
     throw error;
   }
 };
