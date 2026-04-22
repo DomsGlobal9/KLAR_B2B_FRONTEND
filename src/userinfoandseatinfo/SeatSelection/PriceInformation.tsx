@@ -45,7 +45,7 @@ export default function PriceInformation({
             YQ: 0
         };
 
-        const fareDetail = reviewData?.data?.mappedData?.totalPriceInfo?.totalFareDetail;
+        const fareDetail = reviewData?.mappedData?.totalPriceInfo?.totalFareDetail;
 
         if (fareDetail) {
             totalFare = fareDetail.FareComponents?.TotalFare || 0;
