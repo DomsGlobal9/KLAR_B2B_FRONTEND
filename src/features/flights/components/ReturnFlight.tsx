@@ -344,7 +344,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         },
       ],
       searchModifiers: {
-        isDirectFlight: false,
+        isDirectFlight: true,
         isConnectingFlight: true,
         pft: "REGULAR"
       },

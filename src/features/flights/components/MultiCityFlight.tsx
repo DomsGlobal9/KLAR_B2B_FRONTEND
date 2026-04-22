@@ -369,7 +369,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             INFANT: travelerDetails.infants
           },
           routeInfos: routeInfos,
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
+          searchModifiers: { isDirectFlight: true, isConnectingFlight: true },
         },
       };
 
