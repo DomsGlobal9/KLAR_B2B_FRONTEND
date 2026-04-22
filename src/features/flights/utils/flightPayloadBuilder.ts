@@ -29,7 +29,7 @@ export const buildFlightSearchPayload = (
       },
     ],
     searchModifiers: { 
-      isDirectFlight: false, 
+      isDirectFlight: true, 
       isConnectingFlight: true,
       pft: ''
     },

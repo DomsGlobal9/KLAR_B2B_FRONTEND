@@ -119,7 +119,7 @@ export default function CommonSearchBarEnhanced({
         },
         routeInfos,
         searchModifiers: {
-          isDirectFlight: false,
+          isDirectFlight: true,
           isConnectingFlight: true,
         },
       },
@@ -178,7 +178,7 @@ export default function CommonSearchBarEnhanced({
         },
         routeInfos,
         searchModifiers: {
-          isDirectFlight: false,
+          isDirectFlight: true,
           isConnectingFlight: true,
         },
       },
