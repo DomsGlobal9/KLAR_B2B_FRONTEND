@@ -232,22 +232,6 @@ export default function PriceInformation({
                     <span className="font-medium">{currency} {addonsTotal.toFixed(2)}</span>
                 </div>
 
-                <div className="flex justify-between text-sm items-center">
-                    <span>Markup</span>
-                    <input
-                        type="text"
-                        value={makedPrice || ''}
-                        onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === '' || /^\d*\.?\d*$/.test(value)) {
-                                setMakedPrice(value === '' ? 0 : parseFloat(value));
-                            }
-                        }}
-                        className="w-24 text-right border rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="0"
-                    />
-                </div>
-
             </div>
 
             <div className="border-t pt-4">
