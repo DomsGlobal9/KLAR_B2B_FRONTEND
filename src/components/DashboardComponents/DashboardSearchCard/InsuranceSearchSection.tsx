@@ -1,299 +1,130 @@
-// import React from 'react'
+import React, { useState } from 'react';
+import { MapPin, Calendar, Users, Search } from 'lucide-react';
 
-// const InsuranceSearchSection = () => {
-//   return (
-//     <div>
-//       InsuranceSearchSection
-//     </div>
-//   )
-// }
+// --- Separate Components for each Tab ---
+const InternationalForm = () => <BaseInsuranceFields category="International" />;
+const AnnualMultiTripForm = () => <BaseInsuranceFields category="Annual Multi Trip" />;
+const StudentsForm = () => <BaseInsuranceFields category="Students" />;
+const GroupForm = () => <BaseInsuranceFields category="Group" />;
 
-// export default InsuranceSearchSection
+const InsuranceSearchSection: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<string>('International');
 
+  const tabs = ['International', 'Annual Multi Trip', 'Students', 'Group'];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// import React from 'react';
-// import { Search, MapPin, Calendar, Users, Info } from 'lucide-react';
-
-// const InsuranceSearchSection = () => {
-//   return (
-//     <div className="w-full max-w-6xl mx-auto p-4">
-//       {/* Search Container - Glassmorphism style from Image 2 */}
-//       <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-[2rem] p-6 lg:p-8 shadow-2xl">
-        
-//         {/* Booking ID Header - Matching Image 1 Logic with Image 2 Style */}
-//         <div className="flex flex-col md:flex-row items-center gap-4 mb-8 bg-white/5 p-4 rounded-2xl border border-white/10">
-//           <p className="text-white font-medium flex items-center gap-2 text-sm md:text-base">
-//             <Info size={18} className="text-orange-400" />
-//             Have a Flight Booking?
-//           </p>
-//           <div className="relative flex-grow w-full">
-//             <input
-//               type="text"
-//               placeholder="Enter Flight Booking ID"
-//               className="w-full bg-white/90 rounded-full py-2 px-6 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all text-gray-800 placeholder:text-gray-400"
-//             />
-//           </div>
-//           <button className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-2 rounded-full font-semibold transition-colors w-full md:w-auto cursor-pointer">
-//             Get Info
-//           </button>
-//         </div>
-
-//         {/* Main Search Inputs Grid */}
-//         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          
-//           {/* Destination Input */}
-//           <div className="relative group">
-//             <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-orange-500 transition-colors">
-//               <MapPin size={20} />
-//             </div>
-//             <input
-//               type="text"
-//               placeholder="Where are you travelling?"
-//               className="w-full bg-white rounded-full py-4 pl-14 pr-6 text-gray-800 shadow-sm border border-transparent focus:border-orange-500 focus:outline-none transition-all"
-//             />
-//           </div>
-
-//           {/* Start Date */}
-//           <div className="relative group">
-//             <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-orange-500 transition-colors">
-//               <Calendar size={20} />
-//             </div>
-//             <input
-//               type="date"
-//               className="w-full bg-white rounded-full py-4 pl-14 pr-6 text-gray-800 shadow-sm border border-transparent focus:border-orange-500 focus:outline-none transition-all appearance-none"
-//             />
-//           </div>
-
-//           {/* End Date */}
-//           <div className="relative group">
-//             <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-orange-500 transition-colors">
-//               <Calendar size={20} />
-//             </div>
-//             <input
-//               type="date"
-//               className="w-full bg-white rounded-full py-4 pl-14 pr-6 text-gray-800 shadow-sm border border-transparent focus:border-orange-500 focus:outline-none transition-all appearance-none"
-//             />
-//           </div>
-
-//           {/* Travellers Counter */}
-//           <div className="relative flex items-center bg-white rounded-full py-2 pl-6 pr-2 shadow-sm border border-transparent focus-within:border-orange-500 transition-all">
-//             <div className="flex items-center gap-3 flex-grow text-gray-500">
-//               <Users size={20} />
-//               <span className="text-gray-800">0 Travellers</span>
-//             </div>
-//             <div className="flex items-center gap-1 bg-gray-100 rounded-full p-1">
-//               <button className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white text-gray-600 transition-colors">-</button>
-//               <span className="w-6 text-center font-bold text-gray-800">0</span>
-//               <button className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white text-gray-600 transition-colors">+</button>
-//             </div>
-//           </div>
-
-//         </div>
-
-//         {/* CTA Button - Style from Image 2 */}
-//         <div className="mt-8 flex justify-end">
-//           <button className="bg-red-600 hover:bg-red-700 text-white px-10 py-4 rounded-full font-bold text-lg flex items-center gap-3 shadow-lg hover:shadow-red-500/30 transition-all transform hover:-translate-y-1 active:scale-95">
-//             <Search size={22} />
-//             View Packages
-//           </button>
-//         </div>
-
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default InsuranceSearchSection;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// import React, { useState } from 'react';
-// import { 
-//   Globe, 
-//   RotateCcw, 
-//   GraduationCap, 
-//   Users, 
-//   MapPin, 
-//   Calendar, 
-//   UserPlus, 
-//   Search 
-// } from 'lucide-react';
-
-// type TabType = 'International' | 'Annual Multi Trip' | 'Student' | 'Group';
-
-// const InsuranceSearchSection: React.FC = () => {
-//   const [activeTab, setActiveTab] = useState<TabType>('International');
-//   const [formData, setFormData] = useState({
-//     destination: '',
-//     startDate: '',
-//     endDate: '',
-//     travellers: 0
-//   });
-
-//   const tabs = [
-//     { id: 'International', icon: Globe },
-//     { id: 'Annual Multi Trip', icon: RotateCcw },
-//     { id: 'Student', icon: GraduationCap },
-//     { id: 'Group', icon: Users },
-//   ];
-
-//   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-//     const { name, value } = e.target;
-//     setFormData(prev => ({ ...prev, [name]: value }));
-//   };
-
-//   return (
-//     <div className="w-full max-w-6xl mx-auto p-4 lg:p-8">
-//       {/* Tabs Container */}
-//       <div className="flex flex-wrap gap-2 mb-6">
-//         {tabs.map((tab) => {
-//           const Icon = tab.icon;
-//           const isActive = activeTab === tab.id;
-//           return (
-//             <button
-//               key={tab.id}
-//               onClick={() => setActiveTab(tab.id as TabType)}
-//               className={`flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer
-//                 ${isActive 
-//                   ? 'bg-white text-blue-600 shadow-md' 
-//                   : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-md border border-white/30'
-//                 }`}
-//             >
-//               <Icon size={18} />
-//               {tab.id}
-//             </button>
-//           );
-//         })}
-//       </div>
-
-//       {/* Main Input Grid */}
-//       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-white/10 backdrop-blur-lg p-2 rounded-2xl lg:rounded-full border border-white/20 shadow-2xl">
-        
-//         {/* Destination Input */}
-//         <div className="relative flex items-center bg-white rounded-full px-5 py-4 focus-within:ring-2 focus-within:ring-blue-400 transition-all">
-//           <MapPin className="text-gray-400 mr-3 shrink-0" size={20} />
-//           <input
-//             type="text"
-//             name="destination"
-//             placeholder="Where are you travelling?"
-//             value={formData.destination}
-//             onChange={handleInputChange}
-//             className="w-full bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
-//           />
-//         </div>
-
-//         {/* Date Inputs - Combined for Desktop, Stacked for Mobile */}
-//         <div className="relative flex items-center bg-white rounded-full px-5 py-4 focus-within:ring-2 focus-within:ring-blue-400 transition-all">
-//           <Calendar className="text-gray-400 mr-3 shrink-0" size={20} />
-//           <div className="flex w-full gap-2">
-//             <input
-//               type="text"
-//               name="startDate"
-//               placeholder="Start Date"
-//               onFocus={(e) => (e.target.type = "date")}
-//               onBlur={(e) => (e.target.type = "text")}
-//               value={formData.startDate}
-//               onChange={handleInputChange}
-//               className="w-1/2 bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
-//             />
-//             <div className="w-[1px] h-6 bg-gray-200" />
-//             <input
-//               type="text"
-//               name="endDate"
-//               placeholder="End Date"
-//               onFocus={(e) => (e.target.type = "date")}
-//               onBlur={(e) => (e.target.type = "text")}
-//               value={formData.endDate}
-//               onChange={handleInputChange}
-//               className="w-1/2 bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
-//             />
-//           </div>
-//         </div>
-
-//         {/* Travellers Input */}
-//         <div className="relative flex items-center bg-white rounded-full px-5 py-4 focus-within:ring-2 focus-within:ring-blue-400 transition-all">
-//           <UserPlus className="text-gray-400 mr-3 shrink-0" size={20} />
-//           <input
-//             type="number"
-//             name="travellers"
-//             placeholder="Travellers"
-//             min="0"
-//             value={formData.travellers || ''}
-//             onChange={handleInputChange}
-//             className="w-full bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
-//           />
-//         </div>
-
-//         {/* Action Button */}
-//         <button className="bg-[#EF233C] hover:bg-[#D90429] text-white font-bold rounded-full py-4 px-8 flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-lg">
-//           <Search size={20} />
-//           Check Requirements
-//         </button>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default InsuranceSearchSection;
-
-
-
-
-
-
-
-import React from 'react'
-
-const InsuranceSearchSection = () => {
   return (
-    <div>
-      InsuranceSearchSection
+    <div className="w-full max-w-5xl mx-auto p-4 md:p-6 bg-transparent">
+      {/* Radio Buttons Container */}
+      <div className="flex flex-wrap items-center gap-6 mb-6">
+        {tabs.map((tab) => (
+          <label key={tab} className="flex items-center gap-2 cursor-pointer group">
+            <div className="relative flex items-center justify-center w-5 h-5">
+              <input
+                type="radio"
+                name="insurance-type"
+                className="peer appearance-none w-5 h-5 border-2 border-white/60 rounded-full checked:border-red-600 transition-all cursor-pointer"
+                checked={activeTab === tab}
+                onChange={() => setActiveTab(tab)}
+              />
+              {/* Inner Red Dot */}
+              <div className="absolute w-2.5 h-2.5 bg-red-600 rounded-full scale-0 peer-checked:scale-100 transition-transform duration-200" />
+            </div>
+            <span className={`text-sm md:text-base font-medium transition-colors ${activeTab === tab ? 'text-white' : 'text-white/70 group-hover:text-white'}`}>
+              {tab}
+            </span>
+          </label>
+        ))}
+      </div>
+
+      {/* Dynamic Form Content */}
+      <div className="transition-all duration-300">
+        {activeTab === 'International' && <InternationalForm />}
+        {activeTab === 'Annual Multi Trip' && <AnnualMultiTripForm />}
+        {activeTab === 'Students' && <StudentsForm />}
+        {activeTab === 'Group' && <GroupForm />}
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className="flex flex-col md:flex-row items-center justify-between mt-8 gap-4">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+          <p className="text-white/80 text-xs md:text-sm">
+            Live prices • Best deals guaranteed
+          </p>
+        </div>
+
+        <button className="w-full md:w-auto bg-red-600 hover:bg-red-700 active:scale-95 text-white font-bold py-3 px-8 rounded-xl flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer">
+          <Search size={18} />
+          View Packages
+        </button>
+      </div>
     </div>
-  )
+  );
+};
+
+export default InsuranceSearchSection;
+
+/** * Reusable Input Group
+ * This matches the exact visual style: Off-white background, rounded corners, icons on left.
+ */
+interface BaseFieldsProps {
+  category: string;
 }
 
-export default InsuranceSearchSection
+const BaseInsuranceFields: React.FC<BaseFieldsProps> = ({ category }) => {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Destination - Full width on all devices */}
+      <div className="md:col-span-2 relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <MapPin size={20} />
+        </div>
+        <input
+          type="text"
+          placeholder="Destination"
+          className="w-full bg-[#F3F5F7] text-gray-700 py-4.5 pl-12 pr-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-400/50 transition-all placeholder:text-gray-400"
+        />
+      </div>
+
+      {/* Start Date */}
+      <div className="relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <Calendar size={20} />
+        </div>
+        <input
+          type="text"
+          placeholder="Start Date"
+          onFocus={(e) => (e.target.type = 'date')}
+          onBlur={(e) => (e.target.type = 'text')}
+          className="w-full bg-[#F3F5F7] text-gray-700 py-4.5 pl-12 pr-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-400/50 transition-all placeholder:text-gray-400"
+        />
+      </div>
+
+      {/* End Date */}
+      <div className="relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <Calendar size={20} />
+        </div>
+        <input
+          type="text"
+          placeholder="End Date"
+          onFocus={(e) => (e.target.type = 'date')}
+          onBlur={(e) => (e.target.type = 'text')}
+          className="w-full bg-[#F3F5F7] text-gray-700 py-4.5 pl-12 pr-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-400/50 transition-all placeholder:text-gray-400"
+        />
+      </div>
+
+      {/* No. of Travelers - Full width on all devices */}
+      <div className="md:col-span-2 relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <Users size={20} />
+        </div>
+        <input
+          type="number"
+          placeholder="No. of Travelers"
+          className="w-full bg-[#F3F5F7] text-gray-700 py-4.5 pl-12 pr-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-400/50 transition-all placeholder:text-gray-400"
+        />
+      </div>
+    </div>
+  );
+};
