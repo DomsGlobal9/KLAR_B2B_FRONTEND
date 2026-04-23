@@ -569,9 +569,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       };
 
       console.log('Final Booking Payload:', payload);
-
       const bookingResponse = await initLocalBooking(payload);
-      console.log('Booking Init Response:', bookingResponse);
 
       // Store the response
       sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
