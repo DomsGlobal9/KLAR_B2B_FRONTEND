@@ -19,7 +19,7 @@ import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
 import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
 import PriceInformation from './SeatSelection/PriceInformation';
 import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
-import { getMealsAndBaggages, updateBooking } from '@/api/flightService.api';
+import { getMealsAndBaggages, updateAndBook, updateBooking } from '@/api/flightService.api';
 import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 
 interface SeatSelectionProps {
@@ -945,15 +945,15 @@ export default function SeatSelection({
       const updatePayload = {
         bookingId,
         travellers: travellersForUpdate,
-        tripjackPrice: totalBaseFare,
+        tripjackPrice: totalBaseFare + addonsTotal,
         markupPrice: roundedMarkup,
         totalPrice: totalPriceValue
       };
 
       console.log('Update Booking Payload:', JSON.stringify(updatePayload, null, 2));
-      const updateResponse = await updateBooking(updatePayload);
-      console.log('Update booking response:', updateResponse);
-
+      // const updateResponse = await updateBooking(updatePayload);
+      const updateResponse = await updateAndBook(updatePayload);
+      
       // Store selection data
       sessionStorage.setItem('seatSelection', JSON.stringify({
         seats: selectedSeats,
