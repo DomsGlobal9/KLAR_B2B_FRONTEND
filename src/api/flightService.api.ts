@@ -323,8 +323,6 @@ export const updateAndBook = async (payload: {
   }
 };
 
-
-
 export const getFlightBookings = async () => {
   try {
     const response = await apiClient.get("/book-local/my-bookings");
@@ -338,6 +336,16 @@ export const getFlightBookings = async () => {
 export const getFlightBookingsByBookingId = async (bookingId: string) => {
   try {
     const response = await apiClient.get(`/book-local/details/${bookingId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Booking validation failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getFlightBookingsByBookingIdFromTripjack = async (bookingId: string) => {
+  try {
+    const response = await apiClient.get(`/book/details/${bookingId}`);
     return response.data;
   } catch (error: any) {
     console.error("Booking validation failed:", error?.response || error);
