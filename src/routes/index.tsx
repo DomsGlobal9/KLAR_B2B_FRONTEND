@@ -4,6 +4,7 @@ import { AuthProvider } from '../features/authentication/hooks/useAuth';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
+import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -123,6 +124,9 @@ export const AppRouter = () => {
             <Route path={ROUTES.ABOUT_US} element={<ContactInfo />} />
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
+
+            {/* Insurance Search Route */}
+            <Route path="/insurance/search" element={<InsuranceSearchPage />} />
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

@@ -38,6 +38,8 @@ export const ROUTES = {
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
   PRIVACY_POLICY: '/privacy-policy',
 
+  
+
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
