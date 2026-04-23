@@ -294,7 +294,7 @@ export const updateBooking = async (payload: {
   totalPrice: number;
 }) => {
   try {
-    const response = await apiClient.put("/book/update", payload);
+    const response = await apiClient.put("/book-local/update", payload);
     return response.data;
   } catch (error: any) {
     console.error("Update Booking API failed:", error?.response || error);
