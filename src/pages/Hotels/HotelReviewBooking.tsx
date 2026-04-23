@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   FaStar,
@@ -23,16 +23,8 @@ import { ChildInfo } from '@/features/bookings/types/booking.types';
 import { Country, State, City } from 'country-state-city';
 import { formatRateComments, calculateNights } from '@/utils/hotelUtils';
 import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
-
-const loadRazorpay = () => {
-  return new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-};
+import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
+import { getMyMarkups } from '@/api/markup.api';
 
 // Helper for currency conversion (Mock implementation for common currencies back to INR)
 const convertToINR = (amount: number, currency: string = 'INR'): number => {
@@ -142,13 +134,27 @@ const HotelReviewBooking = () => {
     }, 0);
   });
 
-  const [adminMarkup] = useState(2000); // Fixed admin markup
+  const [markups, setMarkups] = useState<any[]>([]);
+  const adminMarkupInfo = useMemo(() => {
+    const item = markups.find((m: any) => m.serviceType === 'HOTELS');
+    if (!item) return { amount: 0, display: '₹0' };
+    
+    if (item.percentageMarkup) {
+      const amount = Number(baseFare) * item.percentageMarkup / 100;
+      return { amount, display: `${item.percentageMarkup}%` };
+    }
+    
+    const amount = item.fixedMarkup || 0;
+    return { amount, display: `₹${amount}` };
+  }, [markups, baseFare]);
+
+  const adminMarkup = adminMarkupInfo.amount;
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [additionalDiscount, setAdditionalDiscount] = useState(0);
   const [showRoomGoneError, setShowRoomGoneError] = useState(false);
   const [roomGoneMessage, setRoomGoneMessage] = useState('');
-
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
 
   // Traveler details
   const [title, setTitle] = useState('Mr.');
@@ -176,7 +182,7 @@ const HotelReviewBooking = () => {
     companyAddress: '',
   });
 
-  const [selectedPayment, setSelectedPayment] = useState('razorpay');
+  const [selectedPayment, setSelectedPayment] = useState('wallet');
   const [dynamicRateComments, setDynamicRateComments] = useState<string>(() => {
     // Check single room first
     const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
@@ -213,7 +219,43 @@ const HotelReviewBooking = () => {
     });
 
     fetchSpecialRequests();
+    fetchWalletInfo();
+    fetchMarkups();
   }, []);
+
+  const fetchMarkups = async () => {
+    try {
+      const response = await getMyMarkups('HOTELS');
+      if (response.data.success) {
+        setMarkups(response.data.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch markups:', error);
+    }
+  };
+
+  const fetchWalletInfo = async () => {
+    try {
+      const response = await getWalletInfo();
+      if (response.data.success) {
+        setWalletBalance(response.data.data.balance);
+      }
+    } catch (error) {
+      console.error('Failed to fetch wallet info:', error);
+    }
+  };
+
+  const fetchSpecialRequests = async () => {
+    setIsLoadingRequests(true);
+    try {
+      const requests = await getSpecialRequests();
+      setSpecialRequests(requests);
+    } catch (error: any) {
+      console.error('Failed to fetch special requests:', error.message);
+    } finally {
+      setIsLoadingRequests(false);
+    }
+  };
 
   // Sync rate comments and description if they arrive via hydration or state updates
   useEffect(() => {
@@ -229,18 +271,6 @@ const HotelReviewBooking = () => {
       }
     }
   }, [selectedRoom, selectedRoomsState, hotelData, dynamicRateComments]);
-
-  const fetchSpecialRequests = async () => {
-    setIsLoadingRequests(true);
-    try {
-      const requests = await getSpecialRequests();
-      setSpecialRequests(requests);
-    } catch (error: any) {
-      console.error('Failed to fetch special requests:', error.message);
-    } finally {
-      setIsLoadingRequests(false);
-    }
-  };
 
   const handleRequestToggle = (code: string) => {
     setSelectedRequests((prev) =>
@@ -656,64 +686,34 @@ const HotelReviewBooking = () => {
         precheckResponse.statusCode === 200
       ) {
         // --- PAYMENT INTERCEPTION ---
-        if (selectedPayment === 'razorpay') {
-          console.log('Phase 1.5: Processing Payment');
-          await new Promise(async (resolve, reject) => {
-            try {
-              const loaded = await loadRazorpay();
-              if (!loaded) throw new Error('Razorpay SDK failed to load. Are you online?');
+        if (selectedPayment === 'wallet') {
+          console.log('Phase 1.5: Processing Wallet Payment');
+          if (walletBalance === null || walletBalance < totalAmount) {
+            const errorMsg = `Insufficient wallet balance. Required: ₹${Math.round(totalAmount).toLocaleString()}, Available: ₹${walletBalance?.toLocaleString() || '0'}`;
+            alert(errorMsg);
+            throw new Error(errorMsg);
+          }
 
-              const paymentServiceUrl = import.meta.env.VITE_PAYMENT_SERVICE_URL || 'http://localhost:5004';
-              const orderRes = await fetch(`${paymentServiceUrl}/api/payment/create-order`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: totalAmount, currency: 'INR', receipt: demandBookingId })
-              });
-              const orderData = await orderRes.json();
-              if (!orderRes.ok || !orderData.success) throw new Error(orderData?.error || 'Failed to create payment order');
+          const debitPayload = {
+            amount: Math.round(totalAmount),
+            referenceType: 'HOTEL_BOOKING',
+            referenceId: demandBookingId,
+            description: `Hotel Booking payment for ${hotelData.name}`
+          };
 
-              const options = {
-                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                amount: orderData.order.amount,
-                currency: orderData.order.currency,
-                name: "Klar Travels",
-                description: `Booking for ${hotelData.name}`,
-                order_id: orderData.order.id,
-                handler: async function (response: any) {
-                  const verifyRes = await fetch(`${paymentServiceUrl}/api/payment/verify`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      razorpay_order_id: response.razorpay_order_id,
-                      razorpay_payment_id: response.razorpay_payment_id,
-                      razorpay_signature: response.razorpay_signature
-                    })
-                  });
-                  const verifyData = await verifyRes.json();
-                  if (verifyRes.ok && verifyData.success) {
-                    resolve(true);
-                  } else {
-                    reject(new Error("Payment Verification Failed by server."));
-                  }
-                },
-                prefill: {
-                  name: `${firstName} ${lastName}`,
-                  email: email,
-                  contact: mobile
-                },
-                theme: {
-                  color: "#E81919"
-                }
-              };
-              const rzp = new (window as any).Razorpay(options);
-              rzp.on('payment.failed', function (response: any) {
-                reject(new Error(response.error.description || "Payment failed"));
-              });
-              rzp.open();
-            } catch (err) {
-              reject(err);
+          try {
+            const debitResponse = await deductWalletBalance(debitPayload);
+            if (!debitResponse.data.success) {
+              throw new Error(debitResponse.data.message || 'Wallet deduction failed');
             }
-          });
+            console.log('Wallet deduction successful:', debitResponse.data);
+            // Deduct locally to update UI if needed (though we navigate away)
+            setWalletBalance(debitResponse.data.data.newBalance);
+          } catch (err: any) {
+            const errMsg = err.response?.data?.message || err.message || 'Wallet payment failed';
+            alert(`Wallet Payment Failed: ${errMsg}`);
+            throw new Error(errMsg);
+          }
         }
 
         console.log('Phase 2: Commit');
@@ -1775,8 +1775,8 @@ const HotelReviewBooking = () => {
                     </div>
 
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Admin Markup</span>
-                      <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString()}</span>
+                      <span className="text-gray-500 font-medium">Admin Markup ({adminMarkupInfo.display})</span>
+                      <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
 
 
@@ -1840,8 +1840,7 @@ const HotelReviewBooking = () => {
                   </h4>
                   <div className="space-y-2 text-[11px]">
                     {[
-                      { id: 'razorpay', label: 'Payment Gateway', desc: 'Book your stay securely via Cards, UPI, NetBanking' },
-                      { id: 'wallet', label: 'Wallet Balance', desc: 'Pay via Wallet' },
+                      { id: 'wallet', label: 'Wallet Balance', desc: walletBalance !== null ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
                     ].map((option) => (
                       <label
                         key={option.id}

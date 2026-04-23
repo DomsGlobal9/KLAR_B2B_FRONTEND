@@ -23,6 +23,8 @@ import Footer from '@/components/layout/Footer';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import { createCabBooking } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
+import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
+import { getMyMarkups } from '@/api/markup.api';
 
 export default function CabReviewPage() {
     const navigate = useNavigate();
@@ -38,12 +40,14 @@ export default function CabReviewPage() {
         email: '',
         pan: '',
         phone: '',
-        flightNumber: '',
         specialRequest: ''
     });
     const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
     const [confirmed, setConfirmed] = useState(false);
     const [bookingSuccess, setBookingSuccess] = useState<any>(null);
+    const [walletBalance, setWalletBalance] = useState<number | null>(null);
+    const [selectedPayment, setSelectedPayment] = useState('wallet'); // default to wallet
+    const [markups, setMarkups] = useState<any[]>([]);
 
     useEffect(() => {
         const storedCab = sessionStorage.getItem('selectedCab');
@@ -63,7 +67,32 @@ export default function CabReviewPage() {
            sessionStorage.setItem('redirectPath', '/cabs/review');
            navigate('/login');
         }
+
+        fetchWalletInfo();
+        fetchMarkups();
     }, [navigate, token]);
+
+    const fetchMarkups = async () => {
+        try {
+            const response = await getMyMarkups('CABS');
+            if (response.data.success) {
+                setMarkups(response.data.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch markups:', error);
+        }
+    };
+
+    const fetchWalletInfo = async () => {
+        try {
+            const response = await getWalletInfo();
+            if (response.data.success) {
+                setWalletBalance(response.data.data.balance);
+            }
+        } catch (error) {
+            console.error('Failed to fetch wallet info:', error);
+        }
+    };
 
     // Removed hardcoded travellersList for strictly dynamic behavior
     const travellersList: any[] = []; 
@@ -91,6 +120,30 @@ export default function CabReviewPage() {
 
         setIsSubmitting(true);
         try {
+            const totalAmount = finalCabPrice;
+
+            if (selectedPayment === 'wallet') {
+                if (walletBalance === null || walletBalance < totalAmount) {
+                    const errorMsg = `Insufficient wallet balance. Required: ₹${totalAmount.toLocaleString()}, Available: ₹${walletBalance?.toLocaleString() || '0'}`;
+                    alert(errorMsg);
+                    setIsSubmitting(false);
+                    return;
+                }
+
+                const debitPayload = {
+                    amount: Math.round(totalAmount),
+                    referenceType: 'CAB_BOOKING',
+                    referenceId: `cab-${Date.now()}`,
+                    description: `Cab Booking from ${searchParams.from.split(',')[0]} to ${searchParams.to.split(',')[0]}`
+                };
+
+                const debitResponse = await deductWalletBalance(debitPayload);
+                if (!debitResponse.data.success) {
+                    throw new Error(debitResponse.data.message || 'Wallet deduction failed');
+                }
+                setWalletBalance(debitResponse.data.data.newBalance);
+            }
+
             const q = selectedCab.rawQuote;
             const bookingPayload = {
                 journeyInfo: {
@@ -129,9 +182,9 @@ export default function CabReviewPage() {
                     firstName: travellerForm.firstName,
                     lastName: travellerForm.lastName,
                     email: travellerForm.email,
-                    phone: travellerForm.phone,
-                    flightDetails: travellerForm.flightNumber ? { number: travellerForm.flightNumber } : undefined
+                    phone: travellerForm.phone
                 },
+                userId: user?.userId || user?.id || user?._id || localStorage.getItem('userId'),
                 consent: "yes"
             };
 
@@ -178,6 +231,23 @@ export default function CabReviewPage() {
             </div>
         );
     }
+
+    const getMarkupForService = (serviceType: string) => {
+        const markup = markups.find(m => m.serviceType === serviceType);
+        if (!markup) return { percentage: 0, fixed: 0 };
+        return {
+            percentage: markup.percentageMarkup || 0,
+            fixed: markup.fixedMarkup || 0
+        };
+    };
+
+    const cabPrice = selectedCab?.price || 0;
+    const cabMarkupDetails = getMarkupForService('CABS');
+    const cabMarkupDisplay = cabMarkupDetails.percentage > 0 
+        ? `${cabMarkupDetails.percentage}%` 
+        : `₹${cabMarkupDetails.fixed}`;
+    const cabMarkupAmount = (cabPrice * cabMarkupDetails.percentage / 100) + cabMarkupDetails.fixed;
+    const finalCabPrice = cabPrice + cabMarkupAmount;
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col pt-16 font-outfit">
@@ -276,7 +346,7 @@ export default function CabReviewPage() {
                                     <button className="text-blue-500 text-xs font-bold hover:underline underline-offset-4 transition-all">View policies</button>
                                 </div>
                                 <div className="mt-4 sm:mt-0 pt-4 sm:pt-0 sm:text-right">
-                                    <div className="text-2xl font-black text-gray-900">₹{selectedCab.price.toLocaleString()}</div>
+                                    <div className="text-2xl font-black text-gray-900">₹{finalCabPrice.toLocaleString()}</div>
                                     <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Inc. GST</div>
                                 </div>
                             </div>
@@ -378,6 +448,39 @@ export default function CabReviewPage() {
                             </div>
                         </div>
 
+                        {/* Payment Options */}
+                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div className="w-full px-8 py-5 border-b border-gray-50">
+                                <h2 className="text-lg font-bold text-gray-900 font-outfit">Payment Method</h2>
+                            </div>
+                            <div className="p-8 space-y-4">
+                                {[
+                                    { id: 'wallet', label: 'Wallet Balance', desc: walletBalance !== null ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
+                                ].map((option) => (
+                                    <label
+                                        key={option.id}
+                                        className={`flex items-start gap-4 p-4 border rounded-2xl cursor-pointer transition-all ${selectedPayment === option.id
+                                            ? 'bg-blue-50 border-blue-400 shadow-sm'
+                                            : 'border-gray-100 hover:bg-gray-50'
+                                            }`}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="payment"
+                                            value={option.id}
+                                            checked={selectedPayment === option.id}
+                                            onChange={() => setSelectedPayment(option.id)}
+                                            className="mt-1 w-5 h-5 text-blue-600 focus:ring-blue-500"
+                                        />
+                                        <div>
+                                            <p className="font-bold text-gray-900 text-sm">{option.label}</p>
+                                            <p className="text-xs text-gray-500 leading-relaxed">{option.desc}</p>
+                                        </div>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
                         {/* Process Steps */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {[
@@ -425,7 +528,7 @@ export default function CabReviewPage() {
                                 </>
                             ) : (
                                 <>
-                                    Pay ₹{selectedCab.price.toLocaleString()} Now
+                                    Pay ₹{Math.round(finalCabPrice).toLocaleString()} Now
                                     <ArrowRight className="w-5 h-5" />
                                 </>
                             )}
@@ -452,11 +555,15 @@ export default function CabReviewPage() {
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Service Fee</span>
                                         <span className="text-sm font-black text-green-600 font-bold uppercase tracking-widest">Free</span>
                                     </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Admin Markup ({cabMarkupDisplay})</span>
+                                        <span className="text-sm font-black text-gray-900">₹{cabMarkupAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                    </div>
                                     
                                     <div className="pt-6 border-t border-gray-100 flex justify-between items-center">
                                         <span className="text-lg font-black text-gray-900">Grand Total</span>
                                         <div className="text-right">
-                                            <div className="text-3xl font-black text-orange-500">₹{selectedCab.price.toLocaleString()}</div>
+                                            <div className="text-3xl font-black text-orange-500">₹{Math.round(finalCabPrice).toLocaleString()}</div>
                                             <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">{selectedCab.cancellationPolicy?.includes('Free') ? 'Partially Refundable' : 'Non-Refundable'}</div>
                                         </div>
                                     </div>

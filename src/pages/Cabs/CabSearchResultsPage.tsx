@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Filter, Car, IndianRupee, Clock, Info, ShieldCheck, Search, Loader2, Star, Users, Briefcase, Check } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
@@ -15,16 +15,18 @@ export default function CabSearchResultsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchParams, setSearchParams] = useState<any>(null);
-    
-    // Filters
     const [activeFilter, setActiveFilter] = useState<'all' | 'sedan' | 'suv' | 'luxury'>('all');
+    const hasFetched = useRef(false);
 
     useEffect(() => {
+        if (hasFetched.current) return;
+
         const storedParams = sessionStorage.getItem('cabSearchParams');
         if (storedParams) {
             const parsed = JSON.parse(storedParams);
             setSearchParams(parsed);
             fetchQuotes(parsed);
+            hasFetched.current = true;
         } else {
             navigate('/dashboard');
         }

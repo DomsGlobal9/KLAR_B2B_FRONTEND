@@ -81,6 +81,21 @@ export const getCabBookingDetails = async (bookingIds: string) => {
   }
 };
 
+/**
+ * Get user's cab bookings from DB
+ */
+export const getMyCabBookings = async (userId: string) => {
+  try {
+    const response = await cabsAPI.get('/booking/my-bookings', {
+      params: { userId }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching my cab bookings:', error);
+    throw error;
+  }
+};
+
 export default {
   searchCabLocations,
   getCabLatLong,

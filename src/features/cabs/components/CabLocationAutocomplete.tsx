@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AsyncSelect from 'react-select/async';
 import { MapPin, Loader2 } from 'lucide-react';
+import { searchCabLocations, getCabLatLong } from '@/api/cabs.api';
 
 interface CabLocationAutocompleteProps {
   value: string;
@@ -11,8 +12,8 @@ interface CabLocationAutocompleteProps {
 }
 
 /**
- * CabLocationAutocomplete - Free OpenStreetMap (Photon) version
- * No API key required, zero-config, worldwide coverage.
+ * CabLocationAutocomplete - Local Proxy version (Powered by TripJack)
+ * Uses the local cabs-service as a proxy to avoid CORS/503 issues and billing.
  */
 export default function CabLocationAutocomplete({
   value,
@@ -32,44 +33,59 @@ export default function CabLocationAutocomplete({
     }
   }, [value]);
 
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   /**
-   * Fetches suggestions from Photon (OpenStreetMap) API
+   * Fetches suggestions via the local cabs-service proxy with a small debounce
    */
-  const loadOptions = async (inputValue: string) => {
-    if (inputValue.length < 3) return [];
-
-    try {
-        // Photon API is free and fast
-        const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(inputValue)}&limit=10`);
-        const data = await response.json();
-
-        if (!data.features) return [];
-
-        return data.features.map((feature: any) => {
-            const props = feature.properties;
-            const name = props.name || '';
-            const city = props.city || props.state || '';
-            const country = props.country || '';
-            
-            // Construct a clean, professional label
-            const labelParts = [name, city, country].filter(p => p !== '' && p !== name);
-            const fullLabel = labelParts.length > 0 ? `${name}, ${labelParts.join(', ')}` : name;
-
-            return {
-                label: fullLabel,
-                value: feature, // Full GeoJSON feature for resolution
-            };
-        });
-    } catch (error) {
-        console.error("Photon Autocomplete fetch error:", error);
-        return [];
+  const loadOptions = (inputValue: string, callback: (options: any[]) => void) => {
+    if (inputValue.length < 3) {
+      callback([]);
+      return;
     }
+
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    setIsLoading(true);
+    
+    timeoutRef.current = setTimeout(async () => {
+      try {
+        const response = await searchCabLocations(inputValue);
+        
+        if (!response.success || !response.data?.places) {
+          callback([]);
+          return;
+        }
+
+        const options = response.data.places.map((place: any) => ({
+          label: place.displayLabel || place.name,
+          value: place.value || place.id,
+        }));
+        callback(options);
+      } catch (error) {
+        console.error("[Autocomplete] Search error:", error);
+        callback([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }, 400);
   };
 
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
   /**
-   * Handles selection and extracts coordinates/metadata
+   * Handles selection and resolves lat/long via local backend
    */
-  const handleSelect = (selection: any) => {
+  const handleSelect = async (selection: any) => {
     if (!selection) {
       setValueState(null);
       onChange('');
@@ -77,25 +93,35 @@ export default function CabLocationAutocomplete({
     }
 
     setValueState(selection);
-    const feature = selection.value;
+    const placeId = selection.value;
     const description = selection.label;
 
-    if (feature && feature.geometry && feature.geometry.coordinates) {
-        // Photon returns [longitude, latitude]
-        const [long, lat] = feature.geometry.coordinates;
-        
-        const props = feature.properties;
-        const city = props.city || props.state || props.name || '';
-        const country = props.country || '';
-
-        onChange(description, { 
-            lat, 
-            long, 
-            city, 
-            country 
-        });
-    } else {
+    if (!placeId) {
         onChange(description);
+        return;
+    }
+
+    setIsLoading(true);
+    try {
+        const response = await getCabLatLong(placeId);
+        
+        if (response.success && response.data) {
+            const { location, address } = response.data;
+            onChange(description, { 
+                lat: location.lat, 
+                long: location.lng || location.long, 
+                city: address?.city || '', 
+                country: address?.country || '' 
+            });
+        } else {
+            console.warn("[Autocomplete] Lat/Long resolution failed:", response);
+            onChange(description);
+        }
+    } catch (error) {
+        console.error("[Autocomplete] Selection error:", error);
+        onChange(description);
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -109,23 +135,16 @@ export default function CabLocationAutocomplete({
         )}
       </div>
       <AsyncSelect
-        cacheOptions
         loadOptions={loadOptions}
         value={valueState}
         onChange={handleSelect}
-        onInputChange={(val) => {
-            if (val.length > 0) setIsLoading(true);
-            else setIsLoading(false);
-        }}
-        // Stop loading spinner once options are loaded
         noOptionsMessage={({ inputValue }) => {
             if (inputValue.length < 3) return "Type at least 3 characters...";
             return "No locations found";
         }}
-        onBlur={() => setIsLoading(false)}
         placeholder={placeholder}
         isClearable
-        className="free-places-autocomplete"
+        className="local-proxy-autocomplete"
         classNamePrefix="react-select"
         styles={{
           input: (provided) => ({

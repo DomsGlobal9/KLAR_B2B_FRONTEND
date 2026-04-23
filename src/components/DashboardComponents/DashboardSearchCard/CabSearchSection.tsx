@@ -74,8 +74,8 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
         const isValid = validate();
         if (isValid) {
             const searchParams = {
-                journeyType: cabMode === 'airport' ? 'airport_transfer' : cabMode,
-                tripType: cabMode === 'outstation' ? 'round_trip' : 'oneway',
+                journeyType: cabMode === 'airport' ? 'airport_transfer' : cabMode.toLowerCase(),
+                tripType: (cabMode === 'outstation' && returnDateRaw) ? 'roundtrip' : 'oneway',
                 pickupDate: pickupDateRaw.replace('T', ' '), // Format: 2025-05-24 10:00
                 origin: fromPoints ? {
                     type: "location",
@@ -100,7 +100,8 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 passengers,
                 bags,
                 from,
-                to
+                to,
+                returnDate: (cabMode === 'outstation' && returnDateRaw) ? returnDateRaw.replace('T', ' ') : undefined
             };
             sessionStorage.setItem('cabSearchParams', JSON.stringify(searchParams));
             navigate('/cabs/search');
