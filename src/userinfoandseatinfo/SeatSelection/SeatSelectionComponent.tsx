@@ -52,12 +52,10 @@ export default function SeatSelectionComponent({
     setSelectedTravelerForSeat,
     showSeatLimitWarning,
     setShowSeatLimitWarning,
-    showSeatDisclaimer,
     setSelectedSeatPrices,
     flightDetails,
     getFlightInfoBySegmentId,
-    seatApiError,
-    onRetrySeatMap
+    seatApiError
 }: SeatSelectionComponentProps) {
 
     const getSeatColor = (status: Seat['status']) => {
