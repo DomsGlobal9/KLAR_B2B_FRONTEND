@@ -29,6 +29,7 @@ export default function PriceInformation({
     handleContinue,
     walletData,
 }: PriceInformationProps) {
+    
 
     const calculateMarkup = (totalFare: number) => {
         if (!makedPrice || !makedPrice?.services?.length) {

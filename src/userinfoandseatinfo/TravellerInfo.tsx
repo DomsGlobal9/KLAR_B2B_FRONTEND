@@ -570,6 +570,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
       console.log('Final Booking Payload:', payload);
       const bookingResponse = await initLocalBooking(payload);
+      if (bookingResponse.success && bookingResponse.data.travellers) {
+        const travellerIds = bookingResponse.data.travellers.map((t: any) => t.travellerId);
+        sessionStorage.setItem('travellerIds', JSON.stringify(travellerIds));
+      }
+      console.log("^^^^^^^^^^^", JSON.stringify(bookingResponse, null, 2));
 
       // Store the response
       sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
