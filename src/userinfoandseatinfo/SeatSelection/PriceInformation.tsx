@@ -60,7 +60,7 @@ export default function PriceInformation({
     const getPricingInfo = () => {
         let totalFare = 0;
         let baseFare = 0;
-        let currency = 'INR';
+        let currency = '₹';
 
         let taxBreakdown = {
             AGST: 0,
