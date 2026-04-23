@@ -280,11 +280,15 @@ export default function PriceInformation({
                 </div>
 
                 {walletData && (
-                    <div className="flex justify-between text-sm mt-2">
-                        <span className="text-gray-600">Wallet Balance</span>
-                        <span className="font-medium text-green-600">
-                            {currency} {(walletData?.balance || 0).toFixed(2)}
-                        </span>
+                    <div className="mt-3 mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-700 font-medium">
+                                Wallet Balance
+                            </span>
+                            <span className="text-sm font-semibold text-green-600">
+                                {currency} {(walletData?.balance || 0).toFixed(2)}
+                            </span>
+                        </div>
                     </div>
                 )}
 
