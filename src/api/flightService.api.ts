@@ -301,3 +301,4 @@ export const updateBooking = async (payload: {
     throw error;
   }
 };
+
