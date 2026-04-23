@@ -280,3 +280,23 @@ export const validateBooking = async (payload: {
     throw error;
   }
 };
+
+export const getFlightBookings = async () => {
+  try {
+    const response = await apiClient.get("/book-local/my-bookings");
+    return response.data;
+  } catch (error: any) {
+    console.error("Booking validation failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const getFlightBookingsByBookingId = async (bookingId: string) => {
+  try {
+    const response = await apiClient.get(`/book-local/details/${bookingId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Booking validation failed:", error?.response || error);
+    throw error;
+  }
+};
