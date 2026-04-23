@@ -20,6 +20,7 @@ import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@
 import PriceInformation from './SeatSelection/PriceInformation';
 import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
 import { getMealsAndBaggages } from '@/api/flightService.api';
+import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -79,7 +80,7 @@ export default function SeatSelection({
   const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<Array<{ [key: string]: number }>>([]);
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
-  const [makedPrice, setMakedPrice] = useState(0);
+  const [makedPrice, setMakedPrice] = useState<any>(null);
   const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
   const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
   const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>({});
@@ -96,6 +97,7 @@ export default function SeatSelection({
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   const [reviewData, setReviewData] = useState<any>(null);
+  const [walletData, setWalletData] = useState<any>(null);
 
   useEffect(() => {
     const getSegmentInfoFromReviewData = () => {
@@ -112,6 +114,42 @@ export default function SeatSelection({
 
     getSegmentInfoFromReviewData();
   }, []);
+
+  useEffect(() => {
+    const fetchMarkup = async () => {
+      try {
+        const response = await getMarkupByServiceName('FLIGHTS');
+        // console.log('Markup API Response:', response);
+        if (response.data.success === true) {
+          console.log("The response @#@#@#@!#@!#@#", response.data.data);
+        }
+        const markupData = response.data.data;
+        setMakedPrice(markupData);
+      }
+      catch (error: any) {
+        console.log("Something went wrong ....");
+        return;
+      }
+    };
+
+    fetchMarkup();
+  }, []);
+
+  useEffect(() => {
+  const fetchWallet = async () => {
+    try {
+      const response = await getUserWallet();
+      if (response?.data?.success) {
+        setWalletData(response.data.data);
+        console.log('Wallet Data:', response.data.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch wallet:', error);
+    }
+  };
+
+  fetchWallet();
+}, []);
 
   useEffect(() => {
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
@@ -131,53 +169,96 @@ export default function SeatSelection({
 
   useEffect(() => {
     const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
+    console.log('Raw storedTravelerInfo:', storedTravelerInfo);
+
     if (storedTravelerInfo) {
       try {
         const parsedInfo = JSON.parse(storedTravelerInfo);
+        console.log('Parsed traveler info structure:', parsedInfo);
         setTravelerInfo(parsedInfo);
 
         let totalTravelers = 0;
+
+        // Case 1: Check for travelers array (most common)
         if (parsedInfo.travelers && Array.isArray(parsedInfo.travelers)) {
           totalTravelers = parsedInfo.travelers.length;
-        } else if (parsedInfo.travelers && typeof parsedInfo.travelers === 'object' && 'adults' in parsedInfo.travelers) {
+          console.log('Found travelers array, count:', totalTravelers);
+        }
+        // Case 2: Check for passengers array
+        else if (parsedInfo.passengers && Array.isArray(parsedInfo.passengers)) {
+          totalTravelers = parsedInfo.passengers.filter((p: any) =>
+            p.type === 'adult' || p.type === 'child' || p.age >= 2
+          ).length;
+          console.log('Found passengers array, count:', totalTravelers);
+        }
+        // Case 3: Check for travelers object with adults/children
+        else if (parsedInfo.travelers && typeof parsedInfo.travelers === 'object' && 'adults' in parsedInfo.travelers) {
           const adults = parseInt(parsedInfo.travelers.adults) || 0;
           const children = parseInt(parsedInfo.travelers.children) || 0;
           totalTravelers = adults + children;
-        } else if (parsedInfo.passengers) {
-          totalTravelers = parsedInfo.passengers.filter((p: any) =>
-            p.type === 'adult' || p.type === 'child'
-          ).length;
-        } else if (Array.isArray(parsedInfo)) {
-
-          totalTravelers = parsedInfo.filter((p: any) =>
-            p.age >= 2
-          ).length;
+          console.log('Found travelers object with adults/children:', totalTravelers);
         }
-
-        if (totalTravelers === 0) {
+        // Case 4: Check for direct adult/child count in root
+        else if (('adults' in parsedInfo || 'children' in parsedInfo) && !parsedInfo.travelers) {
+          const adults = parseInt(parsedInfo.adults) || 0;
+          const children = parseInt(parsedInfo.children) || 0;
+          totalTravelers = adults + children;
+          console.log('Found adults/children in root:', totalTravelers);
+        }
+        // Case 5: Check for individual traveler fields
+        else {
+          let adultCount = 0;
+          let childCount = 0;
 
           for (const key in parsedInfo) {
-            if (Array.isArray(parsedInfo[key]) && parsedInfo[key].length > 0) {
-              totalTravelers = parsedInfo[key].length;
-              break;
+            if (key.match(/^adultsTitle\d+$/)) {
+              adultCount++;
             }
+            if (key.match(/^childrenTitle\d+$/)) {
+              childCount++;
+            }
+          }
+
+          if (adultCount > 0 || childCount > 0) {
+            totalTravelers = adultCount + childCount;
+            console.log('Found individual traveler fields - adults:', adultCount, 'children:', childCount, 'total:', totalTravelers);
           }
         }
 
-        if (totalTravelers === 0) {
-          totalTravelers = 1;
+        // Case 6: Last resort - check if it's an array itself
+        if (totalTravelers === 0 && Array.isArray(parsedInfo)) {
+          totalTravelers = parsedInfo.length;
+          console.log('ParsedInfo is an array, length:', totalTravelers);
         }
 
+        // Final fallback to 1 if still 0
+        if (totalTravelers === 0) {
+          totalTravelers = 1;
+          console.log('No traveler data found, defaulting to 1');
+        }
+
+        console.log('Setting travelerCount to:', totalTravelers);
         setTravelerCount(totalTravelers);
         setMaxSelections(totalTravelers);
+
       } catch (error) {
+        console.error('Error parsing travelerInfo:', error);
         setTravelerCount(1);
         setMaxSelections(1);
       }
     } else {
+      console.log('No travelerInfo found in sessionStorage');
       setTravelerCount(1);
       setMaxSelections(1);
     }
+  }, []);
+
+  useEffect(() => {
+    console.log('=== SESSION STORAGE CONTENTS ===');
+    console.log('travelerInfo:', sessionStorage.getItem('travelerInfo'));
+    console.log('priceAvailabilityResponse:', sessionStorage.getItem('priceAvailabilityResponse')?.substring(0, 200));
+    console.log('seatMapResponse:', sessionStorage.getItem('seatMapResponse')?.substring(0, 200));
+    console.log('================================');
   }, []);
 
   useEffect(() => {
@@ -192,80 +273,61 @@ export default function SeatSelection({
   useEffect(() => {
     if (travelerCount > 0) {
       setSelectedMealsPerTraveler(Array(travelerCount).fill({}));
-    }
-  }, [travelerCount]);
-
-  useEffect(() => {
-    if (travelerCount > 0 && availableSegments.length > 0) {
-      setSelectedMealsPerTravelerPerSegment(prev => {
-        const updated = { ...prev };
-
-        for (let i = 0; i < travelerCount; i++) {
-          if (!updated[i]) {
-            updated[i] = {};
-          }
-
-          availableSegments.forEach(segmentId => {
-            if (!updated[i]![segmentId]) {
-              updated[i]![segmentId] = {};
-            }
-          });
-        }
-
-        return updated;
-      });
-
-      setSelectedBaggagePerTravelerPerSegment(prev => {
-        const updated = { ...prev };
-
-        for (let i = 0; i < travelerCount; i++) {
-          const traveler = updated[i] ?? (updated[i] = {});
-
-          availableSegments.forEach(segmentId => {
-            if (!traveler[segmentId]) {
-              traveler[segmentId] = {};
-            }
-          });
-        }
-
-        return updated;
-      });
-    }
-  }, [availableSegments, travelerCount]);
-
-  useEffect(() => {
-    if (travelerCount > 0) {
-      setSelectedMealsPerTraveler(Array(travelerCount).fill({}));
+      setSelectedBaggagePerTraveler(Array(travelerCount).fill({}));
       setSelectedSeatsPerTraveler(Array(travelerCount).fill([]));
 
-      // Initialize per traveler per segment seat selection
-      const initialSeatsPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } } = {};
-      for (let i = 0; i < travelerCount; i++) {
-        initialSeatsPerSegment[i] = {};
-      }
-      setSelectedSeatsPerTravelerPerSegment(initialSeatsPerSegment);
-    }
-  }, [travelerCount]);
-
-  useEffect(() => {
-    if (travelerCount > 0 && availableSegments.length > 0) {
-      setSelectedSeatsPerTravelerPerSegment(prev => {
-        const updated = { ...prev };
-
-        for (let i = 0; i < travelerCount; i++) {
-          const traveler = updated[i] ?? (updated[i] = {});
-
-          availableSegments.forEach(segmentId => {
-            if (!traveler[segmentId]) {
-              traveler[segmentId] = '';
+      // Only initialize if we have available segments
+      if (availableSegments.length > 0) {
+        // Initialize per traveler per segment seat selection
+        setSelectedSeatsPerTravelerPerSegment(prev => {
+          const updated = { ...prev };
+          for (let i = 0; i < travelerCount; i++) {
+            if (!updated[i]) {
+              updated[i] = {};
             }
-          });
-        }
+            availableSegments.forEach(segmentId => {
+              if (updated[i][segmentId] === undefined) {
+                updated[i][segmentId] = '';
+              }
+            });
+          }
+          return updated;
+        });
 
-        return updated;
-      });
+        // Initialize meals per traveler per segment
+        setSelectedMealsPerTravelerPerSegment(prev => {
+          const updated = { ...prev };
+          for (let i = 0; i < travelerCount; i++) {
+            if (!updated[i]) {
+              updated[i] = {};
+            }
+            availableSegments.forEach(segmentId => {
+              if (!updated[i][segmentId]) {
+                updated[i][segmentId] = {};
+              }
+            });
+          }
+          return updated;
+        });
+
+        // Initialize baggage per traveler per segment
+        setSelectedBaggagePerTravelerPerSegment(prev => {
+          const updated = { ...prev };
+          for (let i = 0; i < travelerCount; i++) {
+            if (!updated[i]) {
+              updated[i] = {};
+            }
+            availableSegments.forEach(segmentId => {
+              if (!updated[i][segmentId]) {
+                updated[i][segmentId] = {};
+              }
+            });
+          }
+          return updated;
+        });
+      }
     }
-  }, [availableSegments, travelerCount]);
+  }, [travelerCount, availableSegments]);
 
   useEffect(() => {
     const seatsByTraveler: string[][] = [];
@@ -1421,7 +1483,7 @@ export default function SeatSelection({
                   availableSegments={availableSegments}
                   currentSegmentIdForMeals={currentSegmentIdForMeals}
                   setCurrentSegmentIdForMeals={setCurrentSegmentIdForMeals}
-                  selectedTravelerForMeals={selectedTravelerForMeals}  
+                  selectedTravelerForMeals={selectedTravelerForMeals}
                   setSelectedTravelerForMeals={setSelectedTravelerForMeals}
                   selectedMealsPerTravelerPerSegment={selectedMealsPerTravelerPerSegment}
                   setSelectedMealsPerTravelerPerSegment={setSelectedMealsPerTravelerPerSegment}
@@ -1451,6 +1513,7 @@ export default function SeatSelection({
               isProcessing={isProcessing}
               handleContinue={handleContinue}
               getFlightInfoBySegmentId={getFlightInfoBySegmentId}
+              walletData={walletData}
             />
           </div>
         </div>

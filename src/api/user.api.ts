@@ -73,6 +73,16 @@ export interface GetMyMarkupResponse {
   };
 }
 
+export interface WalletResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    balance: number;
+    currency: string;
+    transactions?: any[];
+  };
+}
+
 /**
  * Get Current User Profile
  * @returns 
@@ -112,3 +122,20 @@ export const getMyMarkup = () => {
 export const deleteMarkupByServiceType = (serviceType: string) => {
   return API.delete(`/user/markup/${serviceType}`)
 }
+
+/**
+ * Get Markup by Service Name
+ * @param serviceType - Type of service (e.g., TOUR_PACKAGES)
+ * @returns 
+ */
+export const getMarkupByServiceName = (serviceType: string) => {
+  return API.get(`/user/markup/my-markup?serviceType=${serviceType}`);
+};
+
+/**
+ * Get User Wallet Information
+ * @returns Wallet details including balance and transactions
+ */
+export const getUserWallet = () => {
+  return API.get<WalletResponse>('/user/wallet');
+};

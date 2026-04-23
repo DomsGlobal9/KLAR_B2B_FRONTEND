@@ -7,12 +7,13 @@ interface PriceInformationProps {
     selectedSeatPrices: { seatId: string; price: number; segmentId?: string; seatNumber?: string }[];
     selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } };
     selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } };
-    makedPrice: number;
+    makedPrice: any;
     setMakedPrice: (price: number) => void;
     bookingError: string | React.ReactNode | null;
     isProcessing: boolean;
     handleContinue: () => void;
     getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string } | null;
+    walletData: any;
 }
 
 export default function PriceInformation({
@@ -23,16 +24,43 @@ export default function PriceInformation({
     selectedMealsPerTravelerPerSegment,
     selectedBaggagePerTravelerPerSegment,
     makedPrice,
-    setMakedPrice,
     bookingError,
     isProcessing,
     handleContinue,
+    walletData,
 }: PriceInformationProps) {
+    console.log("Wallet price :", walletData);
+
+    const calculateMarkup = (totalFare: number) => {
+        if (!makedPrice || !makedPrice?.services?.length) {
+            return 0;
+        }
+
+        const flightService = makedPrice.services.find(
+            (s: any) => s.serviceType === "FLIGHTS"
+        );
+
+        if (!flightService) return 0;
+
+        const percentage = flightService.percentageMarkup || 0;
+        const fixed = flightService.fixedMarkup || 0;
+
+        if (percentage > 0) {
+            return (totalFare * percentage) / 100;
+        }
+
+        if (fixed > 0) {
+            return fixed;
+        }
+
+        return 0;
+    };
+
 
     const getPricingInfo = () => {
         let totalFare = 0;
         let baseFare = 0;
-        let currency = 'INR';
+        let currency = '₹';
 
         let taxBreakdown = {
             AGST: 0,
@@ -69,7 +97,7 @@ export default function PriceInformation({
         // First try to get from mealsBySegment in sessionStorage
         const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
         const segmentMeals = mealsBySegment[segmentId] || [];
-        
+
         // Extract index from mealId (format: meal_segmentId_index)
         const match = mealId.match(/meal_.*_(\d+)$/);
         if (match && match[1]) {
@@ -100,7 +128,7 @@ export default function PriceInformation({
         // First try to get from baggageBySegment in sessionStorage
         const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
         const segmentBaggage = baggageBySegment[segmentId] || [];
-        
+
         // Extract index from baggageId (format: baggage_segmentId_index)
         const match = baggageId.match(/baggage_.*_(\d+)$/);
         if (match && match[1]) {
@@ -134,7 +162,7 @@ export default function PriceInformation({
             Object.entries(segmentMeals || {}).forEach(([mealId, quantity]) => {
                 if (quantity <= 0) return;
                 totalMealItems += quantity;
-                
+
                 const pricePerItem = getMealPrice(segmentId, mealId);
                 mealTotal += pricePerItem * quantity;
             });
@@ -149,7 +177,7 @@ export default function PriceInformation({
             Object.entries(segmentBaggage || {}).forEach(([baggageId, quantity]) => {
                 if (quantity <= 0) return;
                 totalBaggageItems += quantity;
-                
+
                 const pricePerItem = getBaggagePrice(segmentId, baggageId);
                 baggageTotal += pricePerItem * quantity;
             });
@@ -158,7 +186,9 @@ export default function PriceInformation({
 
     const { totalFare, baseFare, currency, taxBreakdown } = getPricingInfo();
     const addonsTotal = seatTotal + mealTotal + baggageTotal;
-    const grandTotal = totalFare + addonsTotal + (makedPrice || 0);
+    const markupAmount = calculateMarkup(totalFare);
+    const grandTotal = totalFare + addonsTotal + markupAmount;
+
 
     return (
         <div className="bg-white rounded-lg shadow-sm p-6 sticky top-24">
@@ -232,21 +262,12 @@ export default function PriceInformation({
                     <span className="font-medium">{currency} {addonsTotal.toFixed(2)}</span>
                 </div>
 
-                <div className="flex justify-between text-sm items-center">
-                    <span>Markup</span>
-                    <input
-                        type="text"
-                        value={makedPrice || ''}
-                        onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === '' || /^\d*\.?\d*$/.test(value)) {
-                                setMakedPrice(value === '' ? 0 : parseFloat(value));
-                            }
-                        }}
-                        className="w-24 text-right border rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="0"
-                    />
-                </div>
+                {markupAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                        <span>Markup</span>
+                        <span>{currency} {markupAmount.toFixed(2)}</span>
+                    </div>
+                )}
 
             </div>
 
@@ -258,6 +279,19 @@ export default function PriceInformation({
                     </span>
                 </div>
 
+                {walletData && (
+                    <div className="mt-3 mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-700 font-medium">
+                                Wallet Balance
+                            </span>
+                            <span className="text-sm font-semibold text-green-600">
+                                {currency} {(walletData?.balance || 0).toFixed(2)}
+                            </span>
+                        </div>
+                    </div>
+                )}
+
                 {bookingError && (
                     <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
                         <p className="text-red-600 text-sm">{bookingError}</p>
@@ -267,11 +301,10 @@ export default function PriceInformation({
                 <button
                     onClick={handleContinue}
                     disabled={isProcessing}
-                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${
-                        isProcessing 
-                            ? 'bg-gray-400 cursor-not-allowed' 
-                            : 'bg-blue-900 hover:bg-blue-800 text-white'
-                    }`}
+                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${isProcessing
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-blue-900 hover:bg-blue-800 text-white'
+                        }`}
                 >
                     {isProcessing ? (
                         <div className="flex items-center justify-center gap-2">

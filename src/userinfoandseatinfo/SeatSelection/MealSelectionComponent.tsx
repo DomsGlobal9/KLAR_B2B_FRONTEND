@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Utensils } from 'lucide-react';
 
 interface MealSelectionComponentProps {
@@ -26,6 +26,28 @@ export default function MealSelectionComponent({
     selectedMeals,
     getFlightInfoBySegmentId
 }: MealSelectionComponentProps) {
+
+     useEffect(() => {
+    if (travelerCount > 0 && availableSegments.length > 0) {
+      setSelectedMealsPerTravelerPerSegment(prev => {
+        const updated = { ...prev };
+        
+        for (let i = 0; i < travelerCount; i++) {
+          if (!updated[i]) {
+            updated[i] = {};
+          }
+          
+          availableSegments.forEach(segmentId => {
+            if (!updated[i][segmentId]) {
+              updated[i][segmentId] = {};
+            }
+          });
+        }
+        
+        return updated;
+      });
+    }
+  }, [travelerCount, availableSegments]);
 
     const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
         setSelectedMealsPerTravelerPerSegment((prev) => {
@@ -55,6 +77,7 @@ export default function MealSelectionComponent({
             return newSelections;
         });
     };
+
 
     // Get meal options from the new API response stored in sessionStorage
     const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
