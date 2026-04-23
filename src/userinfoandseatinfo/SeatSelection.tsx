@@ -20,6 +20,7 @@ import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@
 import PriceInformation from './SeatSelection/PriceInformation';
 import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
 import { getMealsAndBaggages } from '@/api/flightService.api';
+import { getMarkupByServiceName } from '@/api/user.api';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -79,7 +80,7 @@ export default function SeatSelection({
   const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<Array<{ [key: string]: number }>>([]);
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
-  const [makedPrice, setMakedPrice] = useState(0);
+  const [makedPrice, setMakedPrice] = useState<any>(null);
   const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
   const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
   const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>({});
@@ -111,6 +112,26 @@ export default function SeatSelection({
     };
 
     getSegmentInfoFromReviewData();
+  }, []);
+
+  useEffect(() => {
+    const fetchMarkup = async () => {
+      try {
+        const response = await getMarkupByServiceName('FLIGHTS');
+        // console.log('Markup API Response:', response);
+        if (response.data.success === true) {
+          console.log("The response @#@#@#@!#@!#@#", response.data.data);
+        }
+        const markupData = response.data.data;
+        setMakedPrice(markupData);
+      }
+      catch (error: any) {
+        console.log("Something went wrong ....");
+        return;
+      }
+    };
+
+    fetchMarkup();
   }, []);
 
   useEffect(() => {

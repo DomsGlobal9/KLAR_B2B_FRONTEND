@@ -7,7 +7,7 @@ interface PriceInformationProps {
     selectedSeatPrices: { seatId: string; price: number; segmentId?: string; seatNumber?: string }[];
     selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } };
     selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } };
-    makedPrice: number;
+    makedPrice: any;
     setMakedPrice: (price: number) => void;
     bookingError: string | React.ReactNode | null;
     isProcessing: boolean;
@@ -23,11 +23,36 @@ export default function PriceInformation({
     selectedMealsPerTravelerPerSegment,
     selectedBaggagePerTravelerPerSegment,
     makedPrice,
-    setMakedPrice,
     bookingError,
     isProcessing,
     handleContinue,
 }: PriceInformationProps) {
+
+    const calculateMarkup = (totalFare: number) => {
+        if (!makedPrice || !makedPrice?.services?.length) {
+            return 0;
+        }
+
+        const flightService = makedPrice.services.find(
+            (s: any) => s.serviceType === "FLIGHTS"
+        );
+
+        if (!flightService) return 0;
+
+        const percentage = flightService.percentageMarkup || 0;
+        const fixed = flightService.fixedMarkup || 0;
+
+        if (percentage > 0) {
+            return (totalFare * percentage) / 100;
+        }
+
+        if (fixed > 0) {
+            return fixed;
+        }
+
+        return 0;
+    };
+
 
     const getPricingInfo = () => {
         let totalFare = 0;
@@ -69,7 +94,7 @@ export default function PriceInformation({
         // First try to get from mealsBySegment in sessionStorage
         const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
         const segmentMeals = mealsBySegment[segmentId] || [];
-        
+
         // Extract index from mealId (format: meal_segmentId_index)
         const match = mealId.match(/meal_.*_(\d+)$/);
         if (match && match[1]) {
@@ -100,7 +125,7 @@ export default function PriceInformation({
         // First try to get from baggageBySegment in sessionStorage
         const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
         const segmentBaggage = baggageBySegment[segmentId] || [];
-        
+
         // Extract index from baggageId (format: baggage_segmentId_index)
         const match = baggageId.match(/baggage_.*_(\d+)$/);
         if (match && match[1]) {
@@ -134,7 +159,7 @@ export default function PriceInformation({
             Object.entries(segmentMeals || {}).forEach(([mealId, quantity]) => {
                 if (quantity <= 0) return;
                 totalMealItems += quantity;
-                
+
                 const pricePerItem = getMealPrice(segmentId, mealId);
                 mealTotal += pricePerItem * quantity;
             });
@@ -149,7 +174,7 @@ export default function PriceInformation({
             Object.entries(segmentBaggage || {}).forEach(([baggageId, quantity]) => {
                 if (quantity <= 0) return;
                 totalBaggageItems += quantity;
-                
+
                 const pricePerItem = getBaggagePrice(segmentId, baggageId);
                 baggageTotal += pricePerItem * quantity;
             });
@@ -158,7 +183,9 @@ export default function PriceInformation({
 
     const { totalFare, baseFare, currency, taxBreakdown } = getPricingInfo();
     const addonsTotal = seatTotal + mealTotal + baggageTotal;
-    const grandTotal = totalFare + addonsTotal + (makedPrice || 0);
+    const markupAmount = calculateMarkup(totalFare);
+    const grandTotal = totalFare + addonsTotal + markupAmount;
+
 
     return (
         <div className="bg-white rounded-lg shadow-sm p-6 sticky top-24">
@@ -232,6 +259,13 @@ export default function PriceInformation({
                     <span className="font-medium">{currency} {addonsTotal.toFixed(2)}</span>
                 </div>
 
+                {markupAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                        <span>Markup</span>
+                        <span>{currency} {markupAmount.toFixed(2)}</span>
+                    </div>
+                )}
+
             </div>
 
             <div className="border-t pt-4">
@@ -251,11 +285,10 @@ export default function PriceInformation({
                 <button
                     onClick={handleContinue}
                     disabled={isProcessing}
-                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${
-                        isProcessing 
-                            ? 'bg-gray-400 cursor-not-allowed' 
-                            : 'bg-blue-900 hover:bg-blue-800 text-white'
-                    }`}
+                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${isProcessing
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-blue-900 hover:bg-blue-800 text-white'
+                        }`}
                 >
                     {isProcessing ? (
                         <div className="flex items-center justify-center gap-2">

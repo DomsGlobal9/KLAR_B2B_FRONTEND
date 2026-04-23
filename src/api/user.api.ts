@@ -112,3 +112,12 @@ export const getMyMarkup = () => {
 export const deleteMarkupByServiceType = (serviceType: string) => {
   return API.delete(`/user/markup/${serviceType}`)
 }
+
+/**
+ * Get Markup by Service Name
+ * @param serviceType - Type of service (e.g., TOUR_PACKAGES)
+ * @returns 
+ */
+export const getMarkupByServiceName = (serviceType: string) => {
+  return API.get(`/user/markup/my-markup?serviceType=${serviceType}`);
+};
