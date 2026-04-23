@@ -280,3 +280,24 @@ export const validateBooking = async (payload: {
     throw error;
   }
 };
+
+export const updateBooking = async (payload: {
+  bookingId: string;
+  travellers: Array<{
+    travellerId: string;
+    ssrSeatInfos: Array<{ key: string; code: string }>;
+    ssrMealInfos: Array<{ key: string; code: string }>;
+    ssrBaggageInfos: Array<{ key: string; code: string }>;
+  }>;
+  tripjackPrice: number;
+  markupPrice: number;
+  totalPrice: number;
+}) => {
+  try {
+    const response = await apiClient.put("/book/update", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Update Booking API failed:", error?.response || error);
+    throw error;
+  }
+};
