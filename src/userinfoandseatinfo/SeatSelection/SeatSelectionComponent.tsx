@@ -272,10 +272,13 @@ export default function SeatSelectionComponent({
                         return (
                             <button
                                 key={i}
-                                onClick={() => setSelectedTravelerForSeat(i)}
+                                onClick={() => {
+                                    console.log(`Switching to traveler ${i}`);
+                                    setSelectedTravelerForSeat(i);
+                                }}
                                 className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForSeat === i
-                                    ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
-                                    : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
+                                        ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
+                                        : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
                                     }`}
                             >
                                 <div className="flex items-center gap-2">

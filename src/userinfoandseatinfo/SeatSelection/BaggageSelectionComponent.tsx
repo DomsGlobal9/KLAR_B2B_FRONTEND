@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Package } from 'lucide-react';
 
 interface BaggageSelectionComponentProps {
@@ -28,6 +28,28 @@ export default function BaggageSelectionComponent({
   setShowBaggageLimitWarning,
   getFlightInfoBySegmentId
 }: BaggageSelectionComponentProps) {
+
+  useEffect(() => {
+    if (travelerCount > 0 && availableSegments.length > 0) {
+      setSelectedBaggagePerTravelerPerSegment(prev => {
+        const updated = { ...prev };
+
+        for (let i = 0; i < travelerCount; i++) {
+          if (!updated[i]) {
+            updated[i] = {};
+          }
+
+          availableSegments.forEach(segmentId => {
+            if (!updated[i][segmentId]) {
+              updated[i][segmentId] = {};
+            }
+          });
+        }
+
+        return updated;
+      });
+    }
+  }, [travelerCount, availableSegments]);
 
   const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
     setSelectedBaggagePerTravelerPerSegment(prev => {
