@@ -13,6 +13,7 @@ interface PriceInformationProps {
     isProcessing: boolean;
     handleContinue: () => void;
     getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string } | null;
+    walletData: any;
 }
 
 export default function PriceInformation({
@@ -26,7 +27,9 @@ export default function PriceInformation({
     bookingError,
     isProcessing,
     handleContinue,
+    walletData,
 }: PriceInformationProps) {
+    console.log("Wallet price :", walletData);
 
     const calculateMarkup = (totalFare: number) => {
         if (!makedPrice || !makedPrice?.services?.length) {
@@ -275,6 +278,15 @@ export default function PriceInformation({
                         {currency} {grandTotal.toFixed(2)}
                     </span>
                 </div>
+
+                {walletData && (
+                    <div className="flex justify-between text-sm mt-2">
+                        <span className="text-gray-600">Wallet Balance</span>
+                        <span className="font-medium text-green-600">
+                            {currency} {(walletData?.balance || 0).toFixed(2)}
+                        </span>
+                    </div>
+                )}
 
                 {bookingError && (
                     <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">

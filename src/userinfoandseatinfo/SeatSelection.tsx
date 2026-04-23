@@ -20,7 +20,7 @@ import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@
 import PriceInformation from './SeatSelection/PriceInformation';
 import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
 import { getMealsAndBaggages } from '@/api/flightService.api';
-import { getMarkupByServiceName } from '@/api/user.api';
+import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -97,6 +97,7 @@ export default function SeatSelection({
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   const [reviewData, setReviewData] = useState<any>(null);
+  const [walletData, setWalletData] = useState<any>(null);
 
   useEffect(() => {
     const getSegmentInfoFromReviewData = () => {
@@ -133,6 +134,22 @@ export default function SeatSelection({
 
     fetchMarkup();
   }, []);
+
+  useEffect(() => {
+  const fetchWallet = async () => {
+    try {
+      const response = await getUserWallet();
+      if (response?.data?.success) {
+        setWalletData(response.data.data);
+        console.log('Wallet Data:', response.data.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch wallet:', error);
+    }
+  };
+
+  fetchWallet();
+}, []);
 
   useEffect(() => {
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
@@ -1496,6 +1513,7 @@ export default function SeatSelection({
               isProcessing={isProcessing}
               handleContinue={handleContinue}
               getFlightInfoBySegmentId={getFlightInfoBySegmentId}
+              walletData={walletData}
             />
           </div>
         </div>
