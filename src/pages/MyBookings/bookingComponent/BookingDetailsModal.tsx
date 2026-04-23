@@ -246,16 +246,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             </div>
                         </div>
 
-                        <div className="mb-6">
-                            <h3 className="text-2xl font-bold text-gray-900 mb-2">Flight Booking</h3>
-                            <p className="text-gray-600 mb-1">Passenger: {passengerNames}</p>
-                            <p className="text-sm text-gray-500">Booking ID: {booking?.bookingId}</p>
-                            <p className="text-sm text-gray-500">Booked on: {formatDateTime(booking?.createdAt)}</p>
-                            {booking?.isHold && (
-                                <p className="text-sm text-orange-600 mt-1">⚠️ Hold Booking</p>
-                            )}
-                        </div>
-
                         {/* Flight segments section - if available from API response */}
                         {booking?.itemInfos?.AIR?.tripInfos && booking.itemInfos.AIR.tripInfos.length > 0 &&
                             booking.itemInfos.AIR.tripInfos.map((trip: any, tripIndex: number) => (
@@ -298,8 +288,8 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             ))
                         }
 
-                        {/* Show message if no flight segments available */}
-                        {(!booking?.itemInfos?.AIR?.tripInfos || booking.itemInfos.AIR.tripInfos.length === 0) && (
+                        {/* Show message if no flight segments available and status is not INITIATED */}
+                        {(!booking?.itemInfos?.AIR?.tripInfos || booking.itemInfos.AIR.tripInfos.length === 0) && bookingStatus !== 'initiated' && (
                             <div className="mb-6 bg-yellow-50 p-4 rounded-lg">
                                 <p className="text-yellow-800">
                                     <span
@@ -309,6 +299,15 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                                         Click here
                                     </span>
                                     {' '}to see full details
+                                </p>
+                            </div>
+                        )}
+
+                        {/* Optional: Show a different message for INITIATED status */}
+                        {(!booking?.itemInfos?.AIR?.tripInfos || booking.itemInfos.AIR.tripInfos.length === 0) && bookingStatus === 'initiated' && (
+                            <div className="mb-6 bg-blue-50 p-4 rounded-lg">
+                                <p className="text-blue-800">
+                                    ⏳ Your booking is being progressed. Full details will be available after booking completed.
                                 </p>
                             </div>
                         )}
@@ -405,6 +404,14 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             >
                                 Close
                             </button>
+
+                            <button
+                                onClick={onClose}
+                                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                            >
+                                Modification
+                            </button>
+
                             {(bookingStatus === 'initiated' || bookingStatus === 'confirmed' || bookingStatus === 'pending') && (
                                 <button
                                     onClick={handleOpenRemarkModal}
@@ -442,7 +449,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                     />
                 )}
             </div>
-            
+
             {showTripjackModal && tripjackBookingData && (
                 <TripjackBookingDetailsModal
                     booking={tripjackBookingData}
