@@ -215,7 +215,7 @@ const InsuranceSearchSection: React.FC = () => {
       
       if (response) {
         console.log("Search successful, response:", response);
-        navigate('/insurance/search'); 
+        navigate('/insurance/search', {state: response}); 
       }
     } catch (error) {
       console.error("Search failed:", error);

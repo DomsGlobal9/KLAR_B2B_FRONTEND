@@ -5,6 +5,9 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
 import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
+import KlarTravellerDossier from '@/components/Insurance/KlarTravellerDossier';
+import InsurancePaymentVault from '@/components/Insurance/InsurancePaymentVault';
+import InsuranceBookingConfirmationDossier from '@/components/Insurance/InsuranceBookingConfirmationDossier';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -127,6 +130,9 @@ export const AppRouter = () => {
 
             {/* Insurance Search Route */}
             <Route path="/insurance/search" element={<InsuranceSearchPage />} />
+            <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
+            <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
+            <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} /> 
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
