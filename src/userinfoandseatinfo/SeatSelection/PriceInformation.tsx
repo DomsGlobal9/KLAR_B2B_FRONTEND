@@ -63,11 +63,11 @@ export default function PriceInformation({
         let currency = '₹';
 
         let taxBreakdown = {
-            AGST: 0,
+            AirlineGSTComponent: 0,
             ManagementFee: 0,
             ManagementFeeTax: 0,
             OtherTaxes: 0,
-            YQ: 0
+            FuelSurcharge: 0
         };
 
         const fareDetail = reviewData?.mappedData?.totalPriceInfo?.totalFareDetail;
@@ -79,11 +79,11 @@ export default function PriceInformation({
             const additional = fareDetail.AdditionalFareComponents?.TotalAdditionalFare || {};
 
             taxBreakdown = {
-                AGST: additional.AGST || 0,
+                AirlineGSTComponent: additional.AirlineGSTComponent || additional.AGST || 0,
                 ManagementFee: additional.ManagementFee || 0,
                 ManagementFeeTax: additional.ManagementFeeTax || 0,
                 OtherTaxes: additional.OtherTaxes || 0,
-                YQ: additional.YQ || 0
+                FuelSurcharge: additional.FuelSurcharge || additional.YQ || 0
             };
         }
 
@@ -210,12 +210,12 @@ export default function PriceInformation({
 
                 <div className="pl-3 space-y-1 text-xs text-gray-500 border-l border-gray-200">
                     <div className="flex justify-between">
-                        <span>AGST</span>
-                        <span>{currency} {taxBreakdown.AGST.toFixed(2)}</span>
+                        <span>Airline GST Component</span>
+                        <span>{currency} {taxBreakdown.AirlineGSTComponent.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span>YQ</span>
-                        <span>{currency} {taxBreakdown.YQ.toFixed(2)}</span>
+                        <span>Fuel Surcharge</span>
+                        <span>{currency} {taxBreakdown.FuelSurcharge.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                         <span>Other Taxes</span>
