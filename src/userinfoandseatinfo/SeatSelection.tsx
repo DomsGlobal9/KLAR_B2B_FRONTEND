@@ -909,8 +909,8 @@ export default function SeatSelection({
       };
 
       console.log('Update Booking Payload:', JSON.stringify(updatePayload, null, 2));
-      // const updateResponse = await updateBooking(updatePayload);
-      const updateResponse = await updateAndBook(updatePayload);
+      const updateResponse = await updateBooking(updatePayload);
+      // const updateResponse = await updateAndBook(updatePayload);
       
       // Store selection data
       sessionStorage.setItem('seatSelection', JSON.stringify({

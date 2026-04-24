@@ -352,3 +352,26 @@ export const getFlightBookingsByBookingIdFromTripjack = async (bookingId: string
     throw error;
   }
 };
+
+export const cancelCharge = async (payload: {
+  bookingId: string;
+  remarks: string;
+  type: string;
+  trips: Array<{
+    src: string;
+    dest: string;
+    departureDate: string;
+    travellers: Array<{
+      firstName: string;
+      lastName: string;
+    }>;
+  }>;
+}) => {
+  try {
+    const response = await apiClient.post("/cancel/charges", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Cancel charge API failed:", error?.response || error);
+    throw error;
+  }
+};

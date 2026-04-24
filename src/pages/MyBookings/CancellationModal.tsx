@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getCancellationCharges } from '../../api/flights.api';
-import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import { cancelCharge, getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 
 interface Traveller {
   ti?: string;
@@ -150,11 +150,11 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         }));
       }
     }
-    
+
     // Fallback to original booking object
     const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
     const travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
-    
+
     // If travellerInfos is empty, try to extract from TripInformation
     if (travellerInfosFromBooking.length === 0 && itemInfos?.TripInformation) {
       const tripInfo = itemInfos.TripInformation[0];
@@ -169,29 +169,8 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         }));
       }
     }
-    
+
     return travellerInfosFromBooking;
-  };
-
-  const travellerInfos: Traveller[] = extractTravellerInfo();
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
-
-  const handleTravellerSelection = (travellerId: string) => {
-    setSelectedTravellers(prev => {
-      if (prev.includes(travellerId)) {
-        return prev.filter(id => id !== travellerId);
-      } else {
-        return [...prev, travellerId];
-      }
-    });
   };
 
   const handleViewCharges = async () => {
@@ -220,37 +199,58 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         setBookingDetails(finalBookingDetails);
       }
 
-      // Filter selected travellers from the transformed data
+      // Get traveller info from the booking
       const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+      let travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
-      // Filter selected travellers and update the trips with only selected travellers
-      const selectedTravellerNames = travellerInfosFromBooking.filter((traveller: Traveller, index: number) => {
+      // If travellerInfos is empty, try to extract from TripInformation
+      if (travellerInfosFromBooking.length === 0 && finalBookingDetails?.trips?.[0]?.travellers) {
+        travellerInfosFromBooking = finalBookingDetails.trips[0].travellers.map((traveller: any, index: number) => ({
+          fN: traveller.firstName,
+          lN: traveller.lastName,
+          ti: traveller.title,
+          pt: traveller.paxType,
+          dob: traveller.dateOfBirth
+        }));
+      }
+
+      // Create a map of selected travellers with their full details
+      const selectedTravellersDetails = travellerInfosFromBooking.filter((traveller: Traveller, index: number) => {
         const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
         return selectedTravellers.includes(travellerId);
-      }).map((traveller: Traveller) => ({
-        firstName: traveller.fN || '',
-        lastName: traveller.lN || ''
-      }));
+      });
 
-      // Update trips to only include selected travellers
+      // Update trips to include ALL selected travellers in EACH trip
       const updatedTrips = finalBookingDetails?.trips?.map((trip: any) => ({
-        ...trip,
-        travellers: selectedTravellerNames
+        src: trip.src,
+        dest: trip.dest,
+        departureDate: trip.departureDate,
+        travellers: selectedTravellersDetails.map((traveller: Traveller) => ({
+          firstName: traveller.fN || '',
+          lastName: traveller.lN || ''
+        }))
       })) || [];
 
-      // Prepare the cancellation data with the transformed format
-      const cancellationData = {
+      // Check if we have any travellers to cancel
+      if (updatedTrips.length === 0 || updatedTrips[0].travellers.length === 0) {
+        setError('No valid travellers selected for cancellation.');
+        setLoading(false);
+        return;
+      }
+
+      // Prepare the cancellation charge payload
+      const payload = {
         bookingId: bookingId,
         remarks: remarks.trim(),
         type: "CANCELLATION",
         trips: updatedTrips
       };
 
-      console.log("Sending cancellation data:", cancellationData);
+      console.log("Sending cancel charge payload:", payload);
 
-      const response = await getCancellationCharges(bookingId, cancellationData);
-      console.log("Cancellation charges API response:", response);
+      // Call the cancelCharge API
+      const response = await cancelCharge(payload);
+      console.log("Cancel charge API response:", response);
 
       // Check for error structure in response
       const responseData = response?.data || response;
@@ -319,6 +319,27 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const travellerInfos: Traveller[] = extractTravellerInfo();
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
+  const handleTravellerSelection = (travellerId: string) => {
+    setSelectedTravellers(prev => {
+      if (prev.includes(travellerId)) {
+        return prev.filter(id => id !== travellerId);
+      } else {
+        return [...prev, travellerId];
+      }
+    });
   };
 
   return (
