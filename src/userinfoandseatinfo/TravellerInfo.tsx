@@ -62,8 +62,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [email, setEmail] = useState('');
   const [countryCode, setCountryCode] = useState('+91');
   const [mobileNumber, setMobileNumber] = useState('');
-  const [withInsurance, setWithInsurance] = useState(true);
-  const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [timeLeft, setTimeLeft] = useState(15 * 60);
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [hasTimerExpired, setHasTimerExpired] = useState(false);
@@ -199,9 +197,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           arrivalTime: formatTime(lastSegment?.at),
           duration: `${hours}h ${minutes}m`,
           stops: totalStops === 0 ? 'Non-stop' : totalStops === 1 ? '1 Stop' : `${totalStops} Stops`,
-          basefare: selectedFare?.fC?.BF || 16186,
-          taxes: selectedFare?.fC?.TAF || 2041.5,
-          insurance: 360,
           baggage: { cabin: baggageInfo.cB || '7 Kg', checkin: baggageInfo.iB || '15 kg' }
         };
       } catch (error) {
@@ -212,7 +207,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     return {
       airline: 'Air India', flightNumber: 'AI-640', from, to, departureDate,
       departureTime: '06:00 PM', arrivalDate: departureDate, arrivalTime: '01:10 AM',
-      duration: '4h 50m', stops: '1 Stop', basefare: 16186, taxes: 2041.5, insurance: 360,
+      duration: '4h 50m', stops: '1 Stop',
       baggage: { cabin: '7 Kg', checkin: '15 kg' }
     };
   };
@@ -520,13 +515,10 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
       console.log('Using Booking ID:', finalBookingId);
 
-      // Get total amount from session storage or calculate
-      const totalAmount = sessionStorage.getItem('totalRoundTripFare') ||
-        (flightDetails.basefare + flightDetails.taxes + flightDetails.insurance + additionalMarkup);
-
+      // REMOVED: All price/amount related calculations
+      // Now payload only contains booking and traveller information
       const payload = {
         bookingId: finalBookingId,
-        amount: typeof totalAmount === 'string' ? parseFloat(totalAmount) : totalAmount,
         email: email.trim().toLowerCase(),
         phone: `${countryCode}${mobileNumber.replace(/\s/g, '')}`,
         isHold: false,
@@ -568,7 +560,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }
       };
 
-      console.log('Final Booking Payload:', payload);
+      console.log('Final Booking Payload (without amount):', payload);
       const bookingResponse = await initLocalBooking(payload);
       if (bookingResponse.success && bookingResponse.data.travellers) {
         const travellerIds = bookingResponse.data.travellers.map((t: any) => t.travellerId);
