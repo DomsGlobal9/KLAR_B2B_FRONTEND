@@ -9,7 +9,7 @@ import {
   Package,
   Utensils,
 } from 'lucide-react';
-import { createInstantBooking, getBookingDetails } from '../api/flights.api';;
+
 import { useNavigate } from 'react-router-dom';
 import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
 import BaggageSelectionComponent from './SeatSelection/BaggageSelectionComponent';
