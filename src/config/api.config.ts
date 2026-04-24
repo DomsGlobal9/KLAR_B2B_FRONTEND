@@ -60,6 +60,7 @@ export const BOOKING_API_ENDPOINTS = {
   SPECIAL_REQUESTS: '/api/booking/special-requests',
   PRECHECK: '/api/booking/precheck',
   COMMIT: '/api/booking/commit',
+  AMEND_POLICY: '/api/booking/amend/policy',
   CANCEL: '/api/booking/cancel',
   CREATE: '/api/booking/bookings',
   LIST: '/api/booking/bookings',

@@ -96,10 +96,45 @@ export const getMyCabBookings = async (userId: string) => {
   }
 };
 
+/**
+ * Get cancellation charges for a cab booking
+ */
+export const getCabAmendmentCharges = async (bookingId: string) => {
+  try {
+    const response = await cabsAPI.get('/amendment/charges', {
+      params: { bookingId, type: 'CANCELLATION' }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching cab cancellation charges:', error);
+    throw error;
+  }
+};
+
+/**
+ * Cancel a cab booking
+ */
+export const cancelCabBooking = async (bookingId: string, remarks: string = "User requested cancellation") => {
+  try {
+    const response = await cabsAPI.post('/amendment/cancel', {
+      bookingId,
+      remarks,
+      amendmentType: 'CANCELLATION'
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error cancelling cab booking:', error);
+    throw error;
+  }
+};
+
 export default {
   searchCabLocations,
   getCabLatLong,
   getCabQuotes,
   createCabBooking,
-  getCabBookingDetails
+  getCabBookingDetails,
+  getMyCabBookings,
+  getCabAmendmentCharges,
+  cancelCabBooking
 };

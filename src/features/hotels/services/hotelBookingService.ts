@@ -302,3 +302,23 @@ export const getHotelBookingDetails = async (id: string) => {
     throw new Error(errorMessage);
   }
 };
+/**
+ * Get modification policy for a booking
+ */
+export const getModificationPolicy = async (confirmationNumber: string) => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] Fetching modification policy for:`, confirmationNumber);
+    const response = await api.get(BOOKING_API_ENDPOINTS.AMEND_POLICY, {
+      params: { confirmationNumber }
+    });
+
+    console.log(`[${requestId}] Modification policy fetched successfully:`, response.data);
+    return response.data;
+  } catch (error) {
+    console.error(`[${requestId}] Error fetching modification policy:`, error);
+    const errorMessage = extractErrorMessage(error);
+    throw new Error(errorMessage);
+  }
+};
