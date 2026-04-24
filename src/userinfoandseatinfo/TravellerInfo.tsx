@@ -587,11 +587,21 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       if (responseBookingId) {
         try {
           const seatMapResult = await getSeatDetails({ bookingId: responseBookingId });
-          sessionStorage.setItem('seatMapResponse', JSON.stringify({
-            data: seatMapResult,
-            timestamp: new Date().toISOString(),
-            bookingId: responseBookingId
-          }));
+          console.log('=== SEAT MAP API RAW RESPONSE ===');
+          console.log('Full response:', JSON.stringify(seatMapResult, null, 2));
+
+          // Check what the actual structure is
+          console.log('Response structure check:', {
+            hasSuccess: !!seatMapResult?.success,
+            hasData: !!seatMapResult?.data,
+            dataKeys: seatMapResult?.data ? Object.keys(seatMapResult.data) : [],
+            hasTripSeatMap: !!seatMapResult?.data?.tripSeatMap,
+            hasTripSeat: !!seatMapResult?.data?.tripSeatMap?.tripSeat
+          });
+
+          // Store the raw response directly WITHOUT any wrapper
+          sessionStorage.setItem('seatMapResponse', JSON.stringify(seatMapResult));
+          console.log('Stored seat map in sessionStorage');
         } catch (apiError) {
           console.error('Seat map API failed:', apiError);
         }
