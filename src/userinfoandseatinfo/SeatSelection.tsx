@@ -16,7 +16,7 @@ import BaggageSelectionComponent from './SeatSelection/BaggageSelectionComponent
 import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
 import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
 import PriceInformation from './SeatSelection/PriceInformation';
-import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
+// import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
 import { getMealsAndBaggages, updateAndBook, updateBooking } from '@/api/flightService.api';
 import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 
@@ -1697,7 +1697,7 @@ const processSeatMapData = (apiResponse: any) => {
           {/* Right Side - Summary and Legend */}
           <div className="w-96">
             {/* Seat Type Legend */}
-            <SeatTypeLegend />
+            {/* <SeatTypeLegend /> */}
 
             {/* Price Information */}
             <PriceInformation
