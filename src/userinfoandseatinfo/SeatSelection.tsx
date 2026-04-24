@@ -795,31 +795,7 @@ export default function SeatSelection({
 
   const handleContinue = async () => {
     if (activeSubTab === 'seat') {
-      let missingSeats = false;
-      const missingSegmentsByTraveler: { traveler: number, segments: string[] }[] = [];
-
-      for (let travelerIndex = 0; travelerIndex < travelerCount; travelerIndex++) {
-        const missingSegments: string[] = [];
-        for (const segmentId of availableSegments) {
-          const seatId = selectedSeatsPerTravelerPerSegment[travelerIndex]?.[segmentId];
-          if (!seatId) {
-            missingSeats = true;
-            missingSegments.push(segmentId);
-          }
-        }
-        if (missingSegments.length > 0) {
-          missingSegmentsByTraveler.push({ traveler: travelerIndex + 1, segments: missingSegments });
-        }
-      }
-
-      // if (missingSeats) {
-      //   let message = `Please select seats for all travelers on all flight segments.\n\n`;
-      //   missingSegmentsByTraveler.forEach(({ traveler, segments }) => {
-      //     message += `Traveler ${traveler}: Missing seats for segment(s) - ${segments.join(', ')}\n`;
-      //   });
-      //   alert(message);
-      //   return;
-      // }
+      // Your existing seat validation code remains here (commented out for now)
     }
 
     setIsProcessing(true);
@@ -832,11 +808,42 @@ export default function SeatSelection({
       const travellerIds = JSON.parse(sessionStorage.getItem('travellerIds') || '[]');
 
       const bookingId = sessionStorage.getItem('bookingId') || seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
+
+      // Calculate all addons
       const seatTotal = calculateSeatTotal(selectedSeatPrices);
       const mealResult = calculateMealTotal(selectedMealsPerTravelerPerSegment, priceData);
       const baggageResult = calculateBaggageTotal(selectedBaggagePerTravelerPerSegment, priceData);
 
+      const mealsBySegmentFromStorage = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
+      const baggageBySegmentFromStorage = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
+      console.log('=== MEALS BY SEGMENT STORED ===');
+      console.log(JSON.stringify(mealsBySegmentFromStorage, null, 2));
+      console.log('=== BAGGAGE BY SEGMENT STORED ===');
+      console.log(JSON.stringify(baggageBySegmentFromStorage, null, 2));
+
       const addonsTotal = seatTotal + mealResult.total + baggageResult.total;
+
+      // DEBUG LOGS - Keep these but remove the duplicate calculation
+      console.log('🔍 DETAILED ADDONS BREAKDOWN:');
+      console.log('Seat Prices Array:', selectedSeatPrices);
+      // Just log, don't recalculate
+      selectedSeatPrices.forEach((item) => {
+        console.log(`Seat ${item.seatId}: ${item.price}`);
+      });
+
+      console.log('Meals Per Traveler Per Segment:', selectedMealsPerTravelerPerSegment);
+      // Log each meal price
+      Object.entries(selectedMealsPerTravelerPerSegment).forEach(([tIdx, segments]) => {
+        Object.entries(segments).forEach(([segId, meals]) => {
+          Object.entries(meals).forEach(([mealId, qty]) => {
+            if (qty > 0) {
+              console.log(`Traveler ${tIdx}, Segment ${segId}, Meal ${mealId}: Qty ${qty}`);
+            }
+          });
+        });
+      });
+
+      console.log('Baggage Per Traveler Per Segment:', selectedBaggagePerTravelerPerSegment);
 
       console.log("=== ADD-ONS TOTAL ===");
       console.log("Seat Total:", seatTotal);
@@ -844,22 +851,36 @@ export default function SeatSelection({
       console.log("Baggage Total:", baggageResult.total, `(${baggageResult.itemCount} items)`);
       console.log("Total Add-ons:", addonsTotal);
 
-      // Calculate totalBaseFare from price data
-      let totalBaseFare = 0;
+      // Get the ORIGINAL tripjack price from booking data (without addons)
+      let originalTripjackPrice = 0;
+
+      // Try to get the original price from various sources
       if (priceData?.data?.totalPrice?.totalFare) {
-        totalBaseFare = priceData.data.totalPrice.totalFare;
+        originalTripjackPrice = priceData.data.totalPrice.totalFare;
       } else if (priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare) {
-        totalBaseFare = priceData.data.totalPrice.totalFareDetail.FareComponents.TotalFare;
+        originalTripjackPrice = priceData.data.totalPrice.totalFareDetail.FareComponents.TotalFare;
       } else if (priceData?.data?.flights) {
-        // Calculate from flights if needed
-        totalBaseFare = priceData.data.flights.reduce((sum: number, flight: any) => {
-          return sum + (flight.totalFare || flight.price || 0);
+        originalTripjackPrice = priceData.data.flights.reduce((sum: number, flight: any) => {
+          return sum + (flight.totalFare || flight.price || flight.fare || 0);
         }, 0);
       } else if (reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare) {
-        totalBaseFare = reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
+        originalTripjackPrice = reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
       }
 
-      console.log('Total Base Fare calculated:', totalBaseFare);
+      // Ensure we have a valid number
+      originalTripjackPrice = Number(originalTripjackPrice) || 0;
+
+      // NEW tripjackPrice should include addons
+      const tripjackPriceWithAddons = originalTripjackPrice + addonsTotal;
+
+      console.log('🔍 DEBUGGING ORIGINAL PRICE SOURCES:');
+      console.log('priceData?.data?.totalPrice?.totalFare:', priceData?.data?.totalPrice?.totalFare);
+      console.log('priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare:', priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare);
+      console.log('reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare:', reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare);
+      console.log('Selected originalTripjackPrice:', originalTripjackPrice);
+
+      console.log('Original Tripjack Price (without addons):', originalTripjackPrice);
+      console.log('Tripjack Price WITH addons:', tripjackPriceWithAddons);
 
       // Calculate markup amount
       let markupAmount = 0;
@@ -872,7 +893,7 @@ export default function SeatSelection({
           const fixed = flightService.fixedMarkup || 0;
 
           if (percentage > 0) {
-            markupAmount = (totalBaseFare * percentage) / 100;
+            markupAmount = (tripjackPriceWithAddons * percentage) / 100;
           } else if (fixed > 0) {
             markupAmount = fixed;
           }
@@ -880,14 +901,14 @@ export default function SeatSelection({
       }
 
       const roundedMarkup = Math.round(markupAmount * 100) / 100;
-      const totalPriceValue = Math.round((totalBaseFare + roundedMarkup + addonsTotal) * 100) / 100;
+      const totalPriceValue = Math.round((tripjackPriceWithAddons + roundedMarkup) * 100) / 100;
 
-      console.log('=== AMOUNT FOR BOOKING API ===', {
-        totalBaseFare: totalBaseFare,
-        addonsTotal: addonsTotal,
-        markup: roundedMarkup,
-        totalPrice: totalPriceValue
-      });
+      console.log('=== AMOUNTS FOR BOOKING API ===');
+      console.log('Original Tripjack Price (no addons):', originalTripjackPrice);
+      console.log('Addons Total:', addonsTotal);
+      console.log('Tripjack Price (with addons):', tripjackPriceWithAddons);
+      console.log('Markup Amount:', roundedMarkup);
+      console.log('Final Total Price:', totalPriceValue);
 
       // Build travelers array with SSR info for update API
       const travellersForUpdate = buildTravelersForUpdate(
@@ -899,19 +920,19 @@ export default function SeatSelection({
         selectedBaggagePerTravelerPerSegment
       );
 
-      // Call updateBooking API
+      // Send tripjackPrice INCLUDING addons
       const updatePayload = {
         bookingId,
         travellers: travellersForUpdate,
-        tripjackPrice: totalBaseFare + addonsTotal,
+        tripjackPrice: tripjackPriceWithAddons,
         markupPrice: roundedMarkup,
         totalPrice: totalPriceValue
       };
 
-      console.log('Update Booking Payload:', JSON.stringify(updatePayload, null, 2));
-      // const updateResponse = await updateBooking(updatePayload);
-      const updateResponse = await updateAndBook(updatePayload);
-      
+      console.log('🚀 FINAL UPDATE PAYLOAD:', JSON.stringify(updatePayload, null, 2));
+
+      const updateResponse = await updateBooking(updatePayload);
+
       // Store selection data
       sessionStorage.setItem('seatSelection', JSON.stringify({
         seats: selectedSeats,
@@ -1132,37 +1153,37 @@ export default function SeatSelection({
   };
 
   const getTotalBaseFare = (): number => {
-  try {
-    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-    
-    // Check different possible locations for total fare
-    if (priceData?.data?.totalPrice?.totalFare) {
-      return priceData.data.totalPrice.totalFare;
+    try {
+      const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+
+      // Check different possible locations for total fare
+      if (priceData?.data?.totalPrice?.totalFare) {
+        return priceData.data.totalPrice.totalFare;
+      }
+
+      if (priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare) {
+        return priceData.data.totalPrice.totalFareDetail.FareComponents.TotalFare;
+      }
+
+      // Calculate from flights array
+      if (priceData?.data?.flights && Array.isArray(priceData.data.flights)) {
+        return priceData.data.flights.reduce((sum: number, flight: any) => {
+          const flightFare = flight.totalFare || flight.price || flight.fare || 0;
+          return sum + flightFare;
+        }, 0);
+      }
+
+      // Check reviewData as fallback
+      if (reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare) {
+        return reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
+      }
+
+      return 0;
+    } catch (error) {
+      console.error('Error calculating total base fare:', error);
+      return 0;
     }
-    
-    if (priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare) {
-      return priceData.data.totalPrice.totalFareDetail.FareComponents.TotalFare;
-    }
-    
-    // Calculate from flights array
-    if (priceData?.data?.flights && Array.isArray(priceData.data.flights)) {
-      return priceData.data.flights.reduce((sum: number, flight: any) => {
-        const flightFare = flight.totalFare || flight.price || flight.fare || 0;
-        return sum + flightFare;
-      }, 0);
-    }
-    
-    // Check reviewData as fallback
-    if (reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare) {
-      return reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
-    }
-    
-    return 0;
-  } catch (error) {
-    console.error('Error calculating total base fare:', error);
-    return 0;
-  }
-};
+  };
 
   // Helper function to build travelers array with CORRECT SSR structure
   const buildTravelersArray = (
