@@ -13,10 +13,6 @@ interface AddFundsModalProps {
 const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProceed }) => {
     const [amount, setAmount] = useState<string>('');
     const [step, setStep] = useState(1);
-    const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
-    const [selectedCard, setSelectedCard] = useState<string | null>(null);
-    const [isAddingNewCard, setIsAddingNewCard] = useState(false);
-    const [isCardValid, setIsCardValid] = useState(false);
     const [isProcessingPayment, setIsProcessingPayment] = useState(false);
     const [paymentError, setPaymentError] = useState<string | null>(null);
 
@@ -179,33 +175,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
         }
     };
 
-    const handleProceedToPayment = () => {
-        if (selectedMethod === 'card') {
-            // For card payments, show the card selection step
-            setStep(3);
-        } else {
-            // For UPI and Net Banking, proceed directly to Cashfree
-            handleCashfreePayment();
-        }
-    };
-
-    const handlePayWithCard = () => {
-        // For card payments, proceed to Cashfree
-        handleCashfreePayment();
-    };
-
-    const quickAmounts = [2000, 5000, 10000, 25000];
-
-    const paymentMethods = [
-        { id: 'card', name: 'Credit/Debit Card', icon: CreditCard, detail: 'Visa, Mastercard', color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-100' },
-        { id: 'upi', name: 'UPI', icon: Smartphone, detail: 'GPay, PhonePe', color: 'text-green-500', bg: 'bg-green-50', border: 'border-green-100' },
-        { id: 'netbanking', name: 'Net Banking', icon: Globe, detail: 'All Major Banks', color: 'text-purple-500', bg: 'bg-purple-50', border: 'border-purple-100' }
-    ];
-
-    const savedCards = [
-        { id: 'card1', name: 'Personal Visa', number: '**** **** **** 4242', type: 'Visa', expiry: '12/26' },
-        { id: 'card2', name: 'Business Card', number: '**** **** **** 8821', type: 'Mastercard', expiry: '08/25' }
-    ];
+    const quickAmounts = [20000, 50000, 100000, 250000];
 
     const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value.replace(/[^0-9]/g, '');
@@ -221,17 +191,20 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-300 p-4">
             <div
-                className={`bg-white w-full ${step >= 7 ? 'max-w-[896px]' : 'max-w-lg'} ${step === 9 ? 'h-[978px]' : 'max-h-[90vh]'} overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] rounded-2xl p-10 shadow-2xl relative animate-in zoom-in-95 duration-300 transition-all ease-in-out`}
+                className={`bg-white w-full ${step >= 6 ? 'max-w-[896px]' : 'max-w-lg'} overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] rounded-2xl p-10 shadow-2xl relative animate-in zoom-in-95 duration-300 transition-all ease-in-out`}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
                 <div className="flex items-start justify-between mb-8">
                     <div>
                         <h2 className="text-3xl font-black text-[#111827]">
-                            {step === 8 ? 'Transaction Receipt' : step === 9 ? 'Email Receipt' : step === 10 ? 'Share Receipt' : step === 3 ? 'Manage Cards' : 'Add Funds'}
+                            {step === 8 ? 'Transaction Receipt' : step === 9 ? 'Email Receipt' : step === 10 ? 'Share Receipt' : 'Add Funds'}
                         </h2>
-                        {step <= 7 && (
-                            <p className="text-gray-400 font-bold mt-1">Step {step >= 4 ? (selectedMethod === 'card' ? step : 3) : step} of {selectedMethod === 'card' ? 4 : 3}</p>
+                        {step === 6 && (
+                            <p className="text-gray-400 font-bold mt-1">Payment Successful</p>
+                        )}
+                        {step === 7 && (
+                            <p className="text-gray-400 font-bold mt-1">Payment Failed</p>
                         )}
                         {step === 8 && (
                             <p className="text-gray-400 font-bold mt-1">Official transaction document</p>
@@ -244,19 +217,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                         <X size={24} />
                     </button>
                 </div>
-
-                {/* Progress Bar */}
-                {step <= 6 && (
-                    <div className="flex gap-3 mb-10">
-                        {(selectedMethod === 'card' ? [1, 2, 3, 4] : [1, 2, 3]).map((s) => (
-                            <div
-                                key={s}
-                                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${s <= (step >= 4 ? (selectedMethod === 'card' ? 4 : 3) : step) ? 'bg-[#FF5A5F]' : 'bg-gray-100'
-                                    }`}
-                            />
-                        ))}
-                    </div>
-                )}
 
                 {step === 1 ? (
                     <>
@@ -289,207 +249,29 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                             ))}
                         </div>
 
+                        {/* Error Display */}
+                        {paymentError && (
+                            <div className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4">
+                                <p className="text-sm text-red-600">{paymentError}</p>
+                            </div>
+                        )}
+
                         {/* Proceed Button */}
                         <button
-                            onClick={() => setStep(2)}
-                            disabled={!amount || parseInt(amount) <= 0}
+                            onClick={handleCashfreePayment}
+                            disabled={!amount || parseInt(amount) <= 0 || isProcessingPayment}
                             className="w-full h-20 bg-gradient-to-r from-red-300 to-red-400 text-white rounded-2xl text-xl font-black shadow-lg shadow-red-200 transition-all hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:grayscale disabled:shadow-none"
                         >
-                            Proceed
+                            {isProcessingPayment ? (
+                                <div className="flex items-center justify-center gap-2">
+                                    <Loader2 className="animate-spin" size={24} />
+                                    <span>Processing...</span>
+                                </div>
+                            ) : (
+                                `Pay ₹${parseInt(amount || '0').toLocaleString()}`
+                            )}
                         </button>
                     </>
-                ) : step === 2 ? (
-                    <div className="space-y-6">
-                        <h3 className="text-lg font-black text-gray-900 mb-2">Select Payment Method</h3>
-
-                        <div className="space-y-4">
-                            {paymentMethods.map((method) => (
-                                <button
-                                    key={method.id}
-                                    onClick={() => setSelectedMethod(method.id)}
-                                    className={`w-full flex items-center justify-between p-6 border-2 rounded-3xl transition-all ${selectedMethod === method.id
-                                        ? `border-[#FF5A5F] ${method.bg.replace('50', '50/10')} shadow-lg shadow-red-500/5`
-                                        : 'border-gray-50 hover:border-gray-100 bg-white'
-                                        }`}
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selectedMethod === method.id ? 'bg-red-100/50' : method.bg}`}>
-                                            <method.icon className={selectedMethod === method.id ? 'text-[#FF5A5F]' : method.color} size={24} />
-                                        </div>
-                                        <div className="text-left">
-                                            <h4 className="text-base font-black text-gray-900">{method.name}</h4>
-                                            <p className="text-xs font-bold text-gray-400 mt-1">
-                                                {method.detail}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${selectedMethod === method.id
-                                        ? 'border-[#FF5A5F]'
-                                        : 'border-gray-200'
-                                        }`}>
-                                        {selectedMethod === method.id && (
-                                            <div className="w-3 h-3 bg-[#FF5A5F] rounded-full" />
-                                        )}
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Error Display */}
-                        {paymentError && (
-                            <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
-                                <p className="text-sm text-red-600">{paymentError}</p>
-                            </div>
-                        )}
-
-                        {/* Buttons Footer */}
-                        <div className="flex gap-4 mt-8">
-                            <button
-                                onClick={() => setStep(1)}
-                                className="flex-1 h-20 bg-gray-100 text-gray-900 rounded-2xl text-xl font-black transition-all hover:bg-gray-200 active:scale-[0.98]"
-                            >
-                                Back
-                            </button>
-                            <button
-                                onClick={handleProceedToPayment}
-                                disabled={!selectedMethod || isProcessingPayment}
-                                className="flex-1 h-20 bg-[#FF5A5F] text-white rounded-2xl text-xl font-black shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:grayscale disabled:shadow-none"
-                            >
-                                {isProcessingPayment ? (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Loader2 className="animate-spin" size={24} />
-                                        <span>Processing...</span>
-                                    </div>
-                                ) : (
-                                    `Pay ₹${parseInt(amount).toLocaleString()}`
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                ) : step === 3 ? (
-                    <div className="space-y-6">
-                        {!isAddingNewCard ? (
-                            <>
-                                <div className="flex items-center justify-between mb-2">
-                                    <h3 className="text-lg font-black text-gray-900">Select Card</h3>
-                                    <button
-                                        onClick={() => setIsAddingNewCard(true)}
-                                        className="text-[#FF5A5F] text-sm font-bold hover:underline flex items-center gap-1"
-                                    >
-                                        <Plus size={14} /> Add New
-                                    </button>
-                                </div>
-
-                                <div className="space-y-4">
-                                    {savedCards.map((card) => (
-                                        <button
-                                            key={card.id}
-                                            onClick={() => setSelectedCard(card.id)}
-                                            className={`w-full flex items-center justify-between p-6 border-2 rounded-3xl transition-all ${selectedCard === card.id
-                                                ? 'border-[#FF5A5F] bg-red-50/10 shadow-lg shadow-red-500/5'
-                                                : 'border-gray-50 hover:border-gray-100 bg-white'
-                                                }`}
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selectedCard === card.id ? 'bg-red-100/50' : 'bg-gray-50'
-                                                    }`}>
-                                                    <CreditCard className={selectedCard === card.id ? 'text-[#FF5A5F]' : 'text-gray-400'} size={24} />
-                                                </div>
-                                                <div className="text-left">
-                                                    <h4 className="text-base font-black text-gray-900">{card.name}</h4>
-                                                    <p className="text-xs font-bold text-gray-400 mt-1">
-                                                        {card.number} • Exp: {card.expiry}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${selectedCard === card.id
-                                                ? 'border-[#FF5A5F]'
-                                                : 'border-gray-200'
-                                                }`}>
-                                                {selectedCard === card.id && (
-                                                    <div className="w-3 h-3 bg-[#FF5A5F] rounded-full" />
-                                                )}
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        ) : (
-                            <div className="animate-in slide-in-from-right-4 duration-300">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h3 className="text-lg font-black text-gray-900">Add New Card</h3>
-                                    <button
-                                        onClick={() => setIsAddingNewCard(false)}
-                                        className="text-gray-400 text-sm font-bold hover:text-gray-900"
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                                <div className="bg-gray-50/50 p-6 rounded-[2rem] border border-gray-100">
-                                    <CreditCardForm
-                                        onCardDetailsChange={() => { }}
-                                        isValid={(valid) => setIsCardValid(valid)}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Error Display */}
-                        {paymentError && (
-                            <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
-                                <p className="text-sm text-red-600">{paymentError}</p>
-                            </div>
-                        )}
-
-                        {/* Buttons Footer */}
-                        <div className="flex gap-4 mt-8">
-                            <button
-                                onClick={() => {
-                                    if (isAddingNewCard) {
-                                        setIsAddingNewCard(false);
-                                    } else {
-                                        setStep(2);
-                                    }
-                                }}
-                                className="flex-1 h-20 bg-gray-100 text-gray-900 rounded-2xl text-xl font-black transition-all hover:bg-gray-200 active:scale-[0.98]"
-                            >
-                                Back
-                            </button>
-                            <button
-                                onClick={handlePayWithCard}
-                                disabled={(isAddingNewCard ? !isCardValid : !selectedCard) || isProcessingPayment}
-                                className="flex-1 h-20 bg-[#FF5A5F] text-white rounded-2xl text-xl font-black shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:grayscale disabled:shadow-none"
-                            >
-                                {isProcessingPayment ? (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Loader2 className="animate-spin" size={24} />
-                                        <span>Processing...</span>
-                                    </div>
-                                ) : (
-                                    isAddingNewCard ? 'Save & Pay' : `Pay ₹${parseInt(amount).toLocaleString()}`
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                ) : step === 4 || step === 5 ? (
-                    <div className="flex flex-col items-center justify-center py-12 space-y-6 text-center animate-in fade-in zoom-in duration-300">
-                        <div className="relative">
-                            <div className="absolute inset-0 bg-red-100 rounded-full animate-ping opacity-25"></div>
-                            <div className="relative bg-white p-6 rounded-full shadow-lg shadow-red-100 border-2 border-red-50">
-                                <Loader2 className="w-12 h-12 text-[#FF5A5F] animate-spin" />
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <h3 className="text-2xl font-black text-gray-900">
-                                {step === 4 ? 'Initiating Transaction...' : 'Processing with Bank...'}
-                            </h3>
-                            <p className="text-gray-400 font-medium max-w-xs mx-auto">
-                                {step === 4
-                                    ? 'Please wait while we securely connect to your payment provider.'
-                                    : 'Confirming payment status from your bank. Do not close this window.'}
-                            </p>
-                        </div>
-                    </div>
                 ) : step === 6 ? (
                     <div className="py-8 text-center space-y-6">
                         <div className="animate-in zoom-in-95 duration-500">
@@ -515,10 +297,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 <div className="flex justify-between items-center text-xs">
                                     <span className="text-gray-400 font-bold">Transaction ID</span>
                                     <span className="font-mono font-bold text-gray-600">TXN{Date.now().toString().slice(-8)}</span>
-                                </div>
-                                <div className="flex justify-between items-center text-xs">
-                                    <span className="text-gray-400 font-bold">Payment Mode</span>
-                                    <span className="font-bold text-gray-600">{paymentMethods.find(m => m.id === selectedMethod)?.name}</span>
                                 </div>
                             </div>
                         </div>
@@ -563,7 +341,10 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 Close
                             </button>
                             <button
-                                onClick={() => setStep(2)}
+                                onClick={() => {
+                                    setStep(1);
+                                    setPaymentError(null);
+                                }}
                                 className="flex-1 h-14 bg-[#FF5A5F] text-white rounded-2xl text-lg font-bold shadow-lg shadow-red-200 transition-all hover:bg-[#FF4046] hover:shadow-xl active:scale-[0.98] flex items-center justify-center gap-2"
                             >
                                 Try Again
@@ -633,10 +414,8 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                         <CreditCard className="text-blue-500 w-5 h-5" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-black text-gray-900">
-                                            {paymentMethods.find(m => m.id === selectedMethod)?.name || 'Credit/Debit Card'}
-                                        </p>
-                                        <p className="text-xs text-gray-500">**** 8821</p>
+                                        <p className="text-sm font-black text-gray-900">Credit/Debit Card</p>
+                                        <p className="text-xs text-gray-500">Via Cashfree</p>
                                     </div>
                                 </div>
                             </div>

@@ -587,14 +587,37 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       if (responseBookingId) {
         try {
           const seatMapResult = await getSeatDetails({ bookingId: responseBookingId });
-          sessionStorage.setItem('seatMapResponse', JSON.stringify({
-            data: seatMapResult,
-            timestamp: new Date().toISOString(),
-            bookingId: responseBookingId
-          }));
+          console.log('=== SEAT MAP API RAW RESPONSE ===');
+          console.log('Full response:', JSON.stringify(seatMapResult, null, 2));
+
+          // Check if the API call was successful
+          if (seatMapResult && seatMapResult.success === true && seatMapResult.data && seatMapResult.data.tripSeatMap) {
+            // Store the raw response only if successful
+            sessionStorage.setItem('seatMapResponse', JSON.stringify(seatMapResult));
+            console.log('Stored seat map in sessionStorage');
+
+            // Also store the bookingId if available in response
+            if (seatMapResult.data?.bookingId) {
+              sessionStorage.setItem('bookingId', seatMapResult.data.bookingId);
+            }
+            // Remove error flag if it exists
+            sessionStorage.removeItem('seatMapError');
+          } else {
+            // API call returned error or empty data - clear existing seat map
+            console.error('Seat map API returned error or empty data:', seatMapResult);
+            sessionStorage.removeItem('seatMapResponse');
+            sessionStorage.setItem('seatMapError', 'true');
+          }
         } catch (apiError) {
           console.error('Seat map API failed:', apiError);
+          // Clear existing seat map data to prevent showing stale data
+          sessionStorage.removeItem('seatMapResponse');
+          sessionStorage.setItem('seatMapError', 'true');
         }
+      } else {
+        // No booking ID - clear seat map data
+        sessionStorage.removeItem('seatMapResponse');
+        sessionStorage.setItem('seatMapError', 'true');
       }
 
       await new Promise(resolve => setTimeout(resolve, 500));
