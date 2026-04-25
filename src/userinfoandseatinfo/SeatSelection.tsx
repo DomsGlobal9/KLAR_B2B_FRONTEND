@@ -175,9 +175,15 @@ export default function SeatSelection({
     setCurrentSegmentIdForMeals(segmentIds[0]);
     setCurrentSegmentIdForBaggage(segmentIds[0]);
 
-    // Seed availableSegments so baggage/meal segment switchers work
-    // even if seat map API failed
-    setAvailableSegments(prev => (prev.length === 0 ? segmentIds : prev));
+    // Only set if availableSegments is empty (don't override seat map segments)
+    setAvailableSegments(prev => {
+      if (prev.length === 0) {
+        console.log('Setting availableSegments from price data:', segmentIds);
+        return segmentIds;
+      }
+      console.log('Keeping existing availableSegments:', prev);
+      return prev;
+    });
   }, []);
 
   useEffect(() => {
@@ -285,6 +291,8 @@ export default function SeatSelection({
 
     if (seatMapDataToProcess && seatMapDataToProcess.data?.tripSeatMap?.tripSeat) {
       console.log('Processing seat map data directly');
+      console.log('Number of segments:', Object.keys(seatMapDataToProcess.data.tripSeatMap.tripSeat).length);
+      console.log('Segment IDs:', Object.keys(seatMapDataToProcess.data.tripSeatMap.tripSeat));
       processSeatMapData(seatMapDataToProcess);
     } else if (seatMapDataToProcess && seatMapDataToProcess.data) {
       console.log('Processing seat map data from data property');
@@ -299,7 +307,7 @@ export default function SeatSelection({
       setAvailableSegments([]);
       setSeatApiError(true);
     }
-  }, [seatMapData]);
+  }, [seatMapData]); // ← Make sure the useEffect closes here
 
   useEffect(() => {
     if (travelerCount > 0) {
@@ -527,6 +535,11 @@ export default function SeatSelection({
     setSeats(updatedSeats);
   }, [selectedSeatsPerTravelerPerSegment, currentSegmentId, allSegmentsSeatMaps]);
 
+  useEffect(() => {
+    console.log('📊 Available segments in SeatSelectionComponent:', availableSegments);
+    console.log('📊 Number of segments:', availableSegments.length);
+  }, [availableSegments]);
+
   const handleTimerExpiredRedirect = () => {
     sessionStorage.removeItem('travelerInfo');
     sessionStorage.removeItem('seatMapResponse');
@@ -585,7 +598,16 @@ export default function SeatSelection({
             : Object.keys(baggageBySegment);
 
           if (availableSegmentIds.length > 0) {
-            setAvailableSegments(availableSegmentIds);
+            // MERGE with existing segments instead of replacing
+            setAvailableSegments(prev => {
+              const merged = [...new Set([...prev, ...availableSegmentIds])];
+              console.log('Merging meal/baggage segments with existing:', {
+                existing: prev,
+                new: availableSegmentIds,
+                merged: merged
+              });
+              return merged;
+            });
 
             // Set current segment if not already set
             if (!currentSegmentIdForMeals && availableSegmentIds[0]) {
@@ -690,53 +712,40 @@ export default function SeatSelection({
 
       let tripSeatMapData = null;
 
-      // Handle different levels of nesting based on your actual response structure
-      // Your response: { success: true, data: { tripSeatMap: { tripSeat: { "939": {...}, "940": {...} } } } }
-
-      // Check for response.data.tripSeatMap.tripSeat structure
+      // Handle different levels of nesting
       if (apiResponse?.data?.tripSeatMap?.tripSeat) {
         tripSeatMapData = apiResponse.data.tripSeatMap.tripSeat;
         console.log('✅ Found seat map in data.tripSeatMap.tripSeat');
-      }
-      // Check for response.tripSeatMap.tripSeat structure
-      else if (apiResponse?.tripSeatMap?.tripSeat) {
+      } else if (apiResponse?.tripSeatMap?.tripSeat) {
         tripSeatMapData = apiResponse.tripSeatMap.tripSeat;
         console.log('✅ Found seat map in tripSeatMap.tripSeat');
-      }
-      // Check if response itself is the tripSeat object
-      else if (apiResponse?.tripSeat) {
+      } else if (apiResponse?.tripSeat) {
         tripSeatMapData = apiResponse.tripSeat;
         console.log('✅ Found seat map in tripSeat');
-      }
-      // Check for nested data structure
-      else if (apiResponse?.data?.data?.tripSeatMap?.tripSeat) {
+      } else if (apiResponse?.data?.data?.tripSeatMap?.tripSeat) {
         tripSeatMapData = apiResponse.data.data.tripSeatMap.tripSeat;
         console.log('✅ Found seat map in data.data.tripSeatMap.tripSeat');
       }
 
       console.log('📊 Seat map data after extraction:', tripSeatMapData);
-      console.log('📊 Seat map keys:', tripSeatMapData ? Object.keys(tripSeatMapData) : 'null');
 
       if (!tripSeatMapData || Object.keys(tripSeatMapData).length === 0) {
         console.error('❌ No seat map data found in API response');
-        console.error('Available structure:', {
-          hasData: !!apiResponse?.data,
-          dataKeys: apiResponse?.data ? Object.keys(apiResponse.data) : [],
-          hasDataData: !!apiResponse?.data?.data,
-          dataDataKeys: apiResponse?.data?.data ? Object.keys(apiResponse.data.data) : []
-        });
         setSeats([]);
         setSeatApiError(true);
         return;
       }
 
+      const segmentIds = Object.keys(tripSeatMapData);
+      console.log(`📊 Found ${segmentIds.length} segments:`, segmentIds);
+
       const allSeatMaps: { [segmentId: string]: Seat[] } = {};
 
-      // Process each segment (segment IDs are keys like "939", "940")
-      Object.entries(tripSeatMapData).forEach(([segmentId, segmentData]: [string, any]) => {
+      // Process each segment
+      segmentIds.forEach((segmentId) => {
+        const segmentData = tripSeatMapData[segmentId];
         console.log(`📊 Processing segment ${segmentId}`);
 
-        // Extract sInfo array - your structure has segmentData.sInfo
         let sInfoArray = segmentData?.sInfo;
 
         if (!sInfoArray || !Array.isArray(sInfoArray)) {
@@ -747,7 +756,6 @@ export default function SeatSelection({
         console.log(`📊 Segment ${segmentId} has ${sInfoArray.length} seats`);
 
         const mappedSeats: Seat[] = [];
-        // Column mapping based on your data (1=A, 2=B, 3=C, 5=D, 6=E, 7=F)
         const columnMap: { [key: number]: string } = {
           1: 'A', 2: 'B', 3: 'C', 5: 'D', 6: 'E', 7: 'F'
         };
@@ -758,11 +766,9 @@ export default function SeatSelection({
           const columnNum = apiSeat.seatPosition?.column || 0;
           const column = columnMap[columnNum] || String.fromCharCode(64 + columnNum);
 
-          // Determine seat status based on your data
           let status: Seat['status'] = 'available';
           if (apiSeat.isBooked === true) {
             status = 'booked';
-             console.log(`Seat ${apiSeat.seatNo} is BOOKED`);
           } else if (apiSeat.isAvailable === false) {
             status = 'blocked';
           } else if (apiSeat.amount === 0) {
@@ -786,19 +792,14 @@ export default function SeatSelection({
           });
         });
 
-        if (mappedSeats.length === 0) {
-          console.warn(`⚠️ No seats mapped for segment ${segmentId}`);
-          return;
+        if (mappedSeats.length > 0) {
+          const sortedSeats = mappedSeats.sort((a, b) => {
+            if (a.row !== b.row) return a.row - b.row;
+            return a.column.localeCompare(b.column);
+          });
+          allSeatMaps[segmentId] = sortedSeats;
+          console.log(`✅ Segment ${segmentId}: ${sortedSeats.length} seats processed`);
         }
-
-        // Sort seats by row and column
-        const sortedSeats = mappedSeats.sort((a, b) => {
-          if (a.row !== b.row) return a.row - b.row;
-          return a.column.localeCompare(b.column);
-        });
-
-        allSeatMaps[segmentId] = sortedSeats;
-        console.log(`✅ Segment ${segmentId}: ${sortedSeats.length} seats processed`);
       });
 
       if (Object.keys(allSeatMaps).length === 0) {
@@ -808,15 +809,22 @@ export default function SeatSelection({
         return;
       }
 
-      console.log('🎯 All seat maps loaded:', Object.keys(allSeatMaps));
+      console.log('🎯 Setting allSegmentsSeatMaps with keys:', Object.keys(allSeatMaps));
       setAllSegmentsSeatMaps(allSeatMaps);
-      setAvailableSegments(Object.keys(allSeatMaps));
 
-      const firstSegmentId = Object.keys(allSeatMaps)[0];
-      setCurrentSegmentId(firstSegmentId);
-      setCurrentSegmentIdForMeals(firstSegmentId);
-      setCurrentSegmentIdForBaggage(firstSegmentId);
-      setSeats(allSeatMaps[firstSegmentId]);
+      // IMPORTANT: Set available segments
+      const segmentsToSet = Object.keys(allSeatMaps);
+      console.log('🎯 Setting availableSegments to:', segmentsToSet);
+      setAvailableSegments(segmentsToSet);
+
+      const firstSegmentId = segmentsToSet[0];
+      if (firstSegmentId && allSeatMaps[firstSegmentId]) {
+        console.log(`🎯 Setting currentSegmentId to: ${firstSegmentId}`);
+        setCurrentSegmentId(firstSegmentId);
+        setCurrentSegmentIdForMeals(firstSegmentId);
+        setCurrentSegmentIdForBaggage(firstSegmentId);
+        setSeats(allSeatMaps[firstSegmentId]);
+      }
 
     } catch (error) {
       console.error('❌ Failed to process seat map data:', error);
