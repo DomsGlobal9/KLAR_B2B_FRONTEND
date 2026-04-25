@@ -372,6 +372,9 @@ export const cancelCharge = async (payload: {
     return response.data;
   } catch (error: any) {
     console.error("Cancel charge API failed:", error?.response || error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
     throw error;
   }
 };

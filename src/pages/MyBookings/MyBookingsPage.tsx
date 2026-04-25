@@ -8,7 +8,6 @@ import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
 const MyBookingsPage = () => {
   const [mainTab, setMainTab] = useState('flight');
   const [subTab, setSubTab] = useState('all');
-  const [showFilters, setShowFilters] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [bookings, setBookings] = useState([]);
@@ -23,9 +22,11 @@ const MyBookingsPage = () => {
 
   const subTabs = [
     { id: 'all', label: 'All Bookings' },
+    { id: 'initiated', label: 'Initiated' },
+    { id: 'hold', label: 'Hold' },
     { id: 'upcoming', label: 'Upcoming' },
     { id: 'past', label: 'Past' },
-    { id: 'cancelled', label: 'Cancelled' }
+    { id: 'cancelled', label: 'Cancelled' },
   ];
 
   useEffect(() => {
@@ -88,52 +89,44 @@ const MyBookingsPage = () => {
     if (mainTab === 'hotel') return hotelBookings;
     if (!bookings.length) return [];
 
+    const getStatus = (b: any) => {
+      const status = b?.order?.status || b?.status;
+      return typeof status === 'string' ? status.toLowerCase() : '';
+    };
+
     switch (subTab) {
       case 'all':
         return bookings;
+      case 'initiated':
+        return bookings.filter(b => getStatus(b) === 'initiated');
+      case 'hold':
+        return bookings.filter(b => getStatus(b) === 'hold');
       case 'upcoming':
-        return bookings.filter(b => {
-          const status = b?.order?.status || b?.status;
-          const statusString = typeof status === 'string' ? status.toLowerCase() : '';
-          return statusString !== 'cancelled' && statusString !== 'completed';
-        });
+        return bookings.filter(b => getStatus(b) === 'success');
       case 'past':
-        return bookings.filter(b => {
-          const status = b?.order?.status || b?.status;
-          const statusString = typeof status === 'string' ? status.toLowerCase() : '';
-          return statusString === 'completed';
-        });
+        return bookings.filter(b => getStatus(b) === 'completed');
       case 'cancelled':
-        return bookings.filter(b => {
-          const status = b?.order?.status || b?.status;
-          const statusString = typeof status === 'string' ? status.toLowerCase() : '';
-          return statusString === 'cancelled';
-        });
+        return bookings.filter(b => getStatus(b) === 'cancelled');
       default:
         return bookings;
     }
   };
 
   const getCounts = () => {
-    if (mainTab === 'hotel') return { all: 0, upcoming: 0, past: 0, cancelled: 0 };
+    if (mainTab === 'hotel') return {};
+
+    const getStatus = (b: any) => {
+      const status = b?.order?.status || b?.status;
+      return typeof status === 'string' ? status.toLowerCase() : '';
+    };
 
     return {
-      all: bookings.length,
-      upcoming: bookings.filter(b => {
-        const status = b?.order?.status || b?.status;
-        const statusString = typeof status === 'string' ? status.toLowerCase() : '';
-        return statusString !== 'cancelled' && statusString !== 'completed';
-      }).length,
-      past: bookings.filter(b => {
-        const status = b?.order?.status || b?.status;
-        const statusString = typeof status === 'string' ? status.toLowerCase() : '';
-        return statusString === 'completed';
-      }).length,
-      cancelled: bookings.filter(b => {
-        const status = b?.order?.status || b?.status;
-        const statusString = typeof status === 'string' ? status.toLowerCase() : '';
-        return statusString === 'cancelled';
-      }).length
+      all: bookings.length || 0,
+      initiated: bookings.filter(b => getStatus(b) === 'initiated').length || 0,
+      hold: bookings.filter(b => getStatus(b) === 'hold').length || 0,
+      upcoming: bookings.filter(b => getStatus(b) === 'confirmed').length || 0,
+      past: bookings.filter(b => getStatus(b) === 'completed').length || 0,
+      cancelled: bookings.filter(b => getStatus(b) === 'cancelled').length || 0,
     };
   };
 
@@ -188,7 +181,7 @@ const MyBookingsPage = () => {
           ))}
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="mb-6">
           <div className="border-b border-gray-200 flex-1">
             <nav className="flex space-x-6">
               {subTabs.map((tab) => (
@@ -212,52 +205,6 @@ const MyBookingsPage = () => {
                 </button>
               ))}
             </nav>
-          </div>
-
-          <div className="relative">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 shadow-sm"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-              </svg>
-              Filter
-            </button>
-
-            {showFilters && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-10">
-                <div className="p-4">
-                  <h4 className="font-semibold text-sm mb-3">Filter by</h4>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" className="rounded text-blue-600" />
-                      <span className="text-sm">Price: Low to High</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" className="rounded text-blue-600" />
-                      <span className="text-sm">Price: High to Low</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" className="rounded text-blue-600" />
-                      <span className="text-sm">Date: Newest First</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" className="rounded text-blue-600" />
-                      <span className="text-sm">Date: Oldest First</span>
-                    </label>
-                  </div>
-                  <div className="mt-4 flex gap-2">
-                    <button className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">
-                      Apply
-                    </button>
-                    <button className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
-                      Reset
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -291,6 +238,7 @@ const MyBookingsPage = () => {
                     key={booking._id || booking.bookingId}
                     booking={booking}
                     onViewDetails={handleViewDetails}
+                    onCancelSuccess={handleCancelSuccess}
                   />
                 ))}
               </div>
@@ -340,44 +288,6 @@ const MyBookingsPage = () => {
                 Next
               </button>
             </nav>
-          </div>
-        )}
-
-        {!loading && !error && filteredBookings.length > 0 && subTab === 'upcoming' && mainTab === 'flight' && (
-          <div className="mt-8 bg-blue-50 rounded-lg p-6">
-            <h3 className="font-semibold text-lg mb-2">Upcoming Flight Summary</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <p className="text-sm text-gray-600">Total Upcoming Trips</p>
-                <p className="text-2xl font-bold text-blue-600">{filteredBookings.length}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Total Spent</p>
-                <p className="text-2xl font-bold text-green-600">
-                  ₹ {filteredBookings.reduce((sum, booking) => {
-                    let amount = 0;
-                    if (booking?.order?.amount) {
-                      amount = booking.order.amount;
-                    } else if (booking?.itemInfos?.AIR?.totalPriceInfo?.totalFareDetail?.fC?.TF) {
-                      amount = booking.itemInfos.AIR.totalPriceInfo.totalFareDetail.fC.TF;
-                    } else {
-                      amount = booking?.paymentInfos?.reduce((s: any, p: { amount: any }) => s + (p.amount || 0), 0) || 0;
-                    }
-                    return sum + amount;
-                  }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Total Passengers</p>
-                <p className="text-2xl font-bold text-purple-600">
-                  {filteredBookings.reduce((sum, booking) => {
-                    const travellerInfos = booking?.itemInfos?.AIR?.travellerInfos || booking?.travellerInfo || [];
-                    return sum + (travellerInfos?.length || 0);
-                  }, 0)}
-                </p>
-              </div>
-
-            </div>
           </div>
         )}
       </div>

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { getCancellationCharges } from '../../api/flights.api';
 import { cancelCharge, getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 
 interface Traveller {
@@ -191,7 +190,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
     try {
       const bookingId = booking?.order?.bookingId || booking?.bookingId;
 
-      // Use the transformed booking details or fetch if not available
       let finalBookingDetails = bookingDetails;
       if (!finalBookingDetails) {
         const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
@@ -199,11 +197,9 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         setBookingDetails(finalBookingDetails);
       }
 
-      // Get traveller info from the booking
       const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
       let travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
-      // If travellerInfos is empty, try to extract from TripInformation
       if (travellerInfosFromBooking.length === 0 && finalBookingDetails?.trips?.[0]?.travellers) {
         travellerInfosFromBooking = finalBookingDetails.trips[0].travellers.map((traveller: any, index: number) => ({
           fN: traveller.firstName,
@@ -214,13 +210,11 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         }));
       }
 
-      // Create a map of selected travellers with their full details
       const selectedTravellersDetails = travellerInfosFromBooking.filter((traveller: Traveller, index: number) => {
         const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
         return selectedTravellers.includes(travellerId);
       });
 
-      // Update trips to include ALL selected travellers in EACH trip
       const updatedTrips = finalBookingDetails?.trips?.map((trip: any) => ({
         src: trip.src,
         dest: trip.dest,
@@ -231,14 +225,12 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         }))
       })) || [];
 
-      // Check if we have any travellers to cancel
       if (updatedTrips.length === 0 || updatedTrips[0].travellers.length === 0) {
         setError('No valid travellers selected for cancellation.');
         setLoading(false);
         return;
       }
 
-      // Prepare the cancellation charge payload
       const payload = {
         bookingId: bookingId,
         remarks: remarks.trim(),
@@ -248,14 +240,27 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
 
       console.log("Sending cancel charge payload:", payload);
 
-      // Call the cancelCharge API
       const response = await cancelCharge(payload);
       console.log("Cancel charge API response:", response);
 
-      // Check for error structure in response
       const responseData = response?.data || response;
 
-      // Case 1: Error nested in data.data.status
+      if (responseData?.success === false && responseData?.errors && responseData.errors.length > 0) {
+        const errorDetails = responseData.errors[0].details || responseData.errors[0].message || 'Unable to process cancellation request';
+        onProceed({
+          charges: {
+            error: true,
+            message: errorDetails,
+            errorCode: responseData.errors[0].errCode,
+            allowCancellation: false
+          },
+          remarks: remarks.trim(),
+          selectedTravellers: selectedTravellers,
+          bookingDetails: finalBookingDetails
+        });
+        return;
+      }
+
       if (responseData?.data?.status?.success === false) {
         const errorObj = responseData.data;
         const errorMessage = errorObj.errors?.[0]?.details ||
@@ -271,7 +276,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         return;
       }
 
-      // Case 2: Direct error in response
       if (responseData?.statusCode === 400 || responseData?.status === false) {
         const errorMessage = responseData?.errors?.[0]?.details ||
           responseData?.errors?.[0]?.message ||
@@ -287,7 +291,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         return;
       }
 
-      // No error - normal flow with charges data
       onProceed({
         charges: responseData,
         remarks: remarks.trim(),
@@ -296,11 +299,16 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       });
 
     } catch (err: any) {
+      console.error('❌ Error in cancelCharge API call:', err);
       console.error('Error fetching cancellation charges:', err);
 
       let errorMessage = 'Failed to fetch cancellation charges. Please try again.';
+      let errorCode = null;
 
-      if (err.response?.data?.data?.errors?.[0]?.details) {
+      if (err.response?.data?.errors && err.response.data.errors.length > 0) {
+        errorMessage = err.response.data.errors[0].details || err.response.data.errors[0].message || errorMessage;
+        errorCode = err.response.data.errors[0].errCode;
+      } else if (err.response?.data?.data?.errors?.[0]?.details) {
         errorMessage = err.response.data.data.errors[0].details;
       } else if (err.response?.data?.data?.errors?.[0]?.message) {
         errorMessage = err.response.data.data.errors[0].message;
@@ -310,8 +318,17 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         errorMessage = err.message;
       }
 
+      const isCriticalError = errorMessage.toLowerCase().includes('autocancellation is not enabled') ||
+        errorMessage.toLowerCase().includes('contact support') ||
+        errorCode === '2563';
+
       onProceed({
-        charges: { error: true, message: errorMessage, allowCancellation: true },
+        charges: {
+          error: true,
+          message: errorMessage,
+          errorCode: errorCode,
+          allowCancellation: !isCriticalError
+        },
         remarks: remarks.trim(),
         selectedTravellers: selectedTravellers,
         bookingDetails: bookingDetails

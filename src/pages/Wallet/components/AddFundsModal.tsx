@@ -80,14 +80,14 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
             const userId = userData.id || userData._id || userData.userId || 'guest_' + Date.now();
             const userEmail = userData.email || '';
             const mobile = userData.mobile || userData.phone || userData.mobileNumber || '';
-            const clientType = userData.clientType || 'b2b';
+            const clientType = userData.clientType || 'B2B';
 
             // Create order payload
             const orderPayload = {
                 userId: userId,
                 userEmail: userEmail,
                 mobile: mobile,
-                clientType: clientType,
+                clientType: clientType?.toUpperCase(),
                 amount: amountValue,
                 currency: 'INR',
                 environment: 'sandbox',

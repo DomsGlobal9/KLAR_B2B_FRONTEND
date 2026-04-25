@@ -427,16 +427,8 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                         >
                             Modification
                         </button>
-
-                        {(bookingStatus?.toLowerCase() === 'success' || bookingStatus?.toLowerCase() === 'confirmed' || bookingStatus?.toLowerCase() === 'pending') && (
-                            <button
-                                onClick={handleOpenRemarkModal}
-                                className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium"
-                            >
-                                Cancel Booking
-                            </button>
-                        )}
                     </div>
+
                 </div>
             </div>
 

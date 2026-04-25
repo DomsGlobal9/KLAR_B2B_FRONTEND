@@ -6,7 +6,6 @@ import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.ap
 import TripjackBookingDetailsModal from './TripjackBookingDetailsModal';
 
 const getStatusColor = (status: any) => {
-    // Handle non-string status values
     const statusString = typeof status === 'string' ? status : '';
 
     const colors = {
@@ -73,8 +72,10 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     const [cancellationError, setCancellationError] = useState(null);
     const [showTripjackModal, setShowTripjackModal] = useState(false);
     const [tripjackBookingData, setTripjackBookingData] = useState(null);
+    const [loadingDetails, setLoadingDetails] = useState(false);
 
     const handleFetchFullDetails = async () => {
+        setLoadingDetails(true);
         try {
             const bookingId = booking?.bookingId;
             if (!bookingId) return;
@@ -87,6 +88,8 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             setShowTripjackModal(true);
         } catch (error) {
             console.error('Error fetching full booking details:', error);
+        } finally {
+            setLoadingDetails(false);
         }
     };
 
@@ -191,12 +194,10 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         }
     };
 
-    // Extract data from booking object
     const travellers = booking?.travellers || [];
     const contactInfo = getContactInfo(booking);
     const passengerNames = getPassengerNames(travellers);
 
-    // Calculate total amount
     let totalAmount = 0;
     if (booking?.totalPrice) {
         totalAmount = booking.totalPrice;
@@ -208,11 +209,9 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         totalAmount = booking.order.amount;
     }
 
-    // Get markup price if available
     const markupPrice = booking?.markupPrice || 0;
     const basePrice = booking?.tripjackPrice || 0;
 
-    // Safely get status for cancel button check
     const bookingStatus = typeof (booking?.status) === 'string' ? booking.status.toLowerCase() : '';
 
     return (
@@ -246,7 +245,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             </div>
                         </div>
 
-                        {/* Flight segments section - if available from API response */}
                         {booking?.itemInfos?.AIR?.tripInfos && booking.itemInfos.AIR.tripInfos.length > 0 &&
                             booking.itemInfos.AIR.tripInfos.map((trip: any, tripIndex: number) => (
                                 <div key={tripIndex} className="mb-6">
@@ -288,22 +286,27 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             ))
                         }
 
-                        {/* Show message if no flight segments available and status is not INITIATED */}
                         {(!booking?.itemInfos?.AIR?.tripInfos || booking.itemInfos.AIR.tripInfos.length === 0) && bookingStatus !== 'initiated' && (
                             <div className="mb-6 bg-yellow-50 p-4 rounded-lg">
-                                <p className="text-yellow-800">
-                                    <span
-                                        onClick={handleFetchFullDetails}
-                                        className="text-blue-600 underline cursor-pointer font-medium"
-                                    >
-                                        Click here
-                                    </span>
-                                    {' '}to see full details
-                                </p>
+                                {loadingDetails ? (
+                                    <div className="flex items-center justify-center gap-3">
+                                        <div className="inline-block animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                                        <p className="text-blue-800">Fetching full booking details...</p>
+                                    </div>
+                                ) : (
+                                    <p className="text-yellow-800">
+                                        <span
+                                            onClick={handleFetchFullDetails}
+                                            className="text-blue-600 underline cursor-pointer font-medium"
+                                        >
+                                            Click here
+                                        </span>
+                                        {' '}to see full details
+                                    </p>
+                                )}
                             </div>
                         )}
 
-                        {/* Optional: Show a different message for INITIATED status */}
                         {(!booking?.itemInfos?.AIR?.tripInfos || booking.itemInfos.AIR.tripInfos.length === 0) && bookingStatus === 'initiated' && (
                             <div className="mb-6 bg-blue-50 p-4 rounded-lg">
                                 <p className="text-blue-800">
@@ -411,20 +414,10 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             >
                                 Modification
                             </button>
-
-                            {(bookingStatus === 'initiated' || bookingStatus === 'confirmed' || bookingStatus === 'pending') && (
-                                <button
-                                    onClick={handleOpenRemarkModal}
-                                    className="flex-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium"
-                                >
-                                    Cancel Booking
-                                </button>
-                            )}
                         </div>
                     </div>
                 </div>
 
-                {/* Cancellation Modal */}
                 {showRemarkModal && (
                     <CancellationModal
                         booking={booking}
@@ -434,7 +427,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                     />
                 )}
 
-                {/* Cancellation Charges Display Modal */}
                 {showCancellationCharges && cancellationData && (
                     <CancellationChargesDisplayModal
                         isOpen={showCancellationCharges}
