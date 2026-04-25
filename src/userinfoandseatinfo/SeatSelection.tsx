@@ -150,6 +150,20 @@ export default function SeatSelection({
     fetchWallet();
   }, []);
 
+  // Clear stale seat map data on component mount if there's an error flag
+useEffect(() => {
+  const hasSeatMapError = sessionStorage.getItem('seatMapError');
+  if (hasSeatMapError === 'true') {
+    console.log('Clearing stale seat map data due to previous error');
+    sessionStorage.removeItem('seatMapResponse');
+    sessionStorage.removeItem('seatMapError');
+    setSeats([]);
+    setAllSegmentsSeatMaps({});
+    setAvailableSegments([]);
+    setSeatApiError(true);
+  }
+}, []);
+
   useEffect(() => {
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
     const flights: any[] = priceData?.data?.flights || [];
@@ -645,6 +659,25 @@ const processSeatMapData = (apiResponse: any) => {
 
     // Reset error state
     setSeatApiError(false);
+    
+    // Clear any error flag from sessionStorage
+    sessionStorage.removeItem('seatMapError');
+
+    // Check if apiResponse is valid
+    if (!apiResponse) {
+      console.error('❌ No API response provided');
+      setSeats([]);
+      setSeatApiError(true);
+      return;
+    }
+
+    // Check if the response has success flag and it's false
+    if (apiResponse.success === false) {
+      console.error('❌ API returned success: false');
+      setSeats([]);
+      setSeatApiError(true);
+      return;
+    }
 
     let tripSeatMapData = null;
 
