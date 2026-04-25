@@ -138,13 +138,13 @@ const WalletPage: React.FC = () => {
                                 Add Money
                                 <ArrowDownRight size={20} />
                             </button>
-                            <button
+                            {/* <button
                                 onClick={() => setIsWithdrawOpen(true)}
                                 className="bg-transparent text-white border-2 border-white/20 px-8 py-4 rounded-2xl font-black text-sm flex items-center gap-2 hover:bg-white/10 transition-all active:scale-[0.98]"
                             >
                                 <ArrowUpLeft size={20} />
                                 Withdraw
-                            </button>
+                            </button> */}
                         </div>
                     </div>
 

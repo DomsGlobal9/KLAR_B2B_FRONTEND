@@ -80,7 +80,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
             const userId = userData.id || userData._id || userData.userId || 'guest_' + Date.now();
             const userEmail = userData.email || '';
             const mobile = userData.mobile || userData.phone || userData.mobileNumber || '';
-            const clientType = userData.clientType || 'b2b';
+            const clientType = userData.clientType || 'B2B';
 
             // Create order payload
             const orderPayload = {
@@ -194,7 +194,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
         handleCashfreePayment();
     };
 
-    const quickAmounts = [2000, 5000, 10000, 25000];
+    const quickAmounts = [20000, 50000, 100000, 250000];
 
     const paymentMethods = [
         { id: 'card', name: 'Credit/Debit Card', icon: CreditCard, detail: 'Visa, Mastercard', color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-100' },
