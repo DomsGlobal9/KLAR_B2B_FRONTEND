@@ -1,6 +1,18 @@
 import React, { useEffect } from 'react';
 import { Utensils } from 'lucide-react';
 
+const storeMealCodeMapping = (mealId: string, airlineCode: string) => {
+    const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
+    mealCodeMapping[mealId] = airlineCode;
+    sessionStorage.setItem('mealCodeMapping', JSON.stringify(mealCodeMapping));
+};
+
+const removeMealCodeMapping = (mealId: string) => {
+    const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
+    delete mealCodeMapping[mealId];
+    sessionStorage.setItem('mealCodeMapping', JSON.stringify(mealCodeMapping));
+};
+
 interface MealSelectionComponentProps {
     travelerCount: number;
     availableSegments: string[];
@@ -27,29 +39,29 @@ export default function MealSelectionComponent({
     getFlightInfoBySegmentId
 }: MealSelectionComponentProps) {
 
-     useEffect(() => {
-    if (travelerCount > 0 && availableSegments.length > 0) {
-      setSelectedMealsPerTravelerPerSegment(prev => {
-        const updated = { ...prev };
-        
-        for (let i = 0; i < travelerCount; i++) {
-          if (!updated[i]) {
-            updated[i] = {};
-          }
-          
-          availableSegments.forEach(segmentId => {
-            if (!updated[i][segmentId]) {
-              updated[i][segmentId] = {};
-            }
-          });
-        }
-        
-        return updated;
-      });
-    }
-  }, [travelerCount, availableSegments]);
+    useEffect(() => {
+        if (travelerCount > 0 && availableSegments.length > 0) {
+            setSelectedMealsPerTravelerPerSegment(prev => {
+                const updated = { ...prev };
 
-    const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
+                for (let i = 0; i < travelerCount; i++) {
+                    if (!updated[i]) {
+                        updated[i] = {};
+                    }
+
+                    availableSegments.forEach(segmentId => {
+                        if (!updated[i][segmentId]) {
+                            updated[i][segmentId] = {};
+                        }
+                    });
+                }
+
+                return updated;
+            });
+        }
+    }, [travelerCount, availableSegments]);
+
+    const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number, airlineCode?: string) => {
         setSelectedMealsPerTravelerPerSegment((prev) => {
             // Deep copy the current state
             const newSelections = JSON.parse(JSON.stringify(prev));
@@ -63,9 +75,15 @@ export default function MealSelectionComponent({
 
             if (increment) {
                 newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
+                // Store the mapping when adding
+                if (airlineCode) {
+                    storeMealCodeMapping(mealId, airlineCode);
+                }
             } else {
                 if (currentCount <= 1) {
                     delete newSelections[travelerIndex][segmentId][mealId];
+                    // Remove mapping when removing last item
+                    removeMealCodeMapping(mealId);
                     if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
                         delete newSelections[travelerIndex][segmentId];
                     }
@@ -242,14 +260,15 @@ export default function MealSelectionComponent({
             )}
 
             {/* Meal options - using currentSegmentMealOptions from new API */}
+            {/* Meal options - using currentSegmentMealOptions from new API */}
             {currentSegmentMealOptions.map((meal: any, index: number) => {
                 const mealId = `meal_${currentSegmentIdForMeals}_${index}`;
+                const airlineCode = meal.code || meal.AirlineCode; // Get the actual airline code
                 const quantity = currentSegmentIdForMeals && selectedMealsPerTravelerPerSegment[selectedTravelerForMeals]?.[currentSegmentIdForMeals]?.[mealId] || 0;
                 const pricePerItem = meal.price !== undefined ? meal.price : (meal.amount || 0);
                 const isSelected = quantity > 0;
                 const isFree = pricePerItem === 0;
-                const mealDescription = meal.description || meal.desc || meal.name || 'Meal';
-                const mealCode = meal.code || '';
+                const mealDescription = meal.description || meal.desc || meal.name || meal.Description || 'Meal';
 
                 return (
                     <div
@@ -287,10 +306,10 @@ export default function MealSelectionComponent({
                                     <span className={`font-medium ${isFree ? 'text-green-600' : ''}`}>
                                         {isFree ? 'Free' : `INR ${pricePerItem.toFixed(2)}`}
                                     </span>
-                                    {mealCode && (
+                                    {airlineCode && (
                                         <>
                                             <span className="text-gray-400">•</span>
-                                            <span className="text-gray-500 text-xs font-mono">{mealCode}</span>
+                                            <span className="text-gray-500 text-xs font-mono">{airlineCode}</span>
                                         </>
                                     )}
                                     {!isFree && (
@@ -312,7 +331,7 @@ export default function MealSelectionComponent({
                                         <span className="text-xs text-gray-500">selected</span>
                                     </div>
                                     <button
-                                        onClick={() => updateMealCount(mealId, false, currentSegmentIdForMeals, selectedTravelerForMeals)}
+                                        onClick={() => updateMealCount(mealId, false, currentSegmentIdForMeals, selectedTravelerForMeals, airlineCode)}
                                         className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95"
                                         title="Remove"
                                     >
@@ -321,7 +340,7 @@ export default function MealSelectionComponent({
                                 </>
                             )}
                             <button
-                                onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForMeals)}
+                                onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForMeals, airlineCode)}
                                 className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
                                     ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600'
                                     : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600'

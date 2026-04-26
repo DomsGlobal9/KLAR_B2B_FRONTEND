@@ -153,9 +153,9 @@ const WalletPage: React.FC = () => {
                     <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-black/5 rounded-full blur-3xl"></div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                    {/* Transaction History */}
-                    <div className="lg:col-span-2">
+                <div className="grid grid-cols-1 gap-8 items-start">
+                    {/* Transaction History - Full width */}
+                    <div className="w-full">
                         <div className="flex items-center justify-between mb-6">
                             <h2 className="text-xl font-bold text-gray-900">Transaction History</h2>
                             <div className="flex items-center gap-2">
@@ -212,73 +212,6 @@ const WalletPage: React.FC = () => {
                                     })}
                                 </tbody>
                             </table>
-                        </div>
-                    </div>
-
-                    {/* Payment Methods */}
-                    <div className="space-y-6">
-                        <h2 className="text-xl font-black text-gray-900 mb-6">Payment Methods</h2>
-
-                        <div className="bg-white border border-gray-100 rounded-[2rem] p-8 shadow-sm">
-                            <div className="space-y-4 mb-8">
-                                {/* HDFC Bank */}
-                                <div
-                                    onClick={() => setSelectedPaymentMethod('hdfc')}
-                                    className={`group relative flex items-center justify-between p-5 rounded-2xl border transition-all cursor-pointer ${selectedPaymentMethod === 'hdfc'
-                                        ? 'bg-red-50/10 border-red-100 shadow-sm'
-                                        : 'bg-gray-50/50 border-transparent hover:border-gray-100'
-                                        }`}
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-colors ${selectedPaymentMethod === 'hdfc' ? 'bg-red-50 border-red-100' : 'bg-blue-50 border-blue-100'
-                                            }`}>
-                                            <Building2 className={`${selectedPaymentMethod === 'hdfc' ? 'text-red-500' : 'text-blue-500'} w-6 h-6`} />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-sm font-black text-gray-900">HDFC Bank</h4>
-                                            <p className="text-xs text-gray-400 font-bold mt-0.5">**** 8821</p>
-                                        </div>
-                                    </div>
-                                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center p-1 transition-colors ${selectedPaymentMethod === 'hdfc' ? 'border-red-500' : 'border-gray-200 group-hover:border-gray-300'
-                                        }`}>
-                                        <div className={`w-full h-full rounded-full transition-all ${selectedPaymentMethod === 'hdfc' ? 'bg-red-500 scale-100' : 'bg-transparent scale-0'
-                                            }`} />
-                                    </div>
-                                </div>
-
-                                {/* Net Banking */}
-                                <div
-                                    onClick={() => setSelectedPaymentMethod('net-banking')}
-                                    className={`group relative flex items-center justify-between p-5 rounded-2xl border transition-all cursor-pointer ${selectedPaymentMethod === 'net-banking'
-                                        ? 'bg-red-50/10 border-red-100 shadow-sm'
-                                        : 'bg-gray-50/50 border-transparent hover:border-gray-100'
-                                        }`}
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className={`w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center border border-red-100`}>
-                                            <RefreshCcw className="text-red-500 w-6 h-6" />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-sm font-black text-gray-900">Net Banking</h4>
-                                            <p className={`text-xs font-bold mt-0.5 ${selectedPaymentMethod === 'net-banking' ? 'text-red-500' : 'text-gray-400'}`}>
-                                                {selectedPaymentMethod === 'net-banking' ? 'Linked' : 'Available'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center p-1 transition-colors ${selectedPaymentMethod === 'net-banking' ? 'border-red-500' : 'border-gray-200 group-hover:border-gray-300'
-                                        }`}>
-                                        <div className={`w-full h-full rounded-full transition-all ${selectedPaymentMethod === 'net-banking' ? 'bg-red-500 scale-100' : 'bg-transparent scale-0'
-                                            }`} />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button
-                                onClick={() => setIsCardManagementOpen(true)}
-                                className="w-full bg-[#111827] text-white py-4 rounded-2xl font-black text-sm tracking-wide hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-black/10"
-                            >
-                                Manage Cards
-                            </button>
                         </div>
                     </div>
                 </div>
