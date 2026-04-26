@@ -13,7 +13,7 @@ export interface B2BSignupPayload {
   address: string;
   city: string;
   country: string;
-  confirmPassword?: string; // Optional, for frontend validation
+  confirmPassword?: string; 
 }
 
 // B2B Login Payload Interface

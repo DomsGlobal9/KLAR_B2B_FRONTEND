@@ -164,6 +164,9 @@ const HotelReviewBooking = () => {
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
   const [panNumber, setPanNumber] = useState('');
   const [passportNumber, setPassportNumber] = useState('');
+  const [aadharNumber, setAadharNumber] = useState('');
+  const [dynamicPanRequired, setDynamicPanRequired] = useState(false);
+  const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
 
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -257,12 +260,17 @@ const HotelReviewBooking = () => {
     if (!city) newErrors.city = "City is required";
     if (!postalCode.trim()) newErrors.postalCode = "Postal code is required";
 
-    if (selectedRoom?.panRequired && !panNumber.trim()) {
-      newErrors.panNumber = "PAN Number is required for this booking";
+    // PAN, Aadhar, and Passport are mandatory for the lead passenger (Hotels Only - TJ v3 compliance)
+    if (!panNumber.trim()) {
+      newErrors.panNumber = "PAN Number is required";
     }
-
-    if (selectedRoom?.passportRequired && !passportNumber.trim()) {
-      newErrors.passportNumber = "Passport Number is required for this booking";
+    if (!aadharNumber.trim()) {
+      newErrors.aadharNumber = "Aadhar Number is required";
+    } else if (!/^\d{12}$/.test(aadharNumber.replace(/\s/g, ''))) {
+      newErrors.aadharNumber = "Valid 12-digit Aadhar number required";
+    }
+    if (!passportNumber.trim()) {
+      newErrors.passportNumber = "Passport Number is required";
     }
 
 
@@ -339,6 +347,10 @@ const HotelReviewBooking = () => {
     Number(additionalDiscount) -
     Number(commissionTDS) -
     totalDiscount;
+
+  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
+  // This is what we send back to TJ/RG to avoid price mismatch errors
+  const providerTotal = Number(baseFare) + Number(taxesFees) - totalDiscount;
 
   useEffect(() => {
     const hydrate = async () => {
@@ -493,7 +505,7 @@ const HotelReviewBooking = () => {
         BookingRate: Number(
           roomsToBook.reduce((s, r) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0).toFixed(2)
         ),
-        sellingRate: Number(totalAmount.toFixed(2)),
+        sellingRate: Number(providerTotal.toFixed(2)),
         Session: sessionId,
         RoomSelection: roomsToBook.map((room, roomIdx) => {
           const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -596,6 +608,32 @@ const HotelReviewBooking = () => {
         try {
           precheckResponse = await precheckTJ(tjPrecheckPayload);
           console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
+
+          // DYNAMIC COMPLIANCE CHECK
+          const compliance = precheckResponse.body?.status?.compliance;
+          if (compliance) {
+            console.log('[TJ-COMPLIANCE] Requirements from Precheck:', compliance);
+            const needsPan = compliance.panRequired === true;
+            const needsPassport = compliance.passportRequired === true;
+
+            if (needsPan) setDynamicPanRequired(true);
+            if (needsPassport) setDynamicPassportRequired(true);
+
+            // If required but missing, STOP and show fields
+            if ((needsPan && !panNumber) || (needsPassport && !passportNumber)) {
+              console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
+              setIsBooking(false);
+              setShowTravelerForm(true);
+              setBookingError(`This property requires ${needsPan ? 'PAN' : ''}${needsPan && needsPassport ? ' and ' : ''}${needsPassport ? 'Passport' : ''} details to continue.`);
+              
+              // Scroll to form
+              setTimeout(() => {
+                const form = document.getElementById('traveler-form');
+                form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100);
+              return;
+            }
+          }
         } catch (err: any) {
           console.error('Phase 1 (TJ): Precheck Request FAILED', {
             status: err.response?.status,
@@ -684,7 +722,7 @@ const HotelReviewBooking = () => {
           ? precheckResponse.body
           : (precheckResponse.body?.preCheckResponse || precheckResponse.body);
 
-        const freshTotalNet = preCheckData?.totalNet || preCheckData?.BookingRate || preCheckData?.totalnet;
+        const freshTotalNet = preCheckData?.totalNet || preCheckData?.tp || preCheckData?.totalFare || preCheckData?.BookingRate || preCheckData?.totalnet;
         const freshSellingRate = preCheckData?.sellingRate || preCheckData?.SellingRate || preCheckData?.sellingrate;
         const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
         const freshComments = preCheckData?.rateComments || preCheckData?.RateComments || selectedRoom?.rateComments || '';
@@ -762,16 +800,20 @@ const HotelReviewBooking = () => {
               // 1. Add Adults
               for (let i = 0; i < adults; i++) {
                 const isPrimary = (roomIdx === 0 && i === 0);
-                const cleanFN = isPrimary ? firstName : `${firstName}${i + 1}`;
-                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `A${i + 1}` : '');
+                // IMPROVED UNIQUE NAMING
+                const cleanFN = isPrimary ? firstName : `${firstName}${i + 1}Adult`;
+                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `Pax${i + 1}` : '');
 
                 travellerInfo.push({
                   fN: cleanFN.replace(/[^a-zA-Z]/g, ''),
                   lN: cleanLN.replace(/[^a-zA-Z]/g, ''),
                   ti: isPrimary ? title.replace(/\./g, '') : "Mr", // Mr, Mrs, Ms, Miss
                   pt: "ADULT",
-                  ...(isPrimary && panNumber && { pan: panNumber }),
-                  ...(isPrimary && passportNumber && { pNum: passportNumber })
+                  // PROPAGATE COMPLIANCE DATA (Trimmed)
+                  ...(isPrimary && panNumber && { pan: panNumber.trim().toUpperCase() }),
+                  ...(isPrimary && passportNumber && { pNum: passportNumber.trim().toUpperCase() }),
+                  // Aadhar is collected for our records/extra compliance
+                  ...(isPrimary && aadharNumber && { aadhar: aadharNumber.trim() })
                 });
               }
 
@@ -795,7 +837,8 @@ const HotelReviewBooking = () => {
               contacts: [mobile],
               code: ["+91"]
             },
-            paymentInfos: selectedPayment === 'razorpay' ? [{ amount: totalAmount }] : []
+            propertyId: hotelData.id,
+            paymentInfos: [{ amount: Number((freshTotalNet || providerTotal).toFixed(2)) }]
           };
           console.log('Phase 2 (TJ): Commit Request:', JSON.stringify(tjCommitPayload, null, 2));
           commitResponse = await commitTJ(tjCommitPayload);
@@ -804,7 +847,10 @@ const HotelReviewBooking = () => {
           commitResponse = await commitBooking(commitPayload);
         }
 
-        if (commitResponse.status === 'success' || commitResponse.statusCode === 200) {
+        const isSuccessful = (commitResponse.status === 'success' || commitResponse.statusCode === 200) && 
+                            commitResponse.body?.status?.success !== false;
+
+        if (isSuccessful) {
           console.log('--- BOOKING FLOW COMPLETE ---');
 
           const commitData = commitResponse.body;
@@ -1326,6 +1372,11 @@ const HotelReviewBooking = () => {
                           Passport: {passportNumber}
                         </p>
                       )}
+                      {aadharNumber && (
+                        <p className="text-xs text-blue-600 ml-6 mt-1 font-semibold uppercase tracking-wider">
+                          Aadhar: {aadharNumber}
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div className="bg-[#2c3e91] text-white p-5 rounded-lg shadow-inner">
@@ -1451,41 +1502,50 @@ const HotelReviewBooking = () => {
                         {errors.email && <p className="text-red-400 text-[10px] mt-1">{errors.email}</p>}
                       </div>
 
-                      {/* PAN & Passport Fields (Conditional) */}
-                      {(selectedRoom?.panRequired || selectedRoom?.passportRequired) && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 p-4 bg-white/10 rounded-lg border border-white/20">
-                          {selectedRoom?.panRequired && (
-                            <div>
-                              <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
-                                PAN Card Number <span className="text-red-400 text-[14px]">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                value={panNumber}
-                                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                                placeholder="Enter 10-digit PAN"
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.panNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                              />
-                              {errors.panNumber && <p className="text-red-400 text-[10px] mt-1">{errors.panNumber}</p>}
-                            </div>
-                          )}
-                          {selectedRoom?.passportRequired && (
-                            <div>
-                              <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
-                                Passport Number <span className="text-red-400 text-[14px]">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                value={passportNumber}
-                                onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
-                                placeholder="Enter Passport Number"
-                                className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.passportNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                              />
-                              {errors.passportNumber && <p className="text-red-400 text-[10px] mt-1">{errors.passportNumber}</p>}
-                            </div>
-                          )}
+                      {/* PAN, Aadhar & Passport Fields (Always Visible for Hotels) */}
+                      <div id="traveler-form" className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 p-4 bg-white/10 rounded-lg border border-white/20">
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
+                            PAN Card Number <span className="text-red-400 text-[14px]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={panNumber}
+                            onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                            placeholder="10-digit PAN"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.panNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          />
+                          {errors.panNumber && <p className="text-red-400 text-[10px] mt-1">{errors.panNumber}</p>}
                         </div>
-                      )}
+
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
+                            Aadhar Number <span className="text-red-400 text-[14px]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={aadharNumber}
+                            onChange={(e) => setAadharNumber(e.target.value.replace(/\D/g, '').substring(0, 12))}
+                            placeholder="12-digit UID"
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.aadharNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          />
+                          {errors.aadharNumber && <p className="text-red-400 text-[10px] mt-1">{errors.aadharNumber}</p>}
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1 flex items-center gap-1">
+                            Passport Number <span className="text-red-400 text-[14px]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={passportNumber}
+                            onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
+                            placeholder="Passport No."
+                            className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white uppercase ${errors.passportNumber ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                          />
+                          {errors.passportNumber && <p className="text-red-400 text-[10px] mt-1">{errors.passportNumber}</p>}
+                        </div>
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                         <div>
                           <label className="text-[10px] uppercase font-bold text-blue-200 block mb-1">

@@ -499,125 +499,146 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
   };
 
   const processSeatMapData = (apiResponse: any) => {
-    try {
+  try {
+    console.log('🔍 Processing seat map data:', apiResponse);
 
+    // Handle different API response structures
+    let flights = null;
+    
+    if (apiResponse?.data?.flights && Array.isArray(apiResponse.data.flights)) {
+      flights = apiResponse.data.flights;
+    } else if (apiResponse?.flights && Array.isArray(apiResponse.flights)) {
+      flights = apiResponse.flights;
+    } else {
+      console.error('❌ Invalid seat map data structure');
+      return;
+    }
 
-      if (!apiResponse?.data?.flights || !Array.isArray(apiResponse.data.flights)) {
-        console.error('Invalid seat map data structure:', apiResponse);
+    if (!flights || flights.length === 0) {
+      console.error('❌ No flights found in seat map data');
+      return;
+    }
+
+    const allSeatMaps: { [segmentId: string]: Seat[] } = {};
+    
+    // Process each flight/segment
+    flights.forEach((flight: any, flightIndex: number) => {
+      // Get segmentId - try different possible field names
+      const segmentId = flight.segmentId || 
+                       flight.segment_id || 
+                       flight.id || 
+                       `segment_${flightIndex}`;
+      
+      console.log(`📊 Processing segment ${segmentId}:`, flight);
+
+      // Get seat map data - check different structures
+      let seatMapRows = null;
+      
+      if (flight.seatMap?.rows) {
+        seatMapRows = flight.seatMap.rows;
+      } else if (flight.rows) {
+        seatMapRows = flight.rows;
+      } else if (flight.seatMap && Array.isArray(flight.seatMap)) {
+        seatMapRows = flight.seatMap;
+      } else {
+        console.warn(`⚠️ No seat map data for segment ${segmentId}`);
         return;
       }
 
-      // Get price data to fetch flight routes
-      const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-      const priceFlights = priceData?.data?.flights || [];
+      if (!seatMapRows || seatMapRows.length === 0) {
+        console.warn(`⚠️ Empty seat map rows for segment ${segmentId}`);
+        return;
+      }
 
-      // Create a map of segmentId to route info
-      const segmentRouteMap: { [segmentId: string]: { from: string; to: string; flightNumber: string } } = {};
+      const mappedSeats: Seat[] = [];
 
-      // Build route map from price data
-      priceFlights.forEach((flight: any) => {
-        if (flight.segmentId) {
-          segmentRouteMap[flight.segmentId] = {
-            from: flight.departure?.airportCode || flight.departure || 'N/A',
-            to: flight.arrival?.airportCode || flight.arrival || 'N/A',
-            flightNumber: flight.flightNumber || 'N/A'
-          };
-        }
-      });
+      // Column number to letter mapping
+      const columnMap: { [key: number]: string } = {
+        1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'E', 6: 'F'
+      };
 
-      const allSeatMaps: { [segmentId: string]: Seat[] } = {};
-      let totalSeats = 0;
-
-      // Process each flight/segment
-      apiResponse.data.flights.forEach((flight: any, flightIndex: number) => {
-        const segmentId = flight.segmentId || `segment_${flightIndex}`;
-
-        if (!flight.seatMap?.rows) {
-          console.warn(`No seat map data for segment ${segmentId}`);
+      // Process each row
+      seatMapRows.forEach((row: any) => {
+        const seatsArray = row.seats || row;
+        
+        if (!Array.isArray(seatsArray)) {
+          console.warn('Invalid seats array in row:', row);
           return;
         }
 
-        const mappedSeats: Seat[] = [];
+        seatsArray.forEach((apiSeat: any) => {
+          // Get seat ID
+          const seatId = apiSeat.seatNo || 
+                        apiSeat.seatNumber || 
+                        `${apiSeat.row}${columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column)}`;
 
-        // Column number to letter mapping
-        const columnMap: { [key: number]: string } = {
-          1: 'A',
-          2: 'B',
-          3: 'C',
-          4: 'D',
-          5: 'E',
-          6: 'F'
-        };
+          // Determine seat status
+          let status: Seat['status'] = 'available';
+          
+          if (apiSeat.isBooked === true || apiSeat.booked === true) {
+            status = 'booked';
+          } else if (apiSeat.isAvailable === false) {
+            status = 'blocked';
+          } else if (apiSeat.price === 0 || apiSeat.free === true) {
+            status = 'free';
+          }
 
-        flight.seatMap.rows.forEach((row: any) => {
-          row.seats.forEach((apiSeat: any) => {
-            // Use the seat number directly if available, otherwise construct from row and column
-            const seatId = apiSeat.seatNo || `${apiSeat.row}${columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column)}`;
-
-            let status: Seat['status'] = 'available';
-
-            if (apiSeat.isBooked) {
-              status = 'booked';
-            } else if (!apiSeat.isAvailable) {
-              status = 'blocked';
-            } else if (apiSeat.price === 0) {
-              status = 'free';
-            } else {
-              status = 'available';
-            }
-
-            mappedSeats.push({
-              id: seatId,
-              row: apiSeat.row,
-              column: columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column),
-              status,
-              price: apiSeat.price,
-              currency: apiSeat.currency || 'INR',
-              features: apiSeat.features || [],
-              isLegroom: apiSeat.isLegroom || false,
-              isAisle: apiSeat.isAisle || false,
-              isWindow: apiSeat.isWindow || false
-            });
+          mappedSeats.push({
+            id: seatId,
+            row: apiSeat.row,
+            column: columnMap[apiSeat.column] || String.fromCharCode(64 + apiSeat.column),
+            status,
+            price: apiSeat.price || 0,
+            currency: apiSeat.currency || 'INR',
+            features: apiSeat.features || [],
+            isLegroom: apiSeat.isLegroom || false,
+            isAisle: apiSeat.isAisle || false,
+            isWindow: apiSeat.isWindow || false
           });
         });
-
-        // Sort seats by row and column for this segment
-        const sortedSeats = mappedSeats.sort((a, b) => {
-          if (a.row !== b.row) return a.row - b.row;
-          return a.column.localeCompare(b.column);
-        });
-
-        allSeatMaps[segmentId] = sortedSeats;
-        totalSeats += sortedSeats.length;
-
-        console.log(`Segment ${segmentId}: ${sortedSeats.length} seats processed`);
       });
 
-      // Store all seat maps in state
-      setSeats(allSeatMaps[Object.keys(allSeatMaps)[0]] || []);
-      setAllSegmentsSeatMaps(allSeatMaps);
-      setAvailableSegments(Object.keys(allSeatMaps));
-
-      const segmentIds = Object.keys(allSeatMaps);
-      if (segmentIds.length > 0) {
-        const firstSegmentId = segmentIds[0];
-        setCurrentSegmentId(firstSegmentId);
-        setCurrentSegmentIdForMeals(firstSegmentId);
-        setCurrentSegmentIdForBaggage(firstSegmentId);
-        console.log('Set currentSegmentId to:', firstSegmentId);
+      if (mappedSeats.length === 0) {
+        console.warn(`⚠️ No seats mapped for segment ${segmentId}`);
+        return;
       }
 
-      if (Object.keys(allSeatMaps).length > 1) {
-        setCurrentSegmentId(Object.keys(allSeatMaps)[0]);
-        setCurrentSegmentIdForMeals(Object.keys(allSeatMaps)[0]);
-        setCurrentSegmentIdForBaggage(Object.keys(allSeatMaps)[0]);
-      }
+      // Sort seats
+      const sortedSeats = mappedSeats.sort((a, b) => {
+        if (a.row !== b.row) return a.row - b.row;
+        return a.column.localeCompare(b.column);
+      });
 
-      console.log('All seat maps processed:', allSeatMaps);
-    } catch (error) {
-      console.error('Failed to process seat map data:', error);
+      allSeatMaps[segmentId] = sortedSeats;
+      console.log(`✅ Segment ${segmentId}: ${sortedSeats.length} seats processed`);
+    });
+
+    // Check if we have any seat maps
+    if (Object.keys(allSeatMaps).length === 0) {
+      console.error('❌ No seat maps were processed successfully');
+      return;
     }
-  };
+
+    // Update state
+    setAllSegmentsSeatMaps(allSeatMaps);
+    setAvailableSegments(Object.keys(allSeatMaps));
+    
+    // Set current segment to first one
+    const firstSegmentId = Object.keys(allSeatMaps)[0];
+    setCurrentSegmentId(firstSegmentId);
+    setCurrentSegmentIdForMeals(firstSegmentId);
+    setCurrentSegmentIdForBaggage(firstSegmentId);
+    
+    // Set seats for first segment
+    setSeats(allSeatMaps[firstSegmentId]);
+    
+    console.log('🎯 All seat maps loaded:', Object.keys(allSeatMaps));
+    console.log('🎯 First segment seats:', allSeatMaps[firstSegmentId].length);
+    
+  } catch (error) {
+    console.error('❌ Failed to process seat map data:', error);
+  }
+};
 
 
   const currentStep = 3; // Seat & Meal step

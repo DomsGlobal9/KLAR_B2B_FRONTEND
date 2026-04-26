@@ -336,12 +336,16 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   const handleBookNow = async () => {
     if (selectedOnwardFlight && selectedReturnFlight) {
-      // Disable the button while processing
-      const bookNowButton = document.querySelector('button[class*="bg-blue-600"]') as HTMLButtonElement;
+      // Disable the button and show loader
+      const bookNowButton = document.querySelector('#bookNowButton') as HTMLButtonElement;
+      const buttonText = document.querySelector('#bookNowButtonText') as HTMLSpanElement;
+      const buttonLoader = document.querySelector('#bookNowButtonLoader') as HTMLDivElement;
+
       if (bookNowButton) {
         bookNowButton.disabled = true;
-        bookNowButton.textContent = 'Checking Prices...';
       }
+      if (buttonText) buttonText.textContent = 'Checking Prices...';
+      if (buttonLoader) buttonLoader.classList.remove('hidden');
 
       try {
         // Extract price IDs from selected flights
@@ -373,7 +377,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
         // Validate priceIds
         if (priceIds.length === 0) {
-          error('Unable to find price information for selected flights. Please try selecting the flights again.', 'Missing Information');
+          alert('Unable to find price information for selected flights. Please try selecting the flights again.');
           return;
         }
 
@@ -396,7 +400,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           availabilityResponse?.data?.success === true;
 
         if (isSuccess) {
-          // ✅ Extract bookingId and price IDs from the response
+          // Success case - proceed with booking
           let bookingId = null;
           let responseDeparturePriceId = null;
           let responseReturnPriceId = null;
@@ -407,7 +411,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               availabilityResponse.data.booking_id ||
               availabilityResponse.data.id;
 
-            // If the response contains price information for each flight
             if (availabilityResponse.data.flights && Array.isArray(availabilityResponse.data.flights)) {
               responseDeparturePriceId = availabilityResponse.data.flights[0]?.priceId ||
                 availabilityResponse.data.flights[0]?.id;
@@ -418,7 +421,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             bookingId = availabilityResponse.bookingId;
           }
 
-          // If we don't have response price IDs, use the original ones
           const finalDeparturePriceId = responseDeparturePriceId || departurePriceId;
           const finalReturnPriceId = responseReturnPriceId || returnPriceId;
 
@@ -426,7 +428,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           console.log('Departure Price ID:', finalDeparturePriceId);
           console.log('Return Price ID:', finalReturnPriceId);
 
-          // ✅ Store IDs in sessionStorage
           if (bookingId) {
             sessionStorage.setItem('bookingId', bookingId);
             sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify({
@@ -439,7 +440,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             console.warn('⚠️ No bookingId found in availability response');
           }
 
-          // Store individual price IDs
           if (finalDeparturePriceId) {
             sessionStorage.setItem('selectedDepartureFareId', finalDeparturePriceId);
             console.log('✅ Departure Price ID stored:', finalDeparturePriceId);
@@ -450,7 +450,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             console.log('✅ Return Price ID stored:', finalReturnPriceId);
           }
 
-          // Store complete flight details
           const totalPrice = (selectedOnwardFlight.price || 0) + (selectedReturnFlight.price || 0);
           const flightData = {
             tripType: 'return',
@@ -472,7 +471,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
           sessionStorage.setItem('selectedFlight', JSON.stringify(flightData));
 
-          // ✅ Store round trip booking data separately
           const roundTripData = {
             bookingId: bookingId,
             departureFlight: {
@@ -497,30 +495,42 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           sessionStorage.setItem('roundTripBookingData', JSON.stringify(roundTripData));
           console.log('✅ Round trip booking data stored:', roundTripData);
 
-          success('Price confirmed! Proceeding to traveler information', 'Success');
+          alert('Price confirmed! Proceeding to traveler information');
 
           // Small delay to show success message before redirect
           setTimeout(() => {
             onBookNow?.();
           }, 500);
         } else {
-          // API returned unsuccessful response
-          const errorMessage = availabilityResponse?.message ||
-            availabilityResponse?.error ||
-            'Flight prices have changed or are no longer available. Please search again.';
-          error(errorMessage, 'Price Check Failed');
+          // ✅ ERROR CASE: Display alert with the error message
+          let errorMessage = 'Flight prices have changed or are no longer available. Please search again.';
 
-          // Refresh the flight search to get updated prices
-          if (lastSearchPayload) {
-            setTimeout(() => {
-              fetchFlights(lastSearchPayload);
-            }, 2000);
+          // Extract error message from the response
+          if (availabilityResponse?.message) {
+            errorMessage = availabilityResponse.message;
+          } else if (availabilityResponse?.error) {
+            errorMessage = availabilityResponse.error;
+          } else if (availabilityResponse?.data?.message) {
+            errorMessage = availabilityResponse.data.message;
+          } else if (availabilityResponse?.data?.error) {
+            errorMessage = availabilityResponse.data.error;
+          }
+
+          // ✅ Show error as alert
+          alert(errorMessage);
+
+          // Clear selected flights so user must select new ones
+          setSelectedOnwardFlight(null);
+          setSelectedReturnFlight(null);
+
+          // Optional: Trigger a refresh of flight list to show updated prices
+          if (lastSearchPayload && window.confirm('Would you like to refresh the flight list to see updated prices?')) {
+            fetchFlights(lastSearchPayload);
           }
         }
       } catch (err: any) {
         console.error('Error checking price availability:', err);
 
-        // Error handling remains the same...
         let errorMsg = 'Unable to confirm flight prices. Please try again.';
 
         if (err?.response?.data) {
@@ -535,23 +545,17 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           errorMsg = err.message;
         }
 
-        error(errorMsg, 'Booking Failed');
-
-        if (lastSearchPayload && (err?.response?.status === 400 || err?.response?.status === 409)) {
-          setTimeout(() => {
-            error('Refreshing flight results with updated prices...', 'Refreshing');
-            fetchFlights(lastSearchPayload);
-          }, 2000);
-        }
+        alert(errorMsg);
       } finally {
-        // Re-enable the button
+        // Re-enable the button and hide loader
         if (bookNowButton) {
           bookNowButton.disabled = false;
-          bookNowButton.textContent = 'Book Now';
         }
+        if (buttonText) buttonText.textContent = 'Book Now';
+        if (buttonLoader) buttonLoader.classList.add('hidden');
       }
     } else {
-      error('Please select both onward and return flights before proceeding', 'Selection Required');
+      alert('Please select both onward and return flights before proceeding');
     }
   };
 
