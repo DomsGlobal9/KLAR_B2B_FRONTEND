@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port=5009",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -25,6 +25,7 @@
     "@reduxjs/toolkit": "^2.11.2",
     "@supabase/supabase-js": "^2.57.4",
     "@types/leaflet": "^1.9.21",
+    "airport-codes": "^1.0.2",
     "axios": "^1.13.5",
     "country-state-city": "^3.2.1",
     "html-to-image": "^1.11.13",
@@ -38,7 +39,7 @@
     "react-icons": "^5.5.0",
     "react-leaflet": "^4.2.1",
     "react-redux": "^9.2.0",
-    "react-router-dom": "^7.13.0",
+    "react-router-dom": "^7.14.1",
     "redux-persist": "^6.0.0"
   },
   "devDependencies": {

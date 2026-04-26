@@ -9,7 +9,7 @@ import {
   PieChart,
   Database,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { useDispatch } from 'react-redux';
 import { logout as reduxLogout } from '../../features/authentication/authSlice';
@@ -24,6 +24,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const location = useLocation();
 
   const handleLogout = async () => {
     try {
@@ -86,7 +87,8 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
   };
 
   const menuItems = [
-    { name: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard, active: true },
+    { name: 'Profile', path: '/settings', icon: Users, active: true },
+    { name: 'Agent Dashboard', path: ROUTES.AGENT_DASHBOARD, icon: LayoutDashboard, active: true },
     { name: 'Bookings', path: ROUTES.MY_BOOKINGS, icon: BookOpen },
     { name: 'Wallet', path: '/wallet', icon: Wallet },
     // { name: 'Customers', path: '/customers', icon: Users },
@@ -108,23 +110,26 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
 
       {/* Menu Items */}
       <div className="py-2">
-        {menuItems.map((item) => (
-          <Link
-            key={item.name}
-            to={item.path}
-            className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${item.name === 'Dashboard'
-              ? 'bg-red-50 text-red-500'
-              : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-              }`}
-          >
-            <span className="flex-1">{item.name}</span>
-            {item.name === 'Dashboard' && (
-              <div className="w-5 h-5 rounded-full border border-red-500 flex items-center justify-center">
-                <div className="w-2.5 h-2.5 bg-red-500 rounded-full"></div>
-              </div>
-            )}
-          </Link>
-        ))}
+        {menuItems.map((item) => {
+          const isActive = location.pathname === item.path;
+          return (
+            <Link
+              key={item.name}
+              to={item.path}
+              className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${isActive
+                ? 'bg-blue-50 text-blue-600'
+                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                }`}
+            >
+              <span className="flex-1">{item.name}</span>
+              {isActive && (
+                <div className="w-5 h-5 rounded-full border border-blue-500 flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 bg-blue-500 rounded-full"></div>
+                </div>
+              )}
+            </Link>
+          );
+        })}
       </div>
 
       {/* Logout */}

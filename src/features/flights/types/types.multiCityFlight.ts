@@ -90,10 +90,12 @@ export interface FlightOption {
   };
   duration: number;
   stops: number;
+  price?: number;
   fareOptions: FareOption[];
   isInternational?: boolean;
   isRedEye?: boolean;
   searchId?: string;
+  airlineCode?: string;
 }
 
 export interface FlightLeg {

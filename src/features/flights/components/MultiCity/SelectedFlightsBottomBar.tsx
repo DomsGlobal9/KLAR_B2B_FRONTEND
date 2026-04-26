@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plane, CheckCircle, X } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
 import { checkPriceAvailability } from '../../../../api/flights.api';
+import { getReviewDetails } from '@/api/flightService.api';
 
 interface SelectedFlightsBottomBarProps {
     segments: FlightSegment[];
@@ -43,18 +44,18 @@ export default function SelectedFlightsBottomBar({
             try {
                 const parsed = JSON.parse(stored);
                 console.log("All stored fares from session:", parsed);
-                
+
                 // Filter stored selections to only match current segments
                 const filteredSelections = parsed.filter((selection: StoredFareData) => {
                     // Check if this stored selection matches any current segment
                     return segments.some(segment => {
                         const fromCode = extractCodeFromLocation(segment.from || '');
                         const toCode = extractCodeFromLocation(segment.to || '');
-                        return selection.fromLocation?.code === fromCode && 
-                               selection.toLocation?.code === toCode;
+                        return selection.fromLocation?.code === fromCode &&
+                            selection.toLocation?.code === toCode;
                     });
                 });
-                
+
                 console.log("Filtered selections for current segments:", filteredSelections);
                 setStoredSelections(Array.isArray(filteredSelections) ? filteredSelections : []);
             } catch (error) {
@@ -163,29 +164,29 @@ export default function SelectedFlightsBottomBar({
 
         setIsBooking(true);
         setErrorBanner(null);
-        
+
         try {
             // Collect all fare IDs from stored selections that match current segments
             const fareIds: string[] = [];
-            
+
             // Only get fare IDs for current segments from stored selections
             segments.forEach((segment) => {
                 const fromCode = extractCodeFromLocation(segment.from || '');
                 const toCode = extractCodeFromLocation(segment.to || '');
-                
+
                 // Find matching stored selection for this segment
                 const matchingSelection = storedSelections.find(selection =>
                     selection.fromLocation?.code === fromCode &&
                     selection.toLocation?.code === toCode
                 );
-                
+
                 if (matchingSelection?.selectedFareId) {
                     fareIds.push(matchingSelection.selectedFareId);
                 } else {
                     // Also check selectedFlights if no stored selection
                     const flightForSegment = Array.from(selectedFlights.entries()).find(
-                        ([index]) => index === segments.findIndex(s => 
-                            extractCodeFromLocation(s.from || '') === fromCode && 
+                        ([index]) => index === segments.findIndex(s =>
+                            extractCodeFromLocation(s.from || '') === fromCode &&
                             extractCodeFromLocation(s.to || '') === toCode
                         )
                     );
@@ -213,21 +214,36 @@ export default function SelectedFlightsBottomBar({
                 return;
             }
 
-            console.log("Calling checkPriceAvailability with fareIds:", fareIds);
+            console.log("Calling getReviewDetails with fareIds:", fareIds);
 
-            // Call the API
-            const response = await checkPriceAvailability(fareIds);
+            // Call the new Review API
+            const reviewResponse = await getReviewDetails({ priceIds: fareIds });
+            if (reviewResponse.data.mappedData.status.success === false) {
+                console.log("ERROR: Not get review data");
+                alert("ERROR: Not get review data");
+                return;
+            }
+            const bookingId = reviewResponse.data?.mappedData?.bookingId;
+            const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
+            keysToCheck.forEach(key => {
+                if (sessionStorage.getItem(key)) {
+                    console.log(`Clearing existing ${key} from session storage`);
+                    sessionStorage.removeItem(key);
+                }
+            });
+            sessionStorage.setItem('bookingId', bookingId);
+            sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
+            sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
             
-            console.log('Price availability response:', response);
-            
+            console.log('Review API response:', JSON.stringify(reviewResponse, null, 2));
             // Check if response is successful
-            if (response && response.success === true) {
+            if (reviewResponse && reviewResponse.success === true) {
                 // Store the response if successful
-                sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify(response));
-                
+                sessionStorage.setItem('reviewDetailsResponse', JSON.stringify(reviewResponse));
+
                 // Store selected fare IDs
                 sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
-                
+
                 // Store the selected flights data for the traveller info page
                 const bookingData = {
                     selectedFlights: Array.from(selectedFlights.entries()).map(([index, flight]) => ({
@@ -242,39 +258,42 @@ export default function SelectedFlightsBottomBar({
                     fareIds: fareIds,
                     totalSegments: segments.length,
                     segments: segments,
-                    totalPrice: calculateTotalPrice()
+                    totalPrice: calculateTotalPrice(),
+                    reviewDetails: reviewResponse.data // Store review details if available
                 };
-                
+
                 sessionStorage.setItem('multiCityBookingData', JSON.stringify(bookingData));
-                
+
                 // Also store in the format expected by MultiCityFlight
                 const selectedFlightData = {
                     tripType: 'multicity',
                     segments: segments,
                     storedSelections: storedSelections,
                     fareIds: fareIds,
-                    totalPrice: calculateTotalPrice()
+                    totalPrice: calculateTotalPrice(),
+                    reviewDetails: reviewResponse.data
                 };
                 sessionStorage.setItem('selectedFlight', JSON.stringify(selectedFlightData));
-                
+
                 // Only proceed to next page if API call was successful
                 setIsBooking(false);
                 onBookNow();
             } else {
-                // API returned unsuccessful response
-                const errorMessage = response?.message || 'Price verification failed. Please try again.';
+                // API returned unsuccessful response - show error message and stay on page
+                const errorMessage = reviewResponse?.message || 'Something went wrong, please try again.';
                 setErrorBanner(errorMessage);
                 setIsBooking(false);
+                // Do NOT call onBookNow() - stay on current page
             }
 
         } catch (error: any) {
-            console.error('Failed to verify price availability:', error);
-            
+            console.error('Failed to get review details:', error);
+
             // Show error message based on error type
-            let errorMessage = 'Unable to verify prices. Please check your connection and try again.';
-            
+            let errorMessage = 'Something went wrong, please try again.';
+
             if (error.response?.status === 404) {
-                errorMessage = 'Price verification service is temporarily unavailable. Please try again later.';
+                errorMessage = 'Flight review service is temporarily unavailable. Please try again later.';
             } else if (error.response?.status === 400) {
                 errorMessage = error.response?.data?.message || 'Invalid request. Please check your selections.';
             } else if (error.response?.status === 500) {
@@ -282,10 +301,10 @@ export default function SelectedFlightsBottomBar({
             } else if (error.message === 'Network Error') {
                 errorMessage = 'Network error. Please check your internet connection.';
             }
-            
+
             setErrorBanner(errorMessage);
             setIsBooking(false);
-            // Do NOT call onBookNow() here - only on success
+            // Do NOT call onBookNow() here - stay on current page on failure
         }
     };
 
@@ -322,8 +341,8 @@ export default function SelectedFlightsBottomBar({
                             </svg>
                             <span>{errorBanner}</span>
                         </div>
-                        <button 
-                            onClick={() => setErrorBanner(null)} 
+                        <button
+                            onClick={() => setErrorBanner(null)}
                             className="text-red-400 hover:text-red-600 transition-colors"
                         >
                             <X className="w-4 h-4" />
@@ -349,8 +368,8 @@ export default function SelectedFlightsBottomBar({
                         onClick={handleBookNow}
                         disabled={!allSelected || isBooking}
                         className={`px-8 py-3 rounded-lg font-bold transition-all flex items-center gap-2 ${allSelected && !isBooking
-                                ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
-                                : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                            ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg hover:scale-105 cursor-pointer'
+                            : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                             }`}
                     >
                         {isBooking ? (

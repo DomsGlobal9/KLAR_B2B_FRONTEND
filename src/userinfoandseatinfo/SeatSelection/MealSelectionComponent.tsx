@@ -1,13 +1,25 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Utensils } from 'lucide-react';
+
+const storeMealCodeMapping = (mealId: string, airlineCode: string) => {
+    const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
+    mealCodeMapping[mealId] = airlineCode;
+    sessionStorage.setItem('mealCodeMapping', JSON.stringify(mealCodeMapping));
+};
+
+const removeMealCodeMapping = (mealId: string) => {
+    const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
+    delete mealCodeMapping[mealId];
+    sessionStorage.setItem('mealCodeMapping', JSON.stringify(mealCodeMapping));
+};
 
 interface MealSelectionComponentProps {
     travelerCount: number;
     availableSegments: string[];
     currentSegmentIdForMeals: string;
     setCurrentSegmentIdForMeals: (segmentId: string) => void;
-    selectedTravelerForBaggage: number;
-    setSelectedTravelerForBaggage: (index: number) => void;
+    selectedTravelerForMeals: number;  // Changed from selectedTravelerForBaggage
+    setSelectedTravelerForMeals: (index: number) => void;  // Changed from setSelectedTravelerForBaggage
     selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } };
     setSelectedMealsPerTravelerPerSegment: React.Dispatch<React.SetStateAction<{ [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } }>>;
     selectedMeals: { [key: string]: number };
@@ -19,16 +31,39 @@ export default function MealSelectionComponent({
     availableSegments,
     currentSegmentIdForMeals,
     setCurrentSegmentIdForMeals,
-    selectedTravelerForBaggage,
-    setSelectedTravelerForBaggage,
+    selectedTravelerForMeals,  // Changed
+    setSelectedTravelerForMeals,  // Changed
     selectedMealsPerTravelerPerSegment,
     setSelectedMealsPerTravelerPerSegment,
     selectedMeals,
     getFlightInfoBySegmentId
 }: MealSelectionComponentProps) {
 
-    const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
+    useEffect(() => {
+        if (travelerCount > 0 && availableSegments.length > 0) {
+            setSelectedMealsPerTravelerPerSegment(prev => {
+                const updated = { ...prev };
+
+                for (let i = 0; i < travelerCount; i++) {
+                    if (!updated[i]) {
+                        updated[i] = {};
+                    }
+
+                    availableSegments.forEach(segmentId => {
+                        if (!updated[i][segmentId]) {
+                            updated[i][segmentId] = {};
+                        }
+                    });
+                }
+
+                return updated;
+            });
+        }
+    }, [travelerCount, availableSegments]);
+
+    const updateMealCount = (mealId: string, increment: boolean, segmentId: string, travelerIndex: number, airlineCode?: string) => {
         setSelectedMealsPerTravelerPerSegment((prev) => {
+            // Deep copy the current state
             const newSelections = JSON.parse(JSON.stringify(prev));
 
             if (!newSelections[travelerIndex]) newSelections[travelerIndex] = {};
@@ -40,9 +75,15 @@ export default function MealSelectionComponent({
 
             if (increment) {
                 newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
+                // Store the mapping when adding
+                if (airlineCode) {
+                    storeMealCodeMapping(mealId, airlineCode);
+                }
             } else {
                 if (currentCount <= 1) {
                     delete newSelections[travelerIndex][segmentId][mealId];
+                    // Remove mapping when removing last item
+                    removeMealCodeMapping(mealId);
                     if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
                         delete newSelections[travelerIndex][segmentId];
                     }
@@ -55,17 +96,27 @@ export default function MealSelectionComponent({
         });
     };
 
-    // Get meal options from sessionStorage
-    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-    const currentSegmentMealOptions = (() => {
+
+    // Get meal options from the new API response stored in sessionStorage
+    const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
+    let currentSegmentMealOptions = mealsBySegment[currentSegmentIdForMeals] || [];
+
+    // Fallback to priceData if no meals found from new API
+    let isMealAvailableFromAPI = currentSegmentMealOptions.length > 0;
+
+    if (!isMealAvailableFromAPI) {
+        // Try to get from priceData as fallback
+        const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
         const flights = priceData?.data?.flights || [];
         for (const flight of flights) {
             const meals = flight?.fareOptions?.[0]?.meals?.[currentSegmentIdForMeals];
-            if (meals && meals.length > 0) return meals;
+            if (meals && meals.length > 0) {
+                currentSegmentMealOptions = meals;
+                isMealAvailableFromAPI = true;
+                break;
+            }
         }
-        return [];
-    })();
-    const isMealAvailableFromAPI = currentSegmentMealOptions.length > 0;
+    }
 
     if (!isMealAvailableFromAPI) {
         return (
@@ -92,6 +143,12 @@ export default function MealSelectionComponent({
         );
     }
 
+    // Get all flights for segment selector
+    const allFlights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+    const isRoundTrip = allFlights.length === 2 &&
+        allFlights[0]?.departure?.airportCode === allFlights[1]?.arrival?.airportCode &&
+        allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode;
+
     return (
         <div className="space-y-3">
             {/* Segment Selector for Meals */}
@@ -99,10 +156,13 @@ export default function MealSelectionComponent({
                 <div className="mb-6">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                         Select Flight Segment for Meal Selection
+                        {isRoundTrip && <span className="text-xs text-gray-500 ml-2">(Onward / Return)</span>}
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         {availableSegments.map((segmentId, index) => {
                             const flightInfo = getFlightInfoBySegmentId(segmentId);
+                            const isOnward = index === 0;
+                            const isReturn = isRoundTrip && index === 1;
                             return (
                                 <button
                                     key={segmentId}
@@ -116,6 +176,12 @@ export default function MealSelectionComponent({
                                     <span className="text-xs ml-2 opacity-75">
                                         {flightInfo?.departure} → {flightInfo?.arrival}
                                     </span>
+                                    {isOnward && isRoundTrip && (
+                                        <span className="ml-2 text-xs bg-green-200 text-green-800 px-1 rounded">Onward</span>
+                                    )}
+                                    {isReturn && isRoundTrip && (
+                                        <span className="ml-2 text-xs bg-orange-200 text-orange-800 px-1 rounded">Return</span>
+                                    )}
                                 </button>
                             );
                         })}
@@ -129,7 +195,7 @@ export default function MealSelectionComponent({
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span className="font-medium">Selected meals:</span>
+                    <span className="font-medium">Total selected meals:</span>
                     <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold">
                         {Object.values(selectedMeals).reduce((sum, count) => sum + count, 0)}
                     </span>
@@ -140,49 +206,69 @@ export default function MealSelectionComponent({
             {/* Traveler Tabs */}
             {travelerCount > 1 && (
                 <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
-                    {Array.from({ length: travelerCount }, (_, i) => (
-                        <button
-                            key={i}
-                            onClick={() => setSelectedTravelerForBaggage(i)}
-                            className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForBaggage === i
-                                ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
-                                : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
-                                }`}
-                        >
-                            <div className="flex items-center gap-2">
-                                <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">
-                                    {i + 1}
-                                </span>
-                                <span>Traveler {i + 1}</span>
-                            </div>
-                        </button>
-                    ))}
+                    {Array.from({ length: travelerCount }, (_, i) => {
+                        // Calculate total meals for this traveler across all segments
+                        const travelerTotal = Object.values(selectedMealsPerTravelerPerSegment[i] || {}).reduce(
+                            (sum, segmentSelections) => sum + Object.values(segmentSelections).reduce((s, count) => s + count, 0),
+                            0
+                        );
+                        return (
+                            <button
+                                key={i}
+                                onClick={() => setSelectedTravelerForMeals(i)}
+                                className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 whitespace-nowrap shadow-sm ${selectedTravelerForMeals === i
+                                    ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-200 transform scale-105'
+                                    : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md'
+                                    }`}
+                            >
+                                <div className="flex items-center gap-2">
+                                    <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">
+                                        {i + 1}
+                                    </span>
+                                    <span>Traveler {i + 1}</span>
+                                    {travelerTotal > 0 && (
+                                        <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full ${selectedTravelerForMeals === i
+                                            ? 'bg-white text-orange-600'
+                                            : 'bg-orange-100 text-orange-600'
+                                            }`}>
+                                            {travelerTotal}
+                                        </span>
+                                    )}
+                                </div>
+                            </button>
+                        );
+                    })}
                 </div>
             )}
 
             {/* Meal selection per traveler summary for current segment */}
-            {travelerCount > 1 && currentSegmentIdForMeals && (
+            {currentSegmentIdForMeals && (
                 <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
                     <p className="text-sm text-blue-700 flex items-center gap-2">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <span className="font-medium">Traveler {selectedTravelerForBaggage + 1} - {currentSegmentIdForMeals}:</span>
+                        <span className="font-medium">
+                            Traveler {selectedTravelerForMeals + 1} - Current Segment ({getFlightInfoBySegmentId(currentSegmentIdForMeals)?.flightNumber || 'Flight'}):
+                        </span>
                         <span className="bg-white px-3 py-1 rounded-full text-blue-800 font-bold ml-2">
-                            {Object.values(selectedMealsPerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForMeals] || {}).reduce((sum, count) => sum + count, 0)}
+                            {Object.values(selectedMealsPerTravelerPerSegment[selectedTravelerForMeals]?.[currentSegmentIdForMeals] || {}).reduce((sum, count) => sum + count, 0)}
                         </span>
                         <span>item(s) selected</span>
                     </p>
                 </div>
             )}
 
-            {/* Meal options */}
+            {/* Meal options - using currentSegmentMealOptions from new API */}
+            {/* Meal options - using currentSegmentMealOptions from new API */}
             {currentSegmentMealOptions.map((meal: any, index: number) => {
                 const mealId = `meal_${currentSegmentIdForMeals}_${index}`;
-                const quantity = currentSegmentIdForMeals && selectedMealsPerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForMeals]?.[mealId] || 0;
-                const pricePerItem = meal.amount || 0;
+                const airlineCode = meal.code || meal.AirlineCode; // Get the actual airline code
+                const quantity = currentSegmentIdForMeals && selectedMealsPerTravelerPerSegment[selectedTravelerForMeals]?.[currentSegmentIdForMeals]?.[mealId] || 0;
+                const pricePerItem = meal.price !== undefined ? meal.price : (meal.amount || 0);
                 const isSelected = quantity > 0;
                 const isFree = pricePerItem === 0;
+                const mealDescription = meal.description || meal.desc || meal.name || meal.Description || 'Meal';
 
                 return (
                     <div
@@ -215,11 +301,17 @@ export default function MealSelectionComponent({
                                 <Utensils className="w-7 h-7" />
                             </div>
                             <div>
-                                <div className="font-bold text-gray-900 text-lg">{meal.desc || meal.name || 'Meal'}</div>
+                                <div className="font-bold text-gray-900 text-lg">{mealDescription}</div>
                                 <div className="text-sm text-gray-600 flex items-center gap-2">
                                     <span className={`font-medium ${isFree ? 'text-green-600' : ''}`}>
                                         {isFree ? 'Free' : `INR ${pricePerItem.toFixed(2)}`}
                                     </span>
+                                    {airlineCode && (
+                                        <>
+                                            <span className="text-gray-400">•</span>
+                                            <span className="text-gray-500 text-xs font-mono">{airlineCode}</span>
+                                        </>
+                                    )}
                                     {!isFree && (
                                         <>
                                             <span className="text-gray-400">•</span>
@@ -239,17 +331,16 @@ export default function MealSelectionComponent({
                                         <span className="text-xs text-gray-500">selected</span>
                                     </div>
                                     <button
-                                        onClick={() => updateMealCount(mealId, false, currentSegmentIdForMeals, selectedTravelerForBaggage)}
-                                        className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
+                                        onClick={() => updateMealCount(mealId, false, currentSegmentIdForMeals, selectedTravelerForMeals, airlineCode)}
+                                        className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95"
                                         title="Remove"
                                     >
-                                        <span className="text-xl font-light">×</span>
-                                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75"></span>
+                                        <span className="text-xl font-light">−</span>
                                     </button>
                                 </>
                             )}
                             <button
-                                onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForBaggage)}
+                                onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForMeals, airlineCode)}
                                 className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
                                     ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600'
                                     : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600'
@@ -257,10 +348,6 @@ export default function MealSelectionComponent({
                                 title="Add"
                             >
                                 <span className="relative z-10">+</span>
-                                {!isSelected && (
-                                    <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full animate-ping ${isFree ? 'bg-green-300' : 'bg-emerald-300'
-                                        }`}></span>
-                                )}
                             </button>
                         </div>
                     </div>
@@ -273,18 +360,19 @@ export default function MealSelectionComponent({
                     <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                         <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
                         Summary by Traveler and Segment
+                        {isRoundTrip && <span className="text-xs text-gray-500 font-normal">(Onward + Return)</span>}
                     </h4>
-                    <div className="space-y-4">
+                    <div className="space-y-4 max-h-80 overflow-y-auto">
                         {Array.from({ length: travelerCount }, (_, i) => {
                             const totalItems = Object.values(selectedMealsPerTravelerPerSegment[i] || {}).reduce(
                                 (sum, segmentSelections) => sum + Object.values(segmentSelections).reduce((s, count) => s + count, 0),
                                 0
                             );
                             return (
-                                <div key={i} className="border-b border-gray-200 pb-3">
+                                <div key={i} className="border-b border-gray-200 pb-3 last:border-0">
                                     <div className="flex items-center justify-between text-sm mb-2">
                                         <div className="flex items-center gap-3">
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForBaggage === i
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${selectedTravelerForMeals === i
                                                 ? 'bg-orange-500 text-white'
                                                 : 'bg-gray-200 text-gray-700'
                                                 }`}>
@@ -299,17 +387,28 @@ export default function MealSelectionComponent({
                                             <span className="text-gray-500 text-xs">total item(s)</span>
                                         </div>
                                     </div>
-                                    {availableSegments.map(segmentId => {
-                                        const segmentItems = Object.values(selectedMealsPerTravelerPerSegment[i]?.[segmentId] || {}).reduce((sum, count) => sum + count, 0);
-                                        if (segmentItems === 0) return null;
-                                        const flightInfo = getFlightInfoBySegmentId(segmentId);
-                                        return (
-                                            <div key={segmentId} className="ml-9 text-xs text-gray-500 flex justify-between">
-                                                <span>{flightInfo?.flightNumber || segmentId.slice(0, 8)}:</span>
-                                                <span className="font-medium text-gray-600">{segmentItems} item(s)</span>
-                                            </div>
-                                        );
-                                    })}
+                                    <div className="ml-9 space-y-1">
+                                        {availableSegments.map(segmentId => {
+                                            const segmentItems = Object.values(selectedMealsPerTravelerPerSegment[i]?.[segmentId] || {}).reduce((sum, count) => sum + count, 0);
+                                            if (segmentItems === 0) return null;
+                                            const flightInfo = getFlightInfoBySegmentId(segmentId);
+                                            const isOnward = segmentId === allFlights[0]?.segmentId;
+                                            const isReturn = isRoundTrip && segmentId === allFlights[1]?.segmentId;
+                                            return (
+                                                <div key={segmentId} className="text-xs text-gray-500 flex justify-between items-center">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+                                                        <span>
+                                                            {flightInfo?.flightNumber || segmentId.slice(0, 8)}
+                                                            {isOnward && isRoundTrip && <span className="ml-1 text-green-600 font-medium">(Onward)</span>}
+                                                            {isReturn && isRoundTrip && <span className="ml-1 text-orange-600 font-medium">(Return)</span>}
+                                                        </span>
+                                                    </div>
+                                                    <span className="font-medium text-gray-600">{segmentItems} item(s)</span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                             );
                         })}
