@@ -73,6 +73,15 @@ export default function BaggageSelectionComponent({
           return prev;
         }
         newSelections[travelerIndex][segmentId][baggageId] = currentCount + 1;
+
+        // Store the baggage code mapping
+        const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
+        // Get the airline code from the baggage options
+        const baggageOption = baggageOptions.find((_, idx) => `baggage_${segmentId}_${idx}` === baggageId);
+        if (baggageOption) {
+          baggageCodeMapping[baggageId] = baggageOption.code || baggageOption.AirlineCode;
+          sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
+        }
       } else {
         if (currentCount <= 1) {
           delete newSelections[travelerIndex][segmentId][baggageId];
@@ -261,7 +270,11 @@ export default function BaggageSelectionComponent({
 
       {/* Baggage options */}
       {baggageOptions.map((baggage: any, index: number) => {
+        // Store both the generated ID and the actual airline code
         const baggageId = `baggage_${currentSegmentIdForBaggage}_${index}`;
+        const airlineCode = baggage.code || baggage.AirlineCode; // Get the actual airline code
+
+        // Get quantity for this baggage
         const quantity = currentSegmentIdForBaggage && selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage]?.[baggageId] || 0;
         const pricePerItem = baggage.price || baggage.amount || 0;
         const isSelected = quantity > 0;
@@ -270,6 +283,28 @@ export default function BaggageSelectionComponent({
         const travelerHasReachedLimit = currentSegmentIdForBaggage
           ? Object.values(selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage] || {}).reduce((sum, count) => sum + count, 0) >= 1
           : false;
+
+        // Handle add baggage
+        const handleAddBaggage = () => {
+          // Store mapping in sessionStorage for later retrieval
+          const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
+          baggageCodeMapping[baggageId] = airlineCode;
+          sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
+
+          updateBaggageCount(baggageId, true, currentSegmentIdForBaggage, selectedTravelerForBaggage);
+        };
+
+        // Handle remove baggage
+        const handleRemoveBaggage = () => {
+          // Remove mapping from sessionStorage if this was the last item
+          if (quantity === 1) {
+            const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
+            delete baggageCodeMapping[baggageId];
+            sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
+          }
+
+          updateBaggageCount(baggageId, false, currentSegmentIdForBaggage, selectedTravelerForBaggage);
+        };
 
         return (
           <div
@@ -290,7 +325,7 @@ export default function BaggageSelectionComponent({
                 <Package className="w-7 h-7" />
               </div>
               <div>
-                <div className="font-bold text-gray-900 text-lg">{baggage.description || baggage.desc || 'Extra Baggage'}</div>
+                <div className="font-bold text-gray-900 text-lg">{baggage.description || baggage.desc || baggage.Description || 'Extra Baggage'}</div>
                 <div className="text-sm text-gray-600 flex items-center gap-2">
                   <span className="font-medium">
                     {isFree ? 'Free' : `INR ${pricePerItem.toFixed(2)}`}
@@ -305,6 +340,10 @@ export default function BaggageSelectionComponent({
                 {isConnectingFlight && currentSegmentIdForBaggage === allFlights[0]?.segmentId && (
                   <p className="text-xs text-blue-500 mt-1">This baggage will apply to all connecting segments</p>
                 )}
+                {/* Show airline code for debugging (optional - remove in production) */}
+                {process.env.NODE_ENV === 'development' && (
+                  <p className="text-xs text-gray-400 mt-1">Code: {airlineCode}</p>
+                )}
               </div>
             </div>
 
@@ -317,7 +356,7 @@ export default function BaggageSelectionComponent({
                     <span className="text-xs text-gray-500">selected</span>
                   </div>
                   <button
-                    onClick={() => updateBaggageCount(baggageId, false, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
+                    onClick={handleRemoveBaggage}
                     className="relative w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-110 active:scale-95 group"
                     title="Remove"
                   >
@@ -327,7 +366,7 @@ export default function BaggageSelectionComponent({
                 </>
               )}
               <button
-                onClick={() => updateBaggageCount(baggageId, true, currentSegmentIdForBaggage, selectedTravelerForBaggage)}
+                onClick={handleAddBaggage}
                 disabled={travelerHasReachedLimit && !isSelected}
                 className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 group ${!travelerHasReachedLimit || isSelected
                   ? isFree

@@ -1152,28 +1152,65 @@ export default function SeatSelection({
       }
 
       // Build meal SSR info
+      // Build meal SSR info
       if (selectedMealsPerTravelerPerSegment[travelerIndex]) {
         const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[travelerIndex];
-        Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
-          Object.entries(meals).forEach(([mealId, quantity]) => {
-            if (quantity > 0) {
-              let mealCode = mealId;
-              // Extract meal code from meal options if needed
-              const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
-              const flights = priceData?.data?.flights || [];
-              for (const flight of flights) {
-                const mealOptionsData = flight.fareOptions?.[0]?.meals;
-                if (mealOptionsData && mealOptionsData[segmentId]) {
-                  const match = mealId.match(/meal_.*_(\d+)$/);
-                  if (match && match[1]) {
-                    const idx = parseInt(match[1]);
-                    if (mealOptionsData[segmentId][idx]) {
-                      mealCode = mealOptionsData[segmentId][idx].code;
-                      break;
-                    }
+
+        const getMealCode = (segmentId: string, mealId: string): string => {
+          try {
+            // First try to get from sessionStorage mapping
+            const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
+            if (mealCodeMapping[mealId]) {
+              return mealCodeMapping[mealId];
+            }
+
+            // If not found in mapping, try to get from mealsBySegment
+            const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
+            const segmentMeals = mealsBySegment[segmentId];
+
+            if (segmentMeals && Array.isArray(segmentMeals)) {
+              // Extract index from mealId (e.g., "meal_927_11" -> 11)
+              const match = mealId.match(/meal_.*_(\d+)$/);
+              if (match && match[1]) {
+                const idx = parseInt(match[1]);
+                if (segmentMeals[idx] && (segmentMeals[idx].code || segmentMeals[idx].AirlineCode)) {
+                  return segmentMeals[idx].code || segmentMeals[idx].AirlineCode;
+                }
+              }
+            }
+
+            // Fallback: Try to get from price data
+            const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+            const flights = priceData?.data?.flights || [];
+            for (const flight of flights) {
+              const mealOptionsData = flight.fareOptions?.[0]?.meals;
+              if (mealOptionsData && mealOptionsData[segmentId]) {
+                const match = mealId.match(/meal_.*_(\d+)$/);
+                if (match && match[1]) {
+                  const idx = parseInt(match[1]);
+                  if (mealOptionsData[segmentId][idx] && (mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode)) {
+                    return mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode;
                   }
                 }
               }
+            }
+          } catch (error) {
+            console.error('Error getting meal code:', error);
+          }
+
+          // Last resort: try to get from the meal ID itself if it's already an airline code
+          // Some airline codes are 4 characters like VGML, NVML, etc.
+          if (mealId.match(/^[A-Z]{3,4}$/)) {
+            return mealId;
+          }
+
+          return mealId; // Fallback to original ID
+        };
+
+        Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
+          Object.entries(meals).forEach(([mealId, quantity]) => {
+            if (quantity > 0) {
+              const mealCode = getMealCode(segmentId, mealId);
               for (let i = 0; i < quantity; i++) {
                 ssrMealInfos.push({
                   key: segmentId,
@@ -1192,6 +1229,65 @@ export default function SeatSelection({
 
         const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
         const flights = priceData?.data?.flights || [];
+
+        // Get baggage options from the API response structure
+        const getBaggageCode = (segmentId: string, baggageId: string): string => {
+          try {
+            // First try to get from sessionStorage
+            const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
+            const segmentBaggage = baggageBySegment[segmentId];
+
+            if (segmentBaggage && Array.isArray(segmentBaggage)) {
+              // Extract index from baggageId (e.g., "baggage_546_5" -> 5)
+              const match = baggageId.match(/baggage_.*_(\d+)$/);
+              if (match && match[1]) {
+                const idx = parseInt(match[1]);
+                if (segmentBaggage[idx] && segmentBaggage[idx].code) {
+                  return segmentBaggage[idx].code;
+                }
+                if (segmentBaggage[idx] && segmentBaggage[idx].AirlineCode) {
+                  return segmentBaggage[idx].AirlineCode;
+                }
+              }
+            }
+
+            // Fallback: Try to get from the original API response structure
+            const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+            const tripSeat = seatMapData?.data?.tripSeatMap?.tripSeat || seatMapData?.tripSeatMap?.tripSeat;
+
+            if (tripSeat && tripSeat[segmentId]) {
+              const baggageOptions = tripSeat[segmentId]?.ssrInfo?.BAGGAGE || [];
+              const match = baggageId.match(/baggage_.*_(\d+)$/);
+              if (match && match[1]) {
+                const idx = parseInt(match[1]);
+                if (baggageOptions[idx] && baggageOptions[idx].AirlineCode) {
+                  return baggageOptions[idx].AirlineCode;
+                }
+              }
+            }
+
+            // Last resort: try to get from price data
+            for (const flight of flights) {
+              const baggageOptionsData = flight.fareOptions?.[0]?.baggageOptions?.[segmentId];
+              if (baggageOptionsData && Array.isArray(baggageOptionsData)) {
+                const match = baggageId.match(/baggage_.*_(\d+)$/);
+                if (match && match[1]) {
+                  const idx = parseInt(match[1]);
+                  if (baggageOptionsData[idx] && baggageOptionsData[idx].code) {
+                    return baggageOptionsData[idx].code;
+                  }
+                  if (baggageOptionsData[idx] && baggageOptionsData[idx].AirlineCode) {
+                    return baggageOptionsData[idx].AirlineCode;
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            console.error('Error getting baggage code:', error);
+          }
+
+          return baggageId; // Fallback to original ID
+        };
 
         const segmentToJourney: { [segmentId: string]: number } = {};
         let currentJourney = 0;
@@ -1219,21 +1315,8 @@ export default function SeatSelection({
 
           Object.entries(baggageItems).forEach(([baggageId, quantity]) => {
             if (quantity > 0) {
-              let bagCode = baggageId;
-
-              for (const flight of flights) {
-                const baggageOptionsData = flight.fareOptions?.[0]?.baggageOptions;
-                if (baggageOptionsData && baggageOptionsData[segmentId]) {
-                  const match = baggageId.match(/baggage_.*_(\d+)$/);
-                  if (match && match[1]) {
-                    const idx = parseInt(match[1]);
-                    if (baggageOptionsData[segmentId][idx]) {
-                      bagCode = baggageOptionsData[segmentId][idx].code;
-                      break;
-                    }
-                  }
-                }
-              }
+              // Get the proper airline code
+              const bagCode = getBaggageCode(segmentId, baggageId);
 
               for (let i = 0; i < quantity; i++) {
                 ssrBaggageInfos.push({
@@ -1333,26 +1416,57 @@ export default function SeatSelection({
         });
       }
 
+      // Build meal SSR info - in buildTravelersArray function
       if (selectedMealsPerTravelerPerSegment[travelerIndex]) {
         const travelerMealsBySegment = selectedMealsPerTravelerPerSegment[travelerIndex];
-        Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
-          Object.entries(meals).forEach(([mealId, quantity]) => {
-            if (quantity > 0) {
-              let mealCode = mealId;
-              const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
-              for (const flight of flights) {
-                const mealOptionsData = flight.fareOptions?.[0]?.meals;
-                if (mealOptionsData && mealOptionsData[segmentId]) {
-                  const match = mealId.match(/meal_.*_(\d+)$/);
-                  if (match && match[1]) {
-                    const idx = parseInt(match[1]);
-                    if (mealOptionsData[segmentId][idx]) {
-                      mealCode = mealOptionsData[segmentId][idx].code;
-                      break;
-                    }
+
+        const getMealCode = (segmentId: string, mealId: string): string => {
+          try {
+            // First try to get from sessionStorage mapping
+            const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
+            if (mealCodeMapping[mealId]) {
+              return mealCodeMapping[mealId];
+            }
+
+            // If not found in mapping, try to get from mealsBySegment
+            const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
+            const segmentMeals = mealsBySegment[segmentId];
+
+            if (segmentMeals && Array.isArray(segmentMeals)) {
+              const match = mealId.match(/meal_.*_(\d+)$/);
+              if (match && match[1]) {
+                const idx = parseInt(match[1]);
+                if (segmentMeals[idx] && (segmentMeals[idx].code || segmentMeals[idx].AirlineCode)) {
+                  return segmentMeals[idx].code || segmentMeals[idx].AirlineCode;
+                }
+              }
+            }
+
+            // Fallback to price data
+            const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+            for (const flight of flights) {
+              const mealOptionsData = flight.fareOptions?.[0]?.meals;
+              if (mealOptionsData && mealOptionsData[segmentId]) {
+                const match = mealId.match(/meal_.*_(\d+)$/);
+                if (match && match[1]) {
+                  const idx = parseInt(match[1]);
+                  if (mealOptionsData[segmentId][idx] && (mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode)) {
+                    return mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode;
                   }
                 }
               }
+            }
+          } catch (error) {
+            console.error('Error getting meal code:', error);
+          }
+
+          return mealId;
+        };
+
+        Object.entries(travelerMealsBySegment).forEach(([segmentId, meals]) => {
+          Object.entries(meals).forEach(([mealId, quantity]) => {
+            if (quantity > 0) {
+              const mealCode = getMealCode(segmentId, mealId);
               for (let i = 0; i < quantity; i++) {
                 ssrMealInfos.push({
                   key: segmentId,
@@ -1369,6 +1483,43 @@ export default function SeatSelection({
         const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[travelerIndex];
 
         const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+
+        const getBaggageCode = (segmentId: string, baggageId: string): string => {
+          try {
+            const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
+            const segmentBaggage = baggageBySegment[segmentId];
+
+            if (segmentBaggage && Array.isArray(segmentBaggage)) {
+              const match = baggageId.match(/baggage_.*_(\d+)$/);
+              if (match && match[1]) {
+                const idx = parseInt(match[1]);
+                if (segmentBaggage[idx] && segmentBaggage[idx].code) {
+                  return segmentBaggage[idx].code;
+                }
+                if (segmentBaggage[idx] && segmentBaggage[idx].AirlineCode) {
+                  return segmentBaggage[idx].AirlineCode;
+                }
+              }
+            }
+
+            const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+            const tripSeat = seatMapData?.data?.tripSeatMap?.tripSeat || seatMapData?.tripSeatMap?.tripSeat;
+
+            if (tripSeat && tripSeat[segmentId]) {
+              const baggageOptions = tripSeat[segmentId]?.ssrInfo?.BAGGAGE || [];
+              const match = baggageId.match(/baggage_.*_(\d+)$/);
+              if (match && match[1]) {
+                const idx = parseInt(match[1]);
+                if (baggageOptions[idx] && baggageOptions[idx].AirlineCode) {
+                  return baggageOptions[idx].AirlineCode;
+                }
+              }
+            }
+          } catch (error) {
+            console.error('Error getting baggage code:', error);
+          }
+          return baggageId;
+        };
 
         const segmentToJourney: { [segmentId: string]: number } = {};
         let currentJourney = 0;
@@ -1396,21 +1547,7 @@ export default function SeatSelection({
 
           Object.entries(baggageItems).forEach(([baggageId, quantity]) => {
             if (quantity > 0) {
-              let bagCode = baggageId;
-
-              for (const flight of flights) {
-                const baggageOptionsData = flight.fareOptions?.[0]?.baggageOptions;
-                if (baggageOptionsData && baggageOptionsData[segmentId]) {
-                  const match = baggageId.match(/baggage_.*_(\d+)$/);
-                  if (match && match[1]) {
-                    const idx = parseInt(match[1]);
-                    if (baggageOptionsData[segmentId][idx]) {
-                      bagCode = baggageOptionsData[segmentId][idx].code;
-                      break;
-                    }
-                  }
-                }
-              }
+              const bagCode = getBaggageCode(segmentId, baggageId);
 
               for (let i = 0; i < quantity; i++) {
                 ssrBaggageInfos.push({
