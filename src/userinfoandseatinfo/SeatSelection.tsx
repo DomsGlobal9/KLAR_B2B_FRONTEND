@@ -17,7 +17,7 @@ import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
 import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
 import PriceInformation from './SeatSelection/PriceInformation';
 // import SeatTypeLegend from './SeatSelection/SeatTypeLegend';
-import { getMealsAndBaggages, updateAndBook, updateBooking } from '@/api/flightService.api';
+import { getMealsAndBaggages, getSeatDetails, updateAndBook, updateBooking } from '@/api/flightService.api';
 import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 
 
@@ -151,18 +151,18 @@ export default function SeatSelection({
   }, []);
 
   // Clear stale seat map data on component mount if there's an error flag
-  useEffect(() => {
-    const hasSeatMapError = sessionStorage.getItem('seatMapError');
-    if (hasSeatMapError === 'true') {
-      console.log('Clearing stale seat map data due to previous error');
-      sessionStorage.removeItem('seatMapResponse');
-      sessionStorage.removeItem('seatMapError');
-      setSeats([]);
-      setAllSegmentsSeatMaps({});
-      setAvailableSegments([]);
-      setSeatApiError(true);
-    }
-  }, []);
+  // useEffect(() => {
+  //   const hasSeatMapError = sessionStorage.getItem('seatMapError');
+  //   if (hasSeatMapError === 'true') {
+  //     console.log('Clearing stale seat map data due to previous error');
+  //     sessionStorage.removeItem('seatMapResponse');
+  //     sessionStorage.removeItem('seatMapError');
+  //     setSeats([]);
+  //     setAllSegmentsSeatMaps({});
+  //     setAvailableSegments([]);
+  //     setSeatApiError(true);
+  //   }
+  // }, []);
 
   useEffect(() => {
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
@@ -272,42 +272,41 @@ export default function SeatSelection({
     }
   }, []);
 
+  // NEW useEffect - Call Seat Map API directly
   useEffect(() => {
-    // Try to get seat map data from multiple possible sources
-    let seatMapDataToProcess = seatMapData;
+    const fetchSeatMapFromAPI = async () => {
+      try {
+        // Get booking ID from sessionStorage (set in TravellerInfo)
+        const bookingId = sessionStorage.getItem('bookingId');
 
-    // If seatMapData is empty but we have it in sessionStorage
-    if (!seatMapDataToProcess || Object.keys(seatMapDataToProcess).length === 0) {
-      const storedSeatMap = sessionStorage.getItem('seatMapResponse');
-      if (storedSeatMap) {
-        try {
-          seatMapDataToProcess = JSON.parse(storedSeatMap);
-          console.log('Loaded seat map from sessionStorage:', seatMapDataToProcess);
-        } catch (error) {
-          console.error('Error parsing stored seat map:', error);
+        if (!bookingId) {
+          console.warn('No booking ID found for seat map API');
+          setSeatApiError(true);
+          return;
         }
-      }
-    }
 
-    if (seatMapDataToProcess && seatMapDataToProcess.data?.tripSeatMap?.tripSeat) {
-      console.log('Processing seat map data directly');
-      console.log('Number of segments:', Object.keys(seatMapDataToProcess.data.tripSeatMap.tripSeat).length);
-      console.log('Segment IDs:', Object.keys(seatMapDataToProcess.data.tripSeatMap.tripSeat));
-      processSeatMapData(seatMapDataToProcess);
-    } else if (seatMapDataToProcess && seatMapDataToProcess.data) {
-      console.log('Processing seat map data from data property');
-      processSeatMapData(seatMapDataToProcess);
-    } else if (seatMapDataToProcess) {
-      console.log('Processing seat map data as-is');
-      processSeatMapData(seatMapDataToProcess);
-    } else {
-      console.log('No seat map data available from API');
-      setSeats([]);
-      setAllSegmentsSeatMaps({});
-      setAvailableSegments([]);
-      setSeatApiError(true);
+        console.log('Calling seat map API for bookingId:', bookingId);
+        const response = await getSeatDetails({ bookingId: bookingId });
+        console.log('Seat map API response:', response);
+
+        if (response && response.success === true && response.data?.tripSeatMap) {
+          // Process the data directly
+          processSeatMapData(response);
+        } else {
+          console.error('Seat map API returned error or no data');
+          setSeatApiError(true);
+        }
+      } catch (error) {
+        console.error('Failed to fetch seat map:', error);
+        setSeatApiError(true);
+      }
+    };
+
+    // Only fetch if we have traveler count and no seat data yet
+    if (travelerCount > 0 && Object.keys(allSegmentsSeatMaps).length === 0 && !seatApiError) {
+      fetchSeatMapFromAPI();
     }
-  }, [seatMapData]); // ← Make sure the useEffect closes here
+  }, [travelerCount]); // Run when travelerCount changes
 
   useEffect(() => {
     if (travelerCount > 0) {
