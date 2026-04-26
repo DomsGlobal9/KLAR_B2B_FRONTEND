@@ -100,7 +100,7 @@ const MyBookingsPage = () => {
       case 'initiated':
         return bookings.filter(b => getStatus(b) === 'initiated');
       case 'hold':
-        return bookings.filter(b => getStatus(b) === 'hold');
+        return bookings.filter(b => getStatus(b) === 'on_hold');
       case 'upcoming':
         return bookings.filter(b => getStatus(b) === 'success');
       case 'past':
@@ -123,8 +123,8 @@ const MyBookingsPage = () => {
     return {
       all: bookings.length || 0,
       initiated: bookings.filter(b => getStatus(b) === 'initiated').length || 0,
-      hold: bookings.filter(b => getStatus(b) === 'hold').length || 0,
-      upcoming: bookings.filter(b => getStatus(b) === 'confirmed').length || 0,
+      hold: bookings.filter(b => getStatus(b) === 'on_hold').length || 0,
+      upcoming: bookings.filter(b => getStatus(b) === 'success').length || 0,
       past: bookings.filter(b => getStatus(b) === 'completed').length || 0,
       cancelled: bookings.filter(b => getStatus(b) === 'cancelled').length || 0,
     };

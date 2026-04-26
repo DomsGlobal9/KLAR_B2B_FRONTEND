@@ -47,7 +47,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
     const formatCurrency = (amount: number) =>
         new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
 
-    
+
 
     const getTimeRangeText = (st: string, et: string) => {
         const startHour = parseInt(st);
@@ -67,6 +67,29 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
 
             const reviewData = await getReviewDetails(payload);
 
+            if (reviewData && reviewData.success === false) {
+                let errorMessage = reviewData.message || "Failed to get review details";
+
+                
+                if (reviewData.errorCode) {
+                    errorMessage += `\nError Code: ${reviewData.errorCode}`;
+                }
+
+                
+                if (reviewData.details) {
+                    errorMessage += `\n${reviewData.details}`;
+                }
+
+                
+                if (reviewData.referenceId) {
+                    errorMessage += `\nReference ID: ${reviewData.referenceId}`;
+                }
+
+                
+                alert(errorMessage);
+                return;
+            }
+
             // Validate response structure before proceeding
             if (!reviewData || !reviewData.data) {
                 console.error("Invalid response structure: Missing data");
@@ -74,9 +97,8 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                 return;
             }
 
-            // Check for error in response
+            // Check for error in nested status (backward compatibility)
             if (reviewData.data.status && reviewData.data.status.success === false) {
-                console.error("API returned error:", reviewData.data.status);
                 const errorMessage = reviewData.data.status.message || "Failed to get review details";
                 alert(errorMessage);
                 return;
@@ -126,7 +148,6 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                 return;
             }
 
-            // Only navigate if all validation passes
             navigate('/booking/traveller-info', {
                 state: {
                     reviewData,
@@ -140,20 +161,57 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
         } catch (error: any) {
             console.error("Error calling review API:", error);
 
-            // Extract detailed error message
+            
             let errorMessage = "Failed to get review details. Please try again.";
+            let errorDetails = "";
 
-            if (error.response?.data?.status?.message) {
+            
+            if (error.response?.data?.success === false) {
+                errorMessage = error.response.data.message || errorMessage;
+
+                if (error.response.data.errorCode) {
+                    errorDetails += `\nError Code: ${error.response.data.errorCode}`;
+                }
+                if (error.response.data.details) {
+                    errorDetails += `\n${error.response.data.details}`;
+                }
+                if (error.response.data.referenceId) {
+                    errorDetails += `\nReference ID: ${error.response.data.referenceId}`;
+                }
+            }
+            
+            else if (error.response?.data?.status?.message) {
                 errorMessage = error.response.data.status.message;
-            } else if (error.response?.data?.message) {
+                if (error.response.data.status.httpStatus) {
+                    errorDetails += `\nStatus: ${error.response.data.status.httpStatus}`;
+                }
+            }
+            
+            else if (error.response?.data?.errors && error.response.data.errors.length > 0) {
+                const apiError = error.response.data.errors[0];
+                errorMessage = apiError.message || errorMessage;
+
+                if (apiError.errCode) {
+                    errorDetails += `\nError Code: ${apiError.errCode}`;
+                }
+                if (apiError.details) {
+                    errorDetails += `\n${apiError.details}`;
+                }
+                if (apiError.id) {
+                    errorDetails += `\nReference ID: ${apiError.id}`;
+                }
+            }
+            
+            else if (error.response?.data?.message) {
                 errorMessage = error.response.data.message;
-            } else if (error.message) {
+            }
+            else if (error.message) {
                 errorMessage = error.message;
             }
 
-            alert(errorMessage);
+            const fullErrorMessage = errorMessage + errorDetails;
 
-            // Do NOT navigate on error - stay on current page
+            alert(fullErrorMessage);
             return;
         }
     };
