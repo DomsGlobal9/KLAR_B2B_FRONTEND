@@ -378,3 +378,30 @@ export const cancelCharge = async (payload: {
     throw error;
   }
 };
+
+
+export const cancelSubmit = async (payload: {
+  bookingId: string;
+  remarks: string;
+  type: string;
+  trips: Array<{
+    src: string;
+    dest: string;
+    departureDate: string;
+    travellers: Array<{
+      firstName: string;
+      lastName: string;
+    }>;
+  }>;
+}) => {
+  try {
+    const response = await apiClient.post("/cancel/submit", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Cancel charge API failed:", error?.response || error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    throw error;
+  }
+};

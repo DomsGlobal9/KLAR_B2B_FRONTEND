@@ -1,5 +1,5 @@
+import { cancelSubmit } from '@/api/flightService.api';
 import React, { useState } from 'react';
-import { confirmCancellation } from "../../api/flights.api";
 
 interface CancellationChargesDisplayModalProps {
   isOpen: boolean;
@@ -11,6 +11,7 @@ interface CancellationChargesDisplayModalProps {
   error?: string | null;
   remarks?: string;
   bookingId?: string;
+  cancellationPayload?: any; 
 }
 
 const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalProps> = ({
@@ -23,6 +24,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   error: externalError = null,
   remarks: externalRemarks = '',
   bookingId: propBookingId,
+  cancellationPayload, // Receive the payload to submit
 }) => {
   const [confirmed, setConfirmed] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -33,17 +35,14 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
       const error = data.errors[0];
       return error.details || error.message || 'An error occurred';
     }
-
     if (data?.status?.success === false && data?.errors?.length > 0) {
       const error = data.errors[0];
       return error.details || error.message || 'An error occurred';
     }
-
     if (data?.message) return data.message;
     if (data?.error) return data.error;
     if (data?.errorMessage) return data.errorMessage;
     if (typeof data === 'string') return data;
-
     return 'Unable to process cancellation request';
   };
 
@@ -66,6 +65,56 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
 
   const allowCancellation = isErrorResponse ? !isCriticalError : true;
 
+  // Handle the final cancellation submission
+  const handleConfirmCancellation = async () => {
+    if (!confirmed || isCancelling) return;
+
+    setIsCancelling(true);
+    setInternalError(null);
+
+    try {
+      // If we have cancellationPayload, call cancelSubmit directly
+      if (cancellationPayload) {
+        console.log("Submitting cancellation with payload:", cancellationPayload);
+        
+        // Call the cancelSubmit API with the payload
+        const response = await cancelSubmit(cancellationPayload);
+        console.log("Cancellation submit response:", response);
+        
+        // Check if response indicates success
+        if (response?.success === false || response?.status === false) {
+          const errorMsg = response?.message || response?.errors?.[0]?.details || 'Cancellation failed';
+          throw new Error(errorMsg);
+        }
+        
+        // Call onConfirmCancel if provided (for parent notification/UI update)
+        if (onConfirmCancel) {
+          await onConfirmCancel();
+        }
+        
+        alert('Booking cancelled successfully!');
+        onClose();
+      } 
+      // Fallback to old method (if no payload)
+      else if (onConfirmCancel) {
+        await onConfirmCancel();
+      } else {
+        throw new Error('No cancellation payload or confirm handler provided');
+      }
+    } catch (err: any) {
+      console.error('Error during cancellation:', err);
+      const errorMsg = err.response?.data?.message || 
+                       err.response?.data?.error ||
+                       err.message || 
+                       'Failed to cancel booking. Please try again.';
+      setInternalError(errorMsg);
+      alert(`Cancellation failed: ${errorMsg}`);
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  // Handle error response with allowed cancellation
   if (isErrorResponse && allowCancellation) {
     return (
       <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[90] p-4">
@@ -103,23 +152,16 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
             </div>
 
             <div className="flex gap-3">
-              <button
-                onClick={onClose}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-              >
+              <button onClick={onClose} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
                 Go Back
               </button>
-              {onConfirmCancel && (
-                <button
-                  onClick={async () => {
-                    setConfirmed(true);
-                    await onConfirmCancel();
-                  }}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                >
-                  Proceed with Cancellation
-                </button>
-              )}
+              <button
+                onClick={handleConfirmCancellation}
+                disabled={isCancelling}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                {isCancelling ? 'Processing...' : 'Proceed with Cancellation'}
+              </button>
             </div>
           </div>
         </div>
@@ -127,6 +169,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     );
   }
 
+  // Handle critical error (cancellation not possible)
   if (isErrorResponse && !allowCancellation) {
     return (
       <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[90] p-4">
@@ -157,14 +200,8 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 text-left">
               <p className="text-sm text-red-800 font-medium mb-1">Error Details:</p>
               <p className="text-sm text-red-700">{errorMessage || 'Unable to raise amendment. Please try again after sometime'}</p>
-              {(cancellationData?.errors?.[0]?.errCode || cancellationData?.status?.errorCode) && (
-                <p className="text-xs text-red-600 mt-2">Error Code: {cancellationData?.errors?.[0]?.errCode || cancellationData?.status?.errorCode}</p>
-              )}
             </div>
-            <button
-              onClick={onClose}
-              className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-            >
+            <button onClick={onClose} className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
               Close
             </button>
           </div>
@@ -253,24 +290,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   const passengerNames = getPassengerNames();
   const isEligibleForCancellation = cancellationFee !== undefined && cancellationData !== null;
 
-  const handleConfirmCancellation = async () => {
-    if (!confirmed || isCancelling) return;
-
-    setIsCancelling(true);
-    setInternalError(null);
-
-    try {
-      if (onConfirmCancel) {
-        await onConfirmCancel();
-      }
-    } catch (err: any) {
-      console.error('Error during cancellation:', err);
-      setInternalError(err.response?.data?.message || err.message || 'Failed to cancel booking. Please try again.');
-    } finally {
-      setIsCancelling(false);
-    }
-  };
-
   const isLoading = externalLoading || isCancelling;
   const displayError = externalError || internalError;
 
@@ -280,27 +299,13 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center">
-              <svg
-                className="w-5 h-5 text-orange-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
+              <svg className="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
             <h3 className="text-xl font-bold text-gray-900">Cancellation Charges Preview</h3>
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-            disabled={isLoading}
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors" disabled={isLoading}>
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -319,10 +324,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
             <div className="text-5xl mb-4">⚠️</div>
             <h4 className="text-lg font-semibold text-gray-900 mb-2">Unable to Process</h4>
             <p className="text-gray-600 mb-4">{displayError}</p>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
-            >
+            <button onClick={onClose} className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
               Close
             </button>
           </div>
@@ -330,19 +332,15 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
           <div className="p-12 text-center">
             <div className="text-5xl mb-4">🔒</div>
             <h4 className="text-lg font-semibold text-gray-900 mb-2">Cancellation Not Available</h4>
-            <p className="text-gray-600 mb-4">
-              This booking may not be eligible for cancellation or the cancellation period has passed.
-            </p>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-            >
+            <p className="text-gray-600 mb-4">This booking may not be eligible for cancellation or the cancellation period has passed.</p>
+            <button onClick={onClose} className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
               Close
             </button>
           </div>
         ) : (
           <>
             <div className="p-6 space-y-6">
+              {/* Amount Summary Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
                   <p className="text-sm text-blue-700 font-medium mb-1">Total Booking Amount</p>
@@ -358,6 +356,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               </div>
 
+              {/* Booking ID */}
               {bookingId && (
                 <div className="bg-gray-50 rounded-lg p-3">
                   <p className="text-xs text-gray-500">Booking ID</p>
@@ -365,6 +364,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
+              {/* Passenger Names */}
               {passengerNames.length > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
@@ -383,6 +383,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
+              {/* Trip Details */}
               {trips.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
@@ -397,95 +398,45 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 border-b border-gray-200">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-sm font-semibold text-gray-800">
-                              {trip.src} → {trip.dest}
-                            </p>
+                            <p className="text-sm font-semibold text-gray-800">{trip.src} → {trip.dest}</p>
                             <p className="text-xs text-gray-500 mt-1">
                               Departure: {trip.departureDate ? new Date(trip.departureDate).toLocaleString() : 'N/A'}
                             </p>
                           </div>
-                          <div className="text-right">
-                            <p className="text-xs text-gray-500">Flight Numbers</p>
-                            <p className="text-sm font-medium text-gray-700">
-                              {trip.flightNumbers?.join(', ') || 'N/A'}
-                            </p>
-                          </div>
                         </div>
                       </div>
-
-                      {trip.airlines && trip.airlines.length > 0 && (
-                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                          <p className="text-xs text-gray-500">Airlines</p>
-                          <p className="text-sm font-medium text-gray-700">
-                            {trip.airlines.join(', ')}
-                          </p>
-                        </div>
-                      )}
 
                       {trip.passengerBreakdown && Object.keys(trip.passengerBreakdown).length > 0 && (
                         <div className="divide-y divide-gray-100">
                           {Object.entries(trip.passengerBreakdown).map(([passengerType, details]: [string, any], idx: number) => (
                             <div key={idx} className="px-4 py-3">
                               <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-semibold text-gray-800">
-                                  {passengerType} Passenger
-                                </span>
-                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                                  {passengerType}
-                                </span>
+                                <span className="text-sm font-semibold text-gray-800">{passengerType} Passenger</span>
                               </div>
                               <div className="grid grid-cols-3 gap-3 text-sm">
                                 <div>
                                   <p className="text-xs text-gray-500">Total Fare</p>
-                                  <p className="font-semibold text-gray-800">
-                                    {formatCurrency(details.totalFare || 0)}
-                                  </p>
+                                  <p className="font-semibold text-gray-800">{formatCurrency(details.totalFare || 0)}</p>
                                 </div>
                                 <div>
                                   <p className="text-xs text-gray-500">Cancellation Fee</p>
-                                  <p className="font-semibold text-red-600">
-                                    - {formatCurrency(details.amendmentCharges || 0)}
-                                  </p>
+                                  <p className="font-semibold text-red-600">- {formatCurrency(details.amendmentCharges || 0)}</p>
                                 </div>
                                 <div>
                                   <p className="text-xs text-gray-500">Refund Amount</p>
-                                  <p className="font-semibold text-green-600">
-                                    {formatCurrency(details.refundAmount || 0)}
-                                  </p>
+                                  <p className="font-semibold text-green-600">{formatCurrency(details.refundAmount || 0)}</p>
                                 </div>
                               </div>
                             </div>
                           ))}
                         </div>
                       )}
-
-                      <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
-                        <div className="grid grid-cols-3 gap-3 text-sm">
-                          <div>
-                            <p className="text-xs text-gray-500">Trip Total</p>
-                            <p className="font-semibold text-gray-800">
-                              {formatCurrency(trip.totalFare)}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-gray-500">Trip Cancellation Fee</p>
-                            <p className="font-semibold text-red-600">
-                              - {formatCurrency(trip.cancellationFee)}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-gray-500">Trip Refund</p>
-                            <p className="font-semibold text-green-600">
-                              {formatCurrency(trip.refundAmount)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
                     </div>
                   ))}
                 </div>
               )}
 
+              {/* Cancellation Reason */}
               {remarks && (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs text-gray-500 mb-1">Cancellation Reason</p>
@@ -493,6 +444,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
+              {/* Confirmation Checkbox */}
               <div className="bg-gray-50 rounded-lg p-4">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
@@ -503,17 +455,14 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                     disabled={isCancelling}
                   />
                   <div>
-                    <span className="text-sm font-medium text-gray-700">
-                      I confirm that I want to cancel this booking
-                    </span>
-                    <p className="text-xs text-gray-500 mt-1">
-                      This action is irreversible and cancellation charges will apply
-                    </p>
+                    <span className="text-sm font-medium text-gray-700">I confirm that I want to cancel this booking</span>
+                    <p className="text-xs text-gray-500 mt-1">This action is irreversible and cancellation charges will apply</p>
                   </div>
                 </label>
               </div>
             </div>
 
+            {/* Action Buttons */}
             <div className="sticky bottom-0 bg-white border-t border-gray-100 px-6 py-4 flex gap-3">
               <button
                 onClick={onClose}
@@ -522,18 +471,17 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
               >
                 Back to Booking
               </button>
-              {onConfirmCancel && (
-                <button
-                  onClick={handleConfirmCancellation}
-                  disabled={!confirmed || isCancelling}
-                  className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors ${!confirmed || isCancelling
+              <button
+                onClick={handleConfirmCancellation}
+                disabled={!confirmed || isCancelling}
+                className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
+                  !confirmed || isCancelling
                     ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                     : 'bg-red-600 text-white hover:bg-red-700'
-                    }`}
-                >
-                  {isCancelling ? 'Processing...' : 'Confirm Cancellation'}
-                </button>
-              )}
+                }`}
+              >
+                {isCancelling ? 'Processing...' : 'Confirm Cancellation'}
+              </button>
             </div>
           </>
         )}

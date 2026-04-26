@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
-import { confirmCancellation } from '@/api/flights.api';
 
 const getStatusColor = (status: any) => {
     const statusString = typeof status === 'string' ? status : '';
-
     const colors = {
         confirmed: 'bg-green-100 text-green-800',
         pending: 'bg-yellow-100 text-yellow-800',
@@ -18,9 +16,7 @@ const getStatusColor = (status: any) => {
     return colors[statusString?.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };
 
-const getTypeIcon = () => {
-    return '✈️';
-};
+const getTypeIcon = () => '✈️';
 
 const getPassengerNames = (travellerInfo: any[]) => {
     if (!travellerInfo || travellerInfo.length === 0) return 'N/A';
@@ -31,9 +27,8 @@ const BookingCard = ({ booking, onViewDetails, onCancelSuccess, onConfirmBooking
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancellationData, setCancellationData] = useState(null);
     const [cancellationRemarks, setCancellationRemarks] = useState('');
-    const [isCancelling, setIsCancelling] = useState(false);
-    const [cancellationError, setCancellationError] = useState(null);
     const [showCancellationCharges, setShowCancellationCharges] = useState(false);
+    const [cancellationPayload, setCancellationPayload] = useState(null);
 
     const travellerInfos = booking?.travellers ||
         booking?.travellerInfo ||
@@ -67,76 +62,12 @@ const BookingCard = ({ booking, onViewDetails, onCancelSuccess, onConfirmBooking
         setShowCancelModal(true);
     };
 
-    const handleProceedToCharges = (data: { charges: any; remarks: string }) => {
+    const handleProceedToCharges = (data) => {
         setCancellationData(data.charges);
         setCancellationRemarks(data.remarks);
+        setCancellationPayload(data.cancellationPayload);
         setShowCancelModal(false);
         setShowCancellationCharges(true);
-    };
-
-    const handleConfirmCancellation = async () => {
-        if (isCancelling) return;
-
-        setIsCancelling(true);
-        setCancellationError(null);
-
-        try {
-            const bookingId = booking?.bookingId || booking?.order?.bookingId;
-
-            const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-            const tripInfos = itemInfos?.tripInfos || [];
-            const travellers = booking?.travellers || [];
-
-            const trips: any = [];
-            if (tripInfos.length > 0) {
-                tripInfos.forEach((trip: any) => {
-                    if (trip.sI && trip.sI.length > 0) {
-                        const firstSegment = trip.sI[0];
-                        const lastSegment = trip.sI[trip.sI.length - 1];
-                        const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
-
-                        trips.push({
-                            src: firstSegment.da.code,
-                            dest: lastSegment.aa.code,
-                            departureDate: pureDate,
-                            travellers: travellers.map((t: any) => ({
-                                fn: t.firstName || '',
-                                ln: t.lastName || ''
-                            }))
-                        });
-                    }
-                });
-            }
-
-            const cancellationRequestData: any = {
-                bookingId: bookingId,
-                remarks: cancellationRemarks || "Customer requested cancellation"
-            };
-
-            if (trips.length > 0) {
-                cancellationRequestData.trips = trips;
-            }
-
-            const response = await confirmCancellation(bookingId, cancellationRequestData);
-
-            setShowCancellationCharges(false);
-            if (onCancelSuccess) {
-                onCancelSuccess(bookingId);
-            }
-            alert('Booking cancelled successfully!');
-        } catch (error: any) {
-            console.error('Cancellation error:', error);
-            const errorMessage = error.response?.data?.message ||
-                error.response?.data?.error ||
-                error.response?.data?.errors?.join(', ') ||
-                error.message ||
-                'Failed to cancel booking';
-
-            setCancellationError(errorMessage);
-            alert(`Cancellation failed: ${errorMessage}`);
-        } finally {
-            setIsCancelling(false);
-        }
     };
 
     const handleConfirmBooking = () => {
@@ -215,11 +146,10 @@ const BookingCard = ({ booking, onViewDetails, onCancelSuccess, onConfirmBooking
                     onClose={() => setShowCancellationCharges(false)}
                     cancellationData={cancellationData}
                     bookingDetails={booking}
-                    onConfirmCancel={handleConfirmCancellation}
-                    isLoading={isCancelling}
-                    error={cancellationError}
+                    onCancelSuccess={onCancelSuccess}
                     remarks={cancellationRemarks}
                     bookingId={booking?.bookingId || booking?.order?.bookingId}
+                    cancellationPayload={cancellationPayload}
                 />
             )}
         </>
