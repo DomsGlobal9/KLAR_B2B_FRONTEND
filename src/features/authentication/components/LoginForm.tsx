@@ -342,15 +342,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
               </p>
             </div>
           </form>
-
-          {/* Demo Credentials (Optional - remove in production) */}
-          <div className="mt-6 text-center border-t pt-6">
-            <p className="text-xs text-gray-400 mb-2">Demo Credentials:</p>
-            <div className="flex gap-4 justify-center text-xs text-gray-500">
-              <span>Email: test@klartravels.in</span>
-              <span>Password: test@klartravels.in</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
