@@ -21,7 +21,8 @@ const PageLoader = () => (
 );
 
 // Common Pages
-const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+// const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+const ContactInfo = lazy(() => import('../pages/ContactUS/index'));
 const AboutUS = lazy(() => import('../pages/AboutUS/index'));
 
 // Lazy load pages for code splitting
