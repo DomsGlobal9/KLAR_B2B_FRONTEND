@@ -45,3 +45,18 @@ export const reviewInsurancePlan = async (payload: { pli: any[] }) => {
     throw error;
   }
 };
+
+
+
+
+
+
+export const bookInsurancePlan = async (payload: any) => {
+  try {
+    const response = await apiClient.post("/book", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Booking Error:", error?.response?.data);
+    throw error;
+  }
+};
