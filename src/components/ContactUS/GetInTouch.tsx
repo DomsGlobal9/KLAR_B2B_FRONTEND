@@ -184,7 +184,7 @@ const GetInTouch: React.FC = () => {
                 <div className="relative w-[320px] h-[360px]">
                     <div className="absolute top-0 left-0 w-[220px] h-[280px] rounded-full overflow-hidden">
                         <img
-                            src="/Contact-US/Contact-Left.jpg"
+                            src="/Contact-US/Right-Back.jpg"
                             alt="img1"
                             className="w-full h-full object-cover"
                         />
@@ -192,7 +192,7 @@ const GetInTouch: React.FC = () => {
 
                     <div className="absolute bottom-0 right-0 w-[200px] h-[250px] rounded-full overflow-hidden border-4 border-white shadow-lg">
                         <img
-                            src="/Contact-US/Contact-Header.jpg"
+                            src="/Contact-US/Right-Front.jpg"
                             alt="img2"
                             className="w-full h-full object-cover"
                         />
