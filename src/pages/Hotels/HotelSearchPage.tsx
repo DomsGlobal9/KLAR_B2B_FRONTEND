@@ -50,6 +50,7 @@ const HotelSearchPage = () => {
     propertyTypes: [],
     amenities: [],
     searchText: '',
+    showOnlyAltDeals: false,
   });
 
 
@@ -280,6 +281,7 @@ const HotelSearchPage = () => {
           propertyTypes: [],
           amenities: [],
           searchText: '',
+          showOnlyAltDeals: false,
         });
       }
     } catch (error) {
@@ -348,6 +350,11 @@ const HotelSearchPage = () => {
           hotelAmenities.some((ha) => ha.includes(a.toLowerCase())),
         );
         if (!allPresent) return false;
+      }
+
+      // 7. Alternative Deals (mapped from both providers)
+      if (activeFilters.showOnlyAltDeals) {
+        if (!hotel.altDeal) return false;
       }
 
       return true;

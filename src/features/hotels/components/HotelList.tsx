@@ -41,6 +41,8 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     hotelBoards: hotel.hotelBoards || [],
     hotelSegments: hotel.hotelSegments || [],
     source: hotel.source,
+    altDeal: hotel.altDeal,
+    isRefundable: hotel.isRefundable,
   };
 };
 

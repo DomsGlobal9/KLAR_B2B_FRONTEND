@@ -10,6 +10,7 @@ export interface FilterState {
   propertyTypes: string[];
   amenities: string[];
   searchText: string;
+  showOnlyAltDeals: boolean;
 }
 
 interface HotelFiltersProps {
@@ -135,6 +136,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
     propertyTypes: [],
     amenities: [],
     searchText: '',
+    showOnlyAltDeals: false,
   });
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
@@ -247,6 +249,8 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
 
   const handleSearchChange = (text: string) => update({ searchText: text });
 
+
+
   const handleClearAll = () => {
     const cleared: FilterState = {
       starRatings: [],
@@ -255,6 +259,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
       propertyTypes: [],
       amenities: [],
       searchText: '',
+      showOnlyAltDeals: false,
     };
     setFilters(cleared);
     onFilterChange?.(cleared);
@@ -297,6 +302,17 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
         <div className="mb-6 pb-6 border-b border-gray-100">
           <h4 className="font-bold text-gray-900 mb-3 text-sm">Suggested For You</h4>
           <div className="flex flex-wrap gap-2">
+            {hotels.some(h => h.altDeal) && (
+              <button
+                onClick={() => update({ showOnlyAltDeals: !filters.showOnlyAltDeals })}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.showOnlyAltDeals
+                    ? 'bg-indigo-50 border-indigo-600 text-indigo-700 shadow-sm'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
+              >
+                Alternative Deals <span className="text-gray-400 font-normal">({hotels.filter(h => h.altDeal).length})</span>
+              </button>
+            )}
             {availableStars.includes(5) && (
               <button
                 onClick={() => handleStarChange(5)}
