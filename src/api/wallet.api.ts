@@ -1,4 +1,3 @@
-// services/wallet.service.ts
 import API from './api';
 
 export interface WalletData {

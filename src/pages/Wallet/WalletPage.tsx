@@ -1,17 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Plus,
     ArrowUpRight,
-    ArrowUpLeft,
     CheckCircle2,
     Filter,
     Download,
-    RefreshCcw,
-    Building2,
     ArrowDownLeft,
     ArrowDownRight,
     Loader2,
-    X, CreditCard, Wallet,
+    ArrowLeft,
 } from 'lucide-react';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import Footer from '../../components/layout/Footer';
@@ -22,9 +18,11 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import CardManagementModal from './components/CardManagementModal';
 import WithdrawMoneyModal from './components/WithdrawMoneyModal';
 import AddFundsModal from './components/AddFundsModal';
+import { useNavigate } from 'react-router-dom';
 
 
 const WalletPage: React.FC = () => {
+    const navigate = useNavigate();
     const dispatch = useAppDispatch();
     const { balance, transactions, isBalanceLoading } = useAppSelector(state => ({
         balance: state.wallet.balance,
@@ -105,7 +103,18 @@ const WalletPage: React.FC = () => {
             {/* Dark professional navbar for dashboard */}
             <MainNavbar showHomeOnly={true} />
 
-            <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+            <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-10 w-full">
+                {/* 🔙 Back Button - Added here */}
+                <div className="mb-4">
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="flex items-center gap-2 text-gray-600 hover:text-black transition"
+                    >
+                        <ArrowLeft size={20} />
+                        <span className="text-sm font-medium">Back</span>
+                    </button>
+                </div>
+
                 {/* Header */}
                 <div className="mb-8">
                     <h1 className="text-3xl font-extrabold text-[#111827] tracking-tight">Wallet</h1>
@@ -138,13 +147,6 @@ const WalletPage: React.FC = () => {
                                 Add Money
                                 <ArrowDownRight size={20} />
                             </button>
-                            {/* <button
-                                onClick={() => setIsWithdrawOpen(true)}
-                                className="bg-transparent text-white border-2 border-white/20 px-8 py-4 rounded-2xl font-black text-sm flex items-center gap-2 hover:bg-white/10 transition-all active:scale-[0.98]"
-                            >
-                                <ArrowUpLeft size={20} />
-                                Withdraw
-                            </button> */}
                         </div>
                     </div>
 
