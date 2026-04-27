@@ -58,6 +58,7 @@ export default function SeatSelection({
   const [seats, setSeats] = useState<Seat[]>([]);
   const [travelerInfo, setTravelerInfo] = useState<any>(null);
   const [flightDetails, setFlightDetails] = useState({});
+  const [allFlights, setAllFlights] = useState<any[]>([]);
 
   // Dynamic pricing from API
   const [mealOptions, setMealOptions] = useState([]);
@@ -85,6 +86,12 @@ export default function SeatSelection({
   const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>({});
   const [availableSegments, setAvailableSegments] = useState<string[]>([]);
   const [currentSegmentId, setCurrentSegmentId] = useState<string>('');
+  const [mealsBySegment, setMealsBySegment] = useState<{ [segmentId: string]: any[] }>({});
+  const [baggageBySegment, setBaggageBySegment] = useState<{ [segmentId: string]: any[] }>({});
+  const [mealSegments, setMealSegments] = useState<string[]>([]);
+  const [baggageSegments, setBaggageSegments] = useState<string[]>([]);
+  const [isConnectingFlight, setIsConnectingFlight] = useState(false);
+  const [isMultiCity, setIsMultiCity] = useState(false);
 
   const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: string } }>({});
 
@@ -94,10 +101,12 @@ export default function SeatSelection({
   const [selectedMealsPerTravelerPerSegment, setSelectedMealsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } }>({});
   const [selectedBaggagePerTravelerPerSegment, setSelectedBaggagePerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }>({});
 
+
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   const [reviewData, setReviewData] = useState<any>(null);
   const [walletData, setWalletData] = useState<any>(null);
   const [seatApiError, setSeatApiError] = useState(false);
+  const [isRoundTrip, setIsRoundTrip] = useState(false);
 
   useEffect(() => {
     const getSegmentInfoFromReviewData = () => {
@@ -113,6 +122,42 @@ export default function SeatSelection({
     };
 
     getSegmentInfoFromReviewData();
+  }, []);
+
+  useEffect(() => {
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+    const flightsData = priceData?.data?.flights || [];
+    setAllFlights(flightsData);
+  }, []);
+
+  useEffect(() => {
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+    const allFlightsData = priceData?.data?.flights || [];
+
+    // Calculate round trip
+    const roundTrip = allFlightsData.length === 2 &&
+      allFlightsData[0]?.departure?.airportCode === allFlightsData[1]?.arrival?.airportCode &&
+      allFlightsData[0]?.arrival?.airportCode === allFlightsData[1]?.departure?.airportCode;
+    setIsRoundTrip(roundTrip);
+
+    // Calculate connecting flight
+    const connecting = allFlightsData.length > 1 && !roundTrip && allFlightsData.length <= 2;
+    setIsConnectingFlight(connecting);
+
+    // Calculate multi-city
+    const multiCity = allFlightsData.length > 2;
+    setIsMultiCity(multiCity);
+
+    console.log('Flight type:', { roundTrip, connecting, multiCity, flightCount: allFlightsData.length });
+  }, []);
+
+  useEffect(() => {
+    const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+    const allFlightsData = priceData?.data?.flights || [];
+    const isRoundTripValue = allFlightsData.length === 2 &&
+      allFlightsData[0]?.departure?.airportCode === allFlightsData[1]?.arrival?.airportCode &&
+      allFlightsData[0]?.arrival?.airportCode === allFlightsData[1]?.departure?.airportCode;
+    setIsRoundTrip(isRoundTripValue);
   }, []);
 
   useEffect(() => {
@@ -556,117 +601,220 @@ export default function SeatSelection({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  useEffect(() => {
-    const loadMealsAndBaggage = async () => {
-      try {
-        const ancillarySessionId = sessionStorage.getItem("ancillarySessionId");
-        if (!ancillarySessionId) {
-          alert("Baggage and Meals session expired. Try again after sometime.");
-          return;
-        }
+  // ==================== MEALS AND BAGGAGE API CALL ====================
+  const loadMealsAndBaggage = async () => {
+    try {
+      const ancillarySessionId = sessionStorage.getItem("ancillarySessionId");
+      console.log("🔍 [Meals&Baggages] ancillarySessionId:", ancillarySessionId);
 
-        const response = await getMealsAndBaggages(ancillarySessionId as string);
+      if (!ancillarySessionId) {
+        console.warn("⚠️ No ancillarySessionId found - cannot fetch meals and baggage");
+        setIsMealAvailable(false);
+        setIsBaggageAvailable(false);
+        return;
+      }
 
-        console.log("The response we get for baggage and meals", JSON.stringify(response, null, 2));
+      console.log("📞 [Meals&Baggages] Calling API with ancillarySessionId:", ancillarySessionId);
+      const response = await getMealsAndBaggages(ancillarySessionId);
+      console.log("✅ [Meals&Baggages] Full API Response:", JSON.stringify(response, null, 2));
 
-        if (response && response.success && response.data) {
-          // The response has data array with segments
-          const segmentsData = response.data[0]?.segments || [];
+      if (response && response.success === true && response.data) {
+        const mealsMapLocal: { [segmentId: string]: any[] } = {};
+        const baggageMapLocal: { [segmentId: string]: any[] } = {};
 
-          // Create maps for meals and baggage per segment
-          const mealsBySegment: { [segmentId: string]: any[] } = {};
-          const baggageBySegment: { [segmentId: string]: any[] } = {};
+        // Store all segment IDs from the API
+        const allSegmentIdsFromAPI: string[] = [];
 
-          segmentsData.forEach((segment: any) => {
-            const segmentId = segment.segmentId;
-            if (segment.meals && segment.meals.length > 0) {
-              mealsBySegment[segmentId] = segment.meals;
+        // ✅ FIX: Process ALL itineraries in response.data array
+        if (Array.isArray(response.data)) {
+          console.log(`📦 Processing ${response.data.length} itinerary/ies`);
+
+          response.data.forEach((itinerary: any, itineraryIndex: number) => {
+            console.log(`  📍 Itinerary ${itineraryIndex + 1}:`, itinerary);
+
+            // Check for segments in the itinerary
+            let itinerarySegments = [];
+
+            if (itinerary.segments && Array.isArray(itinerary.segments)) {
+              itinerarySegments = itinerary.segments;
+            } else if (Array.isArray(itinerary)) {
+              itinerarySegments = itinerary;
             }
-            if (segment.baggage && segment.baggage.length > 0) {
-              baggageBySegment[segmentId] = segment.baggage;
+
+            if (itinerarySegments.length === 0) {
+              console.warn(`  ⚠️ No segments found in itinerary ${itineraryIndex + 1}`);
+              return;
+            }
+
+            console.log(`  📍 Itinerary ${itineraryIndex + 1} has ${itinerarySegments.length} segment(s)`);
+
+            itinerarySegments.forEach((segment: any, segmentIndex: number) => {
+              // Get segment ID - try multiple possible field names
+              const segmentId = segment.segmentId || segment.id || segment.segment_code || segment.segmentCode;
+
+              if (!segmentId) {
+                console.warn(`  ⚠️ Segment ${segmentIndex + 1} in itinerary ${itineraryIndex + 1} has no ID:`, segment);
+                return;
+              }
+
+              console.log(`    ✈️ Segment ${segmentIndex + 1}: ID=${segmentId}, Flight=${segment.flightNumber || 'N/A'}`);
+              allSegmentIdsFromAPI.push(segmentId);
+
+              // Extract meals
+              if (segment.meals && Array.isArray(segment.meals) && segment.meals.length > 0) {
+                console.log(`      🍽️ Found ${segment.meals.length} meal(s) for segment ${segmentId}`);
+                mealsMapLocal[segmentId] = segment.meals.map((meal: any, idx: number) => ({
+                  ...meal,
+                  id: `meal_${segmentId}_${idx}`,
+                  code: meal.code || meal.AirlineCode || meal.mealCode,
+                  price: meal.price !== undefined ? meal.price : (meal.amount || 0),
+                  description: meal.description || meal.desc || meal.name || meal.Description || 'Meal',
+                  isWCAG: meal.isWCAG || false
+                }));
+              } else {
+                console.log(`      🍽️ No meals found for segment ${segmentId}`);
+              }
+
+              // Extract baggage
+              if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
+                console.log(`      🧳 Found ${segment.baggage.length} baggage option(s) for segment ${segmentId}`);
+                baggageMapLocal[segmentId] = segment.baggage.map((baggage: any, idx: number) => ({
+                  ...baggage,
+                  id: `baggage_${segmentId}_${idx}`,
+                  code: baggage.code || baggage.AirlineCode || baggage.baggageCode,
+                  price: baggage.price !== undefined ? baggage.price : (baggage.amount || 0),
+                  description: baggage.description || baggage.desc || baggage.name || 'Extra Baggage'
+                }));
+              } else {
+                console.log(`      🧳 No baggage found for segment ${segmentId}`);
+              }
+            });
+          });
+        } else if (response.data.segments && Array.isArray(response.data.segments)) {
+          // Handle case where response.data is an object with segments array
+          console.log("📦 Processing response.data.segments directly");
+          response.data.segments.forEach((segment: any, idx: number) => {
+            const segmentId = segment.segmentId || segment.id;
+            if (segmentId) {
+              allSegmentIdsFromAPI.push(segmentId);
+              if (segment.meals) mealsMapLocal[segmentId] = segment.meals;
+              if (segment.baggage) baggageMapLocal[segmentId] = segment.baggage;
             }
           });
-
-          // Store in sessionStorage for child components to access
-          sessionStorage.setItem('mealsBySegment', JSON.stringify(mealsBySegment));
-          sessionStorage.setItem('baggageBySegment', JSON.stringify(baggageBySegment));
-
-          // Get available segments
-          const availableSegmentIds = Object.keys(mealsBySegment).length > 0
-            ? Object.keys(mealsBySegment)
-            : Object.keys(baggageBySegment);
-
-          if (availableSegmentIds.length > 0) {
-            // MERGE with existing segments instead of replacing
-            setAvailableSegments(prev => {
-              const merged = [...new Set([...prev, ...availableSegmentIds])];
-              console.log('Merging meal/baggage segments with existing:', {
-                existing: prev,
-                new: availableSegmentIds,
-                merged: merged
-              });
-              return merged;
-            });
-
-            // Set current segment if not already set
-            if (!currentSegmentIdForMeals && availableSegmentIds[0]) {
-              setCurrentSegmentIdForMeals(availableSegmentIds[0]);
-            }
-            if (!currentSegmentIdForBaggage && availableSegmentIds[0]) {
-              setCurrentSegmentIdForBaggage(availableSegmentIds[0]);
-            }
-          }
-
-          // For backward compatibility, also set mealOptions and baggageOptions
-          // using the first segment's data
-          const firstSegment = segmentsData[0];
-          if (firstSegment) {
-            const meals = firstSegment.meals || [];
-            const baggage = firstSegment.baggage || [];
-
-            setIsMealAvailable(meals && meals.length > 0);
-            setMealOptions(meals || []);
-
-            setIsBaggageAvailable(baggage && baggage.length > 0);
-            setBaggageOptions(baggage || []);
-
-            // Clear selections if not available
-            if (!meals || meals.length === 0) {
-              setSelectedMeals([]);
-              setSelectedMealsPerTraveler([]);
-              setSelectedMealsPerTravelerPerSegment({});
-            }
-
-            if (!baggage || baggage.length === 0) {
-              setSelectedBaggage([]);
-              setSelectedBaggagePerTraveler([]);
-              setSelectedBaggagePerTravelerPerSegment({});
-            }
-          }
         } else {
-          // Handle case where API returns unexpected structure
-          console.warn('Unexpected response structure from getMealsAndBaggages');
-          setIsMealAvailable(false);
-          setIsBaggageAvailable(false);
-          setMealOptions([]);
-          setBaggageOptions([]);
+          console.warn("⚠️ Unexpected response.data format:", response.data);
         }
-      } catch (error) {
-        console.error('Failed to load meals and baggage from API:', error);
-        // Handle error case - assume services are unavailable
+
+        // Remove duplicate segment IDs
+        const uniqueSegmentIds = [...new Set(allSegmentIdsFromAPI)];
+        console.log("📊 FINAL EXTRACTED DATA:");
+        console.log("  - Unique segment IDs:", uniqueSegmentIds);
+        console.log("  - Segments with meals:", Object.keys(mealsMapLocal));
+        console.log("  - Segments with baggage:", Object.keys(baggageMapLocal));
+
+        // Set state variables
+        setMealsBySegment(mealsMapLocal);
+        setBaggageBySegment(baggageMapLocal);
+
+        // Store in sessionStorage for backward compatibility
+        sessionStorage.setItem('mealsBySegment', JSON.stringify(mealsMapLocal));
+        sessionStorage.setItem('baggageBySegment', JSON.stringify(baggageMapLocal));
+
+        // Update available segments with all segments from API
+        if (uniqueSegmentIds.length > 0) {
+          console.log("🔄 Updating availableSegments with:", uniqueSegmentIds);
+          setAvailableSegments(prev => {
+            const merged = [...new Set([...prev, ...uniqueSegmentIds])];
+            console.log("  - Previous availableSegments:", prev);
+            console.log("  - New availableSegments:", merged);
+            return merged;
+          });
+        }
+
+        // Set meal segments and baggage segments
+        const mealSegIds = Object.keys(mealsMapLocal);
+        const baggageSegIds = Object.keys(baggageMapLocal);
+        setMealSegments(mealSegIds);
+        setBaggageSegments(baggageSegIds);
+
+        // Set current segments if not already set
+        if (mealSegIds.length > 0 && !currentSegmentIdForMeals) {
+          setCurrentSegmentIdForMeals(mealSegIds[0]);
+        }
+        if (baggageSegIds.length > 0 && !currentSegmentIdForBaggage) {
+          setCurrentSegmentIdForBaggage(baggageSegIds[0]);
+        }
+
+        // For backward compatibility, also set mealOptions and baggageOptions from first segment
+        const firstSegmentId = uniqueSegmentIds[0];
+        if (firstSegmentId) {
+          const meals = mealsMapLocal[firstSegmentId] || [];
+          const baggage = baggageMapLocal[firstSegmentId] || [];
+
+          setIsMealAvailable(meals.length > 0);
+          setMealOptions(meals);
+
+          setIsBaggageAvailable(baggage.length > 0);
+          setBaggageOptions(baggage);
+        }
+
+        // Also update isMealAvailable/isBaggageAvailable based on ALL segments
+        const hasAnyMeals = mealSegIds.length > 0;
+        const hasAnyBaggage = baggageSegIds.length > 0;
+        setIsMealAvailable(hasAnyMeals);
+        setIsBaggageAvailable(hasAnyBaggage);
+
+        console.log("✅ Meals & Baggage loading complete!");
+        console.log("  - Total segments:", uniqueSegmentIds.length);
+        console.log("  - Segments with meals:", mealSegIds.length);
+        console.log("  - Segments with baggage:", baggageSegIds.length);
+
+      } else {
+        console.warn('⚠️ Unexpected response structure from getMealsAndBaggages:', response);
         setIsMealAvailable(false);
         setIsBaggageAvailable(false);
         setMealOptions([]);
         setBaggageOptions([]);
       }
-    };
+    } catch (error) {
+      console.error('❌ Failed to load meals and baggage:', error);
+      setIsMealAvailable(false);
+      setIsBaggageAvailable(false);
+      setMealOptions([]);
+      setBaggageOptions([]);
+    }
+  };
 
+  // useEffect to call loadMealsAndBaggage when component mounts AND when selectedClass changes
+  useEffect(() => {
+    console.log("🔄 [Meals&Baggages] useEffect triggered - selectedClass:", selectedClass);
     loadMealsAndBaggage();
-
-    // Clear selections when class changes
-    setSelectedMeals({});
-    setSelectedBaggage({});
   }, [selectedClass]);
+
+  // Separate useEffect to check for ancillarySessionId and call again if needed
+  useEffect(() => {
+    // Check if ancillarySessionId exists and call API
+    const ancillarySessionId = sessionStorage.getItem("ancillarySessionId");
+    if (ancillarySessionId) {
+      console.log("🔄 [Meals&Baggages] ancillarySessionId detected in sessionStorage, loading meals/baggage");
+      loadMealsAndBaggage();
+    }
+
+    // Optional: Set up a listener for when ancillarySessionId is set (if you have control over when it's set)
+    const interval = setInterval(() => {
+      const sid = sessionStorage.getItem("ancillarySessionId");
+      if (sid && !mealsBySegment || Object.keys(mealsBySegment).length === 0) {
+        console.log("🔄 [Meals&Baggages] ancillarySessionId found via polling, loading...");
+        loadMealsAndBaggage();
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    // Clear interval after 10 seconds to avoid infinite polling
+    setTimeout(() => clearInterval(interval), 10000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     console.log('📊 CURRENT SELECTED SEATS SUMMARY:');
@@ -1847,7 +1995,6 @@ export default function SeatSelection({
                 />
               )}
 
-              {/* Baggage Tab */}
               {activeSubTab === 'baggage' && (
                 <BaggageSelectionComponent
                   travelerCount={travelerCount}
@@ -1861,10 +2008,14 @@ export default function SeatSelection({
                   showBaggageLimitWarning={showBaggageLimitWarning}
                   setShowBaggageLimitWarning={setShowBaggageLimitWarning}
                   getFlightInfoBySegmentId={getFlightInfoBySegmentId}
+                  baggageBySegment={baggageBySegment}
+                  isRoundTrip={isRoundTrip}
+                  isConnectingFlight={isConnectingFlight}
+                  isMultiCity={isMultiCity}
+                  segmentsList={allFlights}
                 />
               )}
 
-              {/* Meal Tab */}
               {activeSubTab === 'meal' && (
                 <MealSelectionComponent
                   travelerCount={travelerCount}
@@ -1877,6 +2028,9 @@ export default function SeatSelection({
                   setSelectedMealsPerTravelerPerSegment={setSelectedMealsPerTravelerPerSegment}
                   selectedMeals={selectedMeals}
                   getFlightInfoBySegmentId={getFlightInfoBySegmentId}
+                  mealsBySegment={mealsBySegment}
+                  isRoundTrip={isRoundTrip}
+                  allFlights={allFlights}
                 />
               )}
             </div>

@@ -18,12 +18,15 @@ interface MealSelectionComponentProps {
     availableSegments: string[];
     currentSegmentIdForMeals: string;
     setCurrentSegmentIdForMeals: (segmentId: string) => void;
-    selectedTravelerForMeals: number;  // Changed from selectedTravelerForBaggage
-    setSelectedTravelerForMeals: (index: number) => void;  // Changed from setSelectedTravelerForBaggage
+    selectedTravelerForMeals: number;
+    setSelectedTravelerForMeals: (index: number) => void;
     selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } };
     setSelectedMealsPerTravelerPerSegment: React.Dispatch<React.SetStateAction<{ [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } }>>;
     selectedMeals: { [key: string]: number };
     getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string; departure: string; arrival: string } | null;
+    mealsBySegment?: { [segmentId: string]: any[] };
+    isRoundTrip?: boolean;
+    allFlights?: any[];
 }
 
 export default function MealSelectionComponent({
@@ -31,12 +34,15 @@ export default function MealSelectionComponent({
     availableSegments,
     currentSegmentIdForMeals,
     setCurrentSegmentIdForMeals,
-    selectedTravelerForMeals,  // Changed
-    setSelectedTravelerForMeals,  // Changed
+    selectedTravelerForMeals,
+    setSelectedTravelerForMeals,
     selectedMealsPerTravelerPerSegment,
     setSelectedMealsPerTravelerPerSegment,
     selectedMeals,
-    getFlightInfoBySegmentId
+    getFlightInfoBySegmentId,
+    mealsBySegment: mealsBySegmentProp,
+    isRoundTrip: isRoundTripProp,
+    allFlights: allFlightsProp
 }: MealSelectionComponentProps) {
 
     useEffect(() => {
@@ -96,14 +102,24 @@ export default function MealSelectionComponent({
         });
     };
 
+    // Get meal options from props or sessionStorage (backward compatibility)
+    let currentSegmentMealOptions: any[] = [];
+    let isMealAvailableFromAPI = false;
 
-    // Get meal options from the new API response stored in sessionStorage
-    const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
-    let currentSegmentMealOptions = mealsBySegment[currentSegmentIdForMeals] || [];
+    // First try to get from props
+    if (mealsBySegmentProp && mealsBySegmentProp[currentSegmentIdForMeals]) {
+        currentSegmentMealOptions = mealsBySegmentProp[currentSegmentIdForMeals];
+        isMealAvailableFromAPI = currentSegmentMealOptions.length > 0;
+    }
+
+    // Fallback to sessionStorage if props not available (backward compatibility)
+    if (!isMealAvailableFromAPI) {
+        const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
+        currentSegmentMealOptions = mealsBySegment[currentSegmentIdForMeals] || [];
+        isMealAvailableFromAPI = currentSegmentMealOptions.length > 0;
+    }
 
     // Fallback to priceData if no meals found from new API
-    let isMealAvailableFromAPI = currentSegmentMealOptions.length > 0;
-
     if (!isMealAvailableFromAPI) {
         // Try to get from priceData as fallback
         const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
@@ -144,10 +160,10 @@ export default function MealSelectionComponent({
     }
 
     // Get all flights for segment selector
-    const allFlights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
-    const isRoundTrip = allFlights.length === 2 &&
+    const allFlights = allFlightsProp || JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+    const isRoundTrip = isRoundTripProp !== undefined ? isRoundTripProp : (allFlights.length === 2 &&
         allFlights[0]?.departure?.airportCode === allFlights[1]?.arrival?.airportCode &&
-        allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode;
+        allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode);
 
     return (
         <div className="space-y-3">
@@ -259,8 +275,7 @@ export default function MealSelectionComponent({
                 </div>
             )}
 
-            {/* Meal options - using currentSegmentMealOptions from new API */}
-            {/* Meal options - using currentSegmentMealOptions from new API */}
+            {/* Meal options - using currentSegmentMealOptions from props or sessionStorage */}
             {currentSegmentMealOptions.map((meal: any, index: number) => {
                 const mealId = `meal_${currentSegmentIdForMeals}_${index}`;
                 const airlineCode = meal.code || meal.AirlineCode; // Get the actual airline code

@@ -13,6 +13,11 @@ interface BaggageSelectionComponentProps {
   showBaggageLimitWarning: boolean;
   setShowBaggageLimitWarning: (show: boolean) => void;
   getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string; departure: string; arrival: string } | null;
+  baggageBySegment?: { [segmentId: string]: any[] };
+  isRoundTrip?: boolean;
+  isConnectingFlight?: boolean;
+  isMultiCity?: boolean;
+  segmentsList?: any[];
 }
 
 export default function BaggageSelectionComponent({
@@ -26,7 +31,12 @@ export default function BaggageSelectionComponent({
   setSelectedBaggagePerTravelerPerSegment,
   showBaggageLimitWarning,
   setShowBaggageLimitWarning,
-  getFlightInfoBySegmentId
+  getFlightInfoBySegmentId,
+  baggageBySegment: baggageBySegmentProp,
+  isRoundTrip: isRoundTripProp,
+  isConnectingFlight: isConnectingFlightProp,
+  isMultiCity: isMultiCityProp,
+  segmentsList: segmentsListProp
 }: BaggageSelectionComponentProps) {
 
   useEffect(() => {
@@ -77,7 +87,8 @@ export default function BaggageSelectionComponent({
         // Store the baggage code mapping
         const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
         // Get the airline code from the baggage options
-        const baggageOption = baggageOptions.find((_, idx) => `baggage_${segmentId}_${idx}` === baggageId);
+        const baggageOptionsData = baggageBySegmentProp?.[segmentId] || JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}')[segmentId] || [];
+        const baggageOption = baggageOptionsData.find((_: any, idx: number) => `baggage_${segmentId}_${idx}` === baggageId);
         if (baggageOption) {
           baggageCodeMapping[baggageId] = baggageOption.code || baggageOption.AirlineCode;
           sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
@@ -100,33 +111,47 @@ export default function BaggageSelectionComponent({
     });
   };
 
-  // Get baggage options from sessionStorage (stored by parent)
-  const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
-  const currentSegmentBaggageOptions = baggageBySegment[currentSegmentIdForBaggage] || [];
+  // Get baggage options from props or sessionStorage (backward compatibility)
+  let currentSegmentBaggageOptions: any[] = [];
+  let isBaggageAvailableFromAPI = false;
+
+  // First try to get from props
+  if (baggageBySegmentProp && baggageBySegmentProp[currentSegmentIdForBaggage]) {
+    currentSegmentBaggageOptions = baggageBySegmentProp[currentSegmentIdForBaggage];
+    isBaggageAvailableFromAPI = currentSegmentBaggageOptions.length > 0;
+  }
+
+  // Fallback to sessionStorage if props not available (backward compatibility)
+  if (!isBaggageAvailableFromAPI) {
+    const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
+    currentSegmentBaggageOptions = baggageBySegment[currentSegmentIdForBaggage] || [];
+    isBaggageAvailableFromAPI = currentSegmentBaggageOptions.length > 0;
+  }
 
   // Also try to get from priceData as fallback
   let fallbackBaggageOptions: any[] = [];
-  if (currentSegmentBaggageOptions.length === 0) {
+  if (!isBaggageAvailableFromAPI) {
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
     const flights = priceData?.data?.flights || [];
     for (const flight of flights) {
       const baggage = flight?.fareOptions?.[0]?.baggageOptions?.[currentSegmentIdForBaggage];
       if (baggage && baggage.length > 0) {
         fallbackBaggageOptions = baggage;
+        isBaggageAvailableFromAPI = true;
         break;
       }
     }
+    if (isBaggageAvailableFromAPI) {
+      currentSegmentBaggageOptions = fallbackBaggageOptions;
+    }
   }
 
-  const baggageOptions = currentSegmentBaggageOptions.length > 0 ? currentSegmentBaggageOptions : fallbackBaggageOptions;
-  const isBaggageAvailableFromAPI = baggageOptions.length > 0;
-
-  const allFlights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
-  const isRoundTrip = allFlights.length === 2 &&
+  const allFlights = segmentsListProp || JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+  const isRoundTrip = isRoundTripProp !== undefined ? isRoundTripProp : (allFlights.length === 2 &&
     allFlights[0]?.departure?.airportCode === allFlights[1]?.arrival?.airportCode &&
-    allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode;
-  const isConnectingFlight = allFlights.length > 1 && !isRoundTrip && allFlights.length <= 2;
-  const isMultiCity = allFlights.length > 2;
+    allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode);
+  const isConnectingFlight = isConnectingFlightProp !== undefined ? isConnectingFlightProp : (allFlights.length > 1 && !isRoundTrip && allFlights.length <= 2);
+  const isMultiCity = isMultiCityProp !== undefined ? isMultiCityProp : (allFlights.length > 2);
 
   if (!isBaggageAvailableFromAPI) {
     return (
@@ -153,7 +178,6 @@ export default function BaggageSelectionComponent({
     );
   }
 
-  // Rest of the component remains the same...
   return (
     <div className="space-y-3">
       {/* Tripjack Info Banner */}
@@ -218,7 +242,6 @@ export default function BaggageSelectionComponent({
         </div>
       )}
 
-      {/* Rest of the component remains the same from here */}
       {/* Baggage limit warning */}
       {showBaggageLimitWarning && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg animate-pulse">
@@ -269,7 +292,7 @@ export default function BaggageSelectionComponent({
       </div>
 
       {/* Baggage options */}
-      {baggageOptions.map((baggage: any, index: number) => {
+      {currentSegmentBaggageOptions.map((baggage: any, index: number) => {
         // Store both the generated ID and the actual airline code
         const baggageId = `baggage_${currentSegmentIdForBaggage}_${index}`;
         const airlineCode = baggage.code || baggage.AirlineCode; // Get the actual airline code
