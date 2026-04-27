@@ -87,12 +87,18 @@ const HotelMapModal: React.FC<HotelMapModalProps> = ({ hotels, isOpen, onClose }
             />
             {mappableHotels.length > 0 && <MapUpdater center={defaultCenter} />}
             
-            {mappableHotels.map((hotel) => (
-              <Marker 
-                key={hotel.id} 
-                position={[Number(hotel.latitude), Number(hotel.longitude)]}
-                icon={customIcon}
-              >
+            {mappableHotels.map((hotel, index) => {
+              // Add a tiny jitter based on index to prevent exact overlapping
+              const jitter = (index % 10 - 5) * 0.0001; 
+              const lat = Number(hotel.latitude) + jitter;
+              const lng = Number(hotel.longitude) + jitter;
+              
+              return (
+                <Marker 
+                  key={`${hotel.id}-${index}`}
+                  position={[lat, lng]}
+                  icon={customIcon}
+                >
                 <Popup className="hotel-popup-modern">
                   <div 
                     onClick={() => navigate(`/hotels/${hotel.id}`, { state: { hotel } })}
@@ -130,7 +136,8 @@ const HotelMapModal: React.FC<HotelMapModalProps> = ({ hotels, isOpen, onClose }
                   </div>
                 </Popup>
               </Marker>
-            ))}
+              );
+            })}
           </MapContainer>
         </div>
       </div>

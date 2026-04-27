@@ -177,7 +177,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         const result = {
           hotels,
           meta: response.data.meta,
-          total: hotels.length,
+          total: response.data.total || hotels.length,
         };
 
         return result;

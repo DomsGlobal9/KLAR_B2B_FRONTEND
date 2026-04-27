@@ -13,6 +13,8 @@ import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { encodeRoomsToUrl, decodeRoomsFromUrl } from '@/utils/hotelUtils';
 import { config } from '@/config/env.config';
 
+import SearchLoader from '@/features/hotels/components/SearchLoader';
+
 const HotelSearchPage = () => {
   const [searchParams, setSearchParams] = useState<{
     location: string;
@@ -371,6 +373,11 @@ const HotelSearchPage = () => {
 
   return (
     <>
+      {isLoading && currentPage === 1 && (
+        <SearchLoader 
+          location={searchParams?.location || 'Selected Location'} 
+        />
+      )}
 
       <div className="min-h-screen bg-gray-50 pb-10">
         {/* Search Header */}
