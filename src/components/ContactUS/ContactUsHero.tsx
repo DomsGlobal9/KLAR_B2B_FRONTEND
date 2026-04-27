@@ -16,75 +16,71 @@ const ContactUsHero: React.FC = () => {
             {/* Dark overlay for readability */}
             <div className="absolute inset-0" style={{ background: "rgba(10, 15, 50, 0.35)" }} />
 
-            {/* ── Header nav ── */}
+            {/* Header Nav - MOVED OUTSIDE the absolute positioned overlay */}
             <header
-                className="relative z-10 flex items-center justify-between"
-                style={{
-                    height: "52.99px",
-                    top: "38.47px",
-                    position: "absolute",
-                    width: "100%",
-                    paddingLeft: "53.33px",
-                    paddingRight: "53.33px",
-                }}
+                className="w-full bg-transparent relative z-20"
+                style={{ height: "59.62px" }}
             >
-                {/* Left Nav */}
-                <nav className="flex items-center gap-10">
-                    <a
-                        href="/destinations"
-                        className="text-white text-[15px] font-medium tracking-wide hover:opacity-75 transition-opacity duration-200 whitespace-nowrap"
-                        style={{ fontFamily: "'DM Sans', sans-serif" }}
-                    >
-                        Destinations
-                    </a>
-                    <a
-                        href="/experiences"
-                        className="text-white text-[15px] font-medium tracking-wide hover:opacity-75 transition-opacity duration-200 whitespace-nowrap"
-                        style={{ fontFamily: "'DM Sans', sans-serif" }}
-                    >
-                        Experiences
-                    </a>
-                </nav>
+                <div
+                    className="relative flex items-center justify-between h-full"
+                    style={{
+                        paddingLeft: "100.13px",
+                        paddingRight: "100.13px",
+                    }}
+                >
+                    {/* Left Nav */}
+                    <nav className="flex items-center gap-10">
+                        <a
+                            href="/destinations"
+                            className="text-white text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
+                        >
+                            Destinations
+                        </a>
+                        <a
+                            href="/experiences"
+                            className="text-white text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
+                        >
+                            Experiences
+                        </a>
+                    </nav>
 
-                {/* Center Logo — absolutely centered */}
-                <div className="absolute inset-x-0 flex justify-center pointer-events-none">
-                    <a href="/" aria-label="Klar Travel Home" className="pointer-events-auto">
-                        <img
-                            src="/logo/klarLogo.png"
-                            alt="Klar Travel"
-                            className="h-9 w-auto object-contain"
-                        />
-                    </a>
+                    {/* Center Logo */}
+                    <div className="absolute inset-x-0 flex justify-center pointer-events-none">
+                        <a href="/dashboard" aria-label="Klar Travel Home" className="pointer-events-auto">
+                            <img
+                                src="/logo/klarLogo.png"
+                                alt="Klar Travel"
+                                className="h-9 w-auto object-contain"
+                            />
+                        </a>
+                    </div>
+
+                    {/* Right Nav */}
+                    <nav className="flex items-center gap-10">
+                        <a
+                            href="/contact-us"
+                            className="text-white text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
+                        >
+                            Contact Us
+                        </a>
+                        <a
+                            href="/about-us"
+                            className="text-white text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
+                        >
+                            About Us
+                        </a>
+                        <a
+                            href="/b2b"
+                            className="text-white text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
+                        >
+                            Login
+                        </a>
+                    </nav>
                 </div>
-
-                {/* Right Nav */}
-                <nav className="flex items-center gap-10">
-                    <a
-                        href="/contact"
-                        className="text-white text-[15px] font-medium tracking-wide hover:opacity-75 transition-opacity duration-200 whitespace-nowrap"
-                        style={{ fontFamily: "'DM Sans', sans-serif" }}
-                    >
-                        Contact Us
-                    </a>
-                    <a
-                        href="/about"
-                        className="text-white text-[15px] font-medium tracking-wide hover:opacity-75 transition-opacity duration-200 whitespace-nowrap"
-                        style={{ fontFamily: "'DM Sans', sans-serif" }}
-                    >
-                        About Us
-                    </a>
-                    <a
-                        href="/login"
-                        className="text-white text-[15px] font-medium tracking-wide hover:opacity-75 transition-opacity duration-200 whitespace-nowrap"
-                        style={{ fontFamily: "'DM Sans', sans-serif" }}
-                    >
-                        Login
-                    </a>
-                </nav>
             </header>
 
-            {/* ── Centered "Contact Us" title ── */}
-            <div className="absolute inset-0 flex items-center justify-center z-10">
+            {/* Centered "Contact Us" title */}
+            <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
                 <h1
                     style={{
                         fontFamily: "'Playfair Display', serif",
@@ -95,6 +91,7 @@ const ContactUsHero: React.FC = () => {
                         letterSpacing: "-1px",
                         textShadow: "0 2px 20px rgba(0,0,0,0.3)",
                     }}
+                    className="pointer-events-none"
                 >
                     Contact Us
                 </h1>

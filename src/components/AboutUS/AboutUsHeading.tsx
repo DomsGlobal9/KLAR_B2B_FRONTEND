@@ -4,6 +4,7 @@ const AboutUsHeading: React.FC = () => {
     return (
         <div className="w-full px-[45px] mt-8 md:mt-12 xl:mt-16 2xl:mt-24">
             {/* Heading Row */}
+            
             <section className="flex items-center justify-between w-full">
                 {/* Left — "ABOUT US" large gradient heading, always left-aligned */}
                 <h1
