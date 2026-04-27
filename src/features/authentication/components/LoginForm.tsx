@@ -347,8 +347,8 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           <div className="mt-6 text-center border-t pt-6">
             <p className="text-xs text-gray-400 mb-2">Demo Credentials:</p>
             <div className="flex gap-4 justify-center text-xs text-gray-500">
-              <span>Email: demo@business.com</span>
-              <span>Password: password123</span>
+              <span>Email: test@klartravels.in</span>
+              <span>Password: test@klartravels.in</span>
             </div>
           </div>
         </div>
@@ -357,7 +357,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   );
 }
 
-// Add this CSS to your global styles or component
 const styles = `
   @keyframes fadeIn {
     from {
