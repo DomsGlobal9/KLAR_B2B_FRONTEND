@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Check, ShieldCheck, Loader2, AlertCircle, Shield } from 'lucide-react';
+// Assuming your API file is named insuranceService.api
+import { reviewInsurancePlan } from '@/api/insuranceService.api'; 
 
-// --- Types matched to your Backend Response ---
+// --- Types updated to include plid for the Review API ---
 interface InsurancePlan {
-  id: string;
+  id: string;        // matches pid
+  plid: string;      // matches plid (Package List ID)
   name: string;
   tier: string;
   assistance: string;
@@ -23,41 +26,94 @@ const InsuranceSearchPage: React.FC = () => {
   const [plans, setPlans] = useState<InsurancePlan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
-    // We access location.state which should contain the full response object
     const apiResponse = location.state;
     
-    console.log("Full Received State from child component:", apiResponse);
-    console.log("Attempting to access plans at: body.isr.iinfo.pli[0].pi", apiResponse?.body?.isr?.iinfo?.pli?.[0]?.pi);
+    // The plid is usually at the level of the pli array item
+    const pliData = apiResponse?.body?.isr?.iinfo?.pli;
 
-    // Deep path mapping based on your JSON: body.isr.iinfo.pli[0].pi
-    const planList = apiResponse?.body?.isr?.iinfo?.pli?.[0]?.pi;
+    if (pliData && Array.isArray(pliData)) {
+      const allFormattedPlans: InsurancePlan[] = [];
 
-    if (planList && Array.isArray(planList)) {
-      const formattedPlans = planList.map((plan: any) => ({
-        id: plan.pid,
-        name: plan.pi || 'Classic Plan', 
-        tier: (plan.pi || 'SILVER').toUpperCase(),
-        assistance: "24/7 Global Assistance",
-        travelCoverAmount: plan.pn || '$0', 
-        price: plan.ptf || 0, 
-        earnPoints: Math.floor((plan.ptf || 0) * 0.05), // Example: 5% reward points
-        provider: plan.ip === 'ABHI' ? 'Aditya Birla Health Insurance' : plan.ip,
-        totalBenefitsCount: plan.pbft?.length || 0,
-        // Filter for BANNER type benefits to show on the main card
-        benefits: plan.pbft
-          ?.filter((b: any) => b.bv === "BANNER")
-          .map((b: any) => b.name) || []
-      }));
+      pliData.forEach((pliItem: any) => {
+        const packageListId = pliItem.plid; // Capture plid
+        
+        if (pliItem.pi && Array.isArray(pliItem.pi)) {
+          pliItem.pi.forEach((plan: any) => {
+            allFormattedPlans.push({
+              id: plan.pid,
+              plid: packageListId, // Store plid alongside pid
+              name: plan.pi || 'Classic Plan', 
+              tier: (plan.pi || 'SILVER').toUpperCase(),
+              assistance: "24/7 Global Assistance",
+              travelCoverAmount: plan.pn || '$0', 
+              price: plan.ptf || 0, 
+              earnPoints: Math.floor((plan.ptf || 0) * 0.05),
+              provider: plan.ip === 'ABHI' ? 'Aditya Birla Health Insurance' : plan.ip,
+              totalBenefitsCount: plan.pbft?.length || 0,
+              benefits: plan.pbft
+                ?.filter((b: any) => b.bv === "BANNER")
+                .map((b: any) => b.name) || []
+            });
+          });
+        }
+      });
 
-      setPlans(formattedPlans);
+      setPlans(allFormattedPlans);
       setIsLoading(false);
     } else {
-      console.warn("No plans found in the provided state.");
       setIsLoading(false);
     }
   }, [location.state]);
+
+  // --- NEW: Handle the Review POST request ---
+  const handleProceedToDetails = async () => {
+    const selectedPlan = plans.find(p => p.id === selectedPlanId);
+    if (!selectedPlan) return;
+
+    setIsProcessing(true);
+
+    const payload = {
+      pli: [
+        {
+          plid: selectedPlan.plid,
+          pi: [
+            {
+              pid: selectedPlan.id
+            }
+          ]
+        }
+      ]
+    };
+
+    try {
+      const response = await reviewInsurancePlan(payload);
+      console.log("InsuranceSearchPage Review Response:", response);
+      // Check for success status from your backend
+      if (response.status === true || response.statusCode === 200) {
+        navigate('/insurance/dossier', { 
+          state: { 
+            reviewData: response.body, // The actual TripJack response is usually in 'body'
+            selectedPlan,
+            bookingId: response.bookingId 
+          } 
+        });
+      } else {
+        // Handle case where backend returns 200 but status is false
+        alert(response.message || "Plan no longer available. Please refresh search.");
+      }
+    } catch (error: any) {
+      console.error("Review Error:", error);
+      
+      // If it's a 400 error, it's usually an expired session
+      const errorMsg = error.response?.data?.message || "This plan session has expired. Please go back and search again.";
+      alert(errorMsg);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const getTierColor = (tier: string) => {
     const t = tier.toUpperCase();
@@ -87,8 +143,8 @@ const InsuranceSearchPage: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FC] p-4">
         <AlertCircle className="text-red-500 mb-4" size={50} />
         <h2 className="text-gray-800 font-black text-2xl uppercase tracking-tighter">No Plans Found</h2>
-        <p className="text-gray-500 text-center mt-2 mb-8 max-w-sm">We couldn't find any insurance plans matching your search criteria. Please try again with different dates or destinations.</p>
-        <button onClick={() => navigate(-1)} className="bg-[#2A3982] text-white px-12 py-4 rounded-xl font-black text-xs tracking-widest shadow-xl hover:bg-[#1a2557] transition-all">
+        <p className="text-gray-500 text-center mt-2 mb-8 max-w-sm">Please try again with different criteria.</p>
+        <button onClick={() => navigate(-1)} className="bg-[#2A3982] text-white px-12 py-4 rounded-xl font-black text-xs tracking-widest shadow-xl">
           MODIFY SEARCH
         </button>
       </div>
@@ -97,23 +153,18 @@ const InsuranceSearchPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F9FC] pb-32">
-      {/* Header */}
       <header className="bg-[#2A3982] text-white p-5 md:p-6 shadow-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <h1 className="text-xl md:text-2xl font-black italic tracking-tighter">Choose Your Coverage Plan</h1>
-          {/* <div className="bg-white/10 px-4 py-1.5 rounded-full border border-white/20 hidden md:block">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em]">Secure Checkout</span>
-          </div> */}
         </div>
       </header>
 
-      {/* Breadcrumb */}
       <nav className="max-w-6xl mx-auto px-4 py-6">
-         <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
             <button onClick={() => navigate('/')} className="hover:text-blue-600 transition-colors">Home</button>
             <span className="opacity-30">/</span>
             <span className="text-blue-700">Insurance Selection</span>
-         </div>
+          </div>
       </nav>
 
       <main className="max-w-6xl mx-auto px-4 space-y-10">
@@ -122,8 +173,8 @@ const InsuranceSearchPage: React.FC = () => {
             {/* Card Header */}
             <div className="p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100">
               <div className="flex items-center gap-4">
-                <div className="h-14 w-14 rounded-2xl flex items-center justify-center italic font-black text-white text-xl shadow-inner">
-                    <img src="/public/images/logo.png"/>
+                <div className="h-14 w-14 rounded-2xl flex items-center justify-center italic font-black text-[#2A3982] bg-gray-50 border border-gray-100 text-xl shadow-inner">
+                  <img src="/public/images/logo.png"/>
                 </div>
                 <div>
                    <h2 className={`text-2xl font-black uppercase tracking-tighter leading-none ${getTierColor(plan.tier)}`}>
@@ -135,7 +186,7 @@ const InsuranceSearchPage: React.FC = () => {
               
               <div className="mt-6 md:mt-0 flex items-center gap-8">
                 {plan.earnPoints > 0 && (
-                  <div className="bg-green-50 text-green-700 px-4 py-2 rounded-2xl text-[10px] font-black border border-green-100 flex items-center gap-2 shadow-sm">
+                  <div className="bg-green-50 text-green-700 px-4 py-2 rounded-2xl text-[10px] font-black border border-green-100 flex items-center gap-2">
                     <Check size={14} /> EARN ₹{plan.earnPoints}*
                   </div>
                 )}
@@ -169,20 +220,16 @@ const InsuranceSearchPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {plan.benefits.map((benefit, idx) => (
-                    <div key={idx} className="flex items-center gap-3 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                      <div className="bg-green-500 rounded-full p-1 shadow-md">
+                    <div key={idx} className="flex items-center gap-3 bg-white p-4 rounded-2xl border border-gray-100">
+                      <div className="bg-green-500 rounded-full p-1">
                         <Check size={10} strokeWidth={5} className="text-white" />
                       </div>
-                      <span className="text-[11px] font-black text-gray-700 uppercase tracking-tight leading-tight">
+                      <span className="text-[11px] font-black text-gray-700 uppercase tracking-tight">
                         {benefit}
                       </span>
                     </div>
                   ))}
                 </div>
-                
-                <button className="mt-8 text-blue-600 text-[10px] font-black uppercase tracking-[0.2em] hover:text-blue-800 transition-colors flex items-center gap-2">
-                  View full {plan.totalBenefitsCount} benefits summary <ChevronRight size={14} />
-                </button>
               </div>
 
               {/* Selection Sidebar */}
@@ -192,7 +239,7 @@ const InsuranceSearchPage: React.FC = () => {
                   className={`w-full py-5 rounded-[1.5rem] font-black text-xs uppercase tracking-[0.25em] transition-all shadow-2xl active:scale-95 ${
                     selectedPlanId === plan.id 
                     ? 'bg-green-600 text-white ring-8 ring-green-50' 
-                    : 'bg-[#2A3982] text-white hover:bg-[#1a2557] hover:shadow-blue-200'
+                    : 'bg-[#2A3982] text-white hover:bg-[#1a2557]'
                   }`}
                 >
                   {selectedPlanId === plan.id ? (
@@ -201,18 +248,13 @@ const InsuranceSearchPage: React.FC = () => {
                     'Add Plan'
                   )}
                 </button>
-                {/* <div className="mt-6 flex items-center gap-2 text-[9px] text-gray-400 font-bold uppercase tracking-widest text-center">
-                   <Clock size={12} /> Instant digital delivery
-                </div> */}
               </div>
             </div>
 
-            {/* Bottom Note */}
             <div className="px-10 py-4 bg-gray-50/60 flex justify-between items-center rounded-b-[2rem]">
                <p className="text-[9px] text-gray-400 font-medium">
-                  *Policy issued by {plan.provider}. Standard T&C apply.
+                  *Policy issued by {plan.provider}. Ref: {plan.id.slice(0, 8)}
                </p>
-               <span className="text-[9px] font-black text-gray-300 uppercase tracking-tighter">Ref: {plan.id.slice(0, 12)}</span>
             </div>
           </div>
         ))}
@@ -223,16 +265,21 @@ const InsuranceSearchPage: React.FC = () => {
         <div className="max-w-6xl mx-auto flex justify-between items-center">
           <button 
             onClick={() => navigate(-1)}
+            disabled={isProcessing}
             className="px-8 py-3 border-2 border-gray-200 text-gray-400 font-black rounded-2xl text-[10px] tracking-widest hover:border-gray-800 hover:text-gray-800 transition-all flex items-center gap-2"
           >
              <ChevronLeft size={18} /> BACK
           </button>
           <button 
-                onClick={() => navigate('/insurance/dossier', {state: plans.find(p => p.id === selectedPlanId)})}
-            disabled={!selectedPlanId}
-            className="px-14 py-4 bg-[#2A3982] text-white font-black rounded-2xl text-[10px] tracking-widest hover:bg-[#1a2557] disabled:opacity-20 disabled:grayscale transition-all shadow-2xl flex items-center gap-3"
+            onClick={handleProceedToDetails}
+            disabled={!selectedPlanId || isProcessing}
+            className="px-14 py-4 bg-[#2A3982] text-white font-black rounded-2xl text-[10px] tracking-widest hover:bg-[#1a2557] disabled:opacity-20 transition-all shadow-2xl flex items-center gap-3"
           >
-             PROCEED TO DETAILS <ChevronRight size={18} />
+             {isProcessing ? (
+               <>PROCESSING... <Loader2 className="animate-spin" size={18} /></>
+             ) : (
+               <>PROCEED TO DETAILS <ChevronRight size={18} /></>
+             )}
           </button>
         </div>
       </footer>

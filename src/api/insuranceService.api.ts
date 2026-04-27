@@ -27,8 +27,21 @@ export const searchInsurancePackages = async (payload: any) => {
     const response = await apiClient.post("/search", payload);
     return response.data;
   } catch (error: any) {
-    // Log the actual error response from the server to see WHY it's 400
     console.error("Server validation error:", error?.response?.data);
+    throw error;
+  }
+};
+
+
+
+
+
+export const reviewInsurancePlan = async (payload: { pli: any[] }) => {
+  try {
+    const response = await apiClient.post("/review", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Provider Error Detail:", error?.response?.data?.details || error?.response?.data);
     throw error;
   }
 };
