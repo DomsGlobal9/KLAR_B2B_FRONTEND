@@ -64,6 +64,8 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const [loadingFlights, setLoadingFlights] = useState(false);
     const [expandedSegment, setExpandedSegment] = useState<number | null>(null);
     const [apiError, setApiError] = useState<string | null>(null);
+    const [visibleDays, setVisibleDays] = useState(30);
+    const [allDates, setAllDates] = useState([]);
 
     // Extract data from actual API response
     const order = bookingData?.data?.order || bookingData?.order;
@@ -273,31 +275,45 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         setLoadingDates(true);
         setApiError(null);
         try {
-            // TODO: Replace with your actual API endpoint for date availability
-            const currentDate = new Date(departureTime);
-            const dates = [];
+            const startDate = new Date();
+            startDate.setHours(0, 0, 0, 0);
 
-            for (let i = -3; i <= 3; i++) {
-                const newDate = new Date(currentDate);
-                newDate.setDate(currentDate.getDate() + i);
+            const generatedDates = [];
+            const totalDaysToGenerate = 180; // Generate 6 months of dates
 
-                dates.push({
+            for (let i = 0; i < totalDaysToGenerate; i++) {
+                const newDate = new Date(startDate);
+                newDate.setDate(startDate.getDate() + i);
+
+                const currentDepartureDate = new Date(departureTime);
+                currentDepartureDate.setHours(0, 0, 0, 0);
+                const isCurrent = newDate.getTime() === currentDepartureDate.getTime();
+
+                generatedDates.push({
                     date: newDate,
                     dateStr: formatDate(newDate.toISOString()),
                     day: newDate.toLocaleDateString('en-US', { weekday: 'short' }),
                     price: currentPrice + (i * 200),
-                    isCurrent: i === 0,
+                    isCurrent: isCurrent,
                     fullDate: newDate
                 });
             }
 
-            setAvailableDates(dates);
+            setAllDates(generatedDates);
+            setAvailableDates(generatedDates.slice(0, visibleDays));
+
         } catch (error) {
             console.error('Error fetching available dates:', error);
             setApiError('Failed to load available dates');
         } finally {
             setLoadingDates(false);
         }
+    };
+
+    const loadMoreDates = () => {
+        const newVisibleDays = visibleDays + 30;
+        setVisibleDays(newVisibleDays);
+        setAvailableDates(allDates.slice(0, newVisibleDays));
     };
 
     // Update the fetchAvailableFlights function to log the count
@@ -847,30 +863,70 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                             </div>
                         ) : (
                             <>
-                                <div className="grid grid-cols-4 md:grid-cols-7 gap-2 mb-4">
-                                    {availableDates.map((date, idx) => (
-                                        <button
-                                            key={idx}
-                                            onClick={() => handleDateSelect(date)}
-                                            className={`p-3 rounded-lg text-center transition-all ${selectedDate?.dateStr === date.dateStr
-                                                ? 'bg-blue-600 text-white ring-2 ring-blue-300'
-                                                : date.isCurrent
-                                                    ? 'bg-green-100 border-2 border-green-500'
-                                                    : 'bg-gray-50 hover:bg-gray-100'
-                                                }`}
-                                        >
-                                            <p className="text-xs font-medium">{date.day}</p>
-                                            <p className="text-sm font-bold">{date.dateStr}</p>
-                                            <p className="text-xs mt-1">{formatCurrency(date.price)}</p>
-                                            {date.isCurrent && (
-                                                <p className="text-[10px] mt-1 font-semibold">(Current)</p>
-                                            )}
-                                        </button>
-                                    ))}
+                                <div className="relative">
+                                    {/* Horizontal scrollable container */}
+                                    <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 pb-4">
+                                        <div className="flex gap-3 min-w-max">
+                                            {availableDates.map((date, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    onClick={() => handleDateSelect(date)}
+                                                    className={`flex-shrink-0 w-24 p-3 rounded-lg text-center transition-all ${selectedDate?.dateStr === date.dateStr
+                                                            ? 'bg-blue-600 text-white ring-2 ring-blue-300'
+                                                            : date.isCurrent
+                                                                ? 'bg-green-100 border-2 border-green-500'
+                                                                : 'bg-gray-50 hover:bg-gray-100'
+                                                        }`}
+                                                >
+                                                    <p className="text-xs font-medium">{date.day}</p>
+                                                    <p className="text-sm font-bold">{date.dateStr}</p>
+                                                    <p className="text-xs mt-1">{formatCurrency(date.price)}</p>
+                                                    {date.isCurrent && (
+                                                        <p className="text-[10px] mt-1 font-semibold">(Current)</p>
+                                                    )}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Optional: Add scroll buttons for better UX */}
+                                    <button
+                                        onClick={() => {
+                                            const container = document.querySelector('.overflow-x-auto');
+                                            if (container) container.scrollBy({ left: -200, behavior: 'smooth' });
+                                        }}
+                                        className="absolute left-0 top-1/2 transform -translate-y-1/2 bg-white rounded-full shadow-lg p-2 hover:bg-gray-100"
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                        </svg>
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            const container = document.querySelector('.overflow-x-auto');
+                                            if (container) container.scrollBy({ left: 200, behavior: 'smooth' });
+                                        }}
+                                        className="absolute right-0 top-1/2 transform -translate-y-1/2 bg-white rounded-full shadow-lg p-2 hover:bg-gray-100"
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                        </svg>
+                                    </button>
                                 </div>
 
+                                {allDates.length > availableDates.length && (
+                                    <div className="text-center mt-4">
+                                        <button
+                                            onClick={loadMoreDates}
+                                            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
+                                        >
+                                            Load More Dates
+                                        </button>
+                                    </div>
+                                )}
+
                                 {selectedDate && (
-                                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-4">
                                         {calculateAdditionalPayable() > 0 ? (
                                             <div className="flex justify-between items-center">
                                                 <span className="text-gray-700">Additional Amount Payable</span>
