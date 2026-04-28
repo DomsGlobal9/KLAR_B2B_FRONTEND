@@ -8,7 +8,7 @@ interface SearchLoaderProps {
 
 export default function SearchLoader({ location, checkIn, checkOut }: SearchLoaderProps) {
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-white/90 backdrop-blur-sm animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gradient-to-b from-[#f0f4f8] to-white animate-in fade-in duration-300">
       <div className="max-w-md w-full px-6 text-center">
         {/* Animated Icon Container */}
         <div className="relative w-24 h-24 mx-auto mb-8">

@@ -38,9 +38,10 @@ const HotelSearchPage = () => {
     return hasParams && !hasResults;
   });
   const [currentPage, setCurrentPage] = useState(1);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [totalHotels, setTotalHotels] = useState(0);
 
-  const [sortBy, setSortBy] = useState<string>('price_asc');
+  const [sortBy, setSortBy] = useState<string>('');
 
   // Active filter state
   const [activeFilters, setActiveFilters] = useState<FilterState>({
@@ -156,11 +157,8 @@ const HotelSearchPage = () => {
   }, [location.search, location.state]);
 
   const handleInitialSearch = async (params: any) => {
-    setIsLoading(true);
-    setCurrentPage(1);
     try {
       if (!params.location || !params.destinationCode) {
-        console.warn('🏨 Skipping initial search: location or destination code missing', params);
         setIsLoading(false);
         return;
       }
@@ -192,18 +190,26 @@ const HotelSearchPage = () => {
     }
   };
 
+  const isFetchingRef = useRef<boolean>(false);
+
   const handleSearch = async (page = 1) => {
-    if (!searchParams) return;
+    if (!searchParams || isFetchingRef.current) return;
 
     if (searchParams.hotelId && page === 1) {
+      isFetchingRef.current = false;
       const roomsStr = encodeRoomsToUrl(searchParams.rooms);
       navigate(`/hotels/${searchParams.hotelId}?city=${encodeURIComponent(searchParams.location)}&checkin=${searchParams.checkIn}&checkout=${searchParams.checkOut}&rooms=${roomsStr}`);
       return;
     }
 
-    setIsLoading(true);
+    if (page > 1) {
+      setIsFetchingMore(true);
+    } else {
+      setIsLoading(true);
+    }
+    
+    isFetchingRef.current = true;
     setCurrentPage(page);
-    console.log('Current Search Params State:', searchParams);
 
     if (page === 1) {
       setUrlSearchParams({
@@ -234,26 +240,27 @@ const HotelSearchPage = () => {
         pageNo: page,
       };
 
-      console.log('Sending Search Request:', apiParams);
+      const startTime = Date.now();
+      if (page > 1) {
+        console.log(`[PAGINATION] 🚀 Infinite Scroll started for Page ${page}...`);
+        console.log(`[PAGINATION] 📦 Request Payload:`, JSON.stringify(apiParams, null, 2));
+      }
+
       const response = await searchHotels(apiParams);
-      console.log('Received Search Response:', response);
+      const duration = Date.now() - startTime;
 
       if (page === 1) {
         setAllHotels(response.hotels);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
       } else {
+        console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
+        
         setAllHotels((prev) => {
-          // Deduplicate based on hotelId
+          // Deduplicate based on id (frontend-mapped property)
           const existingIds = new Set(prev.map(h => h.id));
           const newUniqueHotels = response.hotels.filter(h => !existingIds.has(h.id));
 
-          if (newUniqueHotels.length === 0) {
-            console.log('No new unique hotels found in next page, stopping pagination.');
-            // Setting totalHotels to current length will stop further infinite scroll triggers
-            setTotalHotels(prev.length);
-            return prev;
-          }
-
+          console.log(`[PAGINATION] ✅ UI Updated: Added ${newUniqueHotels.length} new hotels to the list.`);
           return [...prev, ...newUniqueHotels];
         });
 
@@ -288,6 +295,8 @@ const HotelSearchPage = () => {
       console.error('Search failed', error);
     } finally {
       setIsLoading(false);
+      setIsFetchingMore(false);
+      isFetchingRef.current = false;
     }
   };
 
@@ -551,6 +560,7 @@ const HotelSearchPage = () => {
               <HotelList
                 hotels={filteredHotels}
                 isLoading={isLoading}
+                isFetchingMore={isFetchingMore}
                 currentPage={currentPage}
                 totalRecords={totalHotels}
                 unfilteredCount={allHotels.length}

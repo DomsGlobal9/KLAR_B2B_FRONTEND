@@ -97,6 +97,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       checkout: params.checkout,
       countryCode: params.countryCode || 'IN',
       currency: params.currency || 'INR',
+      pageNo: params.pageNo || 1,
       rooms: params.rooms.map((room: any) => ({
         adults: room.Adults || room.adults || 2,
         children: room.Children || room.children || 0,
@@ -107,7 +108,6 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     // Check if we already have an active search for these normalized parameters
     const paramKey = JSON.stringify(searchPayload);
     if (activeSearchPromise && activeSearchParams === paramKey) {
-      console.log('🏨 Returning active search promise (pre-fetched or concurrent)');
       return activeSearchPromise;
     }
 

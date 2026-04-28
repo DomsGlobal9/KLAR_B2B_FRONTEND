@@ -364,24 +364,32 @@ const HotelCard: React.FC<HotelCardProps> = ({
             )}
 
             {/* Main price */}
-            <div className="flex items-baseline gap-1">
-              <span className="text-[28px] font-black text-gray-900 leading-none">
-                ₹{perNightPrice.toLocaleString()}
-              </span>
-              <span className="text-gray-500 text-[12px] font-bold">/ night</span>
-            </div>
+            {perNightPrice > 0 ? (
+              <>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[28px] font-black text-gray-900 leading-none">
+                    ₹{perNightPrice.toLocaleString()}
+                  </span>
+                  <span className="text-gray-500 text-[12px] font-bold">/ night</span>
+                </div>
 
-            <div className="flex flex-col items-end">
-              {nights > 1 && (
-                <span className="text-blue-600 text-[12px] font-bold">
-                  Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
-                </span>
-              )}
-              <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
-                taxes & fees may apply
-                <br />
-              </span>
-            </div>
+                <div className="flex flex-col items-end">
+                  {nights > 1 && (
+                    <span className="text-blue-600 text-[12px] font-bold">
+                      Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
+                    taxes & fees may apply
+                    <br />
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col items-end justify-end h-full">
+                <span className="text-[16px] font-bold text-gray-400">Price Unavailable</span>
+              </div>
+            )}
 
             {/* Compare Deals Section */}
             {altDeal && (

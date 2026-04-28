@@ -5,6 +5,7 @@ import type { Hotel } from '../types/hotelTypes';
 interface HotelListProps {
   hotels?: Hotel[];
   isLoading?: boolean;
+  isFetchingMore?: boolean;
   currentPage?: number;
   totalRecords?: number;
   unfilteredCount?: number; // Added to correctly handle infinite scroll comparison
@@ -15,8 +16,8 @@ interface HotelListProps {
 const mapHotelToCardProps = (hotel: Hotel, index: number) => {
   return {
     id: hotel.id || `hotel-${index}`,
-    name: hotel.name || 'API DATA IS NOT COMING',
-    location: hotel.city && hotel.address ? `${hotel.address}, ${hotel.city}` : hotel.address || hotel.city || 'API DATA IS NOT COMING',
+    name: hotel.name || 'Unnamed Property',
+    location: hotel.city && hotel.address ? `${hotel.address}, ${hotel.city}` : hotel.address || hotel.city || 'Location details unavailable',
     distance: hotel.distance || '',
     rating: hotel.starRating || hotel.rating || 0,
     reviews: hotel.reviews || 0,
@@ -50,7 +51,7 @@ const SkeletonHotelCard = () => (
   <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 animate-pulse flex flex-col md:flex-row w-full mb-6 min-h-[220px]">
     {/* Image Skeleton */}
     <div className="md:w-[280px] w-full h-[200px] md:h-auto bg-gray-200 rounded-xl flex-shrink-0" />
-    
+
     {/* Content Skeleton */}
     <div className="md:pl-6 py-4 md:py-1 flex-1 flex flex-col justify-between">
       <div className="space-y-4">
@@ -76,7 +77,7 @@ const SkeletonHotelCard = () => (
           <div className="h-6 bg-gray-100 rounded-full w-20"></div>
         </div>
       </div>
-      
+
       {/* Bottom Row Skeleton */}
       <div className="flex justify-between items-end mt-6 pt-4 border-t border-gray-50">
         <div className="space-y-2">
@@ -95,29 +96,37 @@ const SkeletonHotelCard = () => (
 const HotelList = ({
   hotels,
   isLoading = false,
+  isFetchingMore = false,
   currentPage = 1,
   totalRecords = 0,
   unfilteredCount,
   onPageChange,
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
+  const lastFetchTimeRef = useRef<number>(0);
 
   const lastHotelElementRef = useCallback(
     (node: HTMLDivElement) => {
-      if (isLoading) return;
+      if (isLoading || isFetchingMore) return;
       if (observer.current) observer.current.disconnect();
 
       observer.current = new IntersectionObserver((entries) => {
         // Compare against unfiltered count if provided, otherwise fallback to hotels.length
         const currentLoadedCount = unfilteredCount || (hotels?.length || 0);
-        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords) {
+
+        // Throttling: only allow one trigger every 1000ms
+        const now = Date.now();
+        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 1000)) {
+          lastFetchTimeRef.current = now;
           onPageChange?.(currentPage + 1);
         }
+      }, {
+        rootMargin: '1800px' // Fetch ahead threshold
       });
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
+    [isLoading, isFetchingMore, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
   );
 
   if (isLoading && currentPage === 1) {
