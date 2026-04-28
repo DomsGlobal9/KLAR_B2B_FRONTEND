@@ -98,6 +98,7 @@ export default function SeatSelection({
   const [reviewData, setReviewData] = useState<any>(null);
   const [walletData, setWalletData] = useState<any>(null);
   const [seatApiError, setSeatApiError] = useState(false);
+  const [holdBooking, setHoldBooking] = useState(false);
 
   useEffect(() => {
     const getSegmentInfoFromReviewData = () => {
@@ -1030,14 +1031,24 @@ export default function SeatSelection({
         selectedBaggagePerTravelerPerSegment
       );
 
-      // Send tripjackPrice INCLUDING addons
-      const updatePayload = {
-        bookingId,
-        travellers: travellersForUpdate,
-        tripjackPrice: tripjackPriceWithAddons,
-        markupPrice: roundedMarkup,
-        totalPrice: totalPriceValue
-      };
+      // Send tripjackPrice INCLUDING addons with isHold flag based on checkbox
+      const updatePayload = holdBooking
+        ? {
+          bookingId,
+          travellers: travellersForUpdate,
+          tripjackPrice: tripjackPriceWithAddons,
+          markupPrice: roundedMarkup,
+          totalPrice: totalPriceValue,
+          isHold: true  // Add isHold flag when hold booking is selected
+        }
+        : {
+          bookingId,
+          travellers: travellersForUpdate,
+          tripjackPrice: tripjackPriceWithAddons,
+          markupPrice: roundedMarkup,
+          totalPrice: totalPriceValue
+          // No isHold field for regular booking
+        };
 
       console.log('🚀 FINAL UPDATE PAYLOAD:', JSON.stringify(updatePayload, null, 2));
 
@@ -1054,7 +1065,8 @@ export default function SeatSelection({
         totalAmount: totalPriceValue,
         selectedSeatsPerTravelerPerSegment,
         selectedMealsPerTravelerPerSegment,
-        selectedBaggagePerTravelerPerSegment
+        selectedBaggagePerTravelerPerSegment,
+        holdBooking: holdBooking
       }));
 
       if (onContinue) {
@@ -1072,7 +1084,8 @@ export default function SeatSelection({
             markupPrice: roundedMarkup,
             selectedSeatsPerTravelerPerSegment,
             selectedMealsPerTravelerPerSegment,
-            selectedBaggagePerTravelerPerSegment
+            selectedBaggagePerTravelerPerSegment,
+            holdBooking: holdBooking
           }
         });
       }
@@ -1092,7 +1105,6 @@ export default function SeatSelection({
       setIsProcessing(false);
     }
   };
-
   // Helper function to build travelers array for update API
   const buildTravelersForUpdate = (
     travelerInfo: any,
@@ -1903,6 +1915,8 @@ export default function SeatSelection({
               handleContinue={handleContinue}
               getFlightInfoBySegmentId={getFlightInfoBySegmentId}
               walletData={walletData}
+              holdBooking={holdBooking}
+              setHoldBooking={setHoldBooking}
             />
           </div>
         </div>

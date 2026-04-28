@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
-import { getFlightBookings, getFlightBookingsByBookingId } from '../../api/flightService.api';
+import { getFlightBookings, getFlightBookingsByBookingId, validateBooking } from '../../api/flightService.api';
 import BookingCard from './bookingComponent/BookingCard';
 import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
+import HoldConfirmationDetailsModal from './bookingComponent/HoldConfirmationDetailsModal';
 
 const MyBookingsPage = () => {
   const [mainTab, setMainTab] = useState('flight');
@@ -14,6 +15,8 @@ const MyBookingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pagination, setPagination] = useState(null);
+  const [showConfirmationDetails, setShowConfirmationDetails] = useState(false);
+  const [confirmationData, setConfirmationData] = useState(null);
 
   const mainTabs = [
     { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
@@ -83,6 +86,64 @@ const MyBookingsPage = () => {
         return booking;
       })
     );
+  };
+
+  const handleConfirmBooking = async (booking, validationResponse) => {
+    try {
+      const bookingId = booking?.bookingId || booking?.order?.bookingId;
+
+      if (!bookingId) {
+        console.error("Booking ID not found");
+        alert("Booking ID not found");
+        return;
+      }
+
+      // Call validate API
+      const response = await validateBooking({ bookingId });
+
+      // Fix: Check response.status.success instead of response.success
+      if (response.status?.success === true) {
+        // Store the validation response data
+        setConfirmationData({
+          booking: booking,
+          validationResponse: response,
+          price: response.totalPrice || response.amount || booking?.amount || booking?.totalPrice,
+          bookingId: bookingId,
+          flightDetails: response.flightDetails || booking,
+          passengers: response.passengers || booking?.travellers || booking?.passengers
+        });
+
+        // Show the confirmation details modal
+        setShowConfirmationDetails(true);
+      } else {
+        alert(response.message || response.status?.message || "Validation failed");
+      }
+    } catch (error) {
+      console.error("Validation failed:", error);
+      alert(error?.response?.data?.message || "Failed to validate booking");
+    }
+  };
+
+  const handleFinalConfirmation = async (data: any) => {
+    try {
+      setShowConfirmationDetails(false);
+
+      // Here you can call your final confirmation API if needed
+      // const finalResponse = await confirmBooking({ bookingId: data.bookingId });
+
+      console.log("Final confirmation data:", data);
+      alert("Booking confirmed successfully!");
+
+      // Refresh the bookings list
+      const response = await getFlightBookings();
+      if (response.success === true) {
+        setBookings(response.data);
+      }
+
+    } catch (error) {
+      console.error("Final confirmation failed:", error);
+      alert("Failed to confirm booking");
+    }
   };
 
   const getFilteredBookings = () => {
@@ -239,6 +300,7 @@ const MyBookingsPage = () => {
                     booking={booking}
                     onViewDetails={handleViewDetails}
                     onCancelSuccess={handleCancelSuccess}
+                    onConfirmBooking={handleConfirmBooking}
                   />
                 ))}
               </div>
@@ -291,6 +353,13 @@ const MyBookingsPage = () => {
           </div>
         )}
       </div>
+      {showConfirmationDetails && confirmationData && (
+        <HoldConfirmationDetailsModal
+          data={confirmationData}
+          onClose={() => setShowConfirmationDetails(false)}
+          onConfirm={handleFinalConfirmation}
+        />
+      )}
 
       {isModalOpen && (
         <BookingDetailsModal

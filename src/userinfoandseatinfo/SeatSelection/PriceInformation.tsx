@@ -14,6 +14,8 @@ interface PriceInformationProps {
     handleContinue: () => void;
     getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string } | null;
     walletData: any;
+    holdBooking: boolean;
+    setHoldBooking: (value: boolean) => void;
 }
 
 export default function PriceInformation({
@@ -28,8 +30,10 @@ export default function PriceInformation({
     isProcessing,
     handleContinue,
     walletData,
+    holdBooking,
+    setHoldBooking,
 }: PriceInformationProps) {
-    
+
 
     const calculateMarkup = (totalFare: number) => {
         if (!makedPrice || !makedPrice?.services?.length) {
@@ -297,6 +301,22 @@ export default function PriceInformation({
                         <p className="text-red-600 text-sm">{bookingError}</p>
                     </div>
                 )}
+
+                {/* Hold Booking Checkbox */}
+                <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                    <input
+                        type="checkbox"
+                        checked={holdBooking}
+                        onChange={(e) => setHoldBooking(e.target.checked)}
+                        className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                    />
+                    <div className="flex-1">
+                        <span className="font-medium text-gray-900">Hold Booking</span>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                            Confirm booking without immediate payment. Payment can be completed later.
+                        </p>
+                    </div>
+                </label>
 
                 <button
                     onClick={handleContinue}
