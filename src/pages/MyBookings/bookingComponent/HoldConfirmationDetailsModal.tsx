@@ -26,7 +26,6 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
 
         try {
             // Get the correct amount from data.booking
-            // The backend expects the total order amount which is totalPrice (6793.5)
             const tripjackAmount = data.booking?.tripjackPrice || data.booking?.tripjackPrice || data.price || 0;
 
             console.log("Tripjack Amount (totalPrice):", tripjackAmount);
@@ -46,46 +45,58 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
             const confirmResponse = await confirmBooking(confirmPayload);
             console.log("Confirm Booking Response:", confirmResponse);
 
-            if (confirmResponse.success) {
-                // Extract traveller information from the booking
-                const travellers = data.booking?.travellers || data.passengers || [];
+            // Check if confirm was successful - handle different response structures
+            const isConfirmSuccess = confirmResponse?.status?.success === true ||
+                confirmResponse?.success === true ||
+                confirmResponse?.data?.status?.success === true;
 
-                // Prepare the payload for updateAndBook API
-                const updatePayload = {
-                    bookingId: data.bookingId,
-                    travellers: travellers.map((traveller: any) => ({
-                        travellerId: traveller.travellerId || traveller.id,
-                        ssrSeatInfos: traveller.ssrSeatInfos || [],
-                        ssrMealInfos: traveller.ssrMealInfos || [],
-                        ssrBaggageInfos: traveller.ssrBaggageInfos || []
-                    })),
-                    tripjackPrice: data.booking?.tripjackPrice || 0,
-                    markupPrice: data.booking?.markupPrice || 0,
-                    totalPrice: tripjackAmount,
-                    isHold: false
+            if (isConfirmSuccess) {
+                // Create updated booking data with new status
+                const updatedBookingData = {
+                    ...data,
+                    booking: {
+                        ...data.booking,
+                        status: "CONFIRMED",
+                        isHold: false
+                    },
+                    status: "CONFIRMED"
                 };
 
-                console.log("Update and Book Payload:", updatePayload);
-
-                // Call the updateAndBook API
-                const updateResponse = await updateAndBook(updatePayload);
-                console.log("Update and Book Response:", updateResponse);
-
-                if (updateResponse.success) {
-                    // Call the parent onConfirm callback
-                    await onConfirm(data);
-                    alert("Booking confirmed successfully!");
-                    onClose();
-                } else {
-                    alert(updateResponse.message || "Failed to confirm booking");
-                }
+                // Call the parent onConfirm callback with updated data
+                await onConfirm(updatedBookingData);
+                alert("Booking confirmed successfully!");
+                onClose();
             } else {
-                alert(confirmResponse.message || "Failed to confirm booking");
+                const errorMsg = confirmResponse?.message || confirmResponse?.errors?.[0]?.message || "Failed to confirm booking";
+                alert(errorMsg);
             }
         } catch (error: any) {
             console.error("Error confirming booking:", error);
-            const errorMessage = error?.response?.data?.message || error?.message || "Failed to confirm booking. Please try again.";
-            alert(errorMessage);
+
+            // Check if the API call was actually successful but response structure is different
+            if (error?.response?.data?.status?.success === true) {
+                // This might be a successful response that threw an error due to response structure
+                console.log("API call succeeded despite error object");
+
+                const updatedBookingData = {
+                    ...data,
+                    booking: {
+                        ...data.booking,
+                        status: "CONFIRMED",
+                        isHold: false
+                    },
+                    status: "CONFIRMED"
+                };
+                await onConfirm(updatedBookingData);
+                alert("Booking confirmed successfully!");
+                onClose();
+            } else {
+                const errorMessage = error?.response?.data?.message ||
+                    error?.response?.data?.errors?.[0]?.message ||
+                    error?.message ||
+                    "Failed to confirm booking. Please try again.";
+                alert(errorMessage);
+            }
         } finally {
             setIsProcessing(false);
         }

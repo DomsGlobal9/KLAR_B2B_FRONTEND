@@ -128,17 +128,45 @@ const MyBookingsPage = () => {
     try {
       setShowConfirmationDetails(false);
 
-      // Here you can call your final confirmation API if needed
-      // const finalResponse = await confirmBooking({ bookingId: data.bookingId });
-
+      // The data parameter now contains the updated booking with CONFIRMED status
       console.log("Final confirmation data:", data);
+
+      // Update the booking in the local state with the new status
+      setBookings(prevBookings =>
+        prevBookings.map((booking: any) => {
+          const bookingId = booking?.order?.bookingId || booking?.bookingId;
+          if (bookingId === data.bookingId) {
+            // Update the booking status to CONFIRMED/Success
+            if (booking.order) {
+              return {
+                ...booking,
+                order: {
+                  ...booking.order,
+                  status: 'success'
+                }
+              };
+            } else {
+              return {
+                ...booking,
+                status: 'success'
+              };
+            }
+          }
+          return booking;
+        })
+      );
+
+      // Show success message
       alert("Booking confirmed successfully!");
 
-      // Refresh the bookings list
+      // Optional: Refresh the bookings list from API to ensure sync
+      // Uncomment if you want to fetch fresh data from server
+      /*
       const response = await getFlightBookings();
       if (response.success === true) {
         setBookings(response.data);
       }
+      */
 
     } catch (error) {
       console.error("Final confirmation failed:", error);
