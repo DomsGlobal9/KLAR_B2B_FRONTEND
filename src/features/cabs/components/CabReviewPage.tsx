@@ -151,8 +151,8 @@ export default function CabReviewPage() {
             }
 
             const q = selectedCab.rawQuote;
-            const taxAmount = Number(q.fareBreakup?.totalTax || selectedCab?.tax || 0);
-            const netAmount = Number(q.fareBreakup?.totalFare || selectedCab?.price || 0);
+            const taxAmount = Number(q.fareBreakup?.totalTax || q.pricing?.totalTax || selectedCab?.tax || 0);
+            const netAmount = Number(q.fareBreakup?.totalFare || q.pricing?.totalAmount || selectedCab?.price || 0);
             const grossAmount = netAmount + taxAmount;
 
             const bookingPayload = {
@@ -263,8 +263,8 @@ export default function CabReviewPage() {
         };
     };
 
-    const baseFare = Number(selectedCab?.price || 0);
-    const cabTax = Number(selectedCab?.tax || 0);
+    const baseFare = Number(selectedCab?.price || selectedCab?.rawQuote?.pricing?.totalAmount || selectedCab?.rawQuote?.fareBreakup?.totalFare || 0);
+    const cabTax = Number(selectedCab?.tax || selectedCab?.rawQuote?.pricing?.totalTax || selectedCab?.rawQuote?.fareBreakup?.totalTax || 0);
     const cabPrice = baseFare + cabTax;
     const cabMarkupDetails = getMarkupForService('CABS');
     const cabMarkupDisplay = cabMarkupDetails.percentage > 0 
