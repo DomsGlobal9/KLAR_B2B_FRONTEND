@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { updateAndBook, confirmBooking } from '@/api/flightService.api';
 
 interface HoldConfirmationDetailsModalProps {
     data: {
@@ -13,69 +14,140 @@ interface HoldConfirmationDetailsModalProps {
     onConfirm: (data: any) => void;
 }
 
-const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> = ({ 
-    data, 
-    onClose, 
-    onConfirm 
+const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> = ({
+    data,
+    onClose,
+    onConfirm
 }) => {
+    const [isProcessing, setIsProcessing] = useState(false);
+
+    const handleConfirmAndPay = async () => {
+        setIsProcessing(true);
+
+        try {
+            // Get the correct amount from data.booking
+            // The backend expects the total order amount which is totalPrice (6793.5)
+            const tripjackAmount = data.booking?.tripjackPrice || data.booking?.tripjackPrice || data.price || 0;
+
+            console.log("Tripjack Amount (totalPrice):", tripjackAmount);
+
+            if (!tripjackAmount || tripjackAmount === 0) {
+                alert("Unable to find booking amount. Please contact support.");
+                setIsProcessing(false);
+                return;
+            }
+
+            const confirmPayload = {
+                bookingId: data.bookingId,
+                amount: tripjackAmount
+            };
+
+            console.log("Confirm Booking Payload:", confirmPayload);
+            const confirmResponse = await confirmBooking(confirmPayload);
+            console.log("Confirm Booking Response:", confirmResponse);
+
+            if (confirmResponse.success) {
+                // Extract traveller information from the booking
+                const travellers = data.booking?.travellers || data.passengers || [];
+
+                // Prepare the payload for updateAndBook API
+                const updatePayload = {
+                    bookingId: data.bookingId,
+                    travellers: travellers.map((traveller: any) => ({
+                        travellerId: traveller.travellerId || traveller.id,
+                        ssrSeatInfos: traveller.ssrSeatInfos || [],
+                        ssrMealInfos: traveller.ssrMealInfos || [],
+                        ssrBaggageInfos: traveller.ssrBaggageInfos || []
+                    })),
+                    tripjackPrice: data.booking?.tripjackPrice || 0,
+                    markupPrice: data.booking?.markupPrice || 0,
+                    totalPrice: tripjackAmount,
+                    isHold: false
+                };
+
+                console.log("Update and Book Payload:", updatePayload);
+
+                // Call the updateAndBook API
+                const updateResponse = await updateAndBook(updatePayload);
+                console.log("Update and Book Response:", updateResponse);
+
+                if (updateResponse.success) {
+                    // Call the parent onConfirm callback
+                    await onConfirm(data);
+                    alert("Booking confirmed successfully!");
+                    onClose();
+                } else {
+                    alert(updateResponse.message || "Failed to confirm booking");
+                }
+            } else {
+                alert(confirmResponse.message || "Failed to confirm booking");
+            }
+        } catch (error: any) {
+            console.error("Error confirming booking:", error);
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to confirm booking. Please try again.";
+            alert(errorMessage);
+        } finally {
+            setIsProcessing(false);
+        }
+    };
+
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
                 <div className="p-6">
                     <div className="flex justify-between items-center mb-4">
                         <h2 className="text-2xl font-bold">Booking Confirmation</h2>
-                        <button 
-                            onClick={onClose} 
+                        <button
+                            onClick={onClose}
                             className="text-gray-500 hover:text-gray-700 text-2xl"
+                            disabled={isProcessing}
                         >
                             ✕
                         </button>
                     </div>
-                    
-                    {/* Flight Details */}
-                    <div className="mb-6">
+
+                    {/* Flight Details - Uncomment and update as needed */}
+                    {/* <div className="mb-6">
                         <h3 className="text-lg font-semibold mb-3">Flight Details</h3>
                         <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex justify-between items-center">
-                                <div>
-                                    <p className="text-sm text-gray-600">From</p>
-                                    <p className="text-xl font-bold">
-                                        {data.booking?.departureAirport || data.booking?.origin || data.booking?.from}
-                                    </p>
-                                </div>
-                                <div className="text-2xl">→</div>
-                                <div>
-                                    <p className="text-sm text-gray-600">To</p>
-                                    <p className="text-xl font-bold">
-                                        {data.booking?.arrivalAirport || data.booking?.destination || data.booking?.to}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="mt-3 grid grid-cols-2 gap-4">
-                                <div>
-                                    <p className="text-sm text-gray-600">Date</p>
-                                    <p className="font-semibold">
-                                        {data.booking?.departureDate 
-                                            ? new Date(data.booking.departureDate).toLocaleDateString() 
-                                            : 'N/A'}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-600">Time</p>
-                                    <p className="font-semibold">
-                                        {data.booking?.departureTime || 'N/A'}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="mt-2">
-                                <p className="text-sm text-gray-600">Flight Number</p>
-                                <p className="font-semibold">
-                                    {data.booking?.flightNumber || data.booking?.flightNo || 'N/A'}
-                                </p>
-                            </div>
+                            {data.flightDetails ? (
+                                <>
+                                    <div className="flex justify-between items-center">
+                                        <div className="flex-1 text-center">
+                                            <p className="text-sm text-gray-600">From</p>
+                                            <p className="text-xl font-bold">{data.flightDetails.from || 'N/A'}</p>
+                                        </div>
+                                        <div className="text-2xl mx-4">→</div>
+                                        <div className="flex-1 text-center">
+                                            <p className="text-sm text-gray-600">To</p>
+                                            <p className="text-xl font-bold">{data.flightDetails.to || 'N/A'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 grid grid-cols-2 gap-4">
+                                        <div>
+                                            <p className="text-sm text-gray-600">Date</p>
+                                            <p className="font-semibold">
+                                                {data.flightDetails.departureDate 
+                                                    ? new Date(data.flightDetails.departureDate).toLocaleDateString() 
+                                                    : 'N/A'}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-gray-600">Time</p>
+                                            <p className="font-semibold">{data.flightDetails.departureTime || 'N/A'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="mt-2">
+                                        <p className="text-sm text-gray-600">Flight Number</p>
+                                        <p className="font-semibold">{data.flightDetails.flightNumber || 'N/A'}</p>
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="text-gray-500 text-center">Flight details will be available after confirmation</p>
+                            )}
                         </div>
-                    </div>
-                    
+                    </div> */}
+
                     {/* Passenger Details */}
                     <div className="mb-6">
                         <h3 className="text-lg font-semibold mb-3">Passenger Details</h3>
@@ -87,6 +159,7 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
                                             {passenger.title || passenger.ti} {passenger.firstName || passenger.fN} {passenger.lastName || passenger.lN}
                                         </p>
                                         {passenger.age && <p className="text-sm text-gray-600">Age: {passenger.age}</p>}
+                                        {passenger.paxType && <p className="text-sm text-gray-600">Type: {passenger.paxType}</p>}
                                     </div>
                                 ))
                             ) : (
@@ -96,7 +169,7 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
                             )}
                         </div>
                     </div>
-                    
+
                     {/* Price Breakdown */}
                     <div className="mb-6">
                         <h3 className="text-lg font-semibold mb-3">Price Details</h3>
@@ -121,26 +194,35 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
                             </div>
                         </div>
                     </div>
-                    
+
                     {/* Booking ID */}
                     <div className="mb-6 bg-blue-50 p-3 rounded-lg">
                         <p className="text-sm text-gray-600">Booking ID</p>
                         <p className="font-mono font-semibold">{data.bookingId}</p>
                     </div>
-                    
+
                     {/* Action Buttons */}
                     <div className="flex gap-3">
                         <button
                             onClick={onClose}
-                            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                            disabled={isProcessing}
+                            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Cancel
                         </button>
                         <button
-                            onClick={() => onConfirm(data)}
-                            className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                            onClick={handleConfirmAndPay}
+                            disabled={isProcessing}
+                            className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >
-                            Confirm & Pay
+                            {isProcessing ? (
+                                <>
+                                    <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                    Processing...
+                                </>
+                            ) : (
+                                'Confirm & Pay'
+                            )}
                         </button>
                     </div>
                 </div>

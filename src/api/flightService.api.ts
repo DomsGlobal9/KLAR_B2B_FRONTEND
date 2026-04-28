@@ -313,6 +313,7 @@ export const updateAndBook = async (payload: {
   tripjackPrice: number;
   markupPrice: number;
   totalPrice: number;
+  isHold: boolean;
 }) => {
   try {
     const response = await apiClient.put("/book-local/update-and-book", payload);
@@ -402,6 +403,19 @@ export const cancelSubmit = async (payload: {
     if (error.response?.data) {
       return error.response.data;
     }
+    throw error;
+  }
+};
+
+export const confirmBooking = async (payload: {
+  bookingId: string;
+  amount: number;
+}) => {
+  try {
+    const response = await apiClient.post("/book/confirm", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Booking confirmation failed:", error?.response || error);
     throw error;
   }
 };
