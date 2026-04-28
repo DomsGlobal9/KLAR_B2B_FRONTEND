@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
 import { confirmCancellation } from '@/api/flights.api';
+import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import FlightModificationModal from '../../../features/flights/components/FlightModificationModal'
 
 const getStatusColor = (status: any) => {
     const statusString = typeof status === 'string' ? status : '';
@@ -58,6 +60,9 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     const [isCancelling, setIsCancelling] = useState(false);
     const [cancellationError, setCancellationError] = useState(null);
     const [expandedSegment, setExpandedSegment] = useState(null);
+    const [isModifying, setIsModifying] = useState(false);
+    const [showModificationModal, setShowModificationModal] = useState(false);
+    const [modificationBookingData, setModificationBookingData] = useState(null);
 
     if (!booking) {
         return (
@@ -115,6 +120,31 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
         } finally {
             setIsCancelling(false);
         }
+    };
+
+    const handleModification = async () => {
+        if (isModifying) return;
+        setIsModifying(true);
+
+        try {
+            const bookingId = order?.BookingId || order?.bookingId;
+            const bookingData = await getFlightBookingsByBookingIdFromTripjack(bookingId);
+            console.log("i get the complete details",JSON.stringify(bookingData, null, 2));
+            setModificationBookingData(bookingData);
+            setShowModificationModal(true);
+        } catch (error) {
+            console.error("Failed to fetch booking for modification:", error);
+            alert("Unable to fetch booking details for modification. Please try again.");
+        } finally {
+            setIsModifying(false);
+        }
+    };
+
+    const handleModificationConfirm = async (modificationData: any) => {
+        // Call your modification API here
+        console.log('Modification confirmed:', modificationData);
+        // Example: await confirmModification(modificationData);
+        alert('Flight modification request submitted successfully!');
     };
 
     // Get passenger names
@@ -422,10 +452,21 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                         </button>
 
                         <button
-                            onClick={onClose}
-                            className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                            onClick={handleModification}
+                            disabled={isModifying}
+                            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Modification
+                            {isModifying ? (
+                                <span className="flex items-center justify-center gap-2">
+                                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Loading...
+                                </span>
+                            ) : (
+                                'Modification'
+                            )}
                         </button>
                     </div>
 
@@ -453,6 +494,18 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                     error={cancellationError}
                     remarks={cancellationRemarks}
                     bookingId={order?.BookingId || order?.bookingId}
+                />
+            )}
+
+            {showModificationModal && modificationBookingData && (
+                <FlightModificationModal
+                    bookingData={modificationBookingData}
+                    originalBooking={booking}
+                    onClose={() => {
+                        setShowModificationModal(false);
+                        setModificationBookingData(null);
+                    }}
+                    onConfirm={handleModificationConfirm}
                 />
             )}
         </div>

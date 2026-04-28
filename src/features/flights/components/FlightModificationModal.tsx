@@ -1,0 +1,758 @@
+// FlightModificationModal.tsx
+import React, { useState, useEffect } from 'react';
+
+const formatCurrency = (amount: number) => {
+    return `₹ ${amount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const formatTime = (dateTimeString: string) => {
+    if (!dateTimeString) return 'N/A';
+    return new Date(dateTimeString).toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+};
+
+const formatFullDateTime = (dateTimeString: string) => {
+    if (!dateTimeString) return 'N/A';
+    return new Date(dateTimeString).toLocaleString('en-US', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+};
+
+const formatDate = (dateTimeString: string) => {
+    if (!dateTimeString) return 'N/A';
+    return new Date(dateTimeString).toLocaleDateString('en-US', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+    });
+};
+
+const formatFullDate = (dateTimeString: string) => {
+    if (!dateTimeString) return 'N/A';
+    return new Date(dateTimeString).toLocaleDateString('en-US', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        weekday: 'short'
+    });
+};
+
+const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConfirm }: any) => {
+    const [selectedDate, setSelectedDate] = useState<any>(null);
+    const [selectedFlight, setSelectedFlight] = useState<any>(null);
+    const [showFareRules, setShowFareRules] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [availableDates, setAvailableDates] = useState<any[]>([]);
+    const [availableFlights, setAvailableFlights] = useState<any[]>([]);
+    const [loadingDates, setLoadingDates] = useState(false);
+    const [loadingFlights, setLoadingFlights] = useState(false);
+    const [expandedSegment, setExpandedSegment] = useState<number | null>(null);
+
+    // Extract data from actual API response
+    const order = bookingData?.data?.order || bookingData?.order;
+    const itemInfos = bookingData?.data?.itemInfos || bookingData?.itemInfos;
+    const airInfo = itemInfos?.AIR;
+    const tripInfos = airInfo?.TripInformation || [];
+    const segments = tripInfos[0]?.SegmentInformation || [];
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+    
+    // Current flight details
+    const currentAirline = firstSegment?.FlightDetails?.AirlineInfo;
+    const currentFlightNumber = firstSegment?.FlightDetails?.FirstName;
+    const departureAirport = firstSegment?.DepartureAirport;
+    const arrivalAirport = lastSegment?.ArrivalAirport;
+    const departureTime = firstSegment?.DepartureTime;
+    const arrivalTime = lastSegment?.ArrivalTime;
+    const totalDuration = segments.reduce((total: number, segment: any) => total + (segment.Duration || 0), 0);
+    const currentPrice = order?.Amount || 0;
+    const bookingId = order?.BookingId;
+    const bookingStatus = order?.status;
+    const createdOn = order?.createdOn;
+    const fromCity = departureAirport?.city;
+    const fromCode = departureAirport?.SSRCode;
+    const fromTerminal = departureAirport?.terminal;
+    const toCity = arrivalAirport?.city;
+    const toCode = arrivalAirport?.SSRCode;
+    const toTerminal = arrivalAirport?.terminal;
+
+    // Get passenger details with PNR and ticket numbers
+    const travellers = airInfo?.TravellerInformation || [];
+    const passengerDetails = travellers.map((traveller: any) => ({
+        name: `${traveller.Title || ''} ${traveller.FirstName || ''} ${traveller.LastName || ''}`.trim(),
+        type: traveller.PaxType,
+        dob: traveller.DateOfBirth,
+        pnrDetails: traveller.pnrDetails || {},
+        ticketNumbers: traveller.ticketNumberDetails || {},
+        gdsPnrs: traveller.gdsPnrs || {},
+        checkinStatus: traveller.checkinStatusMap || {},
+        fareDetails: traveller.FareDetails
+    }));
+
+    // Get all PNRs from different segments
+    const allPnrs = travellers.reduce((acc: any, traveller: any) => {
+        if (traveller.pnrDetails) {
+            Object.entries(traveller.pnrDetails).forEach(([segment, pnr]) => {
+                if (!acc[segment]) acc[segment] = [];
+                acc[segment].push(pnr);
+            });
+        }
+        return acc;
+    }, {});
+
+    // Get contact info
+    const deliveryInfo = order?.DeliveryInformation;
+    const emergencyContact = order?.EmergencyContactInformation;
+    const email = deliveryInfo?.Emails?.[0] || emergencyContact?.Emails?.[0] || 'N/A';
+    const phone = deliveryInfo?.Contacts?.[0] || emergencyContact?.Contacts?.[0] || 'N/A';
+    const emergencyName = emergencyContact?.EmergencyContactName || 'N/A';
+
+    // Check if flight is connecting
+    const isConnectingFlight = segments.length > 1;
+    const layoverInfo = isConnectingFlight ? segments.slice(0, -1).map((segment, idx) => {
+        const nextSegment = segments[idx + 1];
+        const layoverDuration = nextSegment ? 
+            (new Date(nextSegment.DepartureTime).getTime() - new Date(segment.ArrivalTime).getTime()) / (1000 * 60) : 0;
+        return {
+            from: segment.ArrivalAirport?.city,
+            fromCode: segment.ArrivalAirport?.SSRCode,
+            duration: layoverDuration,
+            terminal: segment.ArrivalAirport?.terminal
+        };
+    }) : [];
+
+    // Fetch available dates for modification
+    useEffect(() => {
+        fetchAvailableDates();
+    }, []);
+
+    const fetchAvailableDates = async () => {
+        setLoadingDates(true);
+        try {
+            // TODO: Replace with your actual API endpoint
+            const currentDate = new Date(departureTime);
+            const dates = [];
+            
+            for (let i = -3; i <= 3; i++) {
+                const newDate = new Date(currentDate);
+                newDate.setDate(currentDate.getDate() + i);
+                
+                dates.push({
+                    date: newDate,
+                    dateStr: formatDate(newDate.toISOString()),
+                    day: newDate.toLocaleDateString('en-US', { weekday: 'short' }),
+                    price: currentPrice + (i * 200),
+                    isCurrent: i === 0,
+                    fullDate: newDate
+                });
+            }
+            
+            setAvailableDates(dates);
+        } catch (error) {
+            console.error('Error fetching available dates:', error);
+        } finally {
+            setLoadingDates(false);
+        }
+    };
+
+    const fetchAvailableFlights = async (selectedDateObj: any) => {
+        setLoadingFlights(true);
+        try {
+            // TODO: Replace with your actual API endpoint
+            const sampleFlights = [
+                {
+                    id: 1,
+                    airline: currentAirline?.AirlineName || 'Air India',
+                    code: currentFlightNumber || 'AI 2960',
+                    departureTime: formatTime(departureTime),
+                    price: currentPrice - 200,
+                    stops: isConnectingFlight ? `${segments.length - 1} Stop` : 'Non Stop',
+                    from: fromCode,
+                    to: toCode,
+                    duration: `${Math.floor(totalDuration / 60)}h ${totalDuration % 60}m`,
+                    departureDateTime: departureTime,
+                    arrivalDateTime: arrivalTime,
+                    arrivalTime: formatTime(arrivalTime),
+                    isRecommended: true,
+                    segments: segments.map((seg: any, idx: number) => ({
+                        airline: seg.FlightDetails?.AirlineInfo?.AirlineName,
+                        flightNumber: seg.FlightDetails?.FirstName,
+                        from: seg.DepartureAirport?.city,
+                        fromCode: seg.DepartureAirport?.SSRCode,
+                        to: seg.ArrivalAirport?.city,
+                        toCode: seg.ArrivalAirport?.SSRCode,
+                        departureTime: formatTime(seg.DepartureTime),
+                        arrivalTime: formatTime(seg.ArrivalTime),
+                        duration: seg.Duration,
+                        isInternational: seg.IsInternationalAndDomestic
+                    }))
+                },
+                {
+                    id: 2,
+                    airline: 'IndiGo',
+                    code: '6E 2345',
+                    departureTime: '08:00 AM',
+                    price: currentPrice - 100,
+                    stops: isConnectingFlight ? `${segments.length - 1} Stop` : 'Non Stop',
+                    from: fromCode,
+                    to: toCode,
+                    duration: `${Math.floor(totalDuration / 60)}h ${totalDuration % 60}m`,
+                    departureDateTime: departureTime,
+                    arrivalTime: formatTime(arrivalTime),
+                    isRecommended: false,
+                    segments: []
+                },
+                {
+                    id: 3,
+                    airline: 'SpiceJet',
+                    code: 'SG 8876',
+                    departureTime: '07:30 PM',
+                    price: currentPrice + 300,
+                    stops: '1 Stop',
+                    from: fromCode,
+                    to: toCode,
+                    duration: '4h 30m',
+                    departureDateTime: departureTime,
+                    arrivalTime: formatTime(arrivalTime),
+                    isRecommended: false,
+                    segments: []
+                }
+            ];
+            
+            setAvailableFlights(sampleFlights);
+        } catch (error) {
+            console.error('Error fetching available flights:', error);
+        } finally {
+            setLoadingFlights(false);
+        }
+    };
+
+    const handleDateSelect = (date: any) => {
+        setSelectedDate(date);
+        setSelectedFlight(null);
+        fetchAvailableFlights(date);
+    };
+
+    const handleFlightSelect = (flight: any) => {
+        setSelectedFlight(flight);
+    };
+
+    const calculateAdditionalPayable = () => {
+        if (!selectedFlight) return 0;
+        const priceDiff = selectedFlight.price - currentPrice;
+        return priceDiff > 0 ? priceDiff : 0;
+    };
+
+    const calculateRefundAmount = () => {
+        if (!selectedFlight) return 0;
+        const priceDiff = currentPrice - selectedFlight.price;
+        return priceDiff > 0 ? priceDiff : 0;
+    };
+
+    const handleConfirmModification = async () => {
+        if (!selectedDate || !selectedFlight) {
+            alert('Please select a new date and flight');
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const modificationData = {
+                bookingId: bookingId,
+                newDate: selectedDate.date,
+                newFlight: {
+                    airline: selectedFlight.airline,
+                    flightNumber: selectedFlight.code,
+                    departureTime: selectedFlight.departureTime,
+                    price: selectedFlight.price,
+                    from: selectedFlight.from,
+                    to: selectedFlight.to,
+                    duration: selectedFlight.duration,
+                    segments: selectedFlight.segments
+                },
+                additionalAmount: calculateAdditionalPayable(),
+                refundAmount: calculateRefundAmount(),
+                originalAmount: currentPrice,
+                newAmount: selectedFlight.price,
+                passengers: passengerDetails
+            };
+            
+            await onConfirm(modificationData);
+            onClose();
+        } catch (error) {
+            console.error('Modification failed:', error);
+            alert('Failed to modify booking. Please try again.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
+            <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                {/* Header */}
+                <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
+                    <h2 className="text-xl font-bold text-gray-900">Modify Flight Booking</h2>
+                    <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div className="p-6">
+                    {/* Current Booking Section */}
+                    <div className="mb-8">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Booking</h3>
+                        <div className="bg-blue-50 rounded-lg p-4">
+                            <div className="flex justify-between items-start mb-3">
+                                <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${
+                                    bookingStatus === 'SUCCESS' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                }`}>
+                                    {bookingStatus === 'SUCCESS' ? 'Confirmed' : bookingStatus}
+                                </span>
+                                <button 
+                                    onClick={() => window.open('#', '_blank')}
+                                    className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                                >
+                                    View Details
+                                </button>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <p className="text-xs text-gray-500">Booking ID</p>
+                                    <p className="font-semibold">{bookingId}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">Booked On</p>
+                                    <p className="font-semibold text-sm">{formatFullDateTime(createdOn)}</p>
+                                </div>
+                            </div>
+
+                            {/* PNR Information */}
+                            <div className="mb-4 p-3 bg-white/50 rounded-lg">
+                                <p className="text-xs font-semibold text-gray-700 mb-2">PNR Information</p>
+                                <div className="space-y-1">
+                                    {Object.entries(allPnrs).map(([segment, pnrs]: [string, any]) => (
+                                        <div key={segment} className="flex justify-between text-sm">
+                                            <span className="text-gray-600">{segment}:</span>
+                                            <span className="font-mono font-semibold">{pnrs[0] || 'N/A'}</span>
+                                        </div>
+                                    ))}
+                                    {Object.keys(allPnrs).length === 0 && (
+                                        <p className="text-sm text-gray-500">No PNR information available</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Flight Segments - Show all connecting flights */}
+                            <div className="mb-4">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <p className="text-sm font-semibold text-gray-700">Flight Journey</p>
+                                    {isConnectingFlight && (
+                                        <span className="text-xs bg-orange-100 text-orange-800 px-2 py-0.5 rounded">
+                                            {segments.length} Stops
+                                        </span>
+                                    )}
+                                </div>
+                                
+                                {segments.map((segment: any, idx: number) => {
+                                    const isLast = idx === segments.length - 1;
+                                    const segmentAirline = segment.FlightDetails?.AirlineInfo;
+                                    const segmentFlightNumber = segment.FlightDetails?.FirstName;
+                                    const segmentDeparture = segment.DepartureAirport;
+                                    const segmentArrival = segment.ArrivalAirport;
+                                    const layover = idx < segments.length - 1 ? 
+                                        (new Date(segments[idx + 1].DepartureTime).getTime() - new Date(segment.ArrivalTime).getTime()) / (1000 * 60) : 0;
+                                    
+                                    return (
+                                        <div key={idx} className="relative">
+                                            <div className="bg-white rounded-lg p-3 mb-2">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-bold">{segmentAirline?.AirlineName}</span>
+                                                        <span className="text-gray-600 text-sm">{segmentFlightNumber}</span>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => setExpandedSegment(expandedSegment === idx ? null : idx)}
+                                                        className="text-xs text-blue-600 hover:text-blue-800"
+                                                    >
+                                                        {expandedSegment === idx ? '▼ Less' : '▶ More'}
+                                                    </button>
+                                                </div>
+                                                
+                                                <div className="flex items-center justify-between">
+                                                    <div className="text-center">
+                                                        <p className="text-xl font-bold">{formatTime(segment.DepartureTime)}</p>
+                                                        <p className="text-sm font-semibold">{segmentDeparture?.SSRCode}</p>
+                                                        <p className="text-xs text-gray-600">{segmentDeparture?.city}</p>
+                                                    </div>
+                                                    <div className="text-center flex-1 px-4">
+                                                        <p className="text-xs text-gray-500">{Math.floor(segment.Duration / 60)}h {segment.Duration % 60}m</p>
+                                                        <div className="relative py-2">
+                                                            <div className="w-full h-px bg-gray-300"></div>
+                                                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-2">
+                                                                <span className="text-xs text-gray-500">✈️</span>
+                                                            </div>
+                                                        </div>
+                                                        <p className="text-xs text-gray-500">{segment.NumberOfStops === 0 ? 'Direct' : `${segment.NumberOfStops} Stop`}</p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <p className="text-xl font-bold">{formatTime(segment.ArrivalTime)}</p>
+                                                        <p className="text-sm font-semibold">{segmentArrival?.SSRCode}</p>
+                                                        <p className="text-xs text-gray-600">{segmentArrival?.city}</p>
+                                                    </div>
+                                                </div>
+                                                
+                                                {expandedSegment === idx && (
+                                                    <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
+                                                        <div className="grid grid-cols-2 gap-2 text-sm">
+                                                            <div>
+                                                                <p className="text-gray-600">Terminal:</p>
+                                                                <p className="font-semibold">{segmentDeparture?.terminal || 'N/A'} → {segmentArrival?.terminal || 'N/A'}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-gray-600">Baggage:</p>
+                                                                <p className="font-semibold">{segment.BaggageInfo?.tI?.[0]?.FareDetails?.BaggageInfo?.CheckInBaggage || 'N/A'}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-gray-600">Cabin Class:</p>
+                                                                <p className="font-semibold">{segment.BaggageInfo?.tI?.[0]?.FareDetails?.CabinClass || 'N/A'}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-gray-600">Refundable:</p>
+                                                                <p className="font-semibold">{segment.IsRefundableSegment ? 'Yes' : 'No'}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            
+                                            {!isLast && (
+                                                <div className="text-center mb-2">
+                                                    <div className="inline-block bg-gray-100 px-3 py-1 rounded-full text-xs text-gray-600">
+                                                        Layover: {Math.floor(layover / 60)}h {layover % 60}m in {segmentArrival?.city} ({segmentArrival?.SSRCode})
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Passenger Details with PNR and Ticket Numbers */}
+                            <div className="mb-4">
+                                <p className="text-sm font-semibold text-gray-700 mb-2">Passenger Details</p>
+                                <div className="space-y-3">
+                                    {passengerDetails.map((passenger: any, idx: number) => (
+                                        <div key={idx} className="bg-white/50 rounded-lg p-3">
+                                            <div className="flex justify-between items-start mb-2">
+                                                <div>
+                                                    <p className="font-semibold">{passenger.name}</p>
+                                                    <p className="text-xs text-gray-600">{passenger.type} • DOB: {formatDate(passenger.dob)}</p>
+                                                </div>
+                                                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded">Passenger {idx + 1}</span>
+                                            </div>
+                                            
+                                            {/* PNR and Ticket Numbers per segment */}
+                                            {Object.keys(passenger.pnrDetails).length > 0 && (
+                                                <div className="mt-2 text-sm">
+                                                    <p className="text-gray-600 font-medium">PNR Numbers:</p>
+                                                    {Object.entries(passenger.pnrDetails).map(([segment, pnr]: [string, any]) => (
+                                                        <div key={segment} className="flex justify-between text-xs ml-2">
+                                                            <span className="text-gray-500">{segment}:</span>
+                                                            <span className="font-mono">{pnr}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            
+                                            {Object.keys(passenger.ticketNumbers).length > 0 && (
+                                                <div className="mt-2 text-sm">
+                                                    <p className="text-gray-600 font-medium">Ticket Numbers:</p>
+                                                    {Object.entries(passenger.ticketNumbers).map(([segment, ticket]: [string, any]) => (
+                                                        <div key={segment} className="flex justify-between text-xs ml-2">
+                                                            <span className="text-gray-500">{segment}:</span>
+                                                            <span className="font-mono">{ticket}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Contact Information */}
+                            <div className="mb-4 p-3 bg-white/50 rounded-lg">
+                                <p className="text-xs font-semibold text-gray-700 mb-2">Contact Information</p>
+                                <div className="grid grid-cols-2 gap-2 text-sm">
+                                    <div>
+                                        <p className="text-gray-600">Email:</p>
+                                        <p className="font-semibold">{email}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-gray-600">Phone:</p>
+                                        <p className="font-semibold">{phone}</p>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <p className="text-gray-600">Emergency Contact:</p>
+                                        <p className="font-semibold">{emergencyName}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Price Summary */}
+                            <div className="mt-4 pt-4 border-t border-blue-200">
+                                <div className="flex justify-between items-center">
+                                    <p className="text-gray-600">Total Paid</p>
+                                    <p className="text-2xl font-bold text-green-600">{formatCurrency(currentPrice)}</p>
+                                </div>
+                                <div className="flex justify-between items-center mt-2 text-sm">
+                                    <p className="text-gray-600">Base Fare</p>
+                                    <p className="font-semibold">{formatCurrency(airInfo?.totalPriceInfo?.totalFareDetail?.FareComponents?.BaseFare || 0)}</p>
+                                </div>
+                                <div className="flex justify-between items-center text-sm">
+                                    <p className="text-gray-600">Taxes & Fees</p>
+                                    <p className="font-semibold">{formatCurrency(airInfo?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalAdditionalFare || 0)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Choose New Travel Date */}
+                    <div className="mb-8">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">1. Choose New Travel Date</h3>
+                        {loadingDates ? (
+                            <div className="text-center py-8">
+                                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                                <p className="text-gray-500 mt-2">Loading available dates...</p>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="grid grid-cols-4 md:grid-cols-7 gap-2 mb-4">
+                                    {availableDates.map((date, idx) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => handleDateSelect(date)}
+                                            className={`p-3 rounded-lg text-center transition-all ${
+                                                selectedDate?.dateStr === date.dateStr
+                                                    ? 'bg-blue-600 text-white ring-2 ring-blue-300'
+                                                    : date.isCurrent
+                                                    ? 'bg-green-100 border-2 border-green-500'
+                                                    : 'bg-gray-50 hover:bg-gray-100'
+                                            }`}
+                                        >
+                                            <p className="text-xs font-medium">{date.day}</p>
+                                            <p className="text-sm font-bold">{date.dateStr}</p>
+                                            <p className="text-xs mt-1">{formatCurrency(date.price)}</p>
+                                            {date.isCurrent && (
+                                                <p className="text-[10px] mt-1 font-semibold">(Current)</p>
+                                            )}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {selectedDate && (
+                                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                                        {calculateAdditionalPayable() > 0 ? (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-gray-700">Additional Amount Payable</span>
+                                                <span className="text-xl font-bold text-orange-600">{formatCurrency(calculateAdditionalPayable())}</span>
+                                            </div>
+                                        ) : calculateRefundAmount() > 0 ? (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-gray-700">Refund Amount</span>
+                                                <span className="text-xl font-bold text-green-600">{formatCurrency(calculateRefundAmount())}</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-gray-700">No price difference</span>
+                                                <span className="text-xl font-bold text-blue-600">Same Price</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    {/* Select New Flight */}
+                    {selectedDate && (
+                        <div className="mb-8">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                                2. Select New Flight
+                                <span className="text-sm font-normal text-gray-500 ml-2">
+                                    Showing flights for {selectedDate.dateStr}
+                                </span>
+                            </h3>
+                            
+                            {loadingFlights ? (
+                                <div className="text-center py-8">
+                                    <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                                    <p className="text-gray-500 mt-2">Loading available flights...</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {availableFlights.map((flight) => (
+                                        <div
+                                            key={flight.id}
+                                            onClick={() => handleFlightSelect(flight)}
+                                            className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
+                                                selectedFlight?.id === flight.id
+                                                    ? 'border-blue-500 bg-blue-50'
+                                                    : 'border-gray-200 hover:border-blue-300'
+                                            } ${flight.isRecommended ? 'relative' : ''}`}
+                                        >
+                                            {flight.isRecommended && (
+                                                <div className="absolute -top-3 left-4">
+                                                    <span className="bg-green-500 text-white text-xs px-2 py-0.5 rounded-full">
+                                                        Recommended
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        <span className="font-bold text-lg">{flight.airline}</span>
+                                                        <span className="text-gray-600">{flight.code}</span>
+                                                        {flight.stops !== 'Non Stop' && (
+                                                            <span className="text-xs bg-orange-100 text-orange-800 px-2 py-0.5 rounded">
+                                                                {flight.stops}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex items-center gap-4">
+                                                        <div>
+                                                            <p className="text-2xl font-bold">{flight.departureTime}</p>
+                                                            <p className="text-sm text-gray-600">{flight.from}</p>
+                                                        </div>
+                                                        <div className="text-center">
+                                                            <p className="text-sm text-gray-500">{flight.duration}</p>
+                                                            <div className="w-12 h-px bg-gray-300 my-1"></div>
+                                                            <p className="text-xs text-gray-500">{flight.stops}</p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-2xl font-bold">{flight.arrivalTime}</p>
+                                                            <p className="text-sm text-gray-600">{flight.to}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="text-2xl font-bold text-green-600">
+                                                        {formatCurrency(flight.price)}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500">per person</p>
+                                                    {flight.price < currentPrice && (
+                                                        <p className="text-xs text-green-600">Save {formatCurrency(currentPrice - flight.price)}</p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Show connecting flight details if available */}
+                                            {flight.segments && flight.segments.length > 1 && (
+                                                <div className="mt-3 pt-3 border-t border-gray-200">
+                                                    <p className="text-xs text-gray-500 mb-2">Flight Details:</p>
+                                                    {flight.segments.map((seg: any, idx: number) => (
+                                                        <div key={idx} className="text-sm flex items-center gap-2 text-gray-600">
+                                                            <span>{seg.fromCode}</span>
+                                                            <span>→</span>
+                                                            <span>{seg.toCode}</span>
+                                                            {idx < flight.segments.length - 1 && (
+                                                                <span className="text-xs text-gray-400 ml-2">
+                                                                    Layover in {seg.to}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Important Information */}
+                    <div className="mb-8 p-4 bg-gray-50 rounded-lg">
+                        <h4 className="font-semibold text-gray-900 mb-3">Important Information</h4>
+                        <ul className="space-y-2 text-sm text-gray-600">
+                            <li>• Date change fees may apply as per airline policy</li>
+                            <li>• Cancellation charges may vary as per airline rules</li>
+                            <li>• Refund will be processed as per airline policy</li>
+                            <li>• Please review fare rules before confirming</li>
+                            <li>• Modification is subject to seat availability</li>
+                            <li>• PNR will be updated after modification confirmation</li>
+                        </ul>
+                        <button 
+                            onClick={() => setShowFareRules(true)}
+                            className="mt-3 text-blue-600 hover:text-blue-800 text-sm font-medium"
+                        >
+                            View Fare Rules
+                        </button>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex gap-3 border-t border-gray-200 pt-6">
+                        <button
+                            onClick={onClose}
+                            className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            onClick={handleConfirmModification}
+                            disabled={!selectedDate || !selectedFlight || isLoading}
+                            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {isLoading ? (
+                                <span className="flex items-center justify-center gap-2">
+                                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Processing...
+                                </span>
+                            ) : (
+                                'Confirm Modification'
+                            )}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Fare Rules Modal */}
+            {showFareRules && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70] p-4">
+                    <div className="bg-white rounded-lg max-w-md w-full p-6">
+                        <h3 className="text-xl font-bold mb-4">Fare Rules</h3>
+                        <div className="space-y-3 text-sm text-gray-600">
+                            <p>• Date change fee: As per airline policy + fare difference</p>
+                            <p>• Cancellation fee: As per airline cancellation policy</p>
+                            <p>• No-show fee: 100% of fare as per airline rules</p>
+                            <p>• Name change not permitted on this fare type</p>
+                            <p>• Refund will be processed as per airline policy</p>
+                            <p>• Modification allowed up to 2 hours before departure</p>
+                        </div>
+                        <button
+                            onClick={() => setShowFareRules(false)}
+                            className="mt-6 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default FlightModificationModal;
