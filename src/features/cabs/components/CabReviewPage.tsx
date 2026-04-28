@@ -16,7 +16,8 @@ import {
     MapPin,
     ArrowRight,
     Search,
-    X
+    X,
+    AlertCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
@@ -48,15 +49,21 @@ export default function CabReviewPage() {
     const [walletBalance, setWalletBalance] = useState<number | null>(null);
     const [selectedPayment, setSelectedPayment] = useState('wallet'); // default to wallet
     const [markups, setMarkups] = useState<any[]>([]);
+    const [showInsufficientBalanceModal, setShowInsufficientBalanceModal] = useState(false);
 
     useEffect(() => {
         const storedCab = sessionStorage.getItem('selectedCab');
         const storedParams = sessionStorage.getItem('cabSearchParams');
 
         if (storedCab && storedParams) {
-            setSelectedCab(JSON.parse(storedCab));
-            setSearchParams(JSON.parse(storedParams));
-            setIsLoading(false);
+            try {
+                setSelectedCab(JSON.parse(storedCab));
+                setSearchParams(JSON.parse(storedParams));
+                setIsLoading(false);
+            } catch (err) {
+                console.error("Failed to parse session storage", err);
+                navigate('/dashboard');
+            }
         } else {
             navigate('/dashboard');
         }
@@ -124,8 +131,7 @@ export default function CabReviewPage() {
 
             if (selectedPayment === 'wallet') {
                 if (walletBalance === null || walletBalance < totalAmount) {
-                    const errorMsg = `Insufficient wallet balance. Required: ₹${totalAmount.toLocaleString()}, Available: ₹${walletBalance?.toLocaleString() || '0'}`;
-                    alert(errorMsg);
+                    setShowInsufficientBalanceModal(true);
                     setIsSubmitting(false);
                     return;
                 }
@@ -134,7 +140,7 @@ export default function CabReviewPage() {
                     amount: Math.round(totalAmount),
                     referenceType: 'CAB_BOOKING',
                     referenceId: `cab-${Date.now()}`,
-                    description: `Cab Booking from ${searchParams.from.split(',')[0]} to ${searchParams.to.split(',')[0]}`
+                    description: `Cab Booking from ${typeof searchParams?.from === 'string' ? searchParams.from.split(',')[0] : (searchParams?.from?.address?.city || 'Origin')} to ${typeof searchParams?.to === 'string' ? searchParams.to.split(',')[0] : (searchParams?.to?.address?.city || 'Destination')}`
                 };
 
                 const debitResponse = await deductWalletBalance(debitPayload);
@@ -145,21 +151,29 @@ export default function CabReviewPage() {
             }
 
             const q = selectedCab.rawQuote;
+            const taxAmount = Number(q.fareBreakup?.totalTax || selectedCab?.tax || 0);
+            const netAmount = Number(q.fareBreakup?.totalFare || selectedCab?.price || 0);
+            const grossAmount = netAmount + taxAmount;
+
             const bookingPayload = {
                 journeyInfo: {
-                    pickupDate: searchParams.pickupDate,
+                    pickupDateTime: searchParams.pickupDate.replace(' ', 'T') + ':00',
                     journeyType: (searchParams.journeyType || 'airport_transfer').toUpperCase(),
                     tripType: (searchParams.tripType || 'oneway').toUpperCase(),
-                    passengers: Number(searchParams.passengers || 1)
+                    passengers: Number(searchParams.passengers || 1),
+                    distance: searchParams?.distance || "10 Km",
+                    duration: searchParams?.duration || 30
                 },
+                addons: [],
                 routeDetail: {
+                    isDomestic: true,
                     origin: {
-                        displayAddress: searchParams.from,
+                        displayAddress: searchParams?.from || 'Origin',
                         lat: searchParams.origin?.lat,
                         long: searchParams.origin?.long
                     },
                     destination: {
-                        displayAddress: searchParams.to,
+                        displayAddress: searchParams?.to || 'Destination',
                         lat: searchParams.destination?.lat,
                         long: searchParams.destination?.long
                     }
@@ -174,9 +188,16 @@ export default function CabReviewPage() {
                     vendorId: q.vendorId
                 },
                 pricingInfo: {
-                    netAmount: String(q.fareBreakup?.totalFare || q.totalAmount || selectedCab.price),
-                    addonsPrice: "0",
-                    grossAmount: String(q.fareBreakup?.totalFare || q.totalAmount || selectedCab.price)
+                    netAmount: netAmount.toFixed(2),
+                    addonsPrice: "0.00",
+                    tjTaxAmount: taxAmount.toFixed(2),
+                    tjManagementFee: "0.00",
+                    agentMarkup: 0,
+                    agentMarkupSplitup: {
+                        onwardJourneyMarkup: 0,
+                        returnJourneyMarkup: 0
+                    },
+                    grossAmount: grossAmount.toFixed(2)
                 },
                 passengerDetail: {
                     firstName: travellerForm.firstName,
@@ -216,7 +237,7 @@ export default function CabReviewPage() {
                   </div>
                   <h1 className="text-3xl font-black text-gray-900 mb-4">Booking Successful!</h1>
                   <p className="text-gray-500 font-medium mb-8">
-                     Your trip from <span className="text-gray-900 font-bold">{searchParams.from.split(',')[0]}</span> to <span className="text-gray-900 font-bold">{searchParams.to.split(',')[0]}</span> has been confirmed.
+                     Your trip from <span className="text-gray-900 font-bold">{typeof searchParams?.from === 'string' ? searchParams.from.split(',')[0] : (searchParams?.from?.address?.city || 'Origin')}</span> to <span className="text-gray-900 font-bold">{typeof searchParams?.to === 'string' ? searchParams.to.split(',')[0] : (searchParams?.to?.address?.city || 'Destination')}</span> has been confirmed.
                   </p>
                   <div className="w-full bg-gray-50 rounded-2xl p-6 mb-8 text-left border border-gray-100 italic font-medium text-gray-600 text-sm">
                      "Your driver details will be shared 24 hours before your trip via email and SMS."
@@ -233,7 +254,8 @@ export default function CabReviewPage() {
     }
 
     const getMarkupForService = (serviceType: string) => {
-        const markup = markups.find(m => m.serviceType === serviceType);
+        if (!Array.isArray(markups)) return { percentage: 0, fixed: 0 };
+        const markup = markups.find(m => m?.serviceType === serviceType);
         if (!markup) return { percentage: 0, fixed: 0 };
         return {
             percentage: markup.percentageMarkup || 0,
@@ -241,7 +263,9 @@ export default function CabReviewPage() {
         };
     };
 
-    const cabPrice = selectedCab?.price || 0;
+    const baseFare = Number(selectedCab?.price || 0);
+    const cabTax = Number(selectedCab?.tax || 0);
+    const cabPrice = baseFare + cabTax;
     const cabMarkupDetails = getMarkupForService('CABS');
     const cabMarkupDisplay = cabMarkupDetails.percentage > 0 
         ? `${cabMarkupDetails.percentage}%` 
@@ -275,9 +299,9 @@ export default function CabReviewPage() {
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                                 <div className="space-y-1">
                                     <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                                        {searchParams.journeyType === 'airport_transfer' ? 'Airport Transfers' : searchParams.journeyType.toUpperCase()} 
+                                        {searchParams?.journeyType === 'airport_transfer' ? 'Airport Transfers' : (searchParams?.journeyType ? String(searchParams.journeyType).toUpperCase() : 'CITY TRANSFER')} 
                                         <span className="text-gray-300 mx-2">|</span> 
-                                        <span className="text-gray-500 text-lg font-semibold">{searchParams.tripType === 'round_trip' ? 'Round Trip' : 'One Way'}</span>
+                                        <span className="text-gray-500 text-lg font-semibold">{searchParams?.tripType === 'round_trip' ? 'Round Trip' : 'One Way'}</span>
                                     </h1>
                                     <div className="flex items-center gap-2 text-sm text-blue-500 font-medium">
                                         <Info className="w-4 h-4" />
@@ -296,11 +320,11 @@ export default function CabReviewPage() {
                                     <div className="flex flex-col gap-6">
                                         <div className="flex-1">
                                             <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">Pickup</p>
-                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams.from}</h3>
+                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.from || 'Origin'}</h3>
                                         </div>
                                         <div className="flex-1">
                                             <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">Drop</p>
-                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams.to}</h3>
+                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.to || 'Destination'}</h3>
                                         </div>
                                     </div>
                                 </div>
@@ -314,33 +338,33 @@ export default function CabReviewPage() {
                         {/* Vehicle Card */}
                         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-8">
                             <div className="w-full sm:w-48 h-32 bg-gray-50 rounded-xl flex items-center justify-center p-4 relative group overflow-hidden shrink-0">
-                                <span className="absolute top-2 left-2 bg-gray-100 text-[10px] font-bold px-2 py-0.5 rounded tracking-widest text-gray-500 uppercase">{selectedCab.vehicleType}</span>
+                                <span className="absolute top-2 left-2 bg-gray-100 text-[10px] font-bold px-2 py-0.5 rounded tracking-widest text-gray-500 uppercase">{selectedCab?.vehicleType || 'Cab'}</span>
                                 <img 
-                                    src={selectedCab.image} 
-                                    alt={selectedCab.vehicleName} 
+                                    src={selectedCab?.image || ''} 
+                                    alt={selectedCab?.vehicleName || 'Vehicle'} 
                                     className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-500" 
                                 />
                             </div>
                             <div className="flex-1 flex flex-col justify-between">
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-4">
-                                        <h2 className="text-2xl font-bold text-gray-900">{selectedCab.vehicleName}</h2>
+                                        <h2 className="text-2xl font-bold text-gray-900">{selectedCab?.vehicleName || 'Standard Vehicle'}</h2>
                                         <div className="flex items-center gap-1.5 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
-                                            {selectedCab.rating.toFixed(1)} <span className="text-white/60">★</span>
+                                            {selectedCab?.rating ? Number(selectedCab.rating).toFixed(1) : '4.5'} <span className="text-white/60">★</span>
                                         </div>
                                     </div>
                                     <div className="flex flex-wrap gap-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
                                         <div className="flex items-center gap-1.5">
                                             <User className="w-4 h-4 text-gray-400" />
-                                            <span>{selectedCab.seats} Seats</span>
+                                            <span>{selectedCab?.seats || 4} Seats</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <Shield className="w-4 h-4 text-gray-400" />
-                                            <span>{selectedCab.bags} Bags</span>
+                                            <span>{selectedCab?.bags || 2} Bags</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <CheckCircle2 className="w-4 h-4 text-gray-400" />
-                                            <span>{selectedCab.features[0]}</span>
+                                            <span>{Array.isArray(selectedCab?.features) ? selectedCab.features[0] : 'AC'}</span>
                                         </div>
                                     </div>
                                     <button className="text-blue-500 text-xs font-bold hover:underline underline-offset-4 transition-all">View policies</button>
@@ -545,11 +569,11 @@ export default function CabReviewPage() {
                                 <div className="p-8 space-y-6">
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Base Fare</span>
-                                        <span className="text-sm font-black text-gray-900">₹{(selectedCab.price - (selectedCab.tax || 0)).toLocaleString()}</span>
+                                        <span className="text-sm font-black text-gray-900">₹{baseFare.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Taxes & Fees</span>
-                                        <span className="text-sm font-black text-gray-900">₹{(selectedCab.tax || 0).toLocaleString()}</span>
+                                        <span className="text-sm font-black text-gray-900">₹{cabTax.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Service Fee</span>
@@ -564,7 +588,7 @@ export default function CabReviewPage() {
                                         <span className="text-lg font-black text-gray-900">Grand Total</span>
                                         <div className="text-right">
                                             <div className="text-3xl font-black text-orange-500">₹{Math.round(finalCabPrice).toLocaleString()}</div>
-                                            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">{selectedCab.cancellationPolicy?.includes('Free') ? 'Partially Refundable' : 'Non-Refundable'}</div>
+                                            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">{selectedCab?.cancellationPolicy?.includes('Free') ? 'Partially Refundable' : 'Non-Refundable'}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -575,6 +599,51 @@ export default function CabReviewPage() {
             </main>
 
             <Footer />
+
+            {/* Insufficient Balance Modal */}
+            {showInsufficientBalanceModal && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-red-100 flex flex-col items-center text-center animate-in zoom-in-95 duration-300">
+                        <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6">
+                            <AlertCircle className="w-10 h-10 text-red-500" />
+                        </div>
+                        <h2 className="text-2xl font-black text-gray-900 mb-2">Insufficient Balance</h2>
+                        <p className="text-gray-500 font-medium mb-6">
+                            Your wallet balance is not enough to complete this booking. Please top up your wallet to continue.
+                        </p>
+                        
+                        <div className="w-full bg-gray-50 rounded-2xl p-5 mb-8 text-left space-y-2 border border-gray-100">
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-bold text-gray-400 uppercase tracking-widest">Required</span>
+                                <span className="font-black text-gray-900 text-lg">₹{Math.round(finalCabPrice).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-bold text-gray-400 uppercase tracking-widest">Available</span>
+                                <span className="font-black text-red-500 text-lg">₹{Math.round(walletBalance || 0).toLocaleString()}</span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 w-full">
+                            <button 
+                                onClick={() => setShowInsufficientBalanceModal(false)}
+                                className="px-6 py-4 bg-gray-100 text-gray-700 font-bold rounded-2xl hover:bg-gray-200 transition-all active:scale-95"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                onClick={() => {
+                                    setShowInsufficientBalanceModal(false);
+                                    // Normally navigate to topup page
+                                    // navigate('/profile/wallet'); 
+                                }}
+                                className="px-6 py-4 bg-blue-600 text-white font-bold rounded-2xl shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95"
+                            >
+                                Top Up Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

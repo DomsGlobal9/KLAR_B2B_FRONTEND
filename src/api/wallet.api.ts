@@ -39,5 +39,9 @@ export const deductWalletBalance = (payload: {
   referenceId: string;
   description: string;
 }) => {
-  return API.post<DebitResponse>('/user/book/pay', payload);
+  // Map referenceId to bookingId for the backend's bookingPayment wrapper
+  return API.post<DebitResponse>('/user/book/pay', { 
+    ...payload, 
+    bookingId: payload.referenceId 
+  });
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FaHotel, FaInfoCircle, FaTimesCircle, FaCar, FaClock, FaMapMarkerAlt, FaUser, FaPhoneAlt, FaEnvelope } from 'react-icons/fa';
+import { FaHotel, FaInfoCircle, FaTimesCircle, FaCar, FaClock, FaMapMarkerAlt, FaUser, FaPhoneAlt, FaEnvelope, FaPlane } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import Footer from '@/components/layout/Footer';
@@ -1171,9 +1171,9 @@ const MyBookingsPage = () => {
   const [hotelCancelResult, setHotelCancelResult] = useState<any>(null);
 
   const mainTabs = [
-    { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
-    { id: 'flight', label: 'Flight Bookings', icon: '✈️' },
-    { id: 'cab', label: 'Cab Bookings', icon: '🚖' }
+    { id: 'hotel', label: 'Hotel Bookings', icon: <FaHotel /> },
+    { id: 'flight', label: 'Flight Bookings', icon: <FaPlane /> },
+    { id: 'cab', label: 'Cab Bookings', icon: <FaCar /> }
   ];
 
   const subTabs = [
@@ -1221,7 +1221,17 @@ const MyBookingsPage = () => {
         } else if (mainTab === 'cab') {
           // Fetch Cab Bookings
           const userDataStr = localStorage.getItem('userData');
-          const userId = userDataStr ? JSON.parse(userDataStr)._id || JSON.parse(userDataStr).id : '';
+          const userStr = localStorage.getItem('user');
+          const userId = localStorage.getItem('userId') || 
+                        (userDataStr ? JSON.parse(userDataStr)._id || JSON.parse(userDataStr).id : '') ||
+                        (userStr ? JSON.parse(userStr).userId || JSON.parse(userStr).id : '');
+          
+          if (!userId) {
+            console.error("No userId found for cab bookings fetch");
+            setCabBookings([]);
+            setLoading(false);
+            return;
+          }
           
           const response = await getMyCabBookings(userId);
           if (response && response.status && Array.isArray(response.data)) {
