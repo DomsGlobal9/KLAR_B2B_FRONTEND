@@ -1,7 +1,9 @@
 // FlightModificationModal.tsx
 import React, { useState, useEffect } from 'react';
 import { searchOneWayFlights, searchReturnFlights, searchMultiCityFlights } from '../../../api/flightService.api';
-import ModificationFlightDisplayCard from '../../flights/components/Flight_Modification/ModificationFlightDisplayCard';
+import ModificationOneWayFlightCard from './Flight_Modification/OneWay/ModificationOneWayFlightCard';
+import ModificationRoundTripFlightCard from './Flight_Modification/RoundTrip/ModificationRoundTripFlightCard';
+import ModificationMultiCityFlightCard from './Flight_Modification/MultiCity/ModificationMultiCityFlightCard';
 import TravelerEditSection from './Flight_Modification/TravelerEditSection';
 import TravelerFormData from '../../../../src/userinfoandseatinfo/TravellerInfo';
 
@@ -37,7 +39,6 @@ const formatDate = (dateTimeString: string) => {
     });
 };
 
-// Helper function to format date as YYYY-MM-DD
 const formatDateForAPI = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -64,11 +65,9 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const [visibleDays, setVisibleDays] = useState(30);
     const [allDates, setAllDates] = useState([]);
     
-    // Traveler states
     const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
     const [activeTab, setActiveTab] = useState<'booking' | 'travelers'>('booking');
 
-    // Extract data from actual API response
     const order = bookingData?.data?.order || bookingData?.order;
     const itemInfos = bookingData?.data?.itemInfos || bookingData?.itemInfos;
     const airInfo = itemInfos?.AIR;
@@ -77,7 +76,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const firstSegment = segments[0];
     const lastSegment = segments[segments.length - 1];
 
-    // Determine journey type
     const getJourneyType = () => {
         if (tripInfos.length > 1) {
             const firstTrip = tripInfos[0];
@@ -96,7 +94,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         return 'oneway';
     };
 
-    // Get passenger counts
     const getPassengerCounts = () => {
         const counts = {
             ADULT: 0,
@@ -118,82 +115,10 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         return counts;
     };
 
-    // Get cabin class
     const getCabinClass = () => {
         return segments[0]?.BaggageInfo?.tI?.[0]?.FareDetails?.CabinClass || 'Economy';
     };
 
-    // Get route information from original booking
-    const getRouteInfos = (selectedDateObj: any) => {
-        const journeyType = getJourneyType();
-        const routeInfos = [];
-
-        if (journeyType === 'oneway') {
-            routeInfos.push({
-                fromCityOrAirport: { code: fromCode },
-                toCityOrAirport: { code: toCode },
-                travelDate: formatDateForAPI(selectedDateObj?.date || new Date(departureTime))
-            });
-        } else if (journeyType === 'round') {
-            const outboundTrip = tripInfos[0];
-            const outboundSegments = outboundTrip?.SegmentInformation || [];
-            const outboundFirst = outboundSegments[0];
-            const outboundLast = outboundSegments[outboundSegments.length - 1];
-
-            routeInfos.push({
-                fromCityOrAirport: { code: outboundFirst?.DepartureAirport?.SSRCode || fromCode },
-                toCityOrAirport: { code: outboundLast?.ArrivalAirport?.SSRCode || toCode },
-                travelDate: formatDateForAPI(selectedDateObj?.date || new Date(outboundFirst?.DepartureTime || departureTime))
-            });
-
-            const returnTrip = tripInfos[1];
-            const returnSegments = returnTrip?.SegmentInformation || [];
-            const returnFirst = returnSegments[0];
-            const returnLast = returnSegments[returnSegments.length - 1];
-
-            routeInfos.push({
-                fromCityOrAirport: { code: returnFirst?.DepartureAirport?.SSRCode || toCode },
-                toCityOrAirport: { code: returnLast?.ArrivalAirport?.SSRCode || fromCode },
-                travelDate: formatDateForAPI(selectedDateObj?.returnDate || new Date(returnFirst?.DepartureTime || arrivalTime))
-            });
-        } else if (journeyType === 'multi') {
-            tripInfos.forEach((trip: any, index: number) => {
-                const tripSegments = trip?.SegmentInformation || [];
-                const firstSeg = tripSegments[0];
-                const lastSeg = tripSegments[tripSegments.length - 1];
-
-                routeInfos.push({
-                    fromCityOrAirport: { code: firstSeg?.DepartureAirport?.SSRCode },
-                    toCityOrAirport: { code: lastSeg?.ArrivalAirport?.SSRCode },
-                    travelDate: formatDateForAPI(selectedDateObj?.dates?.[index] || new Date(firstSeg?.DepartureTime))
-                });
-            });
-        }
-
-        return routeInfos;
-    };
-
-    // Get search modifiers with valid fare type
-    const getSearchModifiers = () => {
-        const hasConnectingFlights = segments.length > 1;
-        let fareType = 'REGULAR';
-
-        const fareDetails = segments[0]?.BaggageInfo?.tI?.[0]?.FareDetails;
-        if (fareDetails?.FareType) {
-            const originalFareType = fareDetails.FareType.toUpperCase();
-            if (['REGULAR', 'STUDENT', 'SENIOR_CITIZEN'].includes(originalFareType)) {
-                fareType = originalFareType;
-            }
-        }
-
-        return {
-            isDirectFlight: !hasConnectingFlights,
-            isConnectingFlight: hasConnectingFlights,
-            pft: fareType
-        };
-    };
-
-    // Current flight details
     const currentAirline = firstSegment?.FlightDetails?.AirlineInfo;
     const currentFlightNumber = firstSegment?.FlightDetails?.FirstName;
     const departureAirport = firstSegment?.DepartureAirport;
@@ -211,8 +136,8 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const toCity = arrivalAirport?.city;
     const toCode = arrivalAirport?.SSRCode;
     const toTerminal = arrivalAirport?.terminal;
+    const isConnectingFlight = segments.length > 1;
 
-    // Get passenger details from original booking
     const originalTravellers = airInfo?.TravellerInformation || [];
     const passengerDetails = originalTravellers.map((traveller: any) => ({
         name: `${traveller.Title || ''} ${traveller.FirstName || ''} ${traveller.LastName || ''}`.trim(),
@@ -225,7 +150,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         fareDetails: traveller.FareDetails
     }));
 
-    // Get all PNRs from different segments
     const allPnrs = originalTravellers.reduce((acc: any, traveller: any) => {
         if (traveller.pnrDetails) {
             Object.entries(traveller.pnrDetails).forEach(([segment, pnr]) => {
@@ -236,28 +160,12 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         return acc;
     }, {});
 
-    // Get contact info
     const deliveryInfo = order?.DeliveryInformation;
     const emergencyContact = order?.EmergencyContactInformation;
     const email = deliveryInfo?.Emails?.[0] || emergencyContact?.Emails?.[0] || 'N/A';
     const phone = deliveryInfo?.Contacts?.[0] || emergencyContact?.Contacts?.[0] || 'N/A';
     const emergencyName = emergencyContact?.EmergencyContactName || 'N/A';
 
-    // Check if flight is connecting
-    const isConnectingFlight = segments.length > 1;
-    const layoverInfo = isConnectingFlight ? segments.slice(0, -1).map((segment, idx) => {
-        const nextSegment = segments[idx + 1];
-        const layoverDuration = nextSegment ?
-            (new Date(nextSegment.DepartureTime).getTime() - new Date(segment.ArrivalTime).getTime()) / (1000 * 60) : 0;
-        return {
-            from: segment.ArrivalAirport?.city,
-            fromCode: segment.ArrivalAirport?.SSRCode,
-            duration: layoverDuration,
-            terminal: segment.ArrivalAirport?.terminal
-        };
-    }) : [];
-
-    // Initialize travelers from booking data
     useEffect(() => {
         if (originalTravellers.length > 0) {
             const initialTravelers: TravelerFormData[] = originalTravellers.map((traveller: any) => ({
@@ -274,7 +182,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             }));
             setTravelers(initialTravelers);
         } else {
-            // Default traveler if no data
             setTravelers([{
                 type: 'ADULT',
                 title: 'Mr',
@@ -289,7 +196,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         }
     }, [bookingData]);
 
-    // Fetch available dates for modification
     useEffect(() => {
         fetchAvailableDates();
     }, []);
@@ -339,20 +245,17 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         setAvailableDates(allDates.slice(0, newVisibleDays));
     };
 
-    // Traveler management functions
     const updateTravelers = (updatedTravelers: TravelerFormData[]) => {
         setTravelers(updatedTravelers);
     };
 
     const validateTravelers = (): boolean => {
-        // Basic validation - at least one adult
         const hasAdult = travelers.some(t => t.type === 'ADULT');
         if (!hasAdult) {
             alert('At least one adult traveler is required');
             return false;
         }
 
-        // Check if all travelers have required fields filled
         for (let i = 0; i < travelers.length; i++) {
             const traveler = travelers[i];
             if (!traveler.firstName.trim()) {
@@ -372,6 +275,74 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         return true;
     };
 
+    const getRouteInfos = (selectedDateObj: any) => {
+        const journeyType = getJourneyType();
+        const routeInfos = [];
+
+        if (journeyType === 'oneway') {
+            routeInfos.push({
+                fromCityOrAirport: { code: fromCode },
+                toCityOrAirport: { code: toCode },
+                travelDate: formatDateForAPI(selectedDateObj?.date || new Date(departureTime))
+            });
+        } else if (journeyType === 'round') {
+            const outboundTrip = tripInfos[0];
+            const outboundSegments = outboundTrip?.SegmentInformation || [];
+            const outboundFirst = outboundSegments[0];
+            const outboundLast = outboundSegments[outboundSegments.length - 1];
+
+            routeInfos.push({
+                fromCityOrAirport: { code: outboundFirst?.DepartureAirport?.SSRCode || fromCode },
+                toCityOrAirport: { code: outboundLast?.ArrivalAirport?.SSRCode || toCode },
+                travelDate: formatDateForAPI(selectedDateObj?.date || new Date(outboundFirst?.DepartureTime || departureTime))
+            });
+
+            const returnTrip = tripInfos[1];
+            const returnSegments = returnTrip?.SegmentInformation || [];
+            const returnFirst = returnSegments[0];
+            const returnLast = returnSegments[returnSegments.length - 1];
+
+            routeInfos.push({
+                fromCityOrAirport: { code: returnFirst?.DepartureAirport?.SSRCode || toCode },
+                toCityOrAirport: { code: returnLast?.ArrivalAirport?.SSRCode || fromCode },
+                travelDate: formatDateForAPI(selectedDateObj?.returnDate || new Date(returnFirst?.DepartureTime || arrivalTime))
+            });
+        } else if (journeyType === 'multi') {
+            tripInfos.forEach((trip: any, index: number) => {
+                const tripSegments = trip?.SegmentInformation || [];
+                const firstSeg = tripSegments[0];
+                const lastSeg = tripSegments[tripSegments.length - 1];
+
+                routeInfos.push({
+                    fromCityOrAirport: { code: firstSeg?.DepartureAirport?.SSRCode },
+                    toCityOrAirport: { code: lastSeg?.ArrivalAirport?.SSRCode },
+                    travelDate: formatDateForAPI(selectedDateObj?.dates?.[index] || new Date(firstSeg?.DepartureTime))
+                });
+            });
+        }
+
+        return routeInfos;
+    };
+
+    const getSearchModifiers = () => {
+        const hasConnectingFlights = segments.length > 1;
+        let fareType = 'REGULAR';
+
+        const fareDetails = segments[0]?.BaggageInfo?.tI?.[0]?.FareDetails;
+        if (fareDetails?.FareType) {
+            const originalFareType = fareDetails.FareType.toUpperCase();
+            if (['REGULAR', 'STUDENT', 'SENIOR_CITIZEN'].includes(originalFareType)) {
+                fareType = originalFareType;
+            }
+        }
+
+        return {
+            isDirectFlight: !hasConnectingFlights,
+            isConnectingFlight: hasConnectingFlights,
+            pft: fareType
+        };
+    };
+
     const fetchAvailableFlights = async (selectedDateObj: any) => {
         setLoadingFlights(true);
         setApiError(null);
@@ -384,14 +355,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             const searchModifiers = getSearchModifiers();
             const routeInfos = getRouteInfos(selectedDateObj);
 
-            console.log('Fetching flights with params:', {
-                journeyType,
-                passengerCounts,
-                cabinClass,
-                routeInfos,
-                searchModifiers
-            });
-
             let response = null;
 
             if (journeyType === 'oneway') {
@@ -402,8 +365,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     searchModifiers
                 };
                 response = await searchOneWayFlights(payload);
-                console.log('One-way API response:', response);
-
             } else if (journeyType === 'round') {
                 const payload = {
                     cabinClass,
@@ -412,8 +373,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     searchModifiers
                 };
                 response = await searchReturnFlights(payload);
-                console.log('Return API response:', response);
-
             } else if (journeyType === 'multi') {
                 const payload = {
                     cabinClass,
@@ -425,7 +384,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     }
                 };
                 response = await searchMultiCityFlights(payload);
-                console.log('Multi-city API response:', response);
             }
 
             if (response && response.success === false) {
@@ -434,8 +392,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             }
 
             const flights = transformFlightData(response, journeyType);
-            console.log(`Transformed ${flights.length} flights for display`);
-
+            
             if (flights.length === 0) {
                 setApiError('No flights available for selected date');
             } else {
@@ -449,8 +406,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         } catch (error: any) {
             console.error('Error fetching available flights:', error);
             setApiError(error?.message || error?.response?.data?.message || 'Failed to load available flights');
-            const sampleFlights = getSampleFlights();
-            setAvailableFlights(sampleFlights);
         } finally {
             setLoadingFlights(false);
         }
@@ -462,7 +417,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         try {
             if (apiResponse?.success === true && apiResponse?.data?.flights) {
                 const flightResults = apiResponse.data.flights;
-                console.log(`Found ${flightResults.length} flights from API`);
 
                 if (journeyType === 'oneway') {
                     flightResults.forEach((flight: any, index: number) => {
@@ -486,120 +440,102 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                             departureDateTime: flight.from?.date,
                             arrivalDateTime: flight.to?.date,
                             isRecommended: index === 0,
-                            segments: [],
+                            segments: flight.segments || [],
                             flightKey: flight.flightKey,
                             cabinClass: flight.cabinClass,
                             departureDate: flight.from?.date,
                             arrivalDate: flight.to?.date,
                             departureDay: flight.from?.day,
-                            arrivalDay: flight.to?.day
+                            arrivalDay: flight.to?.day,
+                            journeyType: 'oneway'
                         });
                     });
                 } else if (journeyType === 'round') {
                     flightResults.forEach((flight: any, index: number) => {
                         flights.push({
                             id: flight.flightKey || index + 1,
-                            outbound: {
-                                airline: flight.airline,
-                                code: flight.flightNumber,
-                                departureTime: flight.from?.time,
-                                arrivalTime: flight.to?.time,
-                                from: flight.from?.airportCode,
-                                to: flight.to?.airportCode,
-                                duration: flight.duration,
-                                date: flight.from?.date
-                            },
-                            return: null,
-                            price: flight.price,
-                            isRecommended: index === 0,
                             airline: flight.airline,
                             code: flight.flightNumber,
-                            departureTime: flight.from?.time,
-                            arrivalTime: flight.to?.time,
-                            from: flight.from?.airportCode,
-                            to: flight.to?.airportCode,
+                            price: flight.price,
+                            isRecommended: index === 0,
+                            cabinClass: flight.cabinClass,
                             duration: flight.duration,
-                            stops: flight.stops === 0 ? 'Non Stop' : `${flight.stops} Stop`
+                            stops: flight.stops === 0 ? 'Non Stop' : `${flight.stops} Stop`,
+                            journeyType: 'round',
+                            outbound: {
+                                airline: flight.outbound?.airline || flight.airline,
+                                flightNumber: flight.outbound?.flightNumber || flight.flightNumber,
+                                departureTime: flight.outbound?.from?.time || flight.from?.time,
+                                arrivalTime: flight.outbound?.to?.time || flight.to?.time,
+                                from: flight.outbound?.from?.airportCode || flight.from?.airportCode,
+                                to: flight.outbound?.to?.airportCode || flight.to?.airportCode,
+                                fromCity: flight.outbound?.from?.city || flight.from?.city,
+                                toCity: flight.outbound?.to?.city || flight.to?.city,
+                                duration: flight.outbound?.duration || flight.duration,
+                                stops: flight.outbound?.stops === 0 ? 'Non Stop' : `${flight.outbound?.stops} Stop`,
+                                date: flight.outbound?.from?.date || flight.from?.date,
+                                segments: flight.outbound?.segments || []
+                            },
+                            return: flight.return ? {
+                                airline: flight.return.airline,
+                                flightNumber: flight.return.flightNumber,
+                                departureTime: flight.return.from?.time,
+                                arrivalTime: flight.return.to?.time,
+                                from: flight.return.from?.airportCode,
+                                to: flight.return.to?.airportCode,
+                                fromCity: flight.return.from?.city,
+                                toCity: flight.return.to?.city,
+                                duration: flight.return.duration,
+                                stops: flight.return.stops === 0 ? 'Non Stop' : `${flight.return.stops} Stop`,
+                                date: flight.return.from?.date,
+                                segments: flight.return.segments || []
+                            } : null
+                        });
+                    });
+                } else if (journeyType === 'multi') {
+                    flightResults.forEach((flight: any, index: number) => {
+                        const segments = flight.segments || [];
+                        let totalDuration = 0;
+                        let totalStops = 0;
+                        
+                        segments.forEach((segment: any) => {
+                            const duration = parseInt(segment.duration) || 0;
+                            totalDuration += duration;
+                            totalStops += segment.stops || 0;
+                        });
+
+                        flights.push({
+                            id: flight.flightKey || index + 1,
+                            airline: flight.airline || 'Multiple Airlines',
+                            code: flight.flightNumber || 'Multi-City',
+                            price: flight.price || currentPrice,
+                            isRecommended: index === 0,
+                            cabinClass: flight.cabinClass,
+                            journeyType: 'multi',
+                            segments: segments.map((segment: any) => ({
+                                from: segment.from?.airportCode,
+                                to: segment.to?.airportCode,
+                                fromCity: segment.from?.city,
+                                toCity: segment.to?.city,
+                                departureTime: segment.from?.time,
+                                arrivalTime: segment.to?.time,
+                                duration: segment.duration,
+                                stops: segment.stops || 0,
+                                date: segment.from?.date,
+                                subSegments: segment.subSegments || [],
+                                nextSegmentLayover: segment.nextSegmentLayover
+                            })),
+                            totalDuration: `${Math.floor(totalDuration / 60)}h ${totalDuration % 60}m`,
+                            totalStops: totalStops === 0 ? 'Non Stop' : `${totalStops} Stops`
                         });
                     });
                 }
-            } else {
-                console.warn('Unexpected API response structure:', apiResponse);
-                return getSampleFlights();
             }
         } catch (error) {
             console.error('Error transforming flight data:', error);
-            return getSampleFlights();
-        }
-
-        if (flights.length === 0) {
-            console.warn('No flights transformed, using sample data');
-            return getSampleFlights();
         }
 
         return flights;
-    };
-
-    const getSampleFlights = () => {
-        return [
-            {
-                id: 1,
-                airline: currentAirline?.AirlineName || 'Air India',
-                code: currentFlightNumber || 'AI 2960',
-                departureTime: formatTime(departureTime),
-                arrivalTime: formatTime(arrivalTime),
-                price: currentPrice - 200,
-                stops: isConnectingFlight ? `${segments.length - 1} Stop` : 'Non Stop',
-                from: fromCode,
-                to: toCode,
-                duration: `${Math.floor(totalDuration / 60)}h ${totalDuration % 60}m`,
-                departureDateTime: departureTime,
-                arrivalDateTime: arrivalTime,
-                isRecommended: true,
-                segments: segments.map((seg: any, idx: number) => ({
-                    airline: seg.FlightDetails?.AirlineInfo?.AirlineName,
-                    flightNumber: seg.FlightDetails?.FirstName,
-                    from: seg.DepartureAirport?.city,
-                    fromCode: seg.DepartureAirport?.SSRCode,
-                    to: seg.ArrivalAirport?.city,
-                    toCode: seg.ArrivalAirport?.SSRCode,
-                    departureTime: formatTime(seg.DepartureTime),
-                    arrivalTime: formatTime(seg.ArrivalTime),
-                    duration: seg.Duration,
-                    isInternational: seg.IsInternationalAndDomestic
-                }))
-            },
-            {
-                id: 2,
-                airline: 'IndiGo',
-                code: '6E 2345',
-                departureTime: '08:00 AM',
-                arrivalTime: formatTime(arrivalTime),
-                price: currentPrice - 100,
-                stops: isConnectingFlight ? `${segments.length - 1} Stop` : 'Non Stop',
-                from: fromCode,
-                to: toCode,
-                duration: `${Math.floor(totalDuration / 60)}h ${totalDuration % 60}m`,
-                departureDateTime: departureTime,
-                isRecommended: false,
-                segments: []
-            },
-            {
-                id: 3,
-                airline: 'SpiceJet',
-                code: 'SG 8876',
-                departureTime: '07:30 PM',
-                arrivalTime: formatTime(arrivalTime),
-                price: currentPrice + 300,
-                stops: '1 Stop',
-                from: fromCode,
-                to: toCode,
-                duration: '4h 30m',
-                departureDateTime: departureTime,
-                isRecommended: false,
-                segments: []
-            }
-        ];
     };
 
     const handleDateSelect = (date: any) => {
@@ -670,6 +606,44 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         }
     };
 
+    const renderFlightCard = (flight: any, index: number) => {
+        const journeyType = getJourneyType();
+        const flightWithJourneyType = { ...flight, journeyType };
+        
+        switch (journeyType) {
+            case 'round':
+                return (
+                    <ModificationRoundTripFlightCard
+                        key={flight.id || index}
+                        flight={flightWithJourneyType}
+                        currentPrice={currentPrice}
+                        isSelected={selectedFlight?.id === flight.id}
+                        onSelect={() => handleFlightSelect(flight)}
+                    />
+                );
+            case 'multi':
+                return (
+                    <ModificationMultiCityFlightCard
+                        key={flight.id || index}
+                        flight={flightWithJourneyType}
+                        currentPrice={currentPrice}
+                        isSelected={selectedFlight?.id === flight.id}
+                        onSelect={() => handleFlightSelect(flight)}
+                    />
+                );
+            default:
+                return (
+                    <ModificationOneWayFlightCard
+                        key={flight.id || index}
+                        flight={flightWithJourneyType}
+                        currentPrice={currentPrice}
+                        isSelected={selectedFlight?.id === flight.id}
+                        onSelect={() => handleFlightSelect(flight)}
+                    />
+                );
+        }
+    };
+
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
@@ -715,8 +689,9 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         <div className="mb-8">
                             <div className="bg-blue-50 rounded-lg p-4">
                                 <div className="flex justify-between items-start mb-3">
-                                    <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${bookingStatus === 'SUCCESS' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                                        }`}>
+                                    <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${
+                                        bookingStatus === 'SUCCESS' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                    }`}>
                                         {bookingStatus === 'SUCCESS' ? 'Confirmed' : bookingStatus}
                                     </span>
                                     <button
@@ -929,7 +904,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         </div>
                     )}
 
-                    {/* Travelers Section - Using Separate Component */}
+                    {/* Travelers Section */}
                     {activeTab === 'travelers' && (
                         <TravelerEditSection
                             travelers={travelers}
@@ -937,7 +912,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         />
                     )}
 
-                    {/* Choose New Travel Date - Only show when booking tab is active */}
+                    {/* Choose New Travel Date */}
                     {activeTab === 'booking' && (
                         <>
                             <div className="mb-8">
@@ -956,12 +931,13 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                                         <button
                                                             key={idx}
                                                             onClick={() => handleDateSelect(date)}
-                                                            className={`flex-shrink-0 w-24 p-3 rounded-lg text-center transition-all ${selectedDate?.dateStr === date.dateStr
+                                                            className={`flex-shrink-0 w-24 p-3 rounded-lg text-center transition-all ${
+                                                                selectedDate?.dateStr === date.dateStr
                                                                     ? 'bg-blue-600 text-white ring-2 ring-blue-300'
                                                                     : date.isCurrent
                                                                         ? 'bg-green-100 border-2 border-green-500'
                                                                         : 'bg-gray-50 hover:bg-gray-100'
-                                                                }`}
+                                                            }`}
                                                         >
                                                             <p className="text-xs font-medium">{date.day}</p>
                                                             <p className="text-sm font-bold">{date.dateStr}</p>
@@ -973,29 +949,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                                     ))}
                                                 </div>
                                             </div>
-
-                                            <button
-                                                onClick={() => {
-                                                    const container = document.querySelector('.overflow-x-auto');
-                                                    if (container) container.scrollBy({ left: -200, behavior: 'smooth' });
-                                                }}
-                                                className="absolute left-0 top-1/2 transform -translate-y-1/2 bg-white rounded-full shadow-lg p-2 hover:bg-gray-100"
-                                            >
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                                                </svg>
-                                            </button>
-                                            <button
-                                                onClick={() => {
-                                                    const container = document.querySelector('.overflow-x-auto');
-                                                    if (container) container.scrollBy({ left: 200, behavior: 'smooth' });
-                                                }}
-                                                className="absolute right-0 top-1/2 transform -translate-y-1/2 bg-white rounded-full shadow-lg p-2 hover:bg-gray-100"
-                                            >
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                                </svg>
-                                            </button>
                                         </div>
 
                                         {allDates.length > availableDates.length && (
@@ -1064,15 +1017,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                         </div>
                                     ) : (
                                         <div className="space-y-3 max-h-[500px] overflow-y-auto">
-                                            {availableFlights.map((flight, index) => (
-                                                <ModificationFlightDisplayCard
-                                                    key={flight.id || index}
-                                                    flight={flight}
-                                                    currentPrice={currentPrice}
-                                                    isSelected={selectedFlight?.id === flight.id}
-                                                    onSelect={() => handleFlightSelect(flight)}
-                                                />
-                                            ))}
+                                            {availableFlights.map((flight, index) => renderFlightCard(flight, index))}
                                         </div>
                                     )}
                                 </div>
