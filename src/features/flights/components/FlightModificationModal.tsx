@@ -1269,7 +1269,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                     ) : getJourneyType() === 'round' ? (
                                         // Two-column layout for round trip
                                         <div>
-                                            {/* Onward and Return Flight Selection */}
                                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                                 {/* Onward Flights Column */}
                                                 <div>
@@ -1378,10 +1377,31 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                                 </div>
                                             )}
                                         </div>
+                                    ) : getJourneyType() === 'multi' ? (
+                                        // Grid layout for multi-city - THIS IS THE FIXED PART
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto">
+                                            {availableFlights.map((flight, index) => (
+                                                <ModificationMultiCityFlightCard
+                                                    key={flight.id || index}
+                                                    flight={{ ...flight, journeyType: 'multi' }}
+                                                    currentPrice={currentPrice}
+                                                    isSelected={selectedFlight?.id === flight.id}
+                                                    onSelect={() => handleFlightSelect(flight)}
+                                                />
+                                            ))}
+                                        </div>
                                     ) : (
-                                        // Regular layout for oneway and multi-city
+                                        // Layout for oneway
                                         <div className="space-y-3 max-h-[500px] overflow-y-auto">
-                                            {availableFlights.map((flight, index) => renderFlightCard(flight, index))}
+                                            {availableFlights.map((flight, index) => (
+                                                <ModificationOneWayFlightCard
+                                                    key={flight.id || index}
+                                                    flight={{ ...flight, journeyType: 'oneway' }}
+                                                    currentPrice={currentPrice}
+                                                    isSelected={selectedFlight?.id === flight.id}
+                                                    onSelect={() => handleFlightSelect(flight)}
+                                                />
+                                            ))}
                                         </div>
                                     )}
                                 </div>
