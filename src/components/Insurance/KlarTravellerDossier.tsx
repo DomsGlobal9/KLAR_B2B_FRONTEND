@@ -106,44 +106,6 @@ const KlarTravellerDossier: React.FC = () => {
     setIsProcessing(true);
 
     try {
-      // const payload = {
-      //   bookingId: bookingId,
-      //   paymentInfos: [{
-      //     paymentMedium: "WALLET",
-      //     amount: Number(selectedPlan?.price) * travellers.length
-      //   }],
-      //   pli: [{
-      //     plid: selectedPlan?.plid,
-      //     pi: [{
-      //       pid: selectedPlan?.id,
-      //       iti: travellers.map((t, index) => {
-      //         const calculatedAge = calculateAgeAtEntry(t.dob, reviewData?.isq?.sd)
-      //         return {
-
-      //         id: index + 1,
-      //         dob: t.dob,
-      //         age: calculatedAge,
-      //         fn: t.firstName.trim().toUpperCase(),
-      //         ln: t.lastName.trim().toUpperCase(),
-      //         eid: t.email.trim(),
-      //         pnum: t.mobile.trim(),
-      //         pincode: "500001",
-      //         gen: t.gender === 'Male' ? 'M' : 'F',
-      //         sc: { c: "Higher Education" },
-      //         si: { n: "Institute of Technology" },
-      //         ni: [{
-      //           nn: t.nomineeName.trim(),
-      //           nr: "Legal Heir"
-      //         }]
-      //       }})
-      //     }]
-      //   }],
-      //   deliveryInfo: {
-      //     emails: [travellers[0].email.trim()],
-      //     contacts: [travellers[0].mobile.trim()]
-      //   }
-      // };
-
       const payload = {
         bookingId: bookingId,
         ict: 'STUDENT',
