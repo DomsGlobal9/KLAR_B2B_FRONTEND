@@ -79,19 +79,32 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const lastSegment = segments[segments.length - 1];
 
     const getJourneyType = () => {
-        if (tripInfos.length > 1) {
-            const firstTrip = tripInfos[0];
-            const secondTrip = tripInfos[1];
+        if (tripInfos.length === 1) {
+            return 'oneway';
+        } else if (tripInfos.length >= 2) {
+            // Check if it's a round trip (exactly 2 trips where destinations are reversed)
+            if (tripInfos.length === 2) {
+                const firstTrip = tripInfos[0];
+                const secondTrip = tripInfos[1];
 
-            if (firstTrip?.SegmentInformation?.[0]?.DepartureAirport?.SSRCode ===
-                secondTrip?.SegmentInformation?.[0]?.ArrivalAirport?.SSRCode &&
-                firstTrip?.SegmentInformation?.[0]?.ArrivalAirport?.SSRCode ===
-                secondTrip?.SegmentInformation?.[0]?.DepartureAirport?.SSRCode) {
-                return 'round';
-            } else if (tripInfos.length > 2) {
+                const firstDeparture = firstTrip?.SegmentInformation?.[0]?.DepartureAirport?.SSRCode;
+                const firstArrival = firstTrip?.SegmentInformation?.[0]?.ArrivalAirport?.SSRCode;
+                const secondDeparture = secondTrip?.SegmentInformation?.[0]?.DepartureAirport?.SSRCode;
+                const secondArrival = secondTrip?.SegmentInformation?.[0]?.ArrivalAirport?.SSRCode;
+
+                // Round trip only if: starting point of first = ending point of second 
+                // AND ending point of first = starting point of second
+                const isRoundTrip = firstDeparture === secondArrival && firstArrival === secondDeparture;
+
+                if (isRoundTrip) {
+                    return 'round';
+                } else {
+                    return 'multi';
+                }
+            } else {
+                // More than 2 trips is always multi-city
                 return 'multi';
             }
-            return 'round';
         }
         return 'oneway';
     };
@@ -303,6 +316,9 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         const journeyType = getJourneyType();
         const routeInfos = [];
 
+        console.log('Getting route infos for journey type:', journeyType);
+        console.log('Trip infos length:', tripInfos.length);
+
         if (journeyType === 'oneway') {
             routeInfos.push({
                 fromCityOrAirport: { code: fromCode },
@@ -332,19 +348,33 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                 travelDate: formatDateForAPI(selectedDateObj?.returnDate || new Date(returnFirst?.DepartureTime || arrivalTime))
             });
         } else if (journeyType === 'multi') {
+            // For multi-city, get all segments from all trips
             tripInfos.forEach((trip: any, index: number) => {
                 const tripSegments = trip?.SegmentInformation || [];
-                const firstSeg = tripSegments[0];
-                const lastSeg = tripSegments[tripSegments.length - 1];
+                if (tripSegments.length > 0) {
+                    const firstSeg = tripSegments[0];
+                    const lastSeg = tripSegments[tripSegments.length - 1];
 
-                routeInfos.push({
-                    fromCityOrAirport: { code: firstSeg?.DepartureAirport?.SSRCode },
-                    toCityOrAirport: { code: lastSeg?.ArrivalAirport?.SSRCode },
-                    travelDate: formatDateForAPI(selectedDateObj?.dates?.[index] || new Date(firstSeg?.DepartureTime))
-                });
+                    // Get the date for this specific segment
+                    let travelDate;
+                    if (selectedDateObj?.dates && selectedDateObj.dates[index]) {
+                        travelDate = formatDateForAPI(selectedDateObj.dates[index]);
+                    } else if (selectedDateObj?.date && index === 0) {
+                        travelDate = formatDateForAPI(selectedDateObj.date);
+                    } else {
+                        travelDate = formatDateForAPI(new Date(firstSeg?.DepartureTime));
+                    }
+
+                    routeInfos.push({
+                        fromCityOrAirport: { code: firstSeg?.DepartureAirport?.SSRCode },
+                        toCityOrAirport: { code: lastSeg?.ArrivalAirport?.SSRCode },
+                        travelDate: travelDate
+                    });
+                }
             });
         }
 
+        console.log('Route infos generated:', routeInfos);
         return routeInfos;
     };
 
@@ -379,9 +409,18 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             const searchModifiers = getSearchModifiers();
             const routeInfos = getRouteInfos(selectedDateObj);
 
+            console.log('=== Flight Search Debug ===');
+            console.log('Journey Type detected:', journeyType);
+            console.log('Number of trips:', tripInfos.length);
+            console.log('Route Infos:', routeInfos);
+            console.log('Passenger Counts:', passengerCounts);
+            console.log('Cabin Class:', cabinClass);
+            console.log('Search Modifiers:', searchModifiers);
+
             let response = null;
 
             if (journeyType === 'oneway') {
+                console.log('Calling searchOneWayFlights API');
                 const payload = {
                     cabinClass,
                     paxInfo: passengerCounts,
@@ -390,6 +429,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                 };
                 response = await searchOneWayFlights(payload);
             } else if (journeyType === 'round') {
+                console.log('Calling searchReturnFlights API');
                 const payload = {
                     cabinClass,
                     paxInfo: passengerCounts,
@@ -397,10 +437,8 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     searchModifiers
                 };
                 response = await searchReturnFlights(payload);
-
-                // Log the response for debugging
-                console.log('Round trip API response:', response);
             } else if (journeyType === 'multi') {
+                console.log('Calling searchMultiCityFlights API');
                 const payload = {
                     cabinClass,
                     paxInfo: passengerCounts,
@@ -413,6 +451,8 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                 response = await searchMultiCityFlights(payload);
             }
 
+            console.log('API Response:', response);
+
             if (response && response.success === false) {
                 const errorMessages = response.errors?.map((err: any) => err.message).join(', ');
                 throw new Error(errorMessages || 'Failed to fetch flights');
@@ -421,6 +461,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             const flights = transformFlightData(response, journeyType);
 
             console.log('Transformed flights:', flights);
+            console.log('Number of flights:', flights.length);
 
             if (flights.length === 0) {
                 setApiError('No flights available for selected date');
@@ -439,6 +480,23 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             setLoadingFlights(false);
         }
     };
+
+    useEffect(() => {
+        console.log('=== Booking Data Debug ===');
+        console.log('Trip Infos:', tripInfos);
+        console.log('Number of trips:', tripInfos.length);
+        console.log('Journey Type:', getJourneyType());
+
+        // Log each trip's route
+        tripInfos.forEach((trip: any, index: number) => {
+            const segments = trip?.SegmentInformation || [];
+            if (segments.length > 0) {
+                const firstSeg = segments[0];
+                const lastSeg = segments[segments.length - 1];
+                console.log(`Trip ${index + 1}: ${firstSeg?.DepartureAirport?.SSRCode} -> ${lastSeg?.ArrivalAirport?.SSRCode}`);
+            }
+        });
+    }, [tripInfos]);
 
     const transformFlightData = (apiResponse: any, journeyType: string) => {
         const flights = [];
@@ -560,45 +618,143 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         });
                     });
                 } else if (journeyType === 'multi') {
-                    // Handle multi-city flights
-                    const flightResults = apiResponse.data.flights;
-                    if (flightResults && Array.isArray(flightResults)) {
-                        flightResults.forEach((flight: any, index: number) => {
-                            const segments = flight.segments || [];
-                            let totalDuration = 0;
-                            let totalStops = 0;
+                    // Handle multi-city flights - API returns legs structure
+                    const legsData = apiResponse.data.flights;
 
-                            segments.forEach((segment: any) => {
-                                const duration = parseInt(segment.duration) || 0;
-                                totalDuration += duration;
-                                totalStops += segment.stops || 0;
-                            });
+                    console.log('Multi-city legs data:', JSON.stringify(legsData, null, 2));
 
-                            flights.push({
-                                id: flight.flightKey || index + 1,
-                                airline: flight.airline || 'Multiple Airlines',
-                                code: flight.flightNumber || 'Multi-City',
-                                price: flight.price || currentPrice,
-                                isRecommended: index === 0,
-                                cabinClass: flight.cabinClass,
-                                journeyType: 'multi',
-                                segments: segments.map((segment: any) => ({
-                                    from: segment.from?.airportCode,
-                                    to: segment.to?.airportCode,
-                                    fromCity: segment.from?.city,
-                                    toCity: segment.to?.city,
-                                    departureTime: segment.from?.time,
-                                    arrivalTime: segment.to?.time,
-                                    duration: segment.duration,
-                                    stops: segment.stops || 0,
-                                    date: segment.from?.date,
-                                    subSegments: segment.subSegments || [],
-                                    nextSegmentLayover: segment.nextSegmentLayover
-                                })),
-                                totalDuration: `${Math.floor(totalDuration / 60)}h ${totalDuration % 60}m`,
-                                totalStops: totalStops === 0 ? 'Non Stop' : `${totalStops} Stops`
+                    if (legsData && Array.isArray(legsData)) {
+                        // Get all legs
+                        const allLegs = legsData;
+
+                        // Get the first leg flights
+                        const firstLegFlights = allLegs.find((leg: any) => leg.legIndex === 0)?.flights || [];
+                        const secondLegFlights = allLegs.find((leg: any) => leg.legIndex === 1)?.flights || [];
+
+                        console.log('First leg flights count:', firstLegFlights.length);
+                        console.log('Second leg flights count:', secondLegFlights.length);
+
+                        // Create combinations of first leg and second leg flights
+                        // For multi-city, we need to pair flights from leg 0 with flights from leg 1
+                        if (firstLegFlights.length > 0 && secondLegFlights.length > 0) {
+                            // Create combinations (you can limit combinations to reasonable number)
+                            const maxCombinations = Math.min(firstLegFlights.length, secondLegFlights.length, 50);
+
+                            for (let i = 0; i < maxCombinations; i++) {
+                                const onwardFlight = firstLegFlights[i % firstLegFlights.length];
+                                const returnFlight = secondLegFlights[i % secondLegFlights.length];
+
+                                const totalPrice = (onwardFlight.price || 0) + (returnFlight.price || 0);
+
+                                // Parse onward flight duration
+                                const onwardDurationMatch = onwardFlight.duration?.match(/(\d+)h\s*(\d*)m?/);
+                                const onwardHours = onwardDurationMatch ? parseInt(onwardDurationMatch[1]) : 0;
+                                const onwardMinutes = onwardDurationMatch ? parseInt(onwardDurationMatch[2] || '0') : 0;
+                                const onwardTotalMinutes = (onwardHours * 60) + onwardMinutes;
+
+                                // Parse return flight duration
+                                const returnDurationMatch = returnFlight.duration?.match(/(\d+)h\s*(\d*)m?/);
+                                const returnHours = returnDurationMatch ? parseInt(returnDurationMatch[1]) : 0;
+                                const returnMinutes = returnDurationMatch ? parseInt(returnDurationMatch[2] || '0') : 0;
+                                const returnTotalMinutes = (returnHours * 60) + returnMinutes;
+
+                                const totalDurationMinutes = onwardTotalMinutes + returnTotalMinutes;
+                                const totalHours = Math.floor(totalDurationMinutes / 60);
+                                const totalMinutes = totalDurationMinutes % 60;
+
+                                flights.push({
+                                    id: `${onwardFlight.flightKey}_${returnFlight.flightKey}`,
+                                    airline: onwardFlight.airline,
+                                    code: `${onwardFlight.flightNumber} + ${returnFlight.flightNumber}`,
+                                    price: totalPrice,
+                                    cabinClass: onwardFlight.cabinClass || 'ECONOMY',
+                                    journeyType: 'multi',
+                                    isRecommended: i === 0,
+                                    totalDuration: `${totalHours}h ${totalMinutes}m`,
+                                    totalStops: (onwardFlight.stops || 0) + (returnFlight.stops || 0),
+                                    segments: [
+                                        {
+                                            from: onwardFlight.from?.airportCode,
+                                            to: onwardFlight.to?.airportCode,
+                                            fromCode: onwardFlight.from?.airportCode,
+                                            toCode: onwardFlight.to?.airportCode,
+                                            fromCity: onwardFlight.from?.city,
+                                            toCity: onwardFlight.to?.city,
+                                            departureTime: onwardFlight.from?.time,
+                                            arrivalTime: onwardFlight.to?.time,
+                                            duration: onwardFlight.duration,
+                                            stops: onwardFlight.stops || 0,
+                                            date: onwardFlight.from?.date,
+                                            departureDate: onwardFlight.from?.date,
+                                            arrivalDate: onwardFlight.to?.date,
+                                            departureDay: onwardFlight.from?.day,
+                                            arrivalDay: onwardFlight.to?.day,
+                                            airline: onwardFlight.airline,
+                                            flightNumber: onwardFlight.flightNumber
+                                        },
+                                        {
+                                            from: returnFlight.from?.airportCode,
+                                            to: returnFlight.to?.airportCode,
+                                            fromCode: returnFlight.from?.airportCode,
+                                            toCode: returnFlight.to?.airportCode,
+                                            fromCity: returnFlight.from?.city,
+                                            toCity: returnFlight.to?.city,
+                                            departureTime: returnFlight.from?.time,
+                                            arrivalTime: returnFlight.to?.time,
+                                            duration: returnFlight.duration,
+                                            stops: returnFlight.stops || 0,
+                                            date: returnFlight.from?.date,
+                                            departureDate: returnFlight.from?.date,
+                                            arrivalDate: returnFlight.to?.date,
+                                            departureDay: returnFlight.from?.day,
+                                            arrivalDay: returnFlight.to?.day,
+                                            airline: returnFlight.airline,
+                                            flightNumber: returnFlight.flightNumber,
+                                            nextSegmentLayover: {
+                                                duration: "Layover",
+                                                city: onwardFlight.to?.city,
+                                                code: onwardFlight.to?.airportCode
+                                            }
+                                        }
+                                    ]
+                                });
+                            }
+                        } else {
+                            // If only one leg, show flights from that leg
+                            const singleLegFlights = allLegs[0]?.flights || [];
+                            singleLegFlights.forEach((flight: any, index: number) => {
+                                flights.push({
+                                    id: flight.flightKey || index + 1,
+                                    airline: flight.airline,
+                                    code: flight.flightNumber,
+                                    price: flight.price,
+                                    cabinClass: flight.cabinClass,
+                                    journeyType: 'multi',
+                                    isRecommended: index === 0,
+                                    totalDuration: flight.duration,
+                                    totalStops: flight.stops || 0,
+                                    segments: [{
+                                        from: flight.from?.airportCode,
+                                        to: flight.to?.airportCode,
+                                        fromCode: flight.from?.airportCode,
+                                        toCode: flight.to?.airportCode,
+                                        fromCity: flight.from?.city,
+                                        toCity: flight.to?.city,
+                                        departureTime: flight.from?.time,
+                                        arrivalTime: flight.to?.time,
+                                        duration: flight.duration,
+                                        stops: flight.stops || 0,
+                                        date: flight.from?.date,
+                                        departureDate: flight.from?.date,
+                                        arrivalDate: flight.to?.date,
+                                        departureDay: flight.from?.day,
+                                        arrivalDay: flight.to?.day,
+                                        airline: flight.airline,
+                                        flightNumber: flight.flightNumber
+                                    }]
+                                });
                             });
-                        });
+                        }
                     }
                 }
             } else {
