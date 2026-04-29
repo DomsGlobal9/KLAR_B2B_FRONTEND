@@ -70,7 +70,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const [fareDetails, setFareDetails] = useState<any>(null);
     const [loadingFareDetails, setLoadingFareDetails] = useState(false);
     const [showFareDetailsModal, setShowFareDetailsModal] = useState(false);
-    
+    const [sessionId, setSessionId] = useState<string | null>(null);
 
     const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
     const [activeTab, setActiveTab] = useState<'booking' | 'travelers'>('booking');
@@ -115,6 +115,15 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     };
 
     const handleOneWayFlightCardClick = async (flight: any) => {
+        console.log('Clicked flight:', flight);
+        console.log('Current session ID:', sessionId);
+
+        // Check if session exists
+        if (!sessionId) {
+            alert('Session expired. Please search for flights again.');
+            return;
+        }
+
         // If flight is already selected, just return
         if (selectedFlight?.id === flight.id) {
             return;
@@ -125,9 +134,9 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         setLoadingFareDetails(true);
 
         try {
-            // Call the fare details API
+            // Call the fare details API with stored session ID
             const fareResponse = await getOnewayFareDetails({
-                sessionId: bookingData?.sessionId || bookingData?.data?.sessionId, // Adjust based on your session ID location
+                sessionId: sessionId,
                 flightKey: flight.flightKey
             });
 
@@ -137,7 +146,6 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
 
         } catch (error: any) {
             console.error('Failed to fetch fare details:', error);
-            // Show error message to user
             alert(error?.response?.data?.message || 'Failed to fetch fare details. Please try again.');
         } finally {
             setLoadingFareDetails(false);
@@ -463,6 +471,12 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     searchModifiers
                 };
                 response = await searchOneWayFlights(payload);
+
+                // Store session ID from response
+                if (response?.data?.sessionId) {
+                    setSessionId(response.data.sessionId);
+                    console.log('Session ID stored from oneway search:', response.data.sessionId);
+                }
             } else if (journeyType === 'round') {
                 console.log('Calling searchReturnFlights API');
                 const payload = {
@@ -472,6 +486,12 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     searchModifiers
                 };
                 response = await searchReturnFlights(payload);
+
+                // Store session ID from response
+                if (response?.data?.sessionId) {
+                    setSessionId(response.data.sessionId);
+                    console.log('Session ID stored from round trip search:', response.data.sessionId);
+                }
             } else if (journeyType === 'multi') {
                 console.log('Calling searchMultiCityFlights API');
                 const payload = {
@@ -484,6 +504,12 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                     }
                 };
                 response = await searchMultiCityFlights(payload);
+
+                // Store session ID from response
+                if (response?.data?.sessionId) {
+                    setSessionId(response.data.sessionId);
+                    console.log('Session ID stored from multi-city search:', response.data.sessionId);
+                }
             }
 
             console.log('API Response:', response);
@@ -1434,7 +1460,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                                     flight={{ ...flight, journeyType: 'oneway' }}
                                                     currentPrice={currentPrice}
                                                     isSelected={selectedFlight?.id === flight.id}
-                                                   onSelect={() => handleOneWayFlightCardClick(flight)}  
+                                                    onSelect={() => handleOneWayFlightCardClick(flight)}
                                                 />
                                             ))}
                                         </div>
