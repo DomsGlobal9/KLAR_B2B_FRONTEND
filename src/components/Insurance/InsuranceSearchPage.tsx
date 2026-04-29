@@ -90,7 +90,7 @@ const InsuranceSearchPage: React.FC = () => {
 
     try {
       const response = await reviewInsurancePlan(payload);
-      console.log("InsuranceSearchPage Review Response:", response);
+      console.log("InsuranceSearchPage Review Response:", JSON.stringify(response, null, 2));
       // Check for success status from your backend
       if (response.status === true || response.statusCode === 200) {
         navigate('/insurance/dossier', { 
