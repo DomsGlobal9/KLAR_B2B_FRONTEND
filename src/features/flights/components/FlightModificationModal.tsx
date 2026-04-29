@@ -1,6 +1,6 @@
 // FlightModificationModal.tsx
 import React, { useState, useEffect } from 'react';
-import { searchOneWayFlights, searchReturnFlights, searchMultiCityFlights } from '../../../api/flightService.api';
+import { searchOneWayFlights, searchReturnFlights, searchMultiCityFlights, getOnewayFareDetails } from '../../../api/flightService.api';
 import ModificationOneWayFlightCard from './Flight_Modification/OneWay/ModificationOneWayFlightCard';
 import ModificationRoundTripFlightCard from './Flight_Modification/RoundTrip/ModificationRoundTripFlightCard';
 import ModificationMultiCityFlightCard from './Flight_Modification/MultiCity/ModificationMultiCityFlightCard';
@@ -66,6 +66,11 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const [allDates, setAllDates] = useState([]);
     const [selectedOnwardFlight, setSelectedOnwardFlight] = useState<any>(null);
     const [selectedReturnFlight, setSelectedReturnFlight] = useState<any>(null);
+    const [selectedFlightKey, setSelectedFlightKey] = useState<string | null>(null);
+    const [fareDetails, setFareDetails] = useState<any>(null);
+    const [loadingFareDetails, setLoadingFareDetails] = useState(false);
+    const [showFareDetailsModal, setShowFareDetailsModal] = useState(false);
+    
 
     const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
     const [activeTab, setActiveTab] = useState<'booking' | 'travelers'>('booking');
@@ -107,6 +112,36 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
             }
         }
         return 'oneway';
+    };
+
+    const handleOneWayFlightCardClick = async (flight: any) => {
+        // If flight is already selected, just return
+        if (selectedFlight?.id === flight.id) {
+            return;
+        }
+
+        setSelectedFlight(flight);
+        setSelectedFlightKey(flight.flightKey);
+        setLoadingFareDetails(true);
+
+        try {
+            // Call the fare details API
+            const fareResponse = await getOnewayFareDetails({
+                sessionId: bookingData?.sessionId || bookingData?.data?.sessionId, // Adjust based on your session ID location
+                flightKey: flight.flightKey
+            });
+
+            console.log('Fare details response:', fareResponse);
+            setFareDetails(fareResponse);
+            setShowFareDetailsModal(true);
+
+        } catch (error: any) {
+            console.error('Failed to fetch fare details:', error);
+            // Show error message to user
+            alert(error?.response?.data?.message || 'Failed to fetch fare details. Please try again.');
+        } finally {
+            setLoadingFareDetails(false);
+        }
     };
 
     const getPassengerCounts = () => {
@@ -893,7 +928,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         flight={flightWithJourneyType}
                         currentPrice={currentPrice}
                         isSelected={selectedFlight?.id === flight.id}
-                        onSelect={() => handleFlightSelect(flight)}
+                        onSelect={() => handleOneWayFlightCardClick(flight)}
                     />
                 );
         }
@@ -1399,7 +1434,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                                     flight={{ ...flight, journeyType: 'oneway' }}
                                                     currentPrice={currentPrice}
                                                     isSelected={selectedFlight?.id === flight.id}
-                                                    onSelect={() => handleFlightSelect(flight)}
+                                                   onSelect={() => handleOneWayFlightCardClick(flight)}  
                                                 />
                                             ))}
                                         </div>
@@ -1480,6 +1515,105 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         </div>
                         <button
                             onClick={() => setShowFareRules(false)}
+                            className="mt-6 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {showFareDetailsModal && fareDetails && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70] p-4">
+                    <div className="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto p-6">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-xl font-bold text-gray-900">Flight Fare Details</h3>
+                            <button
+                                onClick={() => setShowFareDetailsModal(false)}
+                                className="text-gray-500 hover:text-gray-700"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div className="space-y-4">
+                            {/* Flight Summary */}
+                            <div className="bg-blue-50 rounded-lg p-4">
+                                <h4 className="font-semibold text-gray-900 mb-2">Flight Summary</h4>
+                                <div className="flex justify-between items-center">
+                                    <div>
+                                        <p className="text-sm text-gray-600">{selectedFlight?.airline}</p>
+                                        <p className="font-bold text-lg">{selectedFlight?.code}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-sm text-gray-600">Total Price</p>
+                                        <p className="font-bold text-xl text-green-600">{formatCurrency(selectedFlight?.price)}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Fare Breakdown */}
+                            {fareDetails?.data && (
+                                <div className="border rounded-lg p-4">
+                                    <h4 className="font-semibold text-gray-900 mb-3">Fare Breakdown</h4>
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-600">Base Fare</span>
+                                            <span className="font-medium">{formatCurrency(fareDetails.data.baseFare || fareDetails.data.BaseFare || 0)}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-600">Taxes & Fees</span>
+                                            <span className="font-medium">{formatCurrency(fareDetails.data.taxes || fareDetails.data.Taxes || 0)}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-600">Surcharges</span>
+                                            <span className="font-medium">{formatCurrency(fareDetails.data.surcharges || fareDetails.data.Surcharges || 0)}</span>
+                                        </div>
+                                        <div className="border-t pt-2 mt-2">
+                                            <div className="flex justify-between font-semibold">
+                                                <span>Total</span>
+                                                <span className="text-green-600">{formatCurrency(fareDetails.data.totalPrice || fareDetails.data.TotalPrice || selectedFlight?.price)}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Fare Rules */}
+                            {fareDetails?.fareRules && (
+                                <div className="border rounded-lg p-4">
+                                    <h4 className="font-semibold text-gray-900 mb-3">Fare Rules</h4>
+                                    <ul className="space-y-2 text-sm text-gray-600">
+                                        {Array.isArray(fareDetails.fareRules) ? (
+                                            fareDetails.fareRules.map((rule: string, idx: number) => (
+                                                <li key={idx}>• {rule}</li>
+                                            ))
+                                        ) : (
+                                            <>
+                                                <li>• Date change fee: As per airline policy + fare difference</li>
+                                                <li>• Cancellation fee: As per airline cancellation policy</li>
+                                                <li>• No-show fee: 100% of fare as per airline rules</li>
+                                                <li>• Name change not permitted on this fare type</li>
+                                                <li>• Refund will be processed as per airline policy</li>
+                                            </>
+                                        )}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {/* Loading State */}
+                            {loadingFareDetails && (
+                                <div className="text-center py-8">
+                                    <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                                    <p className="text-gray-500 mt-2">Loading fare details...</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            onClick={() => setShowFareDetailsModal(false)}
                             className="mt-6 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                         >
                             Close
