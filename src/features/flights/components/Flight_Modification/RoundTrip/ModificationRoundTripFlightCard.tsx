@@ -20,6 +20,10 @@ const ModificationRoundTripFlightCard: React.FC<ModificationRoundTripFlightCardP
 }) => {
     const [isExpanded, setIsExpanded] = useState(false);
 
+    // Determine if this is an onward or return flight card
+    const isOnwardCard = flight.type === 'onward' || flight.isOnward === true;
+    const isReturnCard = flight.type === 'return' || flight.isReturn === true;
+
     return (
         <div
             onClick={onSelect}
@@ -41,13 +45,15 @@ const ModificationRoundTripFlightCard: React.FC<ModificationRoundTripFlightCardP
                 <div className="flex items-center gap-3">
                     <div>
                         <p className="font-bold text-lg">{flight.airline}</p>
-                        <p className="text-sm text-gray-600">{flight.code}</p>
+                        <p className="text-sm text-gray-600">{flight.flightNumber || flight.code}</p>
                     </div>
                     <span className="text-xs bg-gray-100 px-2 py-1 rounded">
                         {flight.cabinClass?.replace('_', ' ') || 'Economy'}
                     </span>
-                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                        Round Trip
+                    <span className={`text-xs px-2 py-1 rounded ${
+                        isOnwardCard ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
+                    }`}>
+                        {isOnwardCard ? 'Onward' : 'Return'}
                     </span>
                 </div>
                 <div className="text-right">
@@ -55,80 +61,34 @@ const ModificationRoundTripFlightCard: React.FC<ModificationRoundTripFlightCardP
                         {formatCurrency(flight.price)}
                     </p>
                     <p className="text-xs text-gray-500">per person</p>
-                    {flight.price < currentPrice && (
-                        <p className="text-xs text-green-600">Save {formatCurrency(currentPrice - flight.price)}</p>
-                    )}
-                    {flight.price > currentPrice && (
-                        <p className="text-xs text-orange-600">Extra {formatCurrency(flight.price - currentPrice)}</p>
-                    )}
                 </div>
             </div>
 
-            {/* Outbound Flight */}
-            <div className="mb-4 pb-3 border-b border-gray-200">
-                <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded">Outbound</span>
-                    <span className="text-xs text-gray-500">{flight.outbound?.date}</span>
-                </div>
+            {/* Flight Journey - Single Leg */}
+            <div className="mb-3">
                 <div className="flex items-center justify-between">
                     <div className="flex-1">
-                        <p className="text-xl font-bold">{flight.outbound?.departureTime}</p>
-                        <p className="text-sm font-semibold">{flight.outbound?.from}</p>
-                        <p className="text-xs text-gray-600">{flight.outbound?.fromCity || ''}</p>
+                        <p className="text-xl font-bold">{flight.departureTime}</p>
+                        <p className="text-sm font-semibold">{flight.from}</p>
+                        <p className="text-xs text-gray-600">{flight.fromCity || ''}</p>
+                        <p className="text-xs text-gray-500 mt-1">{flight.date}</p>
                     </div>
                     <div className="flex-1 text-center px-4">
-                        <p className="text-sm text-gray-600">{flight.outbound?.duration}</p>
+                        <p className="text-sm text-gray-600">{flight.duration}</p>
                         <div className="relative py-2">
                             <div className="w-full h-px bg-gray-300"></div>
                             <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-2">
                                 <span className="text-xs text-gray-500">✈️</span>
                             </div>
                         </div>
-                        <p className="text-xs text-gray-500">{flight.outbound?.stops || 'Direct'}</p>
+                        <p className="text-xs text-gray-500">{flight.stops === 0 ? 'Non Stop' : flight.stops === 1 ? '1 Stop' : `${flight.stops} Stops`}</p>
                     </div>
                     <div className="flex-1 text-right">
-                        <p className="text-xl font-bold">{flight.outbound?.arrivalTime}</p>
-                        <p className="text-sm font-semibold">{flight.outbound?.to}</p>
-                        <p className="text-xs text-gray-600">{flight.outbound?.toCity || ''}</p>
+                        <p className="text-xl font-bold">{flight.arrivalTime}</p>
+                        <p className="text-sm font-semibold">{flight.to}</p>
+                        <p className="text-xs text-gray-600">{flight.toCity || ''}</p>
                     </div>
                 </div>
-            </div>
-
-            {/* Return Flight */}
-            {flight.return && (
-                <div className="mb-3">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded">Return</span>
-                        <span className="text-xs text-gray-500">{flight.return?.date}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                            <p className="text-xl font-bold">{flight.return?.departureTime}</p>
-                            <p className="text-sm font-semibold">{flight.return?.from}</p>
-                            <p className="text-xs text-gray-600">{flight.return?.fromCity || ''}</p>
-                        </div>
-                        <div className="flex-1 text-center px-4">
-                            <p className="text-sm text-gray-600">{flight.return?.duration}</p>
-                            <div className="relative py-2">
-                                <div className="w-full h-px bg-gray-300"></div>
-                                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-2">
-                                    <span className="text-xs text-gray-500">✈️</span>
-                                </div>
-                            </div>
-                            <p className="text-xs text-gray-500">{flight.return?.stops || 'Direct'}</p>
-                        </div>
-                        <div className="flex-1 text-right">
-                            <p className="text-xl font-bold">{flight.return?.arrivalTime}</p>
-                            <p className="text-sm font-semibold">{flight.return?.to}</p>
-                            <p className="text-xs text-gray-600">{flight.return?.toCity || ''}</p>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Total Journey Info */}
-            <div className="mt-3 pt-2 text-xs text-gray-500">
-                Total Duration: {flight.duration} • {flight.stops || 'Direct Flight'}
             </div>
 
             {/* Toggle Button for Detailed Information */}
@@ -145,39 +105,18 @@ const ModificationRoundTripFlightCard: React.FC<ModificationRoundTripFlightCardP
             </div>
 
             {/* Detailed Information */}
-            {isExpanded && (
+            {isExpanded && flight.segments && flight.segments.length > 0 && (
                 <div className="mt-3 pt-3 border-t border-gray-200">
-                    {/* Outbound Segments */}
-                    {flight.outbound?.segments && flight.outbound.segments.length > 0 && (
-                        <div className="mb-3">
-                            <p className="text-xs font-semibold text-gray-700 mb-2">Outbound Flight Details:</p>
-                            {flight.outbound.segments.map((seg: any, idx: number) => (
-                                <div key={idx} className="text-sm text-gray-600 mb-1 ml-2">
-                                    <span className="font-medium">{seg.fromCode}</span> → 
-                                    <span className="font-medium">{seg.toCode}</span>
-                                    <span className="text-xs text-gray-400 ml-2">
-                                        {seg.departureTime} - {seg.arrivalTime}
-                                    </span>
-                                </div>
-                            ))}
+                    <p className="text-xs font-semibold text-gray-700 mb-2">Flight Details:</p>
+                    {flight.segments.map((seg: any, idx: number) => (
+                        <div key={idx} className="text-sm text-gray-600 mb-1 ml-2">
+                            <span className="font-medium">{seg.fromCode || seg.from}</span> → 
+                            <span className="font-medium ml-1">{seg.toCode || seg.to}</span>
+                            <span className="text-xs text-gray-400 ml-2">
+                                {seg.departureTime} - {seg.arrivalTime}
+                            </span>
                         </div>
-                    )}
-
-                    {/* Return Segments */}
-                    {flight.return?.segments && flight.return.segments.length > 0 && (
-                        <div>
-                            <p className="text-xs font-semibold text-gray-700 mb-2">Return Flight Details:</p>
-                            {flight.return.segments.map((seg: any, idx: number) => (
-                                <div key={idx} className="text-sm text-gray-600 mb-1 ml-2">
-                                    <span className="font-medium">{seg.fromCode}</span> → 
-                                    <span className="font-medium">{seg.toCode}</span>
-                                    <span className="text-xs text-gray-400 ml-2">
-                                        {seg.departureTime} - {seg.arrivalTime}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    ))}
                 </div>
             )}
 

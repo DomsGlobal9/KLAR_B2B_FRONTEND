@@ -64,6 +64,8 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     const [apiError, setApiError] = useState<string | null>(null);
     const [visibleDays, setVisibleDays] = useState(30);
     const [allDates, setAllDates] = useState([]);
+    const [selectedOnwardFlight, setSelectedOnwardFlight] = useState<any>(null);
+    const [selectedReturnFlight, setSelectedReturnFlight] = useState<any>(null);
 
     const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
     const [activeTab, setActiveTab] = useState<'booking' | 'travelers'>('booking');
@@ -149,6 +151,28 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
         checkinStatus: traveller.checkinStatusMap || {},
         fareDetails: traveller.FareDetails
     }));
+
+    const handleOnwardFlightSelect = (flight: any) => {
+        setSelectedOnwardFlight(flight);
+    };
+
+    const handleReturnFlightSelect = (flight: any) => {
+        setSelectedReturnFlight(flight);
+    };
+
+    // Combined flight selection for the entire round trip
+    const handleRoundTripConfirm = () => {
+        if (selectedOnwardFlight && selectedReturnFlight) {
+            const combinedFlight = {
+                ...selectedOnwardFlight,
+                return: selectedReturnFlight.return,
+                price: selectedOnwardFlight.price + selectedReturnFlight.price,
+                id: `${selectedOnwardFlight.id}_${selectedReturnFlight.id}`,
+                isRecommended: false
+            };
+            setSelectedFlight(combinedFlight);
+        }
+    };
 
     const allPnrs = originalTravellers.reduce((acc: any, traveller: any) => {
         if (traveller.pnrDetails) {
@@ -435,6 +459,7 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                 id: flight.flightKey || index + 1,
                                 airline: flight.airline || 'Unknown Airline',
                                 code: flight.flightNumber || 'N/A',
+                                flightNumber: flight.flightNumber,
                                 departureTime: flight.from?.time || 'N/A',
                                 arrivalTime: flight.to?.time || 'N/A',
                                 price: flight.price || currentPrice,
@@ -444,12 +469,11 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                 fromCity: flight.from?.city,
                                 toCity: flight.to?.city,
                                 duration: flight.duration || `${hours}h ${minutes}m`,
-                                departureDateTime: flight.from?.date,
-                                arrivalDateTime: flight.to?.date,
                                 isRecommended: index === 0,
                                 segments: flight.segments || [],
                                 flightKey: flight.flightKey,
                                 cabinClass: flight.cabinClass,
+                                date: flight.from?.date,
                                 departureDate: flight.from?.date,
                                 arrivalDate: flight.to?.date,
                                 departureDay: flight.from?.day,
@@ -459,108 +483,82 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         });
                     }
                 } else if (journeyType === 'round') {
-                    // Handle round trip flights - the API returns onward and return arrays
+                    // Handle round trip flights - separate onward and return
                     const onwardFlights = apiResponse.data.flights?.onward || [];
                     const returnFlights = apiResponse.data.flights?.return || [];
 
                     console.log('Onward flights:', onwardFlights.length);
                     console.log('Return flights:', returnFlights.length);
 
-                    // Create combinations of onward and return flights
-                    // For modification, we typically show available return flights for the selected onward date
-                    // or combine them based on user selection
+                    // Add onward flights with type 'onward'
+                    onwardFlights.forEach((flight: any, index: number) => {
+                        const durationMatch = flight.duration?.match(/(\d+)h\s*(\d*)m?/);
+                        const hours = durationMatch ? parseInt(durationMatch[1]) : 0;
+                        const minutes = durationMatch ? parseInt(durationMatch[2] || '0') : 0;
 
-                    if (returnFlights.length > 0) {
-                        // If there are return flights, create flight objects for each return flight
-                        // (assuming the onward date is already selected)
-                        returnFlights.forEach((returnFlight: any, index: number) => {
-                            // Find matching onward flight or use the first one as reference
-                            const onwardFlight = onwardFlights[0] || null;
+                        flights.push({
+                            id: flight.flightKey || `onward_${index + 1}`,
+                            airline: flight.airline,
+                            code: flight.flightNumber,
+                            flightNumber: flight.flightNumber,
+                            departureTime: flight.from?.time,
+                            arrivalTime: flight.to?.time,
+                            price: flight.price,
+                            stops: flight.stops || 0,
+                            from: flight.from?.airportCode,
+                            to: flight.to?.airportCode,
+                            fromCity: flight.from?.city,
+                            toCity: flight.to?.city,
+                            duration: flight.duration || `${hours}h ${minutes}m`,
+                            date: flight.from?.date,
+                            departureDate: flight.from?.date,
+                            arrivalDate: flight.to?.date,
+                            departureDay: flight.from?.day,
+                            arrivalDay: flight.to?.day,
+                            segments: flight.segments || [],
+                            flightKey: flight.flightKey,
+                            cabinClass: flight.cabinClass,
+                            type: 'onward',
+                            isOnward: true,
+                            isReturn: false,
+                            journeyType: 'round'
+                        });
+                    });
 
-                            flights.push({
-                                id: returnFlight.flightKey || `return_${index + 1}`,
-                                airline: returnFlight.airline,
-                                code: returnFlight.flightNumber,
-                                price: returnFlight.price,
-                                isRecommended: index === 0,
-                                cabinClass: returnFlight.cabinClass,
-                                duration: returnFlight.duration,
-                                stops: returnFlight.stops === 0 ? 'Non Stop' : `${returnFlight.stops} Stop`,
-                                journeyType: 'round',
-                                outbound: onwardFlight ? {
-                                    airline: onwardFlight.airline,
-                                    flightNumber: onwardFlight.flightNumber,
-                                    departureTime: onwardFlight.from?.time,
-                                    arrivalTime: onwardFlight.to?.time,
-                                    from: onwardFlight.from?.airportCode,
-                                    to: onwardFlight.to?.airportCode,
-                                    fromCity: onwardFlight.from?.city,
-                                    toCity: onwardFlight.to?.city,
-                                    duration: onwardFlight.duration,
-                                    stops: onwardFlight.stops === 0 ? 'Non Stop' : `${onwardFlight.stops} Stop`,
-                                    date: onwardFlight.from?.date,
-                                    segments: onwardFlight.segments || []
-                                } : {
-                                    airline: returnFlight.airline,
-                                    flightNumber: returnFlight.flightNumber,
-                                    departureTime: returnFlight.from?.time,
-                                    arrivalTime: returnFlight.to?.time,
-                                    from: returnFlight.from?.airportCode,
-                                    to: returnFlight.to?.airportCode,
-                                    fromCity: returnFlight.from?.city,
-                                    toCity: returnFlight.to?.city,
-                                    duration: returnFlight.duration,
-                                    stops: returnFlight.stops === 0 ? 'Non Stop' : `${returnFlight.stops} Stop`,
-                                    date: returnFlight.from?.date,
-                                    segments: returnFlight.segments || []
-                                },
-                                return: {
-                                    airline: returnFlight.airline,
-                                    flightNumber: returnFlight.flightNumber,
-                                    departureTime: returnFlight.from?.time,
-                                    arrivalTime: returnFlight.to?.time,
-                                    from: returnFlight.from?.airportCode,
-                                    to: returnFlight.to?.airportCode,
-                                    fromCity: returnFlight.from?.city,
-                                    toCity: returnFlight.to?.city,
-                                    duration: returnFlight.duration,
-                                    stops: returnFlight.stops === 0 ? 'Non Stop' : `${returnFlight.stops} Stop`,
-                                    date: returnFlight.from?.date,
-                                    segments: returnFlight.segments || []
-                                }
-                            });
+                    // Add return flights with type 'return'
+                    returnFlights.forEach((flight: any, index: number) => {
+                        const durationMatch = flight.duration?.match(/(\d+)h\s*(\d*)m?/);
+                        const hours = durationMatch ? parseInt(durationMatch[1]) : 0;
+                        const minutes = durationMatch ? parseInt(durationMatch[2] || '0') : 0;
+
+                        flights.push({
+                            id: flight.flightKey || `return_${index + 1}`,
+                            airline: flight.airline,
+                            code: flight.flightNumber,
+                            flightNumber: flight.flightNumber,
+                            departureTime: flight.from?.time,
+                            arrivalTime: flight.to?.time,
+                            price: flight.price,
+                            stops: flight.stops || 0,
+                            from: flight.from?.airportCode,
+                            to: flight.to?.airportCode,
+                            fromCity: flight.from?.city,
+                            toCity: flight.to?.city,
+                            duration: flight.duration || `${hours}h ${minutes}m`,
+                            date: flight.from?.date,
+                            departureDate: flight.from?.date,
+                            arrivalDate: flight.to?.date,
+                            departureDay: flight.from?.day,
+                            arrivalDay: flight.to?.day,
+                            segments: flight.segments || [],
+                            flightKey: flight.flightKey,
+                            cabinClass: flight.cabinClass,
+                            type: 'return',
+                            isOnward: false,
+                            isReturn: true,
+                            journeyType: 'round'
                         });
-                    } else if (onwardFlights.length > 0) {
-                        // If only onward flights available
-                        onwardFlights.forEach((onwardFlight: any, index: number) => {
-                            flights.push({
-                                id: onwardFlight.flightKey || index + 1,
-                                airline: onwardFlight.airline,
-                                code: onwardFlight.flightNumber,
-                                price: onwardFlight.price,
-                                isRecommended: index === 0,
-                                cabinClass: onwardFlight.cabinClass,
-                                duration: onwardFlight.duration,
-                                stops: onwardFlight.stops === 0 ? 'Non Stop' : `${onwardFlight.stops} Stop`,
-                                journeyType: 'round',
-                                outbound: {
-                                    airline: onwardFlight.airline,
-                                    flightNumber: onwardFlight.flightNumber,
-                                    departureTime: onwardFlight.from?.time,
-                                    arrivalTime: onwardFlight.to?.time,
-                                    from: onwardFlight.from?.airportCode,
-                                    to: onwardFlight.to?.airportCode,
-                                    fromCity: onwardFlight.from?.city,
-                                    toCity: onwardFlight.to?.city,
-                                    duration: onwardFlight.duration,
-                                    stops: onwardFlight.stops === 0 ? 'Non Stop' : `${onwardFlight.stops} Stop`,
-                                    date: onwardFlight.from?.date,
-                                    segments: onwardFlight.segments || []
-                                },
-                                return: null
-                            });
-                        });
-                    }
+                    });
                 } else if (journeyType === 'multi') {
                     // Handle multi-city flights
                     const flightResults = apiResponse.data.flights;
@@ -637,9 +635,18 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
     };
 
     const handleConfirmModification = async () => {
-        if (!selectedDate || !selectedFlight) {
-            alert('Please select a new date and flight');
-            return;
+        const journeyType = getJourneyType();
+
+        if (journeyType === 'round') {
+            if (!selectedDate || !selectedOnwardFlight || !selectedReturnFlight) {
+                alert('Please select a new date, onward flight, and return flight');
+                return;
+            }
+        } else {
+            if (!selectedDate || !selectedFlight) {
+                alert('Please select a new date and flight');
+                return;
+            }
         }
 
         if (!validateTravelers()) {
@@ -650,27 +657,49 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
 
         setIsLoading(true);
         try {
-            const modificationData = {
-                bookingId: bookingId,
-                newDate: selectedDate.date,
-                newFlight: {
-                    airline: selectedFlight.airline,
-                    flightNumber: selectedFlight.code,
-                    departureTime: selectedFlight.departureTime,
-                    price: selectedFlight.price,
-                    from: selectedFlight.from,
-                    to: selectedFlight.to,
-                    duration: selectedFlight.duration,
-                    segments: selectedFlight.segments
-                },
-                additionalAmount: calculateAdditionalPayable(),
-                refundAmount: calculateRefundAmount(),
-                originalAmount: currentPrice,
-                newAmount: selectedFlight.price,
-                passengers: travelers,
-                originalPassengers: passengerDetails,
-                journeyType: getJourneyType()
-            };
+            let modificationData;
+
+            if (journeyType === 'round') {
+                const totalPrice = selectedOnwardFlight.price + selectedReturnFlight.price;
+                modificationData = {
+                    bookingId: bookingId,
+                    newDate: selectedDate.date,
+                    newFlight: {
+                        onward: selectedOnwardFlight,
+                        return: selectedReturnFlight,
+                        totalPrice: totalPrice
+                    },
+                    additionalAmount: totalPrice > currentPrice ? totalPrice - currentPrice : 0,
+                    refundAmount: currentPrice > totalPrice ? currentPrice - totalPrice : 0,
+                    originalAmount: currentPrice,
+                    newAmount: totalPrice,
+                    passengers: travelers,
+                    originalPassengers: passengerDetails,
+                    journeyType: 'round'
+                };
+            } else {
+                modificationData = {
+                    bookingId: bookingId,
+                    newDate: selectedDate.date,
+                    newFlight: {
+                        airline: selectedFlight.airline,
+                        flightNumber: selectedFlight.code,
+                        departureTime: selectedFlight.departureTime,
+                        price: selectedFlight.price,
+                        from: selectedFlight.from,
+                        to: selectedFlight.to,
+                        duration: selectedFlight.duration,
+                        segments: selectedFlight.segments
+                    },
+                    additionalAmount: calculateAdditionalPayable(),
+                    refundAmount: calculateRefundAmount(),
+                    originalAmount: currentPrice,
+                    newAmount: selectedFlight.price,
+                    passengers: travelers,
+                    originalPassengers: passengerDetails,
+                    journeyType: journeyType
+                };
+            }
 
             await onConfirm(modificationData);
             onClose();
@@ -688,15 +717,9 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
 
         switch (journeyType) {
             case 'round':
-                return (
-                    <ModificationRoundTripFlightCard
-                        key={flight.id || index}
-                        flight={flightWithJourneyType}
-                        currentPrice={currentPrice}
-                        isSelected={selectedFlight?.id === flight.id}
-                        onSelect={() => handleFlightSelect(flight)}
-                    />
-                );
+                // For round trip, we don't render individual cards here anymore
+                // Instead we'll render them separately in the main return
+                return null;
             case 'multi':
                 return (
                     <ModificationMultiCityFlightCard
@@ -1087,7 +1110,120 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                                         <div className="text-center py-8 bg-yellow-50 rounded-lg">
                                             <p className="text-yellow-600">No flights available for selected date</p>
                                         </div>
+                                    ) : getJourneyType() === 'round' ? (
+                                        // Two-column layout for round trip
+                                        <div>
+                                            {/* Onward and Return Flight Selection */}
+                                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                                {/* Onward Flights Column */}
+                                                <div>
+                                                    <div className="sticky top-0 bg-white pt-2 pb-4 z-10">
+                                                        <div className="flex items-center justify-between mb-4">
+                                                            <h4 className="text-md font-semibold text-blue-600 flex items-center gap-2">
+                                                                <span className="inline-block w-2 h-2 bg-blue-600 rounded-full"></span>
+                                                                Onward Flights
+                                                            </h4>
+                                                            <span className="text-xs text-gray-500">
+                                                                {availableFlights.filter(f => !f.isReturn).length} flights available
+                                                            </span>
+                                                        </div>
+                                                        <div className="border-b border-gray-200"></div>
+                                                    </div>
+                                                    <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                                                        {availableFlights
+                                                            .filter(flight => !flight.isReturn)
+                                                            .map((flight, index) => (
+                                                                <ModificationRoundTripFlightCard
+                                                                    key={flight.id || index}
+                                                                    flight={{ ...flight, journeyType: 'round', isOnward: true }}
+                                                                    currentPrice={currentPrice}
+                                                                    isSelected={selectedOnwardFlight?.id === flight.id}
+                                                                    onSelect={() => handleOnwardFlightSelect(flight)}
+                                                                />
+                                                            ))}
+                                                        {availableFlights.filter(f => !f.isReturn).length === 0 && (
+                                                            <div className="text-center py-8 bg-gray-50 rounded-lg">
+                                                                <p className="text-gray-500">No onward flights available</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Return Flights Column */}
+                                                <div>
+                                                    <div className="sticky top-0 bg-white pt-2 pb-4 z-10">
+                                                        <div className="flex items-center justify-between mb-4">
+                                                            <h4 className="text-md font-semibold text-green-600 flex items-center gap-2">
+                                                                <span className="inline-block w-2 h-2 bg-green-600 rounded-full"></span>
+                                                                Return Flights
+                                                            </h4>
+                                                            <span className="text-xs text-gray-500">
+                                                                {availableFlights.filter(f => f.isReturn).length} flights available
+                                                            </span>
+                                                        </div>
+                                                        <div className="border-b border-gray-200"></div>
+                                                    </div>
+                                                    <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                                                        {availableFlights
+                                                            .filter(flight => flight.isReturn)
+                                                            .map((flight, index) => (
+                                                                <ModificationRoundTripFlightCard
+                                                                    key={flight.id || index}
+                                                                    flight={{ ...flight, journeyType: 'round', isReturn: true }}
+                                                                    currentPrice={currentPrice}
+                                                                    isSelected={selectedReturnFlight?.id === flight.id}
+                                                                    onSelect={() => handleReturnFlightSelect(flight)}
+                                                                />
+                                                            ))}
+                                                        {availableFlights.filter(f => f.isReturn).length === 0 && (
+                                                            <div className="text-center py-8 bg-gray-50 rounded-lg">
+                                                                <p className="text-gray-500">No return flights available</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Selected Flight Summary */}
+                                            {(selectedOnwardFlight || selectedReturnFlight) && (
+                                                <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                                    <h5 className="font-semibold text-gray-900 mb-3">Selected Flights Summary</h5>
+                                                    <div className="space-y-2">
+                                                        {selectedOnwardFlight && (
+                                                            <div className="flex justify-between items-center text-sm">
+                                                                <span className="text-gray-600">Onward Flight:</span>
+                                                                <span className="font-medium">
+                                                                    {selectedOnwardFlight.airline} {selectedOnwardFlight.code} - {selectedOnwardFlight.from} → {selectedOnwardFlight.to}
+                                                                </span>
+                                                                <span className="font-bold text-green-600">{formatCurrency(selectedOnwardFlight.price)}</span>
+                                                            </div>
+                                                        )}
+                                                        {selectedReturnFlight && (
+                                                            <div className="flex justify-between items-center text-sm">
+                                                                <span className="text-gray-600">Return Flight:</span>
+                                                                <span className="font-medium">
+                                                                    {selectedReturnFlight.airline} {selectedReturnFlight.code} - {selectedReturnFlight.from} → {selectedReturnFlight.to}
+                                                                </span>
+                                                                <span className="font-bold text-green-600">{formatCurrency(selectedReturnFlight.price)}</span>
+                                                            </div>
+                                                        )}
+                                                        {selectedOnwardFlight && selectedReturnFlight && (
+                                                            <>
+                                                                <div className="border-t border-blue-200 my-2"></div>
+                                                                <div className="flex justify-between items-center">
+                                                                    <span className="font-semibold text-gray-900">Total Price:</span>
+                                                                    <span className="text-2xl font-bold text-green-600">
+                                                                        {formatCurrency(selectedOnwardFlight.price + selectedReturnFlight.price)}
+                                                                    </span>
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
                                     ) : (
+                                        // Regular layout for oneway and multi-city
                                         <div className="space-y-3 max-h-[500px] overflow-y-auto">
                                             {availableFlights.map((flight, index) => renderFlightCard(flight, index))}
                                         </div>
@@ -1126,7 +1262,15 @@ const FlightModificationModal = ({ bookingData, originalBooking, onClose, onConf
                         </button>
                         <button
                             onClick={handleConfirmModification}
-                            disabled={!selectedDate || !selectedFlight || isLoading || (activeTab === 'booking' && !selectedFlight)}
+                            disabled={
+                                isLoading ||
+                                (activeTab === 'booking' &&
+                                    (getJourneyType() === 'round'
+                                        ? (!selectedDate || !selectedOnwardFlight || !selectedReturnFlight)
+                                        : (!selectedDate || !selectedFlight)
+                                    )
+                                )
+                            }
                             className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isLoading ? (
