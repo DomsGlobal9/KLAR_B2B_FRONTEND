@@ -4,6 +4,7 @@ import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal'
 import { confirmCancellation } from '@/api/flights.api';
 import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 import TripjackBookingDetailsModal from './TripjackBookingDetailsModal';
+import BookingModificationModal from '../../../features/flights/components/Modification/BookingModificationModal'
 
 const getStatusColor = (status: any) => {
     const statusString = typeof status === 'string' ? status : '';
@@ -75,6 +76,8 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     const [showTripjackModal, setShowTripjackModal] = useState(false);
     const [tripjackBookingData, setTripjackBookingData] = useState(null);
     const [loadingDetails, setLoadingDetails] = useState(false);
+    const [showModificationModal, setShowModificationModal] = useState(false);
+    const [modificationData, setModificationData] = useState(null);
 
     const handleFetchFullDetails = async () => {
         setLoadingDetails(true);
@@ -210,8 +213,8 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
             const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
 
-            setTripjackBookingData(response);
-            setShowTripjackModal(true);
+            setModificationData(response);
+            setShowModificationModal(true);
         } catch (error) {
             console.error('Error fetching booking details for modification:', error);
             alert('Failed to fetch booking details for modification. Please try again.');
@@ -484,6 +487,21 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                         setTripjackBookingData(null);
                     }}
                     onCancelSuccess={onCancelSuccess}
+                />
+            )}
+
+            {showModificationModal && modificationData && (
+                <BookingModificationModal
+                    booking={modificationData}
+                    onClose={() => {
+                        setShowModificationModal(false);
+                        setModificationData(null);
+                    }}
+                    onModificationSubmit={() => {
+                        // Refresh the booking details after modification
+                        console.log('Modification submitted successfully');
+                        // You can add a refresh callback here
+                    }}
                 />
             )}
         </>

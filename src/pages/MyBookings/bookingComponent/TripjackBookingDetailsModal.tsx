@@ -3,6 +3,7 @@ import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
 import { confirmCancellation } from '@/api/flights.api';
 import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import BookingModificationModal from '../../../features/flights/components/Modification/BookingModificationModal'
 
 const getStatusColor = (status: any) => {
     const statusString = typeof status === 'string' ? status : '';
@@ -59,6 +60,9 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     const [isCancelling, setIsCancelling] = useState(false);
     const [cancellationError, setCancellationError] = useState(null);
     const [expandedSegment, setExpandedSegment] = useState(null);
+    const [showModificationModal, setShowModificationModal] = useState(false);
+    const [modificationData, setModificationData] = useState(null);
+    const [loadingDetails, setLoadingDetails] = useState(false);
 
     if (!booking) {
         return (
@@ -119,31 +123,28 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     };
 
     const handleModification = async () => {
+        setLoadingDetails(true);
         try {
+            // Get booking ID from the correct location (order object)
             const bookingId = order?.BookingId || order?.bookingId;
+
             if (!bookingId) {
-                console.error('No booking ID found');
+                console.error('No booking ID found. Order object:', order);
                 alert('Booking ID not found');
                 return;
             }
 
-            console.log('Fetching details for modification from Tripjack modal:', bookingId);
+            console.log('Fetching details for modification - Booking ID:', bookingId);
 
             const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
 
-            // Close current modal and let parent reopen with fresh data
-            onClose();
-
-            // Small delay to ensure modal closes before opening new one
-            setTimeout(() => {
-                // The parent (BookingDetailsModal) will handle opening the new modal
-                // You might want to trigger a refresh in parent
-                alert('Booking details refreshed!');
-            }, 100);
-
+            setModificationData(response);
+            setShowModificationModal(true);
         } catch (error) {
             console.error('Error fetching booking details for modification:', error);
-            alert('Failed to fetch updated booking details. Please try again.');
+            alert('Failed to fetch booking details for modification. Please try again.');
+        } finally {
+            setLoadingDetails(false);
         }
     };
 
@@ -453,9 +454,17 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
                         <button
                             onClick={handleModification}
-                            className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                            disabled={loadingDetails}
+                            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Modification
+                            {loadingDetails ? (
+                                <span className="flex items-center justify-center gap-2">
+                                    <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                    Loading...
+                                </span>
+                            ) : (
+                                'Modification'
+                            )}
                         </button>
                     </div>
 
@@ -483,6 +492,21 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                     error={cancellationError}
                     remarks={cancellationRemarks}
                     bookingId={order?.BookingId || order?.bookingId}
+                />
+            )}
+
+            {showModificationModal && modificationData && (
+                <BookingModificationModal
+                    booking={modificationData}
+                    onClose={() => {
+                        setShowModificationModal(false);
+                        setModificationData(null);
+                    }}
+                    onModificationSubmit={() => {
+                        console.log('Modification submitted successfully');
+                        // Refresh the booking list or show success message
+                        alert('Modification request submitted successfully!');
+                    }}
                 />
             )}
         </div>
