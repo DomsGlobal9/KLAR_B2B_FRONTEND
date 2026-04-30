@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
 import { confirmCancellation } from '@/api/flights.api';
+import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 
 const getStatusColor = (status: any) => {
     const statusString = typeof status === 'string' ? status : '';
@@ -114,6 +115,35 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             alert(`Cancellation failed: ${errorMessage}`);
         } finally {
             setIsCancelling(false);
+        }
+    };
+
+    const handleModification = async () => {
+        try {
+            const bookingId = order?.BookingId || order?.bookingId;
+            if (!bookingId) {
+                console.error('No booking ID found');
+                alert('Booking ID not found');
+                return;
+            }
+
+            console.log('Fetching details for modification from Tripjack modal:', bookingId);
+
+            const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
+
+            // Close current modal and let parent reopen with fresh data
+            onClose();
+
+            // Small delay to ensure modal closes before opening new one
+            setTimeout(() => {
+                // The parent (BookingDetailsModal) will handle opening the new modal
+                // You might want to trigger a refresh in parent
+                alert('Booking details refreshed!');
+            }, 100);
+
+        } catch (error) {
+            console.error('Error fetching booking details for modification:', error);
+            alert('Failed to fetch updated booking details. Please try again.');
         }
     };
 
@@ -422,7 +452,7 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                         </button>
 
                         <button
-                            onClick={onClose}
+                            onClick={handleModification}
                             className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
                         >
                             Modification

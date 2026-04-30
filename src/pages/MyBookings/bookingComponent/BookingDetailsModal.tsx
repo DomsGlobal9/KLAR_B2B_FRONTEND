@@ -43,6 +43,8 @@ const formatDateTime = (dateTimeString: string) => {
     });
 };
 
+
+
 const getPassengerNames = (travellers: any[]) => {
     if (!travellers || travellers.length === 0) return 'N/A';
     return travellers.map((t: any) => `${t.title || ''} ${t.firstName || ''} ${t.lastName || ''}`.trim()).join(', ');
@@ -191,6 +193,30 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             alert(`Cancellation failed: ${errorMessage}`);
         } finally {
             setIsCancelling(false);
+        }
+    };
+
+    const handleModification = async () => {
+        setLoadingDetails(true);
+        try {
+            const bookingId = booking?.bookingId;
+            if (!bookingId) {
+                console.error('No booking ID found');
+                alert('Booking ID not found');
+                return;
+            }
+
+            console.log('Fetching details for modification:', bookingId);
+
+            const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
+
+            setTripjackBookingData(response);
+            setShowTripjackModal(true);
+        } catch (error) {
+            console.error('Error fetching booking details for modification:', error);
+            alert('Failed to fetch booking details for modification. Please try again.');
+        } finally {
+            setLoadingDetails(false);
         }
     };
 
@@ -409,10 +435,18 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                             </button>
 
                             <button
-                                onClick={onClose}
-                                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                                onClick={handleModification}
+                                disabled={loadingDetails}
+                                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Modification
+                                {loadingDetails ? (
+                                    <span className="flex items-center justify-center gap-2">
+                                        <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                        Loading...
+                                    </span>
+                                ) : (
+                                    'Modification'
+                                )}
                             </button>
                         </div>
                     </div>
