@@ -1,16 +1,16 @@
 import { useState, useEffect } from 'react';
-import { 
-    ChevronDown, 
-    Car, 
-    User, 
-    Mail, 
-    Phone, 
-    FileText, 
-    Plus, 
-    CreditCard, 
-    CheckCircle2, 
-    Clock, 
-    Shield, 
+import {
+    ChevronDown,
+    Car,
+    User,
+    Mail,
+    Phone,
+    FileText,
+    Plus,
+    CreditCard,
+    CheckCircle2,
+    Clock,
+    Shield,
     Info,
     ChevronRight,
     MapPin,
@@ -50,6 +50,7 @@ export default function CabReviewPage() {
     const [selectedPayment, setSelectedPayment] = useState('wallet'); // default to wallet
     const [markups, setMarkups] = useState<any[]>([]);
     const [showInsufficientBalanceModal, setShowInsufficientBalanceModal] = useState(false);
+    const [bookingError, setBookingError] = useState<string | null>(null);
 
     useEffect(() => {
         const storedCab = sessionStorage.getItem('selectedCab');
@@ -79,6 +80,26 @@ export default function CabReviewPage() {
         fetchMarkups();
     }, [navigate, token]);
 
+    const getMarkupForService = (serviceType: string) => {
+        if (!Array.isArray(markups)) return { percentage: 0, fixed: 0 };
+        const markup = markups.find(m => m?.serviceType === serviceType);
+        if (!markup) return { percentage: 0, fixed: 0 };
+        return {
+            percentage: markup.percentageMarkup || 0,
+            fixed: markup.fixedMarkup || 0
+        };
+    };
+
+    const baseFare = Number(selectedCab?.price || selectedCab?.rawQuote?.pricing?.totalAmount || selectedCab?.rawQuote?.fareBreakup?.totalFare || 0);
+    const cabTax = Number(selectedCab?.tax || selectedCab?.rawQuote?.pricing?.totalTax || selectedCab?.rawQuote?.fareBreakup?.totalTax || 0);
+    const cabPrice = baseFare + cabTax;
+    const cabMarkupDetails = getMarkupForService('CABS');
+    const cabMarkupDisplay = cabMarkupDetails.percentage > 0 
+        ? `${cabMarkupDetails.percentage}%` 
+        : `₹${cabMarkupDetails.fixed}`;
+    const cabMarkupAmount = (cabPrice * cabMarkupDetails.percentage / 100) + cabMarkupDetails.fixed;
+    const finalCabPrice = cabPrice + cabMarkupAmount;
+
     const fetchMarkups = async () => {
         try {
             const response = await getMyMarkups('CABS');
@@ -102,10 +123,10 @@ export default function CabReviewPage() {
     };
 
     // Removed hardcoded travellersList for strictly dynamic behavior
-    const travellersList: any[] = []; 
+    const travellersList: any[] = [];
 
     const toggleAddon = (id: string) => {
-        setSelectedAddons(prev => 
+        setSelectedAddons(prev =>
             prev.includes(id) ? prev.filter(a => a !== id) : [...prev, id]
         );
     };
@@ -126,6 +147,7 @@ export default function CabReviewPage() {
         if (!confirmed || !selectedCab || !searchParams) return;
 
         setIsSubmitting(true);
+        setBookingError(null);
         try {
             const totalAmount = finalCabPrice;
 
@@ -155,9 +177,18 @@ export default function CabReviewPage() {
             const netAmount = Number(q.fareBreakup?.totalFare || q.pricing?.totalAmount || selectedCab?.price || 0);
             const grossAmount = netAmount + taxAmount;
 
+            // Ensure date is in a format both TripJack and JS can parse (YYYY-MM-DD HH:mm)
+            let formattedPickupDate = searchParams.pickupDate;
+            if (formattedPickupDate.includes('-') && formattedPickupDate.split('-')[0].length === 2) {
+                // Convert DD-MM-YYYY to YYYY-MM-DD
+                const [d, m, y_h] = formattedPickupDate.split('-');
+                const [y, h_m] = y_h.split(' ');
+                formattedPickupDate = `${y}-${m}-${d} ${h_m}`;
+            }
+
             const bookingPayload = {
                 journeyInfo: {
-                    pickupDateTime: searchParams.pickupDate.replace(' ', 'T') + ':00',
+                    pickupDateTime: formattedPickupDate.replace(' ', 'T') + ':00',
                     journeyType: (searchParams.journeyType || 'airport_transfer').toUpperCase(),
                     tripType: (searchParams.tripType || 'oneway').toUpperCase(),
                     passengers: Number(searchParams.passengers || 1),
@@ -211,10 +242,39 @@ export default function CabReviewPage() {
 
             console.log('Sending booking request:', bookingPayload);
             const response = await createCabBooking(bookingPayload);
-            setBookingSuccess(response);
-        } catch (error) {
+            console.log('Booking API response:', response);
+
+            // Extract booking ID from various possible response shapes
+            const bookingId =
+                response?.data?.id ||
+                response?.data?.bookingId ||
+                response?.id ||
+                response?.bookingId ||
+                response?.data?.data?.id ||
+                response?.data?.data?.bookingId ||
+                `BK-${Date.now()}`;
+
+            // Store for success screen
+            setBookingSuccess({
+                bookingId,
+                from: typeof searchParams?.from === 'string'
+                    ? searchParams.from.split(',')[0]
+                    : (searchParams?.from?.address?.city || 'Origin'),
+                to: typeof searchParams?.to === 'string'
+                    ? searchParams.to.split(',')[0]
+                    : (searchParams?.to?.address?.city || 'Destination'),
+                vehicleName: selectedCab?.vehicleName || 'Your Vehicle',
+                amount: Math.round(finalCabPrice),
+                passenger: `${travellerForm.firstName} ${travellerForm.lastName}`.trim(),
+                pickupDate: searchParams.pickupDate,
+            });
+        } catch (error: any) {
             console.error('Booking failed:', error);
-            alert('Failed to process booking. Please try again.');
+            const errMsg =
+                error?.response?.data?.message ||
+                error?.message ||
+                'Failed to process booking. Please try again.';
+            setBookingError(errMsg);
         } finally {
             setIsSubmitting(false);
         }
@@ -230,48 +290,197 @@ export default function CabReviewPage() {
 
     if (bookingSuccess) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-               <div className="bg-white rounded-3xl p-12 shadow-2xl max-w-lg w-full text-center border border-gray-100 flex flex-col items-center">
-                  <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mb-8 animate-bounce">
-                     <CheckCircle2 className="w-12 h-12 text-green-500" />
-                  </div>
-                  <h1 className="text-3xl font-black text-gray-900 mb-4">Booking Successful!</h1>
-                  <p className="text-gray-500 font-medium mb-8">
-                     Your trip from <span className="text-gray-900 font-bold">{typeof searchParams?.from === 'string' ? searchParams.from.split(',')[0] : (searchParams?.from?.address?.city || 'Origin')}</span> to <span className="text-gray-900 font-bold">{typeof searchParams?.to === 'string' ? searchParams.to.split(',')[0] : (searchParams?.to?.address?.city || 'Destination')}</span> has been confirmed.
-                  </p>
-                  <div className="w-full bg-gray-50 rounded-2xl p-6 mb-8 text-left border border-gray-100 italic font-medium text-gray-600 text-sm">
-                     "Your driver details will be shared 24 hours before your trip via email and SMS."
-                  </div>
-                  <button 
-                    onClick={() => navigate('/dashboard')}
-                    className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl shadow-xl hover:bg-blue-700 transition-all active:scale-95"
-                  >
-                    Go Back to Dashboard
-                  </button>
-               </div>
+            <div className="min-h-screen bg-gray-50 flex flex-col pt-16 font-outfit">
+                <MainNavbar activeService="cabs" />
+                
+                <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+                    <div className="bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 overflow-hidden">
+                        {/* Status Banner */}
+                        <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-8 py-12 text-center text-white relative">
+                            <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+                                <Search className="w-64 h-64 absolute -top-20 -left-20 rotate-12" />
+                                <Car className="w-64 h-64 absolute -bottom-20 -right-20 -rotate-12" />
+                            </div>
+                            
+                            <div className="relative z-10 flex flex-col items-center">
+                                <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30 animate-bounce">
+                                    <CheckCircle2 className="w-10 h-10 text-white" />
+                                </div>
+                                <h1 className="text-4xl font-black mb-2 tracking-tight">Booking Confirmed!</h1>
+                                <p className="text-white/80 font-medium">Your ride is reserved and ready for departure.</p>
+                                
+                                <div className="mt-8 flex items-center gap-2 bg-black/10 backdrop-blur-sm px-6 py-2 rounded-full border border-white/10">
+                                    <span className="text-xs font-bold uppercase tracking-widest text-white/60">Booking ID:</span>
+                                    <span className="text-sm font-black">{bookingSuccess.bookingId}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-8 md:p-12">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                                {/* Left Side: Route & Details */}
+                                <div className="space-y-10">
+                                    <section>
+                                        <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-6">Route Information</h3>
+                                        <div className="relative pl-8">
+                                            <div className="absolute left-0 top-1 bottom-1 w-0.5 bg-gray-100">
+                                                <div className="absolute top-0 -left-[5px] w-2.5 h-2.5 rounded-full bg-blue-500 border-4 border-white shadow-sm" />
+                                                <div className="absolute bottom-0 -left-[5px] w-2.5 h-2.5 rounded-full bg-emerald-500 border-4 border-white shadow-sm" />
+                                            </div>
+                                            <div className="space-y-8">
+                                                <div>
+                                                    <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup From</p>
+                                                    <p className="font-bold text-gray-900 leading-tight">{bookingSuccess.from}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop To</p>
+                                                    <p className="font-bold text-gray-900 leading-tight">{bookingSuccess.to}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <section className="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+                                        <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Vehicle Details</h3>
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center p-2 shadow-sm">
+                                                <Car className="w-8 h-8 text-blue-500" />
+                                            </div>
+                                            <div>
+                                                <p className="font-black text-gray-900">{bookingSuccess.vehicleName}</p>
+                                                <p className="text-xs font-bold text-gray-500 uppercase">{searchParams?.journeyType?.replace('_', ' ') || 'CITY TRANSFER'}</p>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <section className="space-y-4">
+                                        <div className="flex items-center gap-3 text-sm text-gray-600">
+                                            <Clock className="w-4 h-4 text-blue-500" />
+                                            <span className="font-bold">Date & Time:</span>
+                                            <span className="font-medium">{bookingSuccess.pickupDate}</span>
+                                        </div>
+                                        <div className="flex items-center gap-3 text-sm text-gray-600">
+                                            <User className="w-4 h-4 text-blue-500" />
+                                            <span className="font-bold">Passenger:</span>
+                                            <span className="font-medium">{bookingSuccess.passenger}</span>
+                                        </div>
+                                    </section>
+                                </div>
+
+                                {/* Right Side: Fare Summary & Actions */}
+                                <div className="space-y-8">
+                                    <div className="bg-orange-50 rounded-[2rem] p-8 border border-orange-100">
+                                        <h3 className="text-[10px] font-black text-orange-400 uppercase tracking-[0.2em] mb-6">Payment Summary</h3>
+                                        <div className="space-y-4 mb-6">
+                                            <div className="flex justify-between text-sm">
+                                                <span className="font-bold text-orange-900/60 uppercase">Total Fare Paid</span>
+                                                <span className="font-black text-orange-900 text-xl">₹{(bookingSuccess?.amount || 0).toLocaleString()}</span>
+                                            </div>
+                                            <div className="flex justify-between text-[10px]">
+                                                <span className="font-bold text-orange-400 uppercase">Payment Mode</span>
+                                                <span className="font-bold text-orange-600 uppercase">Wallet</span>
+                                            </div>
+                                        </div>
+                                        <div className="pt-6 border-t border-orange-200 flex items-center gap-3">
+                                            <div className="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center">
+                                                <CheckCircle2 className="w-4 h-4 text-white" />
+                                            </div>
+                                            <p className="text-[11px] font-bold text-orange-800 leading-tight">
+                                                Payment processed successfully. No further action required.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-blue-50 rounded-[2rem] p-8 border border-blue-100">
+                                        <div className="flex gap-4">
+                                            <div className="mt-1">
+                                                <Info className="w-5 h-5 text-blue-500" />
+                                            </div>
+                                            <div>
+                                                <h4 className="font-black text-blue-900 text-sm mb-1 uppercase tracking-wider">Next Steps</h4>
+                                                <p className="text-[11px] text-blue-700/70 font-medium leading-relaxed">
+                                                    Your driver details and vehicle number will be shared 24 hours prior to your pickup via SMS and Email.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-col gap-3">
+                                        <button 
+                                            onClick={() => navigate('/dashboard')}
+                                            className="w-full bg-blue-600 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95 flex items-center justify-center gap-2"
+                                        >
+                                            Return to Home
+                                            <ArrowRight className="w-4 h-4" />
+                                        </button>
+                                        <button 
+                                            onClick={() => navigate('/my-bookings')}
+                                            className="w-full bg-gray-50 text-gray-500 font-bold py-5 rounded-2xl border border-gray-100 hover:bg-white hover:border-gray-200 transition-all"
+                                        >
+                                            View My Bookings
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+                <Footer />
             </div>
         );
     }
 
-    const getMarkupForService = (serviceType: string) => {
-        if (!Array.isArray(markups)) return { percentage: 0, fixed: 0 };
-        const markup = markups.find(m => m?.serviceType === serviceType);
-        if (!markup) return { percentage: 0, fixed: 0 };
-        return {
-            percentage: markup.percentageMarkup || 0,
-            fixed: markup.fixedMarkup || 0
-        };
-    };
+    if (bookingError) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex flex-col pt-16 font-outfit">
+                <MainNavbar activeService="cabs" />
+                
+                <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+                    <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 overflow-hidden text-center">
+                        <div className="bg-gradient-to-r from-red-500 to-rose-600 p-12 text-white flex flex-col items-center">
+                            <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30">
+                                <AlertCircle className="w-10 h-10 text-white" />
+                            </div>
+                            <h1 className="text-3xl font-black mb-2 tracking-tight">Booking Failed</h1>
+                            <p className="text-white/80 font-medium">We encountered an issue while processing your request.</p>
+                        </div>
+                        
+                        <div className="p-10 space-y-8">
+                            <div className="bg-red-50 rounded-2xl p-6 border border-red-100">
+                                <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-2">Error Details</p>
+                                <p className="text-sm font-bold text-red-900 leading-relaxed">
+                                    {String(bookingError)}
+                                </p>
+                            </div>
 
-    const baseFare = Number(selectedCab?.price || selectedCab?.rawQuote?.pricing?.totalAmount || selectedCab?.rawQuote?.fareBreakup?.totalFare || 0);
-    const cabTax = Number(selectedCab?.tax || selectedCab?.rawQuote?.pricing?.totalTax || selectedCab?.rawQuote?.fareBreakup?.totalTax || 0);
-    const cabPrice = baseFare + cabTax;
-    const cabMarkupDetails = getMarkupForService('CABS');
-    const cabMarkupDisplay = cabMarkupDetails.percentage > 0 
-        ? `${cabMarkupDetails.percentage}%` 
-        : `₹${cabMarkupDetails.fixed}`;
-    const cabMarkupAmount = (cabPrice * cabMarkupDetails.percentage / 100) + cabMarkupDetails.fixed;
-    const finalCabPrice = cabPrice + cabMarkupAmount;
+                            <p className="text-xs text-gray-400 font-medium leading-relaxed">
+                                Don't worry, if any amount was deducted from your wallet, it will be refunded automatically within 24 hours.
+                            </p>
+
+                            <div className="flex flex-col gap-3">
+                                <button 
+                                    onClick={() => setBookingError(null)}
+                                    className="w-full bg-blue-600 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95 flex items-center justify-center gap-2"
+                                >
+                                    Try Again
+                                    <ArrowRight className="w-4 h-4" />
+                                </button>
+                                <button 
+                                    onClick={() => navigate('/dashboard')}
+                                    className="w-full bg-gray-50 text-gray-500 font-bold py-5 rounded-2xl border border-gray-100 hover:bg-white hover:border-gray-200 transition-all"
+                                >
+                                    Return to Home
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+                <Footer />
+            </div>
+        );
+    }
+
+
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col pt-16 font-outfit">
@@ -290,17 +499,17 @@ export default function CabReviewPage() {
 
             <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    
+
                     {/* Left Column: Details & Forms */}
                     <div className="lg:col-span-8 space-y-6">
-                        
+
                         {/* Header Summary */}
                         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                                 <div className="space-y-1">
                                     <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                                        {searchParams?.journeyType === 'airport_transfer' ? 'Airport Transfers' : (searchParams?.journeyType ? String(searchParams.journeyType).toUpperCase() : 'CITY TRANSFER')} 
-                                        <span className="text-gray-300 mx-2">|</span> 
+                                        {searchParams?.journeyType === 'airport_transfer' ? 'Airport Transfers' : (searchParams?.journeyType ? String(searchParams.journeyType).toUpperCase() : 'CITY TRANSFER')}
+                                        <span className="text-gray-300 mx-2">|</span>
                                         <span className="text-gray-500 text-lg font-semibold">{searchParams?.tripType === 'round_trip' ? 'Round Trip' : 'One Way'}</span>
                                     </h1>
                                     <div className="flex items-center gap-2 text-sm text-blue-500 font-medium">
@@ -339,10 +548,10 @@ export default function CabReviewPage() {
                         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-8">
                             <div className="w-full sm:w-48 h-32 bg-gray-50 rounded-xl flex items-center justify-center p-4 relative group overflow-hidden shrink-0">
                                 <span className="absolute top-2 left-2 bg-gray-100 text-[10px] font-bold px-2 py-0.5 rounded tracking-widest text-gray-500 uppercase">{selectedCab?.vehicleType || 'Cab'}</span>
-                                <img 
-                                    src={selectedCab?.image || ''} 
-                                    alt={selectedCab?.vehicleName || 'Vehicle'} 
-                                    className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-500" 
+                                <img
+                                    src={selectedCab?.image || ''}
+                                    alt={selectedCab?.vehicleName || 'Vehicle'}
+                                    className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-500"
                                 />
                             </div>
                             <div className="flex-1 flex flex-col justify-between">
@@ -370,7 +579,7 @@ export default function CabReviewPage() {
                                     <button className="text-blue-500 text-xs font-bold hover:underline underline-offset-4 transition-all">View policies</button>
                                 </div>
                                 <div className="mt-4 sm:mt-0 pt-4 sm:pt-0 sm:text-right">
-                                    <div className="text-2xl font-black text-gray-900">₹{finalCabPrice.toLocaleString()}</div>
+                                    <div className="text-2xl font-black text-gray-900">₹{(finalCabPrice || 0).toLocaleString()}</div>
                                     <div className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Inc. GST</div>
                                 </div>
                             </div>
@@ -393,19 +602,19 @@ export default function CabReviewPage() {
                                     <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
                                         <Search className="w-4 h-4 text-gray-400" />
                                     </div>
-                                    <input 
-                                        type="text" 
+                                    <input
+                                        type="text"
                                         placeholder="Search for travellers list"
                                         onFocus={() => setShowTravellerDropdown(true)}
                                         className="w-full bg-white border border-gray-100 rounded-xl py-3 pl-12 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
                                     />
-                                    
+
                                     {showTravellerDropdown && (
                                         <>
                                             <div className="fixed inset-0 z-10" onClick={() => setShowTravellerDropdown(false)} />
                                             <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
                                                 {travellersList.map((t, idx) => (
-                                                    <button 
+                                                    <button
                                                         key={idx}
                                                         onClick={() => handleTravellerSelect(t)}
                                                         className="w-full px-6 py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0 group text-left"
@@ -427,8 +636,8 @@ export default function CabReviewPage() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">First name</label>
-                                        <input 
-                                            type="text" 
+                                        <input
+                                            type="text"
                                             value={travellerForm.firstName}
                                             onChange={(e) => setTravellerForm(prev => ({ ...prev, firstName: e.target.value }))}
                                             placeholder="Enter first name"
@@ -437,8 +646,8 @@ export default function CabReviewPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Last name</label>
-                                        <input 
-                                            type="text" 
+                                        <input
+                                            type="text"
                                             value={travellerForm.lastName}
                                             onChange={(e) => setTravellerForm(prev => ({ ...prev, lastName: e.target.value }))}
                                             placeholder="Enter last name"
@@ -447,8 +656,8 @@ export default function CabReviewPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Email address</label>
-                                        <input 
-                                            type="email" 
+                                        <input
+                                            type="email"
                                             value={travellerForm.email}
                                             onChange={(e) => setTravellerForm(prev => ({ ...prev, email: e.target.value }))}
                                             placeholder="Enter email address"
@@ -459,8 +668,8 @@ export default function CabReviewPage() {
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Phone number</label>
                                         <div className="flex gap-2">
                                             <div className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-3 text-sm font-bold w-20 flex items-center justify-center">+91</div>
-                                            <input 
-                                                type="tel" 
+                                            <input
+                                                type="tel"
                                                 value={travellerForm.phone}
                                                 onChange={(e) => setTravellerForm(prev => ({ ...prev, phone: e.target.value }))}
                                                 placeholder="9876543210"
@@ -479,7 +688,7 @@ export default function CabReviewPage() {
                             </div>
                             <div className="p-8 space-y-4">
                                 {[
-                                    { id: 'wallet', label: 'Wallet Balance', desc: walletBalance !== null ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
+                                    { id: 'wallet', label: 'Wallet Balance', desc: (typeof walletBalance === 'number') ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
                                 ].map((option) => (
                                     <label
                                         key={option.id}
@@ -524,26 +733,39 @@ export default function CabReviewPage() {
 
                         {/* Confirmation Checkbox */}
                         <label className="flex items-start gap-4 p-5 bg-orange-50/50 rounded-2xl border border-orange-100 cursor-pointer select-none">
-                            <input 
-                                type="checkbox" 
+                            <input
+                                type="checkbox"
                                 checked={confirmed}
                                 onChange={(e) => setConfirmed(e.target.checked)}
-                                className="mt-1 w-6 h-6 rounded-lg border-gray-300 text-orange-500 focus:ring-orange-500 cursor-pointer" 
+                                className="mt-1 w-6 h-6 rounded-lg border-gray-300 text-orange-500 focus:ring-orange-500 cursor-pointer"
                             />
                             <span className="text-[11px] font-bold text-gray-500 leading-relaxed">
-                                I confirm that the booking details are accurate, the traveller has consented to this reservation and agrees to the 
+                                I confirm that the booking details are accurate, the traveller has consented to this reservation and agrees to the
                                 <span className="text-blue-500 hover:underline mx-1">Terms & Conditions</span>.
                             </span>
                         </label>
 
-                        <button 
+                        {/* Booking Error Banner */}
+                        {bookingError && (
+                            <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+                                <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="font-bold text-red-700 text-sm">Booking Failed</p>
+                                    <p className="text-red-600 text-xs mt-0.5">{bookingError}</p>
+                                </div>
+                                <button onClick={() => setBookingError(null)} className="ml-auto text-red-400 hover:text-red-600">
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                        )}
+
+                        <button
                             disabled={!confirmed || isSubmitting}
                             onClick={handleBooking}
-                            className={`w-full py-5 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all shadow-xl active:scale-95 ${
-                                confirmed && !isSubmitting
-                                ? 'bg-orange-500 hover:bg-orange-600 text-white' 
-                                : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
-                            }`}
+                            className={`w-full py-5 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all shadow-xl active:scale-95 ${confirmed && !isSubmitting
+                                    ? 'bg-orange-500 hover:bg-orange-600 text-white'
+                                    : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
+                                }`}
                         >
                             {isSubmitting ? (
                                 <>
@@ -552,7 +774,7 @@ export default function CabReviewPage() {
                                 </>
                             ) : (
                                 <>
-                                    Pay ₹{Math.round(finalCabPrice).toLocaleString()} Now
+                                    Pay ₹{Math.round(finalCabPrice || 0).toLocaleString()} Now
                                     <ArrowRight className="w-5 h-5" />
                                 </>
                             )}
@@ -569,11 +791,11 @@ export default function CabReviewPage() {
                                 <div className="p-8 space-y-6">
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Base Fare</span>
-                                        <span className="text-sm font-black text-gray-900">₹{baseFare.toLocaleString()}</span>
+                                        <span className="text-sm font-black text-gray-900">₹{(baseFare || 0).toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Taxes & Fees</span>
-                                        <span className="text-sm font-black text-gray-900">₹{cabTax.toLocaleString()}</span>
+                                        <span className="text-sm font-black text-gray-900">₹{(cabTax || 0).toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Service Fee</span>
@@ -583,7 +805,7 @@ export default function CabReviewPage() {
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Admin Markup ({cabMarkupDisplay})</span>
                                         <span className="text-sm font-black text-gray-900">₹{cabMarkupAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                     </div>
-                                    
+
                                     <div className="pt-6 border-t border-gray-100 flex justify-between items-center">
                                         <span className="text-lg font-black text-gray-900">Grand Total</span>
                                         <div className="text-right">
@@ -611,7 +833,7 @@ export default function CabReviewPage() {
                         <p className="text-gray-500 font-medium mb-6">
                             Your wallet balance is not enough to complete this booking. Please top up your wallet to continue.
                         </p>
-                        
+
                         <div className="w-full bg-gray-50 rounded-2xl p-5 mb-8 text-left space-y-2 border border-gray-100">
                             <div className="flex justify-between items-center text-sm">
                                 <span className="font-bold text-gray-400 uppercase tracking-widest">Required</span>
@@ -624,13 +846,13 @@ export default function CabReviewPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-4 w-full">
-                            <button 
+                            <button
                                 onClick={() => setShowInsufficientBalanceModal(false)}
                                 className="px-6 py-4 bg-gray-100 text-gray-700 font-bold rounded-2xl hover:bg-gray-200 transition-all active:scale-95"
                             >
                                 Cancel
                             </button>
-                            <button 
+                            <button
                                 onClick={() => {
                                     setShowInsufficientBalanceModal(false);
                                     // Normally navigate to topup page
