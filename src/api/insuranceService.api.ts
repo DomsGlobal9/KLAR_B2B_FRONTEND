@@ -60,3 +60,13 @@ export const bookInsurancePlan = async (payload: any) => {
     throw error;
   }
 };
+
+export const getInsuranceBookingDetails = async (bookingId: string) => {
+  try {
+    const response = await apiClient.post("/booking-details", { bookingId });
+    return response.data;
+  } catch (error: any) {
+    console.error("Booking Details Error:", error?.response?.data);
+    throw error;
+  }
+};

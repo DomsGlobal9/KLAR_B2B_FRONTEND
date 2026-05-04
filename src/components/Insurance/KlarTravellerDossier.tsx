@@ -109,56 +109,74 @@ const KlarTravellerDossier: React.FC = () => {
     const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
     const plid = reviewData?.iinfo?.pli?.[0]?.plid;
 
-    console.log('111 KlarTravellerDossier Booking Payload:', reviewData.bid);
-    console.log('112 KlarTravellerDossier Review Plan Info:', plid);
-    console.log('114 KlarTravellerDossier Review Data:', planInfo?.ptf);
+    const reviewTravellers = planInfo?.iti || [];
+    let totalAmountFromReview = 0;
+    
+    reviewTravellers.forEach((traveller: any) => {
+      const fare = traveller?.fd?.ifc?.TF || traveller?.fd?.ifc?.SP || 0;
+      totalAmountFromReview += fare;
+    });
 
-    const totalAmount = (planInfo?.ptf / planInfo?.iti?.length) * travellers.length;
+    const finalAmount = totalAmountFromReview || planInfo?.ptf || 0;
 
-    console.log('Calculated amount per traveller:', totalAmount);
-    console.log('Total amount for', travellers.length, 'travellers:', totalAmount);
-
-    const data = reviewData?.body || reviewData; 
-    console.log('122 KlarTravellerDossier Data for Booking:', data);
+    if (travellers.length !== reviewTravellers.length) {
+      alert(`Amount Mismatch: This plan was reviewed for ${reviewTravellers.length} traveller(s), but you are trying to book for ${travellers.length}. Please go back and search for the correct number of travellers.`);
+      setIsProcessing(false);
+      return;
+    }
 
     try {
+      console.log('--- Insurance Booking Debug ---');
+      console.log('Review ITI:', reviewData?.isq?.iti);
+      console.log('Travelers Input:', travellers);
+
       const payload = {
         bookingId: reviewData.bid || bookingId,
         ict: reviewData?.isq?.ict || 'International',
         paymentInfos: [
           {
             paymentMedium: 'WALLET',
-            // amount: Number(selectedPlan?.price) * travellers.length,
-            // amount: reviewData?.iinfo?.pli[0]?.pi[0]?.ptf,
-            amount: totalAmount,
+            amount: finalAmount,
           },
         ],
         pli: [
           {
-            plid: reviewData?.iinfo?.pli?.[0]?.plid,
+            plid: plid,
             pi: [
               {
                 pid: planInfo?.pid,
-                iti: travellers.map((t, index) => ({
-                  id: index + 1,
-                  dob: t.dob,
-                  age: Number(calculateAgeAtEntry(t.dob, reviewData?.isq?.sd)),
-                  fn: t.firstName.trim().toUpperCase(),
-                  ln: t.lastName.trim().toUpperCase(),
-                  eid: t.email.trim(),
-                  pnum: t.mobile.trim(),
-                  fd: planInfo?.iti?.[index]?.fd,
-                  pincode: '500001',
-                  gen: t.gender === 'Male' ? 'M' : 'F',
-                  sc: { c: 'Higher Education' },
-                  si: { n: 'Institute of Technology' },
-                  ni: [
-                    {
-                      nn: t.nomineeName.trim(),
-                      nr: t.relationship,
-                    },
-                  ],
-                })),
+                iti: travellers.map((t, index) => {
+                  const reviewedAge = reviewData?.isq?.iti?.[index]?.age;
+                  const calculatedAge = calculateAgeAtEntry(t.dob, reviewData?.isq?.sd);
+                  
+                  console.log(`Traveller ${index + 1}: Reviewed Age=${reviewedAge}, Calculated Age=${calculatedAge}`);
+
+                  // If there is a mismatch, TripJack WILL reject it.
+                  if (reviewedAge !== undefined && Number(reviewedAge) !== calculatedAge) {
+                    console.warn(`Age mismatch for traveller ${index + 1}. Review: ${reviewedAge}, Input: ${calculatedAge}`);
+                  }
+
+                  return {
+                    id: index + 1,
+                    dob: t.dob,
+                    age: Number(reviewedAge || calculatedAge),
+                    fn: t.firstName.trim().toUpperCase(),
+                    ln: t.lastName.trim().toUpperCase(),
+                    eid: t.email.trim(),
+                    pnum: t.passportNumber.trim().toUpperCase(),
+                    fd: planInfo?.iti?.[index]?.fd,
+                    pincode: '500001',
+                    gen: t.gender === 'Male' ? 'M' : 'F',
+                    sc: { c: 'Higher Education' },
+                    si: { n: 'Institute of Technology' },
+                    ni: [
+                      {
+                        nn: t.nomineeName.trim(),
+                        nr: t.relationship,
+                      },
+                    ],
+                  };
+                }),
               },
             ],
           },
@@ -169,22 +187,20 @@ const KlarTravellerDossier: React.FC = () => {
         },
       };
 
-      console.log('143 KlarTravellerDossier Booking Payload:', reviewData.bid);
-      // console.log('160 KlarTravellerDossier Review Plan Info:', planInfo.pid);
-
-      const response = await bookInsurancePlan(payload);
-      console.log('KlarTravellerDossier Booking Response:', response);
-      if (response.status) {
-        navigate('/insurance/payment', { state: { bookingResponse: response } });
-      } else {
-        alert(response.message || 'Booking failed.');
-      }
+      console.log('Final Booking Payload:', payload);
+      
+      // Navigate to payment page with the payload to be booked after payment
+      navigate('/insurance/payment', { 
+        state: { 
+          bookingPayload: payload,
+          amount: finalAmount,
+          selectedPlan: selectedPlan,
+          reviewData: reviewData
+        } 
+      });
     } catch (error: any) {
-      // console.log('170 KlarTravellerDossier Booking Payload:', reviewData.body.bid);
-      // console.log('171 KlarTravellerDossier Review Plan Info:', planInfo.pid);
-      console.log('KlarTravellerDossier Booking error:', error);
-      console.error('Booking error:', error);
-      alert(error.response?.data?.message || 'Something went wrong during booking.');
+      console.log('KlarTravellerDossier Preparation error:', error);
+      alert('Something went wrong during preparation.');
     } finally {
       setIsProcessing(false);
     }
@@ -225,14 +241,14 @@ const KlarTravellerDossier: React.FC = () => {
                   <h2 className="font-bold text-sm uppercase tracking-wider text-gray-600">
                     Traveller {index + 1}
                   </h2>
-                  {index > 0 && (
+                  {/* index > 0 && (
                     <button
                       onClick={() => removeTraveller(traveller.id)}
                       className="text-gray-400 hover:text-red-500"
                     >
                       <Trash2 size={18} />
                     </button>
-                  )}
+                  ) */}
                 </div>
 
                 <div className="p-6 space-y-6">
@@ -374,12 +390,12 @@ const KlarTravellerDossier: React.FC = () => {
               </div>
             ))}
 
-            <button
+            {/* <button
               onClick={addTraveller}
               className="text-blue-600 font-bold text-xs uppercase tracking-widest flex items-center gap-2 py-2"
             >
               <Plus size={16} /> Add Another Traveller
-            </button>
+            </button> */}
 
             <div className="flex items-start gap-3 mt-8 bg-white p-4 rounded-xl border border-gray-100">
               <input

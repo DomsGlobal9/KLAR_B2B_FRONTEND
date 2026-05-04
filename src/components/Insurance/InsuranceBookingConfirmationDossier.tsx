@@ -1,9 +1,69 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
+import { CheckCircle, Download, Calendar, Users, Globe, Shield, CreditCard, ChevronDown } from 'lucide-react';
+import { getInsuranceBookingDetails } from '@/api/insuranceService.api';
 
-const InsuranceBookingConfirmationDossier = () => {
-  const [activeTab, setActiveTab] = useState('Student');
+const InsuranceBookingConfirmationDossier: React.FC = () => {
+  const [activeTab, setActiveTab] = useState('Fare');
+  const [isLoading, setIsLoading] = useState(false);
+  const [localBookingData, setLocalBookingData] = useState<any>(null);
+  const location = useLocation();
+  
+  // Get data from location state or fallback to local state
+  const { bookingDetails: stateDetails, plan: statePlan } = location.state || {};
+  const bookingDetails = stateDetails || localBookingData;
+  const plan = statePlan;
 
-  // Partners data
+  // Extract booking ID from URL query params
+  const queryParams = new URLSearchParams(location.search);
+  const urlBid = queryParams.get('bid');
+
+  React.useEffect(() => {
+    const recoverData = async () => {
+      if (!stateDetails && urlBid) {
+        setIsLoading(true);
+        try {
+          const data = await getInsuranceBookingDetails(urlBid);
+          if (data) {
+            setLocalBookingData(data.body || data);
+          }
+        } catch (error) {
+          console.error("Failed to recover booking details:", error);
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    recoverData();
+  }, [stateDetails, urlBid]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-500 font-bold animate-pulse">RECOVERING BOOKING DATA...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Extract info from TripJack response
+  const order = bookingDetails?.order || {};
+  const insuranceItem = bookingDetails?.itemInfos?.INSURANCE || {};
+  const travellers = insuranceItem?.ti || [];
+  const planInfo = insuranceItem?.pli?.[0]?.pi?.[0] || {};
+  
+  // Formatted data
+  const bookingId = order.bookingId || 'N/A';
+  const totalAmount = order.amount || 0;
+  const region = insuranceItem?.isq?.isc?.iri?.[0]?.rkey || 'International';
+  const startDate = insuranceItem?.isq?.sd || 'N/A';
+  const endDate = insuranceItem?.isq?.ed || 'N/A';
+  const travelerCount = travellers.length;
+
+  // Partners data (keeping these for visual branding)
   const partners = [
     { name: 'A-M', desc: '24 x 7 Travel Assistance from A-M', logo: 'https://via.placeholder.com/60x40?text=AM' },
     { name: 'Aditya Birla', desc: 'Comprehensive Travel Insurance from Aditya Birla Health Insurance', logo: 'https://via.placeholder.com/120x40?text=ADITYA+BIRLA' },
@@ -11,150 +71,206 @@ const InsuranceBookingConfirmationDossier = () => {
     { name: 'Zetexa', desc: 'International eSIM', logo: 'https://via.placeholder.com/80x40?text=ZETEXA' },
   ];
 
+  const formatDate = (dateStr: string) => {
+    if (!dateStr || dateStr === 'N/A') return 'N/A';
+    try {
+      return new Date(dateStr).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    } catch (e) { return dateStr; }
+  };
+
   return (
-    <div className="min-h-screen bg-gray-100 font-sans text-gray-800 pb-10">
+    <div className="min-h-screen bg-[#F8FAFC] font-sans text-gray-800 pb-20">
       {/* 1. Hero Banner Section */}
-      <div className="relative w-full bg-blue-600 text-white overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4 py-8 md:py-12 flex flex-col md:flex-row items-center justify-between">
-          <div className="z-10 text-center md:text-left md:max-w-2xl">
-            <h1 className="text-2xl md:text-4xl font-bold uppercase tracking-wide">Congratulations!</h1>
-            <h2 className="text-xl md:text-3xl mt-2">Your travel is secured with TripSafe.</h2>
-            <p className="mt-4 text-sm opacity-90 leading-relaxed">
-              You are now covered by TripSafe, a comprehensive travel assistance package offering the best-in-class travel medical 
-              assistance services along with international travel and medical insurance. A detailed pack, including a certificate 
-              of insurance, will be e-mailed.
+      <div className="relative w-full bg-gradient-to-r from-[#2A3982] to-[#1a2557] text-white overflow-hidden">
+        <div className="max-w-6xl mx-auto px-6 py-12 md:py-16 flex flex-col md:flex-row items-center justify-between relative z-10">
+          <div className="text-center md:text-left md:max-w-2xl">
+            <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-1.5 rounded-full backdrop-blur-sm mb-6">
+              <CheckCircle size={16} className="text-green-400" />
+              <span className="text-xs font-bold uppercase tracking-widest">Booking Confirmed</span>
+            </div>
+            <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight leading-none">CONGRATULATIONS!</h1>
+            <h2 className="text-xl md:text-2xl mt-4 font-medium opacity-90">Your travel is secured with TripSafe.</h2>
+            <p className="mt-6 text-sm opacity-70 leading-relaxed max-w-xl">
+              Booking ID: <span className="font-black text-white">{bookingId}</span>. 
+              You are now covered by TripSafe, a comprehensive travel assistance package. 
+              A detailed pack, including a certificate of insurance, will be emailed to your registered address.
             </p>
-            <button className="mt-4 text-sm underline hover:text-blue-200 transition-colors">
-              Click here for further information on TripSafe.
-            </button>
+            <div className="flex flex-wrap gap-4 mt-8">
+              <button className="bg-white text-[#2A3982] px-8 py-3 rounded-xl font-bold text-sm shadow-xl hover:bg-blue-50 transition-all flex items-center gap-2">
+                <Download size={18} /> DOWNLOAD POLICY
+              </button>
+              <Link to="/" className="border border-white/30 hover:bg-white/10 px-8 py-3 rounded-xl font-bold text-sm transition-all">
+                BACK TO DASHBOARD
+              </Link>
+            </div>
           </div>
-          {/* Hero Image - Hidden on mobile for layout clarity, or use absolute positioning */}
-          <div className="hidden md:block absolute right-0 bottom-0 w-1/3 opacity-80">
-             {/* Placeholder for the family image */}
-             <img src="https://via.placeholder.com/400x300?text=Family+Travel" alt="Travel" className="object-cover h-full" />
-          </div>
+          
+          <div className="hidden lg:block w-72 h-72 bg-white/5 rounded-full absolute -right-10 -bottom-10 blur-3xl"></div>
+          <Shield size={300} className="hidden lg:block absolute -right-20 top-1/2 -translate-y-1/2 opacity-5 text-white" />
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 -mt-6 relative z-20">
+      <div className="max-w-6xl mx-auto px-6 -mt-10 relative z-20">
         {/* 2. Trip Details Section */}
-        <div className="bg-white rounded-lg shadow-md border border-blue-100 overflow-hidden mb-6">
-          <div className="bg-blue-700 text-white px-4 py-2 inline-block rounded-br-lg text-sm font-semibold">
-            Trip Details :
+        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden mb-8">
+          <div className="bg-[#2A3982] text-white px-6 py-3 inline-flex items-center gap-2 rounded-br-2xl text-xs font-black uppercase tracking-widest">
+            <Calendar size={14} /> Trip Details
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 p-6 text-sm">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8 p-8">
             <div>
-              <p className="text-gray-500 mb-1">Region</p>
-              <p className="font-semibold">Worldwide excl. US & Canada</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Region</p>
+              <p className="font-bold text-gray-900 flex items-center gap-2 italic"><Globe size={14} className="text-blue-500" /> {region}</p>
             </div>
             <div>
-              <p className="text-gray-500 mb-1">Start Date</p>
-              <p className="font-semibold">Nov 14, 2025</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Start Date</p>
+              <p className="font-bold text-gray-900">{formatDate(startDate)}</p>
             </div>
             <div>
-              <p className="text-gray-500 mb-1">End Date</p>
-              <p className="font-semibold">Nov 25, 2025</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">End Date</p>
+              <p className="font-bold text-gray-900">{formatDate(endDate)}</p>
             </div>
             <div>
-              <p className="text-gray-500 mb-1">No of Days</p>
-              <p className="font-semibold">11</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">No of Days</p>
+              <p className="font-bold text-gray-900 italic">
+                {startDate !== 'N/A' && endDate !== 'N/A' 
+                  ? Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 3600 * 24)) + 1 
+                  : '--'} Days
+              </p>
             </div>
             <div>
-              <p className="text-gray-500 mb-1">No of Travelers</p>
-              <p className="font-semibold">01</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">No of Travelers</p>
+              <p className="font-bold text-gray-900 flex items-center gap-2"><Users size={14} className="text-blue-500" /> {travelerCount.toString().padStart(2, '0')}</p>
             </div>
           </div>
         </div>
 
         {/* 3. Policy Info Card */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-12">
-          <div className="border-b border-gray-100 p-4 flex flex-wrap justify-between items-center bg-white">
-            <div className="flex items-center gap-2">
-              <span className="text-blue-600 font-bold">TripSafe</span>
-              <span className="bg-yellow-400 text-white text-[10px] px-2 py-0.5 rounded font-bold">GOLD PLUS</span>
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-12">
+          <div className="border-b border-gray-100 p-6 flex flex-wrap justify-between items-center bg-gray-50/50">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-[#2A3982] rounded-xl flex items-center justify-center text-white font-black italic shadow-lg">T</div>
+              <div>
+                <p className="text-sm font-black text-[#2A3982] uppercase tracking-tighter">TripSafe {plan?.name || 'GOLD PLUS'}</p>
+                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Insurance Partner: {plan?.provider || 'TripJack'}</p>
+              </div>
             </div>
-            <div className="text-sm font-semibold text-gray-700">
-              24/7 Assistance | $100,000 Travel Cover
+            <div className="text-xs font-black text-gray-700 bg-yellow-400/10 text-yellow-700 px-4 py-2 rounded-full border border-yellow-400/20">
+              24/7 Assistance | ${plan?.travelCoverAmount || '100,000'} Travel Cover
             </div>
           </div>
-          <div className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center">
-            <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Passengers Covered</p>
-              <p className="font-bold text-gray-800 uppercase mt-1">ROHAN SHARMA | M, 22 | 5XXXXX XXXXX</p>
-            </div>
-            <div className="mt-4 md:mt-0 flex items-center gap-1 text-orange-500 font-bold text-xs">
-              <span className="w-2 h-2 bg-orange-500 rounded-full"></span>
-              TripSafe Insured
+          
+          <div className="p-8 space-y-6">
+            <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Passengers Covered</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {travellers.map((t: any, idx: number) => (
+                <div key={idx} className="flex items-center justify-between p-4 bg-[#F8FAFC] rounded-xl border border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 font-bold text-xs">{idx + 1}</div>
+                    <div>
+                      <p className="text-sm font-black text-gray-800 uppercase">{t.fn} {t.ln}</p>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase">{t.gen === 'M' ? 'Male' : 'Female'} | Age: {t.age} | Passport: {t.pnum}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 text-orange-500 font-black text-[10px] uppercase tracking-tighter">
+                    <CheckCircle size={12} fill="currentColor" fillOpacity={0.2} />
+                    Insured
+                  </div>
+                </div>
+              ))}
+              
+              {/* Fallback if no travellers in state */}
+              {travellers.length === 0 && (
+                <p className="text-sm text-gray-400 italic">No traveler details found in session.</p>
+              )}
             </div>
           </div>
         </div>
 
         {/* 4. Partners Branding Section */}
-        <div className="text-center mb-10">
-          <h3 className="text-lg font-bold text-gray-700 mb-6">Your TripSafe is powered by:</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="text-center mb-16">
+          <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.3em] mb-10">Your TripSafe is powered by:</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {partners.map((p, idx) => (
-              <div key={idx} className="bg-white p-6 rounded-lg shadow-sm flex flex-col items-center justify-center text-center border border-gray-50">
-                <img src={p.logo} alt={p.name} className="h-10 object-contain mb-4" />
-                <p className="text-[11px] text-gray-500 leading-tight">{p.desc}</p>
+              <div key={idx} className="bg-white p-8 rounded-3xl shadow-sm flex flex-col items-center justify-center text-center border border-gray-100 transition-all hover:shadow-md hover:-translate-y-1">
+                <img src={p.logo} alt={p.name} className="h-10 object-contain mb-6 grayscale hover:grayscale-0 transition-all" />
+                <p className="text-[10px] font-bold text-gray-500 leading-tight uppercase tracking-tight">{p.desc}</p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* 5. Fare Summary & Tabs */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-          <div className="lg:col-span-1 bg-white rounded shadow-sm border border-gray-200">
-            <div className="p-4 border-b border-gray-100 font-bold text-sm text-gray-600">Fare Summary</div>
-            
-            {/* Functional Tabs */}
-            <div 
-              className={`p-4 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition-colors ${activeTab === 'Student' ? 'bg-blue-50' : ''}`}
-              onClick={() => setActiveTab(activeTab === 'Student' ? '' : 'Student')}
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Student</span>
-                <svg className={`w-4 h-4 transition-transform ${activeTab === 'Student' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-              </div>
-              <span className="font-bold">₹2,010</span>
+        {/* 5. Fare Summary & Important Info */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          
+          <div className="lg:col-span-4 bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="p-6 bg-gray-50 border-b border-gray-100 flex items-center gap-2">
+              <CreditCard size={18} className="text-[#2A3982]" />
+              <span className="font-black text-xs text-[#2A3982] uppercase tracking-widest">Fare Summary</span>
             </div>
-
-            {activeTab === 'Student' && (
-              <div className="p-4 bg-gray-50 text-xs space-y-2 border-t border-gray-100">
-                <div className="flex justify-between font-bold text-sm pt-2 border-t border-gray-200">
-                  <span>Total</span>
-                  <span>₹2,010</span>
+            
+            <div className="p-8">
+              <div 
+                className="flex justify-between items-center cursor-pointer group"
+                onClick={() => setActiveTab(activeTab === 'Fare' ? '' : 'Fare')}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-black uppercase text-gray-700">Insurance Premium</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform text-gray-400 group-hover:text-blue-500 ${activeTab === 'Fare' ? 'rotate-180' : ''}`} />
                 </div>
-                <div className="flex justify-between text-gray-500">
-                  <span>TripSafe Earnings</span>
-                  <span>-₹91</span>
-                </div>
-                <div className="flex justify-between text-gray-500">
-                  <span>TDS</span>
-                  <span>+₹5</span>
-                </div>
-                <div className="flex justify-between font-bold pt-2">
-                  <span>Net Price</span>
-                  <span>₹0</span>
-                </div>
+                <span className="font-black text-gray-900 italic">₹{totalAmount.toLocaleString()}</span>
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* 6. Important Information */}
-        <div className="mt-10 bg-white p-6 rounded border border-gray-200 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="bg-gray-400 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]">i</div>
-            <h4 className="font-bold text-sm">Important Information</h4>
+              {activeTab === 'Fare' && (
+                <div className="mt-6 pt-6 border-t border-dashed border-gray-200 space-y-4 animate-in slide-in-from-top-2 duration-300">
+                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest text-gray-400">
+                    <span>Base Fare</span>
+                    <span>₹{(totalAmount * 0.85).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest text-gray-400">
+                    <span>Taxes (GST)</span>
+                    <span>₹{(totalAmount * 0.15).toFixed(2)}</span>
+                  </div>
+                  <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
+                    <span className="text-xs font-black uppercase text-[#2A3982]">Total Paid</span>
+                    <span className="text-2xl font-black text-[#2A3982] italic">₹{totalAmount.toLocaleString()}</span>
+                  </div>
+                  <p className="text-[9px] text-green-600 font-bold text-center uppercase tracking-widest bg-green-50 py-2 rounded-lg">
+                    Paid via Wallet Balance
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
-          <ul className="text-[11px] text-gray-500 list-disc ml-5 space-y-1">
-            <li>I agree to the <span className="text-blue-600 underline">Terms & Conditions</span></li>
-            <li>I accept that this policy will not be valid if the origin of my trip is not India.</li>
-            <li>I confirm that all travelers have Indian passports or Overseas Citizenship of India (OCI), and the policy holder has an Indian bank account.</li>
-            <li>Insurance cover is subject to the terms and conditions mentioned in the Policy wordings provided to you with this Certificate.</li>
-            <li>Major exclusions: Intentional self-injury, suicide or attempted suicide whilst under the influence of intoxicating liquor or drugs, any loss arising from an act of breach of law with or without criminal intent.</li>
-          </ul>
+
+          <div className="lg:col-span-8 bg-white p-10 rounded-3xl border border-gray-100 shadow-sm">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-8 h-8 bg-blue-50 text-[#2A3982] rounded-full flex items-center justify-center font-black italic text-xs">i</div>
+              <h4 className="font-black text-sm uppercase tracking-widest text-gray-800">Important Information</h4>
+            </div>
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4 text-[10px] text-gray-500 font-medium uppercase tracking-tight">
+              <li className="flex gap-2">
+                <span className="text-blue-500 font-bold">•</span>
+                <span>The policy will be emailed to your registered address within 24 hours.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-blue-500 font-bold">•</span>
+                <span>The origin of the trip must be India for the insurance to be valid.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-blue-500 font-bold">•</span>
+                <span>Insurance cover is subject to the terms and conditions in the policy wordings.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-blue-500 font-bold">•</span>
+                <span>Exclusions include self-injury, intoxication, and breach of law.</span>
+              </li>
+            </ul>
+          </div>
+
         </div>
       </div>
     </div>

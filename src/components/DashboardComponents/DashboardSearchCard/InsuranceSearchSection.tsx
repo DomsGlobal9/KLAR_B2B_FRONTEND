@@ -1007,13 +1007,13 @@ const InsuranceSearchSection: React.FC = () => {
     }));
   };
 
-  const calculateAge = (dob: string): string => {
+  const calculateAge = (dob: string, refDate: string): string => {
     if (!dob) return "";
     const birthDate = new Date(dob);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+    const targetDate = refDate ? new Date(refDate) : new Date();
+    let age = targetDate.getFullYear() - birthDate.getFullYear();
+    const m = targetDate.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && targetDate.getDate() < birthDate.getDate())) age--;
     return age.toString();
   };
 
@@ -1033,7 +1033,7 @@ const InsuranceSearchSection: React.FC = () => {
     const newDetails = [...formData.travellerDetails];
     newDetails[index][field] = value;
     if (field === 'dob' && value) {
-      newDetails[index].age = calculateAge(value);
+      newDetails[index].age = calculateAge(value, formData.startDate);
     }
     setFormData({ ...formData, travellerDetails: newDetails });
   };
