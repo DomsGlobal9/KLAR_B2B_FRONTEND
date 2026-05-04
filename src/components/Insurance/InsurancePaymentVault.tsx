@@ -1,17 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
-  CreditCard, 
-  Smartphone, 
-  Building2, 
   Wallet, 
-  Clock, 
-  HandCoins, 
-  ShieldCheck, 
   Lock, 
-  Zap,
   ChevronRight,
-  Heart,
   BadgeCheck,
   Loader2,
   AlertCircle
@@ -280,4 +272,4 @@ const InsurancePaymentVault: React.FC = () => {
   );
 };
 
-export default InsurancePaymentVault;
+export default InsurancePaymentVault;
