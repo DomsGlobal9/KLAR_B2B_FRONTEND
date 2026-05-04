@@ -134,13 +134,13 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
     };
 
     const getModificationOptions = () => {
-         if (!tripInfos || tripInfos.length === 0) {
-        return (
-            <div className="bg-blue-50 p-6 rounded-lg mb-6">
-                <p className="text-gray-600">No flight information available for modification.</p>
-            </div>
-        );
-    }
+        if (!tripInfos || tripInfos.length === 0) {
+            return (
+                <div className="bg-blue-50 p-6 rounded-lg mb-6">
+                    <p className="text-gray-600">No flight information available for modification.</p>
+                </div>
+            );
+        }
         const bookingType = getBookingType(tripInfos);
         const isMultiSegment = bookingType === 'round_trip' || bookingType === 'multi_city';
 
@@ -726,15 +726,13 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                         </button>
                         <button
                             onClick={handleModificationSubmit}
-                            disabled={loading || (!modificationType) ||
-                                (modificationType === 'date_change' &&
-                                    ((selectedSegment === null && selectedSegments?.length === 0) ||
-                                        (!modificationData.newDate && Object.keys(modificationData).every(key => !key.startsWith('newDate_'))))) ||
-                                (modificationType === 'route_change' &&
-                                    ((selectedSegment === null && selectedSegments?.length === 0) ||
-                                        (!modificationData.departureAirport && !modificationData.arrivalAirport &&
-                                            Object.keys(modificationData).every(key => !key.startsWith('departureAirport_') && !key.startsWith('arrivalAirport_')))))
-                            }
+                            disabled={loading || !modificationType || (
+                                modificationType === 'date_change' &&
+                                (selectedSegment === null && selectedSegments?.length === 0)
+                            ) || (
+                                    modificationType === 'route_change' &&
+                                    (selectedSegment === null && selectedSegments?.length === 0)
+                                )}
                             className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? (
