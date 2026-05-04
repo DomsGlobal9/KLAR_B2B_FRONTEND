@@ -76,11 +76,12 @@ export default function FlightList({
                 onSelect={() => onSelectFlight(flight)}
                 onViewDetails={() => onViewDetails(flight)}
                 getFlightPrice={getFlightPrice}
+                legIndex={currentSegment}
               />
             ))}
 
             {/* Pagination Controls */}
-            {totalPages > 1 && (
+            {/* {totalPages > 1 && (
               <div className="flex items-center justify-center gap-4 py-4 bg-white rounded-lg shadow-sm">
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600">Items per page:</span>
@@ -165,7 +166,7 @@ export default function FlightList({
                   </button>
                 </div>
               </div>
-            )}
+            )} */}
           </>
         )}
       </div>

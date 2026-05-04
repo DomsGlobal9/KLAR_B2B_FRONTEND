@@ -108,7 +108,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   >
                     Contact Us
                   </button>
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium">
+                  <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                  onClick={() => navigate('/about-us')}
+                  >
                     About Us
                   </button>
                   {user ? (

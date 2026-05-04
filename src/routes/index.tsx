@@ -13,6 +13,8 @@ import InsuranceBookingConfirmationDossier from '@/components/Insurance/Insuranc
 import AuthContainer from '../features/authentication/AuthContainer';
 import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
 import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmation';
+import WalletPage from '@/pages/Wallet';
+import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 
 // Loading component
 const PageLoader = () => (
@@ -25,7 +27,9 @@ const PageLoader = () => (
 );
 
 // Common Pages
-const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+// const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+const ContactInfo = lazy(() => import('../pages/ContactUS/index'));
+const AboutUS = lazy(() => import('../pages/AboutUS/index'));
 
 // Lazy load pages for code splitting
 const HomePage = lazy(() => import('../pages/Home'));
@@ -38,6 +42,7 @@ const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
 const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
+const FareRulesPage = lazy(() => import('../features/flights/components/OneWayFlights/FareRuleDetails'));
 
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
@@ -111,6 +116,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
               <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
               <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
+              <Route path={ROUTES.WALLET} element={<WalletPage />} />
+              <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
               {/* Tour & Package Routes */}
               <Route path="/packages/search" element={<PackagesPage />} />
@@ -124,7 +131,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
             <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
             <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
-            <Route path={ROUTES.ABOUT_US} element={<ContactInfo />} />
+            <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 
@@ -133,6 +140,8 @@ export const AppRouter = () => {
             <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
             <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
             <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} /> 
+
+            <Route path="/fare-rules" element={<FareRulesPage />} />
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

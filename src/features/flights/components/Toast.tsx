@@ -26,15 +26,6 @@ interface ToastProps {
 const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
   const { id, type, title, message, duration = 5000 } = toast;
 
-  useEffect(() => {
-    if (duration > 0) {
-      const timer = setTimeout(() => {
-        onClose(id);
-      }, duration);
-      return () => clearTimeout(timer);
-    }
-  }, [id, duration, onClose]);
-
   const getIcon = () => {
     switch (type) {
       case 'success':

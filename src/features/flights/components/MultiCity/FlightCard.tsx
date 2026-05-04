@@ -4,6 +4,7 @@ import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import MultiFlightDetailsModal from './MultiFlightDetailsModalProps';
 import MultiFareDetailsCard from './MultiFareDetailsCard';
+import { getMultiCityFareDetails } from '@/api/flightService.api';
 
 
 interface FlightCardProps {
@@ -12,6 +13,7 @@ interface FlightCardProps {
   onSelect: () => void;
   onViewDetails: (fareRuleData?: any) => void;
   getFlightPrice: (flight: FlightOption) => number;
+  legIndex?: number;
 }
 
 export default function FlightCard({
@@ -20,6 +22,7 @@ export default function FlightCard({
   onSelect,
   onViewDetails,
   getFlightPrice,
+  legIndex,
 }: FlightCardProps) {
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
@@ -36,6 +39,13 @@ export default function FlightCard({
     setShowFlightDetailsModal(true);
   };
 
+  /**
+ * Get airline logo URL
+ */
+  const getAirlineLogo = (airlineCode: string) => {
+    if (!airlineCode) return null;
+    return `/airline-logos/${airlineCode}.png`;
+  };
   return (
     <div
       className={`bg-white rounded-xl p-5 transition-all ${isSelected
@@ -46,12 +56,36 @@ export default function FlightCard({
       <div className="flex items-center justify-between gap-6">
         {/* Airline Info */}
         <div className="flex items-center gap-3 min-w-[140px]">
-          <div className="w-10 h-10 bg-white rounded flex items-center justify-center border border-gray-200">
-            <Plane className="w-5 h-5 text-blue-600" />
-          </div>
+          {(() => {
+            const airlineCode = flight.airline?.code || flight.airlineCode || '';
+            const airlineLogo = getAirlineLogo(airlineCode);
+
+            if (airlineLogo) {
+              return (
+                <img
+                  src={airlineLogo}
+                  alt={flight.airline?.name || 'Airline'}
+                  className="w-12 h-12 object-contain"
+                  onError={(e) => {
+                    // Fallback to Plane icon if image fails to load
+                    e.currentTarget.style.display = 'none';
+                    const parent = e.currentTarget.parentElement;
+                    if (parent) {
+                      const planeIcon = document.createElement('div');
+                      planeIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>';
+                      parent.appendChild(planeIcon);
+                      e.currentTarget.remove();
+                    }
+                  }}
+                />
+              );
+            }
+
+            return <Plane className="w-8 h-8 text-blue-600" />;
+          })()}
           <div>
             <div className="font-bold text-gray-900 text-sm">
-              {flight.airline?.name || 'Unknown'}
+              {flight.airline?.name || flight.airline || 'Unknown'}
             </div>
             <div className="text-xs text-gray-500">{flight.flightNumber}</div>
             <div className="text-xs text-gray-600 mt-0.5">Economy</div>
@@ -66,12 +100,23 @@ export default function FlightCard({
           <div className="text-lg font-bold text-gray-900">{flight.departure?.time}</div>
           <div className="text-xs text-gray-500">
             {flight.departure?.date &&
-              new Date(flight.departure.date).toLocaleDateString('en-US', {
-                weekday: 'short',
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-              })}
+              (() => {
+                const dateParts = flight.departure.date.split('-');
+                if (dateParts.length === 3) {
+                  // If date is in DD-MMM-YY format (e.g., "21-Apr-26")
+                  return `${dateParts[0]}-${dateParts[1]}-${dateParts[2]}`;
+                }
+                // For other date formats
+                const date = new Date(flight.departure.date);
+                if (!isNaN(date.getTime())) {
+                  return date.toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  });
+                }
+                return flight.departure.date;
+              })()}
           </div>
         </div>
 
@@ -102,12 +147,23 @@ export default function FlightCard({
           <div className="text-lg font-bold text-gray-900">{flight.arrival?.time}</div>
           <div className="text-xs text-gray-500">
             {flight.arrival?.date &&
-              new Date(flight.arrival.date).toLocaleDateString('en-US', {
-                weekday: 'short',
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-              })}
+              (() => {
+                const dateParts = flight.arrival.date.split('-');
+                if (dateParts.length === 3) {
+                  // If date is in DD-MMM-YY format (e.g., "21-Apr-26")
+                  return `${dateParts[0]}-${dateParts[1]}-${dateParts[2]}`;
+                }
+                // For other date formats
+                const date = new Date(flight.arrival.date);
+                if (!isNaN(date.getTime())) {
+                  return date.toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  });
+                }
+                return flight.arrival.date;
+              })()}
           </div>
         </div>
 
@@ -131,18 +187,32 @@ export default function FlightCard({
               try {
                 setIsSelecting(true);
                 setSelectedSegmentId(segmentId);
-                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
 
+                // Get session ID from sessionStorage
+                const sessionId = sessionStorage.getItem("multiCitySessionId");
+                if (!sessionId) {
+                  console.error("No session ID found in sessionStorage");
+                  return;
+                }
+
+                const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
                 if (!filterSegmentId) {
                   console.error("Segment ID not found");
                   return;
                 }
-                const specificFlightData = await getFlightDetailsBySegmentId(filterSegmentId);
-                console.log("Flight details for fare selection:", specificFlightData);
-                setSelectedFareDetails(specificFlightData);
+
+                // Call the multi-city fare details API
+                const fareDetails = await getMultiCityFareDetails({
+                  sessionId: String(sessionId),
+                  legIndex: [legIndex ?? flight.legIndex ?? 0],
+                  flightKey: filterSegmentId 
+                });
+
+                console.log("Multi-city fare details:", JSON.stringify(fareDetails, null, 2));
+                setSelectedFareDetails(fareDetails);
                 setShowFareDetailsModal(true);
               } catch (error) {
-                console.error('Failed to fetch flight details:', error);
+                console.error('Failed to fetch fare details:', error);
               } finally {
                 setIsSelecting(false);
               }
@@ -161,7 +231,7 @@ export default function FlightCard({
       </div>
 
       {/* Bottom Row - Baggage & Flight Details */}
-      <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+      {/* <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
         <div className="flex items-center gap-6 text-xs">
           <div className="flex items-center gap-1.5">
             <svg
@@ -241,7 +311,7 @@ export default function FlightCard({
             </>
           )}
         </button>
-      </div>
+      </div> */}
       {showFlightDetailsModal && selectedFlightDetails && (
         <MultiFlightDetailsModal
           isOpen={showFlightDetailsModal}
