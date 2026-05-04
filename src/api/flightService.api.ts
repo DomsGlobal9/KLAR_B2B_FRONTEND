@@ -419,3 +419,29 @@ export const confirmBooking = async (payload: {
     throw error;
   }
 };
+
+export const searchReissueInit = async (payload: {
+  searchQuery: {
+    pnr: string;
+    oldBookingId: string;
+    paxIds: number[];
+    routeInfos: Array<{
+      fromCityOrAirport: { code: string };
+      toCityOrAirport: { code: string };
+      travelDate: string;
+    }>;
+    paxInfo: {
+      ADULT: number;
+      CHILD?: number;
+      INFANT?: number;
+    };
+  };
+}) => {
+  try {
+    const response = await apiClient.post("/search/reissue/init", payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Search reissue init failed:", error?.response || error);
+    throw error;
+  }
+};

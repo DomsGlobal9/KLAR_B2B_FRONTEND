@@ -52,6 +52,9 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
     const [loading, setLoading] = useState(false);
     const [modificationData, setModificationData] = useState({
         newDate: '',
+        departureAirport: '',
+        arrivalAirport: '',
+        newRouteDate: '',
         passengerName: '',
         baggageType: '',
         mealType: '',
@@ -84,14 +87,14 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
         try {
             // Here you would call your modification API
             // const response = await submitModification(bookingId, modificationData);
-            
+
             console.log('Submitting modification:', {
                 bookingId: order?.BookingId,
                 modificationType,
                 modificationData,
                 selectedSegment
             });
-            
+
             alert('Modification request submitted successfully!');
             onModificationSubmit && onModificationSubmit();
             onClose();
@@ -107,28 +110,24 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
         return (
             <div className="bg-blue-50 p-6 rounded-lg mb-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Modification Options</h3>
-                
+
                 {/* Modification Type Selection */}
                 <div className="mb-6">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                         Select Modification Type
                     </label>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {[
-                            { value: 'date_change', label: '📅 Date Change' },
-                            { value: 'passenger_change', label: '👤 Passenger Details' },
-                            { value: 'baggage', label: '🧳 Add Baggage' },
-                            { value: 'meal', label: '🍽️ Meal Preference' },
-                            { value: 'seat', label: '💺 Seat Selection' }
+                            { value: 'date_change', label: '📅 Change Date' },
+                            { value: 'route_change', label: '🛣️ Change Route' }
                         ].map(option => (
                             <button
                                 key={option.value}
                                 onClick={() => setModificationType(option.value)}
-                                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                                    modificationType === option.value
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-white text-gray-700 hover:bg-gray-100'
-                                }`}
+                                className={`px-4 py-3 rounded-lg font-medium transition-colors ${modificationType === option.value
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                                    }`}
                             >
                                 {option.label}
                             </button>
@@ -136,7 +135,7 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                     </div>
                 </div>
 
-                {/* Dynamic Form based on modification type */}
+                {/* Date Change Form */}
                 {modificationType === 'date_change' && (
                     <div className="space-y-4">
                         <div>
@@ -158,11 +157,12 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                             <select
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 onChange={(e) => setSelectedSegment(e.target.value)}
+                                value={selectedSegment || ''}
                             >
                                 <option value="">Select a flight segment</option>
                                 {tripInfos.map((trip: any, idx: number) => (
                                     <option key={idx} value={idx}>
-                                        Flight {idx + 1}
+                                        Flight {idx + 1}: {trip.SegmentInformation?.[0]?.DepartureAirport?.cityCode} → {trip.SegmentInformation?.[0]?.ArrivalAirport?.cityCode}
                                     </option>
                                 ))}
                             </select>
@@ -170,140 +170,64 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                     </div>
                 )}
 
-                {modificationType === 'passenger_change' && (
+                {/* Route Change Form */}
+                {modificationType === 'route_change' && (
                     <div className="space-y-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select Passenger
+                                Select Segment to Modify
                             </label>
                             <select
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 onChange={(e) => setSelectedSegment(e.target.value)}
+                                value={selectedSegment || ''}
                             >
-                                <option value="">Select a passenger</option>
-                                {travellerInfos.map((passenger: any, idx: number) => (
+                                <option value="">Select a flight segment</option>
+                                {tripInfos.map((trip: any, idx: number) => (
                                     <option key={idx} value={idx}>
-                                        {passenger.Title} {passenger.FirstName} {passenger.LastName}
+                                        Flight {idx + 1}: {trip.SegmentInformation?.[0]?.DepartureAirport?.cityCode} → {trip.SegmentInformation?.[0]?.ArrivalAirport?.cityCode}
                                     </option>
                                 ))}
                             </select>
                         </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    New Departure Airport
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="e.g., DEL, BOM, BLR"
+                                    value={modificationData.departureAirport || ''}
+                                    onChange={(e) => setModificationData({ ...modificationData, departureAirport: e.target.value.toUpperCase() })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Enter airport code (IATA)</p>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    New Arrival Airport
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="e.g., DEL, BOM, BLR"
+                                    value={modificationData.arrivalAirport || ''}
+                                    onChange={(e) => setModificationData({ ...modificationData, arrivalAirport: e.target.value.toUpperCase() })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Enter airport code (IATA)</p>
+                            </div>
+                        </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                New Name
+                                New Travel Date (Optional)
                             </label>
                             <input
-                                type="text"
-                                placeholder="Enter new name"
-                                value={modificationData.passengerName}
-                                onChange={(e) => setModificationData({ ...modificationData, passengerName: e.target.value })}
+                                type="date"
+                                value={modificationData.newRouteDate || ''}
+                                onChange={(e) => setModificationData({ ...modificationData, newRouteDate: e.target.value })}
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {modificationType === 'baggage' && (
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select Passenger
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setSelectedSegment(e.target.value)}
-                            >
-                                <option value="">Select a passenger</option>
-                                {travellerInfos.map((passenger: any, idx: number) => (
-                                    <option key={idx} value={idx}>
-                                        {passenger.Title} {passenger.FirstName} {passenger.LastName}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Additional Baggage (kg)
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setModificationData({ ...modificationData, baggageType: e.target.value })}
-                            >
-                                <option value="">Select baggage</option>
-                                <option value="5">+5 kg (₹500)</option>
-                                <option value="10">+10 kg (₹1000)</option>
-                                <option value="15">+15 kg (₹1500)</option>
-                                <option value="20">+20 kg (₹2000)</option>
-                            </select>
-                        </div>
-                    </div>
-                )}
-
-                {modificationType === 'meal' && (
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select Passenger
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setSelectedSegment(e.target.value)}
-                            >
-                                <option value="">Select a passenger</option>
-                                {travellerInfos.map((passenger: any, idx: number) => (
-                                    <option key={idx} value={idx}>
-                                        {passenger.Title} {passenger.FirstName} {passenger.LastName}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Meal Preference
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setModificationData({ ...modificationData, mealType: e.target.value })}
-                            >
-                                <option value="">Select meal</option>
-                                <option value="vegetarian">Vegetarian</option>
-                                <option value="non_vegetarian">Non-Vegetarian</option>
-                                <option value="jain">Jain</option>
-                                <option value="vegan">Vegan</option>
-                                <option value="child_meal">Child Meal</option>
-                            </select>
-                        </div>
-                    </div>
-                )}
-
-                {modificationType === 'seat' && (
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select Passenger
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setSelectedSegment(e.target.value)}
-                            >
-                                <option value="">Select a passenger</option>
-                                {travellerInfos.map((passenger: any, idx: number) => (
-                                    <option key={idx} value={idx}>
-                                        {passenger.Title} {passenger.FirstName} {passenger.LastName}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Seat Number
-                            </label>
-                            <input
-                                type="text"
-                                placeholder="e.g., 12A, 15C"
-                                value={modificationData.seatNumber}
-                                onChange={(e) => setModificationData({ ...modificationData, seatNumber: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                min={new Date().toISOString().split('T')[0]}
                             />
                         </div>
                     </div>
@@ -329,7 +253,7 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                     {/* Current Booking Summary */}
                     <div className="mb-6">
                         <h3 className="text-lg font-bold text-gray-900 mb-4">Current Booking Details</h3>
-                        
+
                         {/* Flight Summary Card */}
                         <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-lg mb-4">
                             <div className="flex justify-between items-center">
@@ -356,7 +280,7 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                     {/* Complete Booking Details */}
                     <div className="mb-6">
                         <h3 className="text-lg font-bold text-gray-900 mb-4">Complete Booking Information</h3>
-                        
+
                         {/* Flight Segments */}
                         {tripInfos.map((trip: any, tripIndex: number) => (
                             <div key={tripIndex} className="mb-6">
@@ -366,7 +290,7 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                     const airlineInfo = flightDetails?.AirlineInfo;
                                     const departureAirport = segment.DepartureAirport;
                                     const arrivalAirport = segment.ArrivalAirport;
-                                    
+
                                     return (
                                         <div key={segIndex} className="bg-gray-50 p-4 rounded-lg mb-3">
                                             <div className="flex items-center justify-between mb-3">
@@ -423,7 +347,7 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                                     )}
                                                 </div>
                                             </div>
-                                            
+
                                             {/* Current Add-ons */}
                                             <div className="mt-3 pt-3 border-t border-gray-200">
                                                 <p className="text-sm font-semibold text-gray-700 mb-2">Current Add-ons:</p>
@@ -510,7 +434,10 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                         </button>
                         <button
                             onClick={handleModificationSubmit}
-                            disabled={loading || (!modificationType && !selectedSegment)}
+                            disabled={loading || (!modificationType) ||
+                                (modificationType === 'date_change' && (!modificationData.newDate || !selectedSegment)) ||
+                                (modificationType === 'route_change' && (!modificationData.departureAirport || !modificationData.arrivalAirport || !selectedSegment))
+                            }
                             className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? (
