@@ -70,3 +70,24 @@ export const getInsuranceBookingDetails = async (bookingId: string) => {
     throw error;
   }
 };
+
+/**
+ * Fetches insurance booking details from the database using the unique MongoDB _id.
+ * Endpoint: GET /bookings/:id
+ */
+export const getInsuranceBookingDetailsFromDb = async (id: string) => {
+  try {
+    const response = await apiClient.get(`/bookings/${id}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Database Booking Fetch Error:", error?.response?.data || error.message);
+    throw error;
+  }
+};
+
+
+
+
+
+
+
