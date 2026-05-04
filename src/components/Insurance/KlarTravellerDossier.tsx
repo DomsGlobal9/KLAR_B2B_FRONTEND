@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { ChevronLeft, Trash2, Upload, Plus, FileText, Loader2 } from 'lucide-react';
 import { bookInsurancePlan } from '@/api/insuranceService.api';
 
@@ -406,7 +406,9 @@ const KlarTravellerDossier: React.FC = () => {
               />
               <p className="text-[11px] text-gray-500 font-medium">
                 I confirm that all passengers are Indian nationals and agree to the{' '}
-                <span className="text-blue-600 underline cursor-pointer">T&C</span>
+                <Link to="/terms-and-conditions" className="text-blue-600 underline cursor-pointer">
+                  T&C
+                </Link>
               </p>
             </div>
           </div>
