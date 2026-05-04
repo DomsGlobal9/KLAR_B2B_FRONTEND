@@ -154,7 +154,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
-    console.log('################trying to login', { email, password });
+
     // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
     dispatch(login({ email, password }));
     console.log('$$$$$$$$$$$$$Login successfull');
@@ -340,6 +340,26 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                   Create New Account
                 </button>
               </p>
+              {/* Privacy Policy & Terms of Use Links */}
+              <div className="mt-4 flex items-center justify-center gap-4 text-sm">
+                <button
+                  type="button"
+                  onClick={() => window.open('/privacy-policy', '_blank')}
+                  className="text-gray-500 hover:text-blue-700 hover:underline focus:outline-none transition-colors"
+                  disabled={isLoading}
+                >
+                  Privacy Policy
+                </button>
+                <span className="text-gray-300">|</span>
+                <button
+                  type="button"
+                  onClick={() => window.open('/terms-and-conditions', '_blank')}
+                  className="text-gray-500 hover:text-blue-700 hover:underline focus:outline-none transition-colors"
+                  disabled={isLoading}
+                >
+                  Terms of Use
+                </button>
+              </div>
             </div>
           </form>
         </div>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { getCancellationCharges } from '../../api/flights.api';
+import React, { useState, useEffect } from 'react';
+import { cancelCharge, getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 
 interface Traveller {
   ti?: string;
@@ -13,7 +13,7 @@ interface Traveller {
 interface CancellationModalProps {
   booking: any;
   onClose: () => void;
-  onProceed: (data: { charges: any; remarks: string }) => void;
+  onProceed: (data: { charges: any; remarks: string; selectedTravellers?: string[]; bookingDetails?: any; cancellationPayload?: any }) => void;
   isOpen: boolean;
 }
 
@@ -28,13 +28,271 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedTravellers, setSelectedTravellers] = useState<string[]>([]);
+  const [bookingDetails, setBookingDetails] = useState<any>(null);
+  const [fetchingBooking, setFetchingBooking] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && booking && !bookingDetails) {
+      fetchBookingDetailsOnLoad();
+    }
+  }, [isOpen, booking]);
+
+  const fetchBookingDetailsOnLoad = async () => {
+    if (!booking) return;
+
+    setFetchingBooking(true);
+    try {
+      const bookingId = booking?.order?.bookingId || booking?.bookingId;
+      if (!bookingId) {
+        throw new Error('Booking ID not found');
+      }
+
+      const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
+      const transformedData = transformBookingData(response);
+      setBookingDetails(transformedData);
+    } catch (err: any) {
+      console.error('Error fetching booking details:', err);
+    } finally {
+      setFetchingBooking(false);
+    }
+  };
+
+  const transformBookingData = (apiResponse: any) => {
+    try {
+      const data = apiResponse?.data || apiResponse;
+      const airData = data?.itemInfos?.AIR;
+
+      if (!airData) {
+        return null;
+      }
+
+      const tripInformation = airData?.TripInformation || [];
+      const travellerInformation = airData?.TravellerInformation || [];
+
+      let finalTravellers = travellerInformation;
+      if (finalTravellers.length === 0 && tripInformation.length > 0) {
+        const firstSegment = tripInformation[0]?.SegmentInformation?.[0];
+        if (firstSegment?.BaggageInfo?.tI) {
+          finalTravellers = firstSegment.BaggageInfo.tI;
+        }
+      }
+
+      const trips = tripInformation.map((trip: any) => {
+        const segments = trip?.SegmentInformation || [];
+        if (segments.length === 0) return null;
+
+        const firstSegment = segments[0];
+        const lastSegment = segments[segments.length - 1];
+
+        const departureDate = firstSegment?.DepartureTime
+          ? firstSegment.DepartureTime.split('T')[0]
+          : '';
+
+        const travellers = finalTravellers.map((traveller: any) => ({
+          firstName: traveller?.FirstName || '',
+          lastName: traveller?.LastName || '',
+          title: traveller?.Title || 'Mr',
+          paxType: traveller?.PaxType || 'ADULT',
+          dateOfBirth: traveller?.DateOfBirth || ''
+        }));
+
+        return {
+          src: firstSegment?.DepartureAirport?.SSRCode || '',
+          dest: lastSegment?.ArrivalAirport?.SSRCode || '',
+          departureDate: departureDate,
+          travellers: travellers
+        };
+      }).filter((trip: any) => trip !== null);
+
+      const bookingId = data?.order?.BookingId || '';
+
+      return {
+        bookingId: bookingId,
+        remarks: "",
+        type: "CANCELLATION",
+        trips: trips
+      };
+    } catch (error) {
+      console.error('Error transforming booking data:', error);
+      return null;
+    }
+  };
 
   if (!isOpen || !booking) return null;
 
-  // Extract traveller info
-  const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-  const travellerInfos: Traveller[] =
-    itemInfos?.travellerInfos || booking?.travellerInfo || [];
+  const extractTravellerInfo = () => {
+    if (bookingDetails && bookingDetails.trips && bookingDetails.trips.length > 0) {
+      const firstTrip = bookingDetails.trips[0];
+      if (firstTrip.travellers && firstTrip.travellers.length > 0) {
+        return firstTrip.travellers.map((traveller: any, index: number) => ({
+          ti: traveller.title || 'Mr',
+          fN: traveller.firstName,
+          lN: traveller.lastName,
+          pt: 'ADULT',
+          dob: '',
+          pnrDetails: {}
+        }));
+      }
+    }
+
+    const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+    const travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+
+    if (travellerInfosFromBooking.length === 0 && itemInfos?.TripInformation) {
+      const tripInfo = itemInfos.TripInformation[0];
+      if (tripInfo?.SegmentInformation?.[0]?.BaggageInfo?.tI) {
+        return tripInfo.SegmentInformation[0].BaggageInfo.tI.map((traveller: any, index: number) => ({
+          ti: traveller.Title || 'Mr',
+          fN: traveller.FirstName,
+          lN: traveller.LastName,
+          pt: traveller.PaxType || 'ADULT',
+          dob: traveller.DateOfBirth || '',
+          pnrDetails: {}
+        }));
+      }
+    }
+
+    return travellerInfosFromBooking;
+  };
+
+  const handleViewCharges = async () => {
+    if (!remarks.trim()) {
+      setRemarksError('Remark is required before proceeding.');
+      return;
+    }
+
+    if (selectedTravellers.length === 0) {
+      setRemarksError('Please select at least one traveller to cancel.');
+      return;
+    }
+
+    setRemarksError('');
+    setLoading(true);
+    setError('');
+
+    try {
+      const bookingId = booking?.order?.bookingId || booking?.bookingId;
+
+      let finalBookingDetails = bookingDetails;
+      if (!finalBookingDetails) {
+        const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
+        finalBookingDetails = transformBookingData(response);
+        setBookingDetails(finalBookingDetails);
+      }
+
+      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
+      let travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
+
+      if (travellerInfosFromBooking.length === 0 && finalBookingDetails?.trips?.[0]?.travellers) {
+        travellerInfosFromBooking = finalBookingDetails.trips[0].travellers.map((traveller: any, index: number) => ({
+          fN: traveller.firstName,
+          lN: traveller.lastName,
+          ti: traveller.title,
+          pt: traveller.paxType,
+          dob: traveller.dateOfBirth
+        }));
+      }
+
+      const selectedTravellersDetails = travellerInfosFromBooking.filter((traveller: Traveller, index: number) => {
+        const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
+        return selectedTravellers.includes(travellerId);
+      });
+
+      const updatedTrips = finalBookingDetails?.trips?.map((trip: any) => ({
+        src: trip.src,
+        dest: trip.dest,
+        departureDate: trip.departureDate,
+        travellers: selectedTravellersDetails.map((traveller: Traveller) => ({
+          firstName: traveller.fN || '',
+          lastName: traveller.lN || ''
+        }))
+      })) || [];
+
+      if (updatedTrips.length === 0 || updatedTrips[0].travellers.length === 0) {
+        setError('No valid travellers selected for cancellation.');
+        setLoading(false);
+        return;
+      }
+
+      // Create the complete cancellation payload
+      const cancellationPayload = {
+        bookingId: bookingId,
+        remarks: remarks.trim(),
+        type: "CANCELLATION",
+        trips: updatedTrips
+      };
+
+      console.log("Sending cancel charge payload:", cancellationPayload);
+
+      const response = await cancelCharge(cancellationPayload);
+      console.log("Cancel charge API response:", response);
+
+      const responseData = response?.data || response;
+
+      if (responseData?.success === false && responseData?.errors && responseData.errors.length > 0) {
+        const errorDetails = responseData.errors[0].details || responseData.errors[0].message || 'Unable to process cancellation request';
+        onProceed({
+          charges: {
+            error: true,
+            message: errorDetails,
+            errorCode: responseData.errors[0].errCode,
+            allowCancellation: false
+          },
+          remarks: remarks.trim(),
+          selectedTravellers: selectedTravellers,
+          bookingDetails: finalBookingDetails,
+          cancellationPayload: cancellationPayload // Pass the payload
+        });
+        return;
+      }
+
+      onProceed({
+        charges: responseData,
+        remarks: remarks.trim(),
+        selectedTravellers: selectedTravellers,
+        bookingDetails: finalBookingDetails,
+        cancellationPayload: cancellationPayload // Pass the payload
+      });
+
+    } catch (err: any) {
+      console.error('Error in cancelCharge API call:', err);
+
+      let errorMessage = 'Failed to fetch cancellation charges. Please try again.';
+      let errorCode = null;
+
+      if (err.response?.data?.errors && err.response.data.errors.length > 0) {
+        errorMessage = err.response.data.errors[0].details || err.response.data.errors[0].message || errorMessage;
+        errorCode = err.response.data.errors[0].errCode;
+      } else if (err.response?.data?.data?.errors?.[0]?.details) {
+        errorMessage = err.response.data.data.errors[0].details;
+      } else if (err.response?.data?.message) {
+        errorMessage = err.response.data.message;
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+
+      const isCriticalError = errorMessage.toLowerCase().includes('autocancellation is not enabled') ||
+        errorMessage.toLowerCase().includes('contact support') ||
+        errorCode === '2563';
+
+      onProceed({
+        charges: {
+          error: true,
+          message: errorMessage,
+          errorCode: errorCode,
+          allowCancellation: !isCriticalError
+        },
+        remarks: remarks.trim(),
+        selectedTravellers: selectedTravellers,
+        bookingDetails: bookingDetails,
+        cancellationPayload: null
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const travellerInfos: Traveller[] = extractTravellerInfo();
 
   const formatDate = (dateString: string) => {
     if (!dateString) return 'N/A';
@@ -55,136 +313,34 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
     });
   };
 
-  const handleViewCharges = async () => {
-    if (!remarks.trim()) {
-      setRemarksError('Remark is required before proceeding.');
-      return;
-    }
-
-    if (selectedTravellers.length === 0) {
-      setRemarksError('Please select at least one traveller to cancel.');
-      return;
-    }
-
-    setRemarksError('');
-    setLoading(true);
-    setError('');
-
-    try {
-      const bookingId = booking?.order?.bookingId || booking?.bookingId;
-      const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
-      const tripInfos = itemInfos?.tripInfos || [];
-      const travellerInfos = itemInfos?.travellerInfos || booking?.travellerInfo || [];
-
-      const selectedTravellerInfos = travellerInfos.filter((traveller: Traveller, index: number) => {
-        const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
-        return selectedTravellers.includes(travellerId);
-      });
-
-      const trips = [];
-      if (tripInfos.length > 0) {
-        tripInfos.forEach((trip: any) => {
-          if (trip.sI && trip.sI.length > 0) {
-            const firstSegment = trip.sI[0];
-            const lastSegment = trip.sI[trip.sI.length - 1];
-            const pureDate = firstSegment.dt ? firstSegment.dt.split('T')[0] : '';
-
-            trips.push({
-              src: firstSegment.da.code,
-              dest: lastSegment.aa.code,
-              departureDate: pureDate,
-              travellers: selectedTravellerInfos.map((t: any) => ({
-                fn: t.fN || '',
-                ln: t.lN || ''
-              }))
-            });
-          }
-        });
-      }
-
-      const sortedTrips = trips.sort((a, b) => a.departureDate.localeCompare(b.departureDate));
-
-      const cancellationData: any = {
-        bookingId: bookingId,
-        remarks: remarks.trim(),
-        selectedTravellers: selectedTravellers
-      };
-
-      if (sortedTrips.length > 0) {
-        cancellationData.trips = sortedTrips;
-      }
-
-      console.log('📅 Sorted trips by date:', sortedTrips.map(t => `${t.src}→${t.dest} on ${t.departureDate}`).join(' | '));
-
-      const response = await getCancellationCharges(bookingId, cancellationData);
-      console.log("Cancellation charges API response:", response);
-
-      onProceed({
-        charges: response?.data || response,
-        remarks: remarks.trim(),
-        selectedTravellers: selectedTravellers
-      });
-
-    } catch (err: any) {
-      console.error('Error fetching cancellation charges:', err);
-      setError(err.response?.data?.message || err.message || 'Failed to fetch cancellation charges. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[80] p-4">
       <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
-              <svg
-                className="w-5 h-5 text-red-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
-                />
+              <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
               </svg>
             </div>
             <h3 className="text-lg font-bold text-gray-900">Cancel Booking</h3>
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-            disabled={loading}
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors" disabled={loading}>
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
-        {loading ? (
+        {loading || fetchingBooking ? (
           <div className="p-12 text-center">
             <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-red-600 mb-4"></div>
-            <p className="text-gray-600">Fetching cancellation charges...</p>
+            <p className="text-gray-600">
+              {fetchingBooking ? 'Fetching booking details...' : 'Fetching cancellation charges...'}
+            </p>
           </div>
         ) : (
           <div className="px-6 py-5 space-y-6">
-            {/* Error Message */}
             {error && (
               <div className="bg-red-50 border border-red-200 rounded-xl p-4">
                 <div className="flex items-start gap-2">
@@ -194,10 +350,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                   <div>
                     <p className="text-sm font-medium text-red-800">Error</p>
                     <p className="text-sm text-red-700 mt-1">{error}</p>
-                    <button
-                      onClick={handleViewCharges}
-                      className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium"
-                    >
+                    <button onClick={handleViewCharges} className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium">
                       Try Again
                     </button>
                   </div>
@@ -205,24 +358,18 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
               </div>
             )}
 
-            {/* Section 1 — Traveller Details */}
+            {/* Traveller Details Section */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
-                  1
-                </span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
                 <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
                   Traveller Details
-                  <span className="text-red-500 normal-case font-normal text-xs ml-2">
-                    * select at least one
-                  </span>
+                  <span className="text-red-500 normal-case font-normal text-xs ml-2">* select at least one</span>
                 </h4>
               </div>
 
               {travellerInfos.length === 0 ? (
-                <p className="text-sm text-gray-500 italic pl-8">
-                  No traveller information available.
-                </p>
+                <p className="text-sm text-gray-500 italic pl-8">No traveller information available.</p>
               ) : (
                 <div className="space-y-3 pl-8">
                   {travellerInfos.map((traveller, index) => {
@@ -232,58 +379,29 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                     return (
                       <div
                         key={index}
-                        className={`bg-gray-50 border rounded-xl p-4 transition-all cursor-pointer hover:bg-gray-100 ${isSelected
-                          ? 'border-blue-400 bg-blue-50 ring-2 ring-blue-200'
-                          : 'border-gray-200 hover:border-gray-300'
-                          }`}
+                        className={`bg-gray-50 border rounded-xl p-4 transition-all cursor-pointer hover:bg-gray-100 ${isSelected ? 'border-blue-400 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300'}`}
                         onClick={() => handleTravellerSelection(travellerId)}
                       >
                         <div className="flex items-start gap-3">
-                          {/* Checkbox */}
                           <div className="flex-shrink-0 pt-0.5">
-                            <div className="relative">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => handleTravellerSelection(travellerId)}
-                                onClick={(e) => e.stopPropagation()}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                              />
-                            </div>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleTravellerSelection(travellerId)}
+                              onClick={(e) => e.stopPropagation()}
+                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            />
                           </div>
-
-                          {/* Traveller Details */}
                           <div className="flex-1">
                             <div className="flex items-center justify-between mb-2">
                               <p className="font-semibold text-gray-900 text-sm">
-                                {[traveller.ti, traveller.fN, traveller.lN]
-                                  .filter(Boolean)
-                                  .join(' ') || `Passenger ${index + 1}`}
+                                {[traveller.ti, traveller.fN, traveller.lN].filter(Boolean).join(' ') || `Passenger ${index + 1}`}
                               </p>
                               {traveller.pt && (
                                 <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
                                   {traveller.pt}
                                 </span>
                               )}
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 text-xs text-gray-500">
-                              {traveller.dob && (
-                                <p>
-                                  DOB:{' '}
-                                  <span className="text-gray-700 font-medium">
-                                    {formatDate(traveller.dob)}
-                                  </span>
-                                </p>
-                              )}
-                              {traveller.pnrDetails &&
-                                Object.values(traveller.pnrDetails).length > 0 && (
-                                  <p>
-                                    PNR:{' '}
-                                    <span className="text-gray-700 font-medium">
-                                      {Object.values(traveller.pnrDetails).join(', ')}
-                                    </span>
-                                  </p>
-                                )}
                             </div>
                           </div>
                         </div>
@@ -302,21 +420,14 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
               )}
             </div>
 
-
-            {/* Divider */}
             <hr className="border-gray-100" />
 
-            {/* Section 2 — Remark */}
+            {/* Remark Section */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
-                  2
-                </span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">2</span>
                 <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
-                  Cancellation Remark{' '}
-                  <span className="text-red-500 normal-case font-normal text-xs">
-                    * required
-                  </span>
+                  Cancellation Remark <span className="text-red-500 normal-case font-normal text-xs">* required</span>
                 </h4>
               </div>
 
@@ -329,62 +440,34 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                     if (e.target.value.trim()) setRemarksError('');
                   }}
                   placeholder="Please provide a reason for cancellation..."
-                  className={`w-full px-4 py-3 text-sm rounded-xl border ${remarksError
-                    ? 'border-red-400 bg-red-50 focus:ring-red-300'
-                    : 'border-gray-200 bg-gray-50 focus:ring-blue-200'
-                    } focus:outline-none focus:ring-2 resize-none transition`}
+                  className={`w-full px-4 py-3 text-sm rounded-xl border ${remarksError ? 'border-red-400 bg-red-50 focus:ring-red-300' : 'border-gray-200 bg-gray-50 focus:ring-blue-200'} focus:outline-none focus:ring-2 resize-none transition`}
                 />
                 {remarksError && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <svg
-                      className="w-3.5 h-3.5"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                        clipRule="evenodd"
-                      />
+                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                     </svg>
                     {remarksError}
                   </p>
                 )}
-                <p className="mt-1.5 text-xs text-gray-400">
-                  {remarks.length}/500 characters
-                </p>
               </div>
             </div>
 
             {/* Warning */}
             <div className="pl-0 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-4">
-              <svg
-                className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                  clipRule="evenodd"
-                />
+              <svg className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
               </svg>
               <p className="text-xs text-amber-700">
-                Proceeding will show you the cancellation charges. The booking
-                will <strong>not</strong> be cancelled until you confirm on the
-                next step.
+                Proceeding will show you the cancellation charges. The booking will <strong>not</strong> be cancelled until you confirm on the next step.
               </p>
             </div>
           </div>
         )}
 
-        {/* Footer Buttons */}
         {!loading && (
           <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm"
-            >
+            <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm">
               Go Back
             </button>
             <button
@@ -394,7 +477,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
             >
               View Cancellation Charges →
             </button>
-
           </div>
         )}
       </div>

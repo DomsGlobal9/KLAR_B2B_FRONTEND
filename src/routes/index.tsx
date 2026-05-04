@@ -9,6 +9,8 @@ import { ROUTES } from './routes.config';
 import AuthContainer from '../features/authentication/AuthContainer';
 import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
 import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmation';
+import WalletPage from '@/pages/Wallet';
+import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 
 // Loading component
 const PageLoader = () => (
@@ -36,6 +38,7 @@ const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
 const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
+const FareRulesPage = lazy(() => import('../features/flights/components/OneWayFlights/FareRuleDetails'));
 
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
@@ -109,6 +112,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
               <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
               <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
+              <Route path={ROUTES.WALLET} element={<WalletPage />} />
+              <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
               {/* Tour & Package Routes */}
               <Route path="/packages/search" element={<PackagesPage />} />
@@ -125,6 +130,8 @@ export const AppRouter = () => {
             <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
+
+            <Route path="/fare-rules" element={<FareRulesPage />} />
 
             {/* Error Routes */}
             <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

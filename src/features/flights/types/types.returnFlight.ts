@@ -67,12 +67,15 @@ export interface Flight {
   airlineCode?: string;
   flightNumber: string;
   departure: {
+    day: any;
     airport: string;
     time: string;
     date: string;
     terminal?: string;
   };
   arrival: {
+    city: any;
+    airportCode: any;
     airport: string;
     time: string;
     date: string;

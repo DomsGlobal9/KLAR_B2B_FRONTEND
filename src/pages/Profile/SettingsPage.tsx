@@ -5,9 +5,12 @@ import KYCSection from '../../components/ProfileComponents/settings/KYCSection';
 import NotificationsForm from '../../components/ProfileComponents/settings/NotificationsForm';
 import SecurityForm from '../../components/ProfileComponents/settings/SecurityForm';
 import { User, Briefcase, FileText, Bell, Lock } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('profile');
+  const navigate = useNavigate();
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
@@ -43,6 +46,17 @@ const SettingsPage: React.FC = () => {
           className="mb-12 flex flex-col justify-center gap-[5.39px]"
           style={{ minHeight: '80.84px', width: 'fit-content' }}
         >
+          {/* Back Arrow Section */}
+          <div className="mb-4">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-2 text-gray-600 hover:text-black transition"
+            >
+              <ArrowLeft size={20} />
+              <span className="text-sm font-medium">Back</span>
+            </button>
+          </div>
+          {/* Title Section */}
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Settings</h1>
           <p className="text-base text-gray-500">Account, business, and security</p>
         </div>
@@ -59,11 +73,10 @@ const SettingsPage: React.FC = () => {
                     height: '59.28px',
                     borderRadius: '21.56px',
                   }}
-                  className={`flex items-center gap-3 px-6 text-sm font-medium transition-all ${
-                    activeTab === tab.id
+                  className={`flex items-center gap-3 px-6 text-sm font-medium transition-all ${activeTab === tab.id
                       ? 'bg-black text-white shadow-lg'
                       : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
+                    }`}
                 >
                   <tab.icon size={18} />
                   {tab.label}

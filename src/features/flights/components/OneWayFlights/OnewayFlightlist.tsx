@@ -8,7 +8,6 @@ interface OneWayFlightListProps {
 
 export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
   
-  
   const [expandedFlightId, setExpandedFlightId] = useState<string | null>(null);
 
   if (!flights || flights.length === 0) {
@@ -37,40 +36,31 @@ export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
     );
   }
 
-  /**
-   * Toggle expanded flight
-   */
   const toggleExpand = (flightId: string) => {
     setExpandedFlightId(expandedFlightId === flightId ? null : flightId);
   };
 
+  // Generate unique key for each flight
+  const getUniqueKey = (flight: FlightData, index: number): string => {
+    // Use flightKey + index + flightNumber to ensure uniqueness
+    if (flight.flightKey) {
+      // Add flightNumber to make it unique since same flightKey can have different flight numbers
+      return `${flight.flightKey}-${flight.flightNumber}-${index}`;
+    }
+    // Fallback to index if no flightKey exists
+    return `flight-${index}`;
+  };
+
   return (
     <div className="space-y-4">
-      {/* Header with count and sort */}
-      {/* <div className="flex justify-between items-center mb-4">
-        <p className="text-sm text-gray-600">
-          Showing <span className="font-semibold">{flights.length}</span> flights
-        </p>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">Sort by:</span>
-          <select className="text-sm border rounded-md px-2 py-1">
-            <option>Cheapest</option>
-            <option>Quickest</option>
-            <option>Earliest</option>
-          </select>
-        </div>
-      </div> */}
-
-      {/* Flight Cards */}
       {flights.map((flight, index) => (
         <OneWayFlightCard
-          key={flight.flightId ?? index}
+          key={getUniqueKey(flight, index)}
           flight={flight}
-          isExpanded={expandedFlightId === flight.flightId}
+          isExpanded={expandedFlightId === (flight.flightKey || `flight-${index}`)}
           onToggleExpand={toggleExpand}
         />
       ))}
-      
     </div>
   );
 }

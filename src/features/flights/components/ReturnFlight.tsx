@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { searchFlights } from '../../../api/flights.api';
+// import { searchFlights } from '../../../api/flights.api';
 import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -11,9 +11,11 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
 import FlightList from './ReturnFlight/FlightList';
+import { getReviewDetails, searchReturnFlights } from '../../../api/flightService.api';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
+  const hasFetched = useRef(false);
 
   const [activeSearchParams, setActiveSearchParams] = useState({
     from: searchParams.from,
@@ -112,6 +114,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }));
   };
 
+  // Replace the fetchFlights function in ReturnFlight.tsx with this updated version:
+
   const fetchFlights = useCallback(async (payload: any, isLoadMore = false, onwardCursor?: string | null, returnCursor?: string | null) => {
     try {
       if (isLoadMore) {
@@ -130,112 +134,142 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       setFetchError('');
 
-      const requestPayload: any = {
-        searchQuery: payload.searchQuery,
-        limit: itemsPerPage,
-      };
+      // Call the new searchReturnFlights API
+      const response = await searchReturnFlights(payload);
+      sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
 
-      if (onwardCursor) {
-        requestPayload.onwardCursor = onwardCursor;
-      }
-      if (returnCursor) {
-        requestPayload.returnCursor = returnCursor;
-      }
 
-      const response = await searchFlights(requestPayload);
+      console.log('API Response:', JSON.stringify(response, null, 2)); // Debug log
 
-      if (response.success && response.data) {
-        const onwardFlightsList: Flight[] = response.data.onwardFlights?.map((flight: any) => ({
-          flightId: flight.flightId,
-          id: flight.flightId,
-          airline: flight.airline,
-          airlineCode: flight.airline?.code,
-          flightNumber: flight.flightNumber,
-          departure: {
-            airportCode: flight.departure?.airportCode,
-            airport: flight.departure?.airportName,
-            time: flight.departure?.time,
-            date: flight.departure?.date,
-            datetime: flight.departure?.datetime,
-            terminal: flight.departure?.terminal,
-          },
-          arrival: {
-            airportCode: flight.arrival?.airportCode,
-            airport: flight.arrival?.airportName,
-            time: flight.arrival?.time,
-            date: flight.arrival?.date,
-            datetime: flight.arrival?.datetime,
-            terminal: flight.arrival?.terminal,
-          },
-          duration: flight.duration,
-          stops: flight.stops,
-          price: flight.fareOptions?.[0]?.totalFare || 0,
-          currency: '₹',
-          class: flight.fareOptions?.[0]?.cabinClass || '',
-          searchId: flight.segmentId,
-          segmentId: flight.segmentId,
-          isRefundable: flight.fareOptions?.[0]?.refundable || false,
-          baggage: flight.fareOptions?.[0]?.baggage,
-          fareOptions: flight.fareOptions,
-        })) || [];
+      if (response && response.success !== false) {
+        let onwardFlightsList: Flight[] = [];
+        let returnFlightsList: Flight[] = [];
 
-        const returnFlightsList: Flight[] = response.data.returnFlights?.map((flight: any) => ({
-          flightId: flight.flightId,
-          id: flight.flightId,
-          airline: flight.airline,
-          airlineCode: flight.airline?.code,
-          flightNumber: flight.flightNumber,
-          departure: {
-            airportCode: flight.departure?.airportCode,
-            airport: flight.departure?.airportName,
-            time: flight.departure?.time,
-            date: flight.departure?.date,
-            datetime: flight.departure?.datetime,
-            terminal: flight.departure?.terminal,
-          },
-          arrival: {
-            airportCode: flight.arrival?.airportCode,
-            airport: flight.arrival?.airportName,
-            time: flight.arrival?.time,
-            date: flight.arrival?.date,
-            datetime: flight.arrival?.datetime,
-            terminal: flight.arrival?.terminal,
-          },
-          duration: flight.duration,
-          stops: flight.stops,
-          price: flight.fareOptions?.[0]?.totalFare || 0,
-          currency: '₹',
-          class: flight.fareOptions?.[0]?.cabinClass || '',
-          searchId: flight.segmentId,
-          segmentId: flight.segmentId,
-          isRefundable: flight.fareOptions?.[0]?.refundable || false,
-          baggage: flight.fareOptions?.[0]?.baggage,
-          fareOptions: flight.fareOptions,
-        })) || [];
+        // Extract flights from the correct nested structure: data.flights.onward and data.flights.return
+        const onwardData = response?.data?.flights?.onward || [];
+        const returnData = response?.data?.flights?.return || [];
+
+        // Map onward flights
+        if (Array.isArray(onwardData) && onwardData.length > 0) {
+          onwardFlightsList = onwardData.map((flight: any) => ({
+            flightId: flight.flightKey || flight.id,
+            id: flight.flightKey || flight.id,
+            airline: flight.airline,
+            airlineCode: flight.airlineCode,
+            flightNumber: flight.flightNumber,
+            departure: {
+              airportCode: flight.from?.airportCode,
+              airport: flight.from?.city,
+              time: flight.from?.time,
+              date: flight.from?.date,
+              datetime: flight.from?.date ? `${flight.from.date} ${flight.from.time}` : null,
+              terminal: flight.from?.terminal,
+            },
+            arrival: {
+              airportCode: flight.to?.airportCode,
+              airport: flight.to?.city,
+              time: flight.to?.time,
+              date: flight.to?.date,
+              datetime: flight.to?.date ? `${flight.to.date} ${flight.to.time}` : null,
+              terminal: flight.to?.terminal,
+            },
+            duration: flight.duration,
+            stops: flight.stops || 0,
+            price: flight.price || 0,
+            currency: '₹',
+            class: flight.cabinClass || '',
+            searchId: response.sessionId || flight.flightKey,
+            segmentId: flight.flightKey,
+            isRefundable: false,
+            baggage: null,
+            fareOptions: flight.fareOptions || [{
+              totalFare: flight.price,
+              cabinClass: flight.cabinClass,
+              priceId: flight.priceId
+            }],
+          }));
+        }
+
+        // Map return flights
+        if (Array.isArray(returnData) && returnData.length > 0) {
+          returnFlightsList = returnData.map((flight: any) => ({
+            flightId: flight.flightKey || flight.id,
+            id: flight.flightKey || flight.id,
+            airline: flight.airline,
+            airlineCode: flight.airlineCode,
+            flightNumber: flight.flightNumber,
+            departure: {
+              airportCode: flight.from?.airportCode,
+              airport: flight.from?.city,
+              time: flight.from?.time,
+              date: flight.from?.date,
+              datetime: flight.from?.date ? `${flight.from.date} ${flight.from.time}` : null,
+              terminal: flight.from?.terminal,
+            },
+            arrival: {
+              airportCode: flight.to?.airportCode,
+              airport: flight.to?.city,
+              time: flight.to?.time,
+              date: flight.to?.date,
+              datetime: flight.to?.date ? `${flight.to.date} ${flight.to.time}` : null,
+              terminal: flight.to?.terminal,
+            },
+            duration: flight.duration,
+            stops: flight.stops || 0,
+            price: flight.price || 0,
+            currency: '₹',
+            class: flight.cabinClass || '',
+            searchId: response.sessionId || flight.flightKey,
+            segmentId: flight.flightKey,
+            isRefundable: false,
+            baggage: null,
+            fareOptions: flight.fareOptions || [{
+              totalFare: flight.price,
+              cabinClass: flight.cabinClass,
+              priceId: flight.priceId
+            }],
+          }));
+        }
+
+        console.log('Mapped Onward Flights:', onwardFlightsList);
+        console.log('Mapped Return Flights:', returnFlightsList);
 
         if (isLoadMore) {
           setOnwardFlights(prev => [...prev, ...onwardFlightsList]);
           setReturnFlights(prev => [...prev, ...returnFlightsList]);
-          success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+          if (onwardFlightsList.length > 0 || returnFlightsList.length > 0) {
+            success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+          }
         } else {
           setOnwardFlights(onwardFlightsList);
           setReturnFlights(returnFlightsList);
+
+          // Debug: Check if state is being set
+          console.log('Setting onward flights:', onwardFlightsList.length);
+          console.log('Setting return flights:', returnFlightsList.length);
         }
 
-        setOnwardNextCursor(response.data.onwardNextCursor || null);
-        setReturnNextCursor(response.data.returnNextCursor || null);
-        setOnwardHasMore(response.data.onwardHasMore || false);
-        setReturnHasMore(response.data.returnHasMore || false);
-        setTotalOnwardFlights(response.data.totalOnwardFlights || 0);
-        setTotalReturnFlights(response.data.totalReturnFlights || 0);
+        // Update cursor/pagination info if available
+        setOnwardNextCursor(response.data?.onwardNextCursor || null);
+        setReturnNextCursor(response.data?.returnNextCursor || null);
+        setOnwardHasMore(response.data?.onwardHasMore || false);
+        setReturnHasMore(response.data?.returnHasMore || false);
+        setTotalOnwardFlights(onwardFlightsList.length);
+        setTotalReturnFlights(returnFlightsList.length);
 
         if (!isLoadMore) {
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
         }
+
+        // Show message if no flights found
+        if (!isLoadMore && onwardFlightsList.length === 0 && returnFlightsList.length === 0) {
+          setFetchError('No flights found for the selected route');
+          error('No flights found for the selected route', 'Search Failed');
+        }
       } else {
-        setFetchError('No flights found for the selected route');
-        error('No flights found for the selected route', 'Search Failed');
+        setFetchError(response?.message || 'No flights found for the selected route');
+        error(response?.message || 'No flights found for the selected route', 'Search Failed');
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
@@ -246,7 +280,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       setIsLoadingMoreOnward(false);
       setIsLoadingMoreReturn(false);
     }
-  }, [error, itemsPerPage]);
+  }, [error, success]);
+
 
   const handleFilteredFlights = (filteredFlightsData: any) => {
     if (filteredFlightsData.onwardFlights) {
@@ -260,195 +295,173 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   useEffect(() => {
+    if (hasFetched.current) return; // ✅ prevent double call
+    hasFetched.current = true;
+
     const paramsString = sessionStorage.getItem('flightSearchParams');
-    if (paramsString) {
-      const parsedParams = JSON.parse(paramsString);
-      const departureDate = parsedParams.departureDate || parsedParams.departure;
+    if (!paramsString) return;
 
-      const initialReturnDate =
-        parsedParams.returnDate ||
-        (departureDate
-          ? (() => {
-            const date = new Date(departureDate);
-            date.setDate(date.getDate() + 3);
-            return date.toISOString().split('T')[0];
-          })()
-          : '');
+    const parsedParams = JSON.parse(paramsString);
 
-      const travelerDetails = parsedParams.travelerDetails || {
-        adults: 1,
-        children: 0,
-        infants: 0
-      };
+    const departureDate = parsedParams.departureDate || parsedParams.departure;
 
-      // ✅ Store traveler counts for later use
-      sessionStorage.setItem('travelerCounts', JSON.stringify(travelerDetails));
+    const initialReturnDate =
+      parsedParams.returnDate ||
+      (departureDate
+        ? (() => {
+          const date = new Date(departureDate);
+          date.setDate(date.getDate() + 3);
+          return date.toISOString().split('T')[0];
+        })()
+        : '');
 
-      const payload = {
-        searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || '',
-          paxInfo: {
-            ADULT: travelerDetails.adults || 1,
-            CHILD: travelerDetails.children || 0,
-            INFANT: travelerDetails.infants || 0
-          },
-          routeInfos: [
-            {
-              fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
-              toCityOrAirport: { code: parseLocation(parsedParams.to).code },
-              travelDate: departureDate,
-            },
-            {
-              fromCityOrAirport: { code: parseLocation(parsedParams.to).code },
-              toCityOrAirport: { code: parseLocation(parsedParams.from).code },
-              travelDate: initialReturnDate,
-            },
-          ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
+    const travelerDetails = parsedParams.travelerDetails || {
+      adults: 1,
+      children: 0,
+      infants: 0
+    };
+
+    const fromCode = parseLocation(parsedParams.from).code;
+    const toCode = parseLocation(parsedParams.to).code;
+
+    const payload = {
+      cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
+      paxInfo: {
+        ADULT: travelerDetails.adults,
+        CHILD: travelerDetails.children,
+        INFANT: travelerDetails.infants
+      },
+      routeInfos: [
+        {
+          fromCityOrAirport: { code: fromCode },
+          toCityOrAirport: { code: toCode },
+          travelDate: departureDate,
         },
-      };
+        {
+          fromCityOrAirport: { code: toCode },
+          toCityOrAirport: { code: fromCode },
+          travelDate: initialReturnDate,
+        },
+      ],
+      searchModifiers: {
+        isDirectFlight: true,
+        isConnectingFlight: true,
+        pft: "REGULAR"
+      },
+    };
 
-      setLastSearchPayload(payload);
-      fetchFlights(payload);
-    }
-  }, []);
+    console.log("✅ FINAL PAYLOAD:", payload);
+
+    setLastSearchPayload(payload);
+    fetchFlights(payload);
+
+  }, []); // ✅ EMPTY dependency
+
+
 
   const handleSearch = async (payload: any) => {
-    const sq = payload.searchQuery;
-    const firstRoute = sq.routeInfos[0];
-    const secondRoute = sq.routeInfos[1];
+    // Extract the searchQuery from the payload (if wrapped)
+    const searchQuery = payload.searchQuery || payload;
 
-    setActiveSearchParams({
-      from: firstRoute.fromCityOrAirport.code,
-      to: firstRoute.toCityOrAirport.code,
-      departure: firstRoute.travelDate,
-      returnDate: secondRoute?.travelDate || '',
-      travelers: `${sq.paxInfo.ADULT} Adult, ${sq.cabinClass}`,
-    });
+    // Extract route information
+    const firstRoute = searchQuery.routeInfos?.[0];
+    const secondRoute = searchQuery.routeInfos?.[1];
+
+    if (firstRoute && secondRoute) {
+      setActiveSearchParams({
+        from: firstRoute.fromCityOrAirport.code,
+        to: firstRoute.toCityOrAirport.code,
+        departure: firstRoute.travelDate,
+        returnDate: secondRoute.travelDate,
+        travelers: `${searchQuery.paxInfo?.ADULT || 1} Adult, ${searchQuery.cabinClass || 'Economy'}`,
+      });
+    }
 
     setSelectedOnwardFlight(null);
     setSelectedReturnFlight(null);
     setIsFilterApplied(false);
-    setLastSearchPayload(payload);
 
-    fetchFlights(payload);
+    // Store the search payload for later use (e.g., when clearing filters)
+    setLastSearchPayload(searchQuery);
+
+    // Call fetchFlights with the search query
+    await fetchFlights(searchQuery);
   };
 
   const handleBookNow = async () => {
     if (selectedOnwardFlight && selectedReturnFlight) {
-      // Disable the button and show loader
+      // Retrieve stored fare IDs from sessionStorage
+      let departurePriceId = sessionStorage.getItem('selectedDepartureFareId');
+      let returnPriceId = sessionStorage.getItem('selectedReturnFareId');
+
+      console.log('Retrieved departure fare ID:', departurePriceId);
+      console.log('Retrieved return fare ID:', returnPriceId);
+
+      // Fallback to fareOptions if sessionStorage is empty
+      if (!departurePriceId && selectedOnwardFlight.fareOptions && selectedOnwardFlight.fareOptions.length > 0) {
+        departurePriceId = selectedOnwardFlight.fareOptions[0].priceId ||
+          selectedOnwardFlight.fareOptions[0].id ||
+          selectedOnwardFlight.fareOptions[0].fareId;
+      }
+
+      if (!returnPriceId && selectedReturnFlight.fareOptions && selectedReturnFlight.fareOptions.length > 0) {
+        returnPriceId = selectedReturnFlight.fareOptions[0].priceId ||
+          selectedReturnFlight.fareOptions[0].id ||
+          selectedReturnFlight.fareOptions[0].fareId;
+      }
+
+      // Validate both IDs exist
+      if (!departurePriceId || !returnPriceId) {
+        alert('Missing fare information. Please select the flights again.');
+        return;
+      }
+
+      // Disable button and show loader
       const bookNowButton = document.querySelector('#bookNowButton') as HTMLButtonElement;
       const buttonText = document.querySelector('#bookNowButtonText') as HTMLSpanElement;
       const buttonLoader = document.querySelector('#bookNowButtonLoader') as HTMLDivElement;
 
-      if (bookNowButton) {
-        bookNowButton.disabled = true;
-      }
-      if (buttonText) buttonText.textContent = 'Checking Prices...';
+      if (bookNowButton) bookNowButton.disabled = true;
+      if (buttonText) buttonText.textContent = 'Getting Review Details...';
       if (buttonLoader) buttonLoader.classList.remove('hidden');
 
       try {
-        // Extract price IDs from selected flights
-        const priceIds: string[] = [];
-        let departurePriceId = null;
-        let returnPriceId = null;
+        // Call getReviewDetails API
+        const reviewResponse = await getReviewDetails({
+          priceIds: [departurePriceId, returnPriceId]
+        });
+        if (reviewResponse.data.mappedData.status.success === false) {
+                console.log("ERROR: Not get review data");
+                alert("ERROR: Not get review data");
+                return;
+            }
+            const bookingId = reviewResponse.data?.mappedData?.bookingId;
+            const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
+            keysToCheck.forEach(key => {
+                if (sessionStorage.getItem(key)) {
+                    console.log(`Clearing existing ${key} from session storage`);
+                    sessionStorage.removeItem(key);
+                }
+            });
+            sessionStorage.setItem('bookingId', bookingId);
+            sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
+            sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
+        console.log('Review Details Response:', reviewResponse);
 
-        // Get price ID from onward flight
-        if (selectedOnwardFlight.fareOptions && selectedOnwardFlight.fareOptions.length > 0) {
-          departurePriceId = selectedOnwardFlight.fareOptions[0].priceId ||
-            selectedOnwardFlight.fareOptions[0].id ||
-            selectedOnwardFlight.fareOptions[0].fareId;
-          if (departurePriceId) {
-            priceIds.push(departurePriceId);
-            console.log('Onward Price ID:', departurePriceId);
-          }
-        }
-
-        // Get price ID from return flight
-        if (selectedReturnFlight.fareOptions && selectedReturnFlight.fareOptions.length > 0) {
-          returnPriceId = selectedReturnFlight.fareOptions[0].priceId ||
-            selectedReturnFlight.fareOptions[0].id ||
-            selectedReturnFlight.fareOptions[0].fareId;
-          if (returnPriceId) {
-            priceIds.push(returnPriceId);
-            console.log('Return Price ID:', returnPriceId);
-          }
-        }
-
-        // Validate priceIds
-        if (priceIds.length === 0) {
-          alert('Unable to find price information for selected flights. Please try selecting the flights again.');
-          return;
-        }
-
-        // Get searchId
-        const searchId = selectedOnwardFlight.searchId ||
-          selectedReturnFlight.searchId ||
-          selectedOnwardFlight.segmentId ||
-          selectedReturnFlight.segmentId;
-
-        console.log('Price IDs to check:', priceIds);
-        console.log('Search ID:', searchId);
-
-        // Call the price availability API
-        const availabilityResponse = await checkPriceAvailability(priceIds, searchId);
-        console.log('Availability Response:', availabilityResponse);
-
-        // Check if API call was successful
-        const isSuccess = availabilityResponse?.success === true ||
-          availabilityResponse?.status === 'success' ||
-          availabilityResponse?.data?.success === true;
+        // Check if the response is successful
+        const isSuccess = reviewResponse?.success === true ||
+          reviewResponse?.status === 'success' ||
+          reviewResponse?.data?.success === true;
 
         if (isSuccess) {
-          // Success case - proceed with booking
-          let bookingId = null;
-          let responseDeparturePriceId = null;
-          let responseReturnPriceId = null;
-
-          // Try different response structures
-          if (availabilityResponse?.data) {
-            bookingId = availabilityResponse.data.bookingId ||
-              availabilityResponse.data.booking_id ||
-              availabilityResponse.data.id;
-
-            if (availabilityResponse.data.flights && Array.isArray(availabilityResponse.data.flights)) {
-              responseDeparturePriceId = availabilityResponse.data.flights[0]?.priceId ||
-                availabilityResponse.data.flights[0]?.id;
-              responseReturnPriceId = availabilityResponse.data.flights[1]?.priceId ||
-                availabilityResponse.data.flights[1]?.id;
-            }
-          } else if (availabilityResponse?.bookingId) {
-            bookingId = availabilityResponse.bookingId;
+          // Store review details in sessionStorage if needed
+          if (reviewResponse?.data) {
+            sessionStorage.setItem('reviewDetails', JSON.stringify(reviewResponse.data));
           }
 
-          const finalDeparturePriceId = responseDeparturePriceId || departurePriceId;
-          const finalReturnPriceId = responseReturnPriceId || returnPriceId;
-
-          console.log('Extracted Booking ID:', bookingId);
-          console.log('Departure Price ID:', finalDeparturePriceId);
-          console.log('Return Price ID:', finalReturnPriceId);
-
-          if (bookingId) {
-            sessionStorage.setItem('bookingId', bookingId);
-            sessionStorage.setItem('priceAvailabilityResponse', JSON.stringify({
-              data: availabilityResponse.data || availabilityResponse,
-              bookingId: bookingId,
-              timestamp: new Date().toISOString()
-            }));
-            console.log('✅ Booking ID stored in sessionStorage:', bookingId);
-          } else {
-            console.warn('⚠️ No bookingId found in availability response');
-          }
-
-          if (finalDeparturePriceId) {
-            sessionStorage.setItem('selectedDepartureFareId', finalDeparturePriceId);
-            console.log('✅ Departure Price ID stored:', finalDeparturePriceId);
-          }
-
-          if (finalReturnPriceId) {
-            sessionStorage.setItem('selectedReturnFareId', finalReturnPriceId);
-            console.log('✅ Return Price ID stored:', finalReturnPriceId);
-          }
+          // Store the price IDs for the next step
+          sessionStorage.setItem('selectedDepartureFareId', departurePriceId);
+          sessionStorage.setItem('selectedReturnFareId', returnPriceId);
 
           const totalPrice = (selectedOnwardFlight.price || 0) + (selectedReturnFlight.price || 0);
           const flightData = {
@@ -461,96 +474,33 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             to: toLocation.code,
             departureDate: activeSearchParams.departure,
             returnDate: activeSearchParams.returnDate,
-            priceAvailability: availabilityResponse?.data || availabilityResponse,
-            priceCheckSuccess: true,
-            bookingId: bookingId,
-            departurePriceId: finalDeparturePriceId,
-            returnPriceId: finalReturnPriceId,
-            timestamp: new Date().toISOString()
+            departurePriceId: departurePriceId,
+            returnPriceId: returnPriceId,
+            reviewData: reviewResponse.data // Store review data
           };
 
           sessionStorage.setItem('selectedFlight', JSON.stringify(flightData));
 
-          const roundTripData = {
-            bookingId: bookingId,
-            departureFlight: {
-              flight: selectedOnwardFlight,
-              priceId: finalDeparturePriceId,
-              segmentId: selectedOnwardFlight.segmentId
-            },
-            returnFlight: {
-              flight: selectedReturnFlight,
-              priceId: finalReturnPriceId,
-              segmentId: selectedReturnFlight.segmentId
-            },
-            totalPrice: totalPrice,
-            currency: selectedOnwardFlight.currency || '₹',
-            travelerDetails: {
-              adults: lastSearchPayload?.searchQuery?.paxInfo?.ADULT || 1,
-              children: lastSearchPayload?.searchQuery?.paxInfo?.CHILD || 0,
-              infants: lastSearchPayload?.searchQuery?.paxInfo?.INFANT || 0
-            }
-          };
+          alert('Flight details confirmed! Proceeding to traveler information');
 
-          sessionStorage.setItem('roundTripBookingData', JSON.stringify(roundTripData));
-          console.log('✅ Round trip booking data stored:', roundTripData);
-
-          alert('Price confirmed! Proceeding to traveler information');
-
-          // Small delay to show success message before redirect
           setTimeout(() => {
             onBookNow?.();
           }, 500);
         } else {
-          // ✅ ERROR CASE: Display alert with the error message
-          let errorMessage = 'Flight prices have changed or are no longer available. Please search again.';
+          let errorMessage = 'Unable to get flight review details. Please try again.';
 
-          // Extract error message from the response
-          if (availabilityResponse?.message) {
-            errorMessage = availabilityResponse.message;
-          } else if (availabilityResponse?.error) {
-            errorMessage = availabilityResponse.error;
-          } else if (availabilityResponse?.data?.message) {
-            errorMessage = availabilityResponse.data.message;
-          } else if (availabilityResponse?.data?.error) {
-            errorMessage = availabilityResponse.data.error;
-          }
+          if (reviewResponse?.message) errorMessage = reviewResponse.message;
+          else if (reviewResponse?.error) errorMessage = reviewResponse.error;
 
-          // ✅ Show error as alert
           alert(errorMessage);
-
-          // Clear selected flights so user must select new ones
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
-
-          // Optional: Trigger a refresh of flight list to show updated prices
-          if (lastSearchPayload && window.confirm('Would you like to refresh the flight list to see updated prices?')) {
-            fetchFlights(lastSearchPayload);
-          }
         }
       } catch (err: any) {
-        console.error('Error checking price availability:', err);
-
-        let errorMsg = 'Unable to confirm flight prices. Please try again.';
-
-        if (err?.response?.data) {
-          if (typeof err.response.data === 'string') {
-            errorMsg = err.response.data;
-          } else if (err.response.data.message) {
-            errorMsg = err.response.data.message;
-          } else if (err.response.data.error) {
-            errorMsg = err.response.data.error;
-          }
-        } else if (err?.message) {
-          errorMsg = err.message;
-        }
-
-        alert(errorMsg);
+        console.error('Error getting review details:', err);
+        alert('Unable to confirm flight details. Please try again.');
       } finally {
-        // Re-enable the button and hide loader
-        if (bookNowButton) {
-          bookNowButton.disabled = false;
-        }
+        if (bookNowButton) bookNowButton.disabled = false;
         if (buttonText) buttonText.textContent = 'Book Now';
         if (buttonLoader) buttonLoader.classList.add('hidden');
       }
@@ -622,7 +572,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Right Content - Flight Lists in a Row */}
+          {/* Right Content - Flight Lists with Independent Scrolling */}
           <div className="flex-1 min-w-0">
             {/* Filter Applied Indicator */}
             {isFilterApplied && (
@@ -655,11 +605,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
             )}
 
-            {/* Flight Lists - Displayed in a Row */}
+            {/* Flight Lists - Displayed in a Row with Independent Scrolling */}
             {!isFetching && !isFilterLoading && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Onward Flights Column */}
-                <div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 6rem)' }}>
+                {/* Onward Flights Column with Independent Scroll - Hidden Scrollbar */}
+                <div className="overflow-y-auto pr-2 scrollbar-hide">
                   <FlightList
                     title="Departure Flights"
                     flights={onwardFlights}
@@ -682,12 +632,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     date={activeSearchParams.departure}
                     isLoading={false}
                     onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true} // ✅ Pass identifier to FlightList
+                    isReturnFlight={true}
                   />
                 </div>
 
-                {/* Return Flights Column */}
-                <div>
+                {/* Return Flights Column with Independent Scroll - Hidden Scrollbar */}
+                <div className="overflow-y-auto pr-2 scrollbar-hide">
                   <FlightList
                     title="Return Flights"
                     flights={returnFlights}
@@ -710,7 +660,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     date={activeSearchParams.returnDate}
                     isLoading={false}
                     onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true} // ✅ Pass identifier to FlightList
+                    isReturnFlight={true}
                   />
                 </div>
               </div>
