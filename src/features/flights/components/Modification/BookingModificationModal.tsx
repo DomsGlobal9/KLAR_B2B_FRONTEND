@@ -48,8 +48,9 @@ const getStatusColor = (status: any) => {
 
 const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) => {
     const [selectedSegment, setSelectedSegment] = useState(null);
-    const [modificationType, setModificationType] = useState(''); // date_change, passenger_change, baggage, meal, seat
+    const [modificationType, setModificationType] = useState('');
     const [loading, setLoading] = useState(false);
+    const [selectedSegments, setSelectedSegments] = useState([]);
     const [modificationData, setModificationData] = useState({
         newDate: '',
         departureAirport: '',
@@ -106,7 +107,43 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
         }
     };
 
+    // Add this function after getStatusColor and before BookingModificationModal
+    const getBookingType = (tripInfos) => {
+        if (!tripInfos || tripInfos.length === 0) return 'unknown';
+
+        // Check if it's round trip (2 trips)
+        if (tripInfos.length === 2) {
+            const firstDeparture = tripInfos[0]?.SegmentInformation?.[0]?.DepartureAirport?.cityCode;
+            const firstArrival = tripInfos[0]?.SegmentInformation?.[0]?.ArrivalAirport?.cityCode;
+            const secondDeparture = tripInfos[1]?.SegmentInformation?.[0]?.DepartureAirport?.cityCode;
+            const secondArrival = tripInfos[1]?.SegmentInformation?.[0]?.ArrivalAirport?.cityCode;
+
+            // Check if return flight goes back to origin
+            if (firstDeparture === secondArrival && firstArrival === secondDeparture) {
+                return 'round_trip';
+            }
+            return 'multi_city';
+        }
+
+        // More than 2 trips is multi-city
+        if (tripInfos.length > 2) {
+            return 'multi_city';
+        }
+
+        return 'one_way';
+    };
+
     const getModificationOptions = () => {
+         if (!tripInfos || tripInfos.length === 0) {
+        return (
+            <div className="bg-blue-50 p-6 rounded-lg mb-6">
+                <p className="text-gray-600">No flight information available for modification.</p>
+            </div>
+        );
+    }
+        const bookingType = getBookingType(tripInfos);
+        const isMultiSegment = bookingType === 'round_trip' || bookingType === 'multi_city';
+
         return (
             <div className="bg-blue-50 p-6 rounded-lg mb-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Modification Options</h3>
@@ -123,7 +160,11 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                         ].map(option => (
                             <button
                                 key={option.value}
-                                onClick={() => setModificationType(option.value)}
+                                onClick={() => {
+                                    setModificationType(option.value);
+                                    setSelectedSegment(null);
+                                    setSelectedSegments([]);
+                                }}
                                 className={`px-4 py-3 rounded-lg font-medium transition-colors ${modificationType === option.value
                                     ? 'bg-blue-600 text-white'
                                     : 'bg-white text-gray-700 hover:bg-gray-100'
@@ -135,101 +176,352 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                     </div>
                 </div>
 
-                {/* Date Change Form */}
-                {modificationType === 'date_change' && (
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select New Date
-                            </label>
-                            <input
-                                type="date"
-                                value={modificationData.newDate}
-                                onChange={(e) => setModificationData({ ...modificationData, newDate: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                min={new Date().toISOString().split('T')[0]}
-                            />
+                {/* Segment Selection - Single or Multiple */}
+                {(modificationType === 'date_change' || modificationType === 'route_change') && (
+                    <div className="mb-6">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Select Segments to Modify
+                        </label>
+
+                        {/* Selection Mode Toggle for Multi-segment bookings */}
+                        {isMultiSegment && (
+                            <div className="flex gap-2 mb-3">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedSegments([]);
+                                        setSelectedSegment(null);
+                                    }}
+                                    className={`px-3 py-1 text-sm rounded-md transition-colors ${!selectedSegments?.length && !selectedSegment
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                        }`}
+                                >
+                                    Single Segment
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        // Select all segments
+                                        const allIndices = tripInfos.map((_, idx) => idx);
+                                        setSelectedSegments(allIndices);
+                                        setSelectedSegment(null);
+                                    }}
+                                    className={`px-3 py-1 text-sm rounded-md transition-colors ${selectedSegments?.length === tripInfos.length
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                        }`}
+                                >
+                                    All Segments
+                                </button>
+                                {bookingType === 'round_trip' && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedSegments([0]);
+                                                setSelectedSegment(null);
+                                            }}
+                                            className={`px-3 py-1 text-sm rounded-md transition-colors ${selectedSegments?.length === 1 && selectedSegments[0] === 0
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                                }`}
+                                        >
+                                            Outbound Only
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedSegments([1]);
+                                                setSelectedSegment(null);
+                                            }}
+                                            className={`px-3 py-1 text-sm rounded-md transition-colors ${selectedSegments?.length === 1 && selectedSegments[0] === 1
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                                }`}
+                                        >
+                                            Return Only
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Segment List with Checkboxes for Multi-selection */}
+                        <div className="space-y-2 max-h-60 overflow-y-auto border border-gray-200 rounded-lg p-3 bg-white">
+                            {tripInfos.map((trip: any, idx: number) => {
+                                const departure = trip.SegmentInformation?.[0]?.DepartureAirport?.cityCode;
+                                const arrival = trip.SegmentInformation?.[0]?.ArrivalAirport?.cityCode;
+                                const date = formatDate(trip.SegmentInformation?.[0]?.DepartureTime);
+                                const airline = trip.SegmentInformation?.[0]?.FlightDetails?.AirlineInfo?.AirlineName;
+
+                                let segmentLabel = `${departure} → ${arrival}`;
+                                let segmentDetail = `${airline} • ${date}`;
+
+                                if (bookingType === 'round_trip') {
+                                    segmentLabel = idx === 0 ? `🛫 Outbound: ${segmentLabel}` : `🛬 Return: ${segmentLabel}`;
+                                } else if (bookingType === 'multi_city') {
+                                    segmentLabel = `📍 Leg ${idx + 1}: ${segmentLabel}`;
+                                } else {
+                                    segmentLabel = `✈️ Flight: ${segmentLabel}`;
+                                }
+
+                                const isSelected = selectedSegments?.includes(idx) || selectedSegment === idx;
+
+                                return (
+                                    <label
+                                        key={idx}
+                                        className={`flex items-start p-3 rounded-lg cursor-pointer transition-colors ${isSelected
+                                            ? 'bg-blue-50 border-2 border-blue-500'
+                                            : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
+                                            }`}
+                                    >
+                                        <input
+                                            type={isMultiSegment ? "checkbox" : "radio"}
+                                            name="segment"
+                                            checked={isSelected}
+                                            onChange={() => {
+                                                if (isMultiSegment) {
+                                                    if (selectedSegments?.includes(idx)) {
+                                                        setSelectedSegments(selectedSegments.filter(i => i !== idx));
+                                                    } else {
+                                                        setSelectedSegments([...(selectedSegments || []), idx]);
+                                                    }
+                                                    setSelectedSegment(null);
+                                                } else {
+                                                    setSelectedSegment(idx);
+                                                    setSelectedSegments([]);
+                                                }
+                                            }}
+                                            className="mt-1 mr-3"
+                                        />
+                                        <div className="flex-1">
+                                            <div className="font-semibold text-gray-900">{segmentLabel}</div>
+                                            <div className="text-sm text-gray-600">{segmentDetail}</div>
+                                            <div className="text-xs text-gray-500 mt-1">
+                                                Duration: {formatDuration(trip.SegmentInformation?.[0]?.Duration)}
+                                            </div>
+                                        </div>
+                                    </label>
+                                );
+                            })}
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select Segment
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setSelectedSegment(e.target.value)}
-                                value={selectedSegment || ''}
-                            >
-                                <option value="">Select a flight segment</option>
-                                {tripInfos.map((trip: any, idx: number) => (
-                                    <option key={idx} value={idx}>
-                                        Flight {idx + 1}: {trip.SegmentInformation?.[0]?.DepartureAirport?.cityCode} → {trip.SegmentInformation?.[0]?.ArrivalAirport?.cityCode}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+
+                        {/* Selection Summary */}
+                        {selectedSegments?.length > 0 && (
+                            <div className="mt-2 text-sm text-blue-600">
+                                ✅ {selectedSegments.length} segment(s) selected for modification
+                            </div>
+                        )}
                     </div>
                 )}
 
-                {/* Route Change Form */}
-                {modificationType === 'route_change' && (
+                {/* Date Change Form - Supports Multiple Segments */}
+                {modificationType === 'date_change' && (selectedSegment !== null || selectedSegments?.length > 0) && (
                     <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Select Segment to Modify
-                            </label>
-                            <select
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                onChange={(e) => setSelectedSegment(e.target.value)}
-                                value={selectedSegment || ''}
-                            >
-                                <option value="">Select a flight segment</option>
-                                {tripInfos.map((trip: any, idx: number) => (
-                                    <option key={idx} value={idx}>
-                                        Flight {idx + 1}: {trip.SegmentInformation?.[0]?.DepartureAirport?.cityCode} → {trip.SegmentInformation?.[0]?.ArrivalAirport?.cityCode}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {selectedSegments?.length > 1 ? (
+                            // Bulk date change for multiple segments
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    New Departure Airport
+                                    Apply Same New Date to All Selected Segments
                                 </label>
                                 <input
-                                    type="text"
-                                    placeholder="e.g., DEL, BOM, BLR"
-                                    value={modificationData.departureAirport || ''}
-                                    onChange={(e) => setModificationData({ ...modificationData, departureAirport: e.target.value.toUpperCase() })}
+                                    type="date"
+                                    value={modificationData.newDate}
+                                    onChange={(e) => setModificationData({ ...modificationData, newDate: e.target.value })}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    min={new Date().toISOString().split('T')[0]}
                                 />
-                                <p className="text-xs text-gray-500 mt-1">Enter airport code (IATA)</p>
+
+                                {/* Option for different dates per segment */}
+                                <div className="mt-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Or Set Different Dates for Each Segment
+                                    </label>
+                                    <div className="space-y-3">
+                                        {selectedSegments.map(segIdx => {
+                                            const trip = tripInfos[segIdx];
+                                            const currentDate = trip.SegmentInformation?.[0]?.DepartureTime;
+                                            return (
+                                                <div key={segIdx} className="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                                                    <span className="text-sm font-medium w-32">
+                                                        Segment {segIdx + 1}:
+                                                    </span>
+                                                    <input
+                                                        type="date"
+                                                        value={modificationData[`newDate_${segIdx}`] || ''}
+                                                        onChange={(e) => setModificationData({
+                                                            ...modificationData,
+                                                            [`newDate_${segIdx}`]: e.target.value
+                                                        })}
+                                                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        min={new Date(currentDate).toISOString().split('T')[0]}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                             </div>
+                        ) : (
+                            // Single segment date change
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    New Arrival Airport
+                                    Select New Date
                                 </label>
                                 <input
-                                    type="text"
-                                    placeholder="e.g., DEL, BOM, BLR"
-                                    value={modificationData.arrivalAirport || ''}
-                                    onChange={(e) => setModificationData({ ...modificationData, arrivalAirport: e.target.value.toUpperCase() })}
+                                    type="date"
+                                    value={modificationData.newDate}
+                                    onChange={(e) => setModificationData({ ...modificationData, newDate: e.target.value })}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    min={new Date().toISOString().split('T')[0]}
                                 />
-                                <p className="text-xs text-gray-500 mt-1">Enter airport code (IATA)</p>
                             </div>
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                New Travel Date (Optional)
-                            </label>
-                            <input
-                                type="date"
-                                value={modificationData.newRouteDate || ''}
-                                onChange={(e) => setModificationData({ ...modificationData, newRouteDate: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                min={new Date().toISOString().split('T')[0]}
-                            />
-                        </div>
+                        )}
+
+                        {/* Warning for date sequence in multi-city */}
+                        {bookingType === 'multi_city' && selectedSegments?.length > 0 && (
+                            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                                <p className="text-sm text-yellow-800">
+                                    ⚠️ Ensure dates maintain chronological order: Leg 1 → Leg 2 → Leg 3
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Route Change Form - Supports Multiple Segments */}
+                {modificationType === 'route_change' && (selectedSegment !== null || selectedSegments?.length > 0) && (
+                    <div className="space-y-4">
+                        {selectedSegments?.length > 1 ? (
+                            // Bulk route change for multiple segments (same route for all)
+                            <div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            New Departure Airport (Apply to all)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g., DEL, BOM, BLR"
+                                            value={modificationData.departureAirport || ''}
+                                            onChange={(e) => setModificationData({ ...modificationData, departureAirport: e.target.value.toUpperCase() })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            New Arrival Airport (Apply to all)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g., DEL, BOM, BLR"
+                                            value={modificationData.arrivalAirport || ''}
+                                            onChange={(e) => setModificationData({ ...modificationData, arrivalAirport: e.target.value.toUpperCase() })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Option for different routes per segment */}
+                                <div className="mt-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Or Set Different Routes for Each Segment
+                                    </label>
+                                    <div className="space-y-4">
+                                        {selectedSegments.map(segIdx => {
+                                            const trip = tripInfos[segIdx];
+                                            const currentDeparture = trip.SegmentInformation?.[0]?.DepartureAirport?.cityCode;
+                                            const currentArrival = trip.SegmentInformation?.[0]?.ArrivalAirport?.cityCode;
+                                            return (
+                                                <div key={segIdx} className="p-3 bg-gray-50 rounded-lg">
+                                                    <div className="font-medium text-sm mb-2 text-gray-700">
+                                                        Segment {segIdx + 1}: Current Route {currentDeparture} → {currentArrival}
+                                                    </div>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        <input
+                                                            type="text"
+                                                            placeholder="New Departure Airport"
+                                                            value={modificationData[`departureAirport_${segIdx}`] || ''}
+                                                            onChange={(e) => setModificationData({
+                                                                ...modificationData,
+                                                                [`departureAirport_${segIdx}`]: e.target.value.toUpperCase()
+                                                            })}
+                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            placeholder="New Arrival Airport"
+                                                            value={modificationData[`arrivalAirport_${segIdx}`] || ''}
+                                                            onChange={(e) => setModificationData({
+                                                                ...modificationData,
+                                                                [`arrivalAirport_${segIdx}`]: e.target.value.toUpperCase()
+                                                            })}
+                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        New Travel Date (Optional - Apply to all)
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={modificationData.newRouteDate || ''}
+                                        onChange={(e) => setModificationData({ ...modificationData, newRouteDate: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        min={new Date().toISOString().split('T')[0]}
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            // Single segment route change
+                            <div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            New Departure Airport
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g., DEL, BOM, BLR"
+                                            value={modificationData.departureAirport || ''}
+                                            onChange={(e) => setModificationData({ ...modificationData, departureAirport: e.target.value.toUpperCase() })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            New Arrival Airport
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g., DEL, BOM, BLR"
+                                            value={modificationData.arrivalAirport || ''}
+                                            onChange={(e) => setModificationData({ ...modificationData, arrivalAirport: e.target.value.toUpperCase() })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="mt-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        New Travel Date (Optional)
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={modificationData.newRouteDate || ''}
+                                        onChange={(e) => setModificationData({ ...modificationData, newRouteDate: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        min={new Date().toISOString().split('T')[0]}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -435,8 +727,13 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                         <button
                             onClick={handleModificationSubmit}
                             disabled={loading || (!modificationType) ||
-                                (modificationType === 'date_change' && (!modificationData.newDate || !selectedSegment)) ||
-                                (modificationType === 'route_change' && (!modificationData.departureAirport || !modificationData.arrivalAirport || !selectedSegment))
+                                (modificationType === 'date_change' &&
+                                    ((selectedSegment === null && selectedSegments?.length === 0) ||
+                                        (!modificationData.newDate && Object.keys(modificationData).every(key => !key.startsWith('newDate_'))))) ||
+                                (modificationType === 'route_change' &&
+                                    ((selectedSegment === null && selectedSegments?.length === 0) ||
+                                        (!modificationData.departureAirport && !modificationData.arrivalAirport &&
+                                            Object.keys(modificationData).every(key => !key.startsWith('departureAirport_') && !key.startsWith('arrivalAirport_')))))
                             }
                             className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
