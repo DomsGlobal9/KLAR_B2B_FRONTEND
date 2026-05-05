@@ -52,6 +52,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalOnwardFlights, setTotalOnwardFlights] = useState(0);
   const [totalReturnFlights, setTotalReturnFlights] = useState(0);
+  const [isBooking, setIsBooking] = useState(false);
 
   const [selectedDate, setSelectedDate] = useState(activeSearchParams.departure);
 
@@ -388,6 +389,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     await fetchFlights(searchQuery);
   };
 
+  // Replace the handleBookNow function with this updated version:
+
   const handleBookNow = async () => {
     if (selectedOnwardFlight && selectedReturnFlight) {
       // Retrieve stored fare IDs from sessionStorage
@@ -416,36 +419,34 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         return;
       }
 
-      // Disable button and show loader
-      const bookNowButton = document.querySelector('#bookNowButton') as HTMLButtonElement;
-      const buttonText = document.querySelector('#bookNowButtonText') as HTMLSpanElement;
-      const buttonLoader = document.querySelector('#bookNowButtonLoader') as HTMLDivElement;
-
-      if (bookNowButton) bookNowButton.disabled = true;
-      if (buttonText) buttonText.textContent = 'Getting Review Details...';
-      if (buttonLoader) buttonLoader.classList.remove('hidden');
+      // Set loading state
+      setIsBooking(true);
 
       try {
         // Call getReviewDetails API
         const reviewResponse = await getReviewDetails({
           priceIds: [departurePriceId, returnPriceId]
         });
+
         if (reviewResponse.data.mappedData.status.success === false) {
-                console.log("ERROR: Not get review data");
-                alert("ERROR: Not get review data");
-                return;
-            }
-            const bookingId = reviewResponse.data?.mappedData?.bookingId;
-            const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
-            keysToCheck.forEach(key => {
-                if (sessionStorage.getItem(key)) {
-                    console.log(`Clearing existing ${key} from session storage`);
-                    sessionStorage.removeItem(key);
-                }
-            });
-            sessionStorage.setItem('bookingId', bookingId);
-            sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
-            sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
+          console.log("ERROR: Not get review data");
+          alert("ERROR: Not get review data");
+          setIsBooking(false);
+          return;
+        }
+
+        const bookingId = reviewResponse.data?.mappedData?.bookingId;
+        const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
+        keysToCheck.forEach(key => {
+          if (sessionStorage.getItem(key)) {
+            console.log(`Clearing existing ${key} from session storage`);
+            sessionStorage.removeItem(key);
+          }
+        });
+        sessionStorage.setItem('bookingId', bookingId);
+        sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
+        sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
+
         console.log('Review Details Response:', reviewResponse);
 
         // Check if the response is successful
@@ -495,14 +496,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           alert(errorMessage);
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
+          setIsBooking(false);
         }
       } catch (err: any) {
         console.error('Error getting review details:', err);
         alert('Unable to confirm flight details. Please try again.');
-      } finally {
-        if (bookNowButton) bookNowButton.disabled = false;
-        if (buttonText) buttonText.textContent = 'Book Now';
-        if (buttonLoader) buttonLoader.classList.add('hidden');
+        setIsBooking(false);
       }
     } else {
       alert('Please select both onward and return flights before proceeding');
@@ -688,9 +687,20 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               </div>
               <button
                 onClick={handleBookNow}
-                className="px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition-all"
+                disabled={isBooking}
+                className={`px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg transition-all ${isBooking
+                    ? 'opacity-70 cursor-not-allowed'
+                    : 'hover:bg-blue-700'
+                  }`}
               >
-                Book Now
+                {isBooking ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>Processing...</span>
+                  </div>
+                ) : (
+                  'Book Now'
+                )}
               </button>
             </div>
           </div>
