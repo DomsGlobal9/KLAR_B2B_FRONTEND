@@ -32,6 +32,7 @@ interface Seat {
   id: string;
   row: number;
   column: string;
+  columnNumber: number; 
   status: 'available' | 'booked' | 'blocked' | 'free' | 'selected';
   price?: number;
   currency?: string;
@@ -39,6 +40,7 @@ interface Seat {
   isLegroom?: boolean;
   isAisle?: boolean;
   isWindow?: boolean;
+  isExitRow?: boolean;
 }
 
 export default function SeatSelection({
@@ -911,7 +913,8 @@ export default function SeatSelection({
           const seatId = apiSeat.seatNo || apiSeat.seatNumber || '';
           const row = apiSeat.seatPosition?.row || 0;
           const columnNum = apiSeat.seatPosition?.column || 0;
-          const column = columnMap[columnNum] || String.fromCharCode(64 + columnNum);
+          // const column = columnMap[columnNum] || String.fromCharCode(64 + columnNum);
+          const column = String.fromCharCode(64 + columnNum);
 
           let status: Seat['status'] = 'available';
           if (apiSeat.isBooked === true) {
@@ -928,6 +931,7 @@ export default function SeatSelection({
             id: seatId,
             row: row,
             column: column,
+            columnNumber: columnNum,
             status: status,
             price: price,
             currency: 'INR',
