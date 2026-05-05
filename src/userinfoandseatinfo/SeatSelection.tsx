@@ -32,7 +32,7 @@ interface Seat {
   id: string;
   row: number;
   column: string;
-  columnNumber: number; 
+  columnNumber: number;
   status: 'available' | 'booked' | 'blocked' | 'free' | 'selected';
   price?: number;
   currency?: string;
@@ -905,15 +905,11 @@ export default function SeatSelection({
         console.log(`📊 Segment ${segmentId} has ${sInfoArray.length} seats`);
 
         const mappedSeats: Seat[] = [];
-        const columnMap: { [key: number]: string } = {
-          1: 'A', 2: 'B', 3: 'C', 5: 'D', 6: 'E', 7: 'F'
-        };
 
         sInfoArray.forEach((apiSeat: any) => {
           const seatId = apiSeat.seatNo || apiSeat.seatNumber || '';
           const row = apiSeat.seatPosition?.row || 0;
           const columnNum = apiSeat.seatPosition?.column || 0;
-          // const column = columnMap[columnNum] || String.fromCharCode(64 + columnNum);
           const column = String.fromCharCode(64 + columnNum);
 
           let status: Seat['status'] = 'available';
@@ -987,15 +983,13 @@ export default function SeatSelection({
   // Helper function to process seat rows (for old structure)
   // Helper function to process seat rows (for old structure backward compatibility)
   const processSeatRows = (seatMapData: any[]): Seat[] => {
-    const columnMap: { [key: number]: string } = {
-      1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'E', 6: 'F', 7: 'G'
-    };
-
     const mappedSeats: Seat[] = [];
 
     seatMapData.forEach((apiSeat: any) => {
+      const columnNum = apiSeat.seatPosition?.column || apiSeat.column || 0;
+      const columnLetter = String.fromCharCode(64 + columnNum);
       const seatId = apiSeat.seatNo || apiSeat.seatNumber ||
-        `${apiSeat.row}${columnMap[apiSeat.column]}`;
+        `${apiSeat.row}${columnLetter}`;
 
       let status: Seat['status'] = 'available';
       if (apiSeat.isBooked === true) {
@@ -1009,15 +1003,16 @@ export default function SeatSelection({
       mappedSeats.push({
         id: seatId,
         row: apiSeat.row || apiSeat.seatPosition?.row || 0,
-        column: columnMap[apiSeat.column] || columnMap[apiSeat.seatPosition?.column] ||
-          String.fromCharCode(64 + (apiSeat.column || apiSeat.seatPosition?.column || 0)),
+        column: columnLetter,  // ✅ Use columnLetter instead of columnMap
+        columnNumber: columnNum,  // ✅ Add columnNumber
         status: status,
         price: apiSeat.price || apiSeat.amount || 0,
         currency: 'INR',
         features: [],
         isLegroom: apiSeat.isLegroom || false,
         isAisle: apiSeat.isAisle || false,
-        isWindow: apiSeat.isWindow || false
+        isWindow: apiSeat.isWindow || false,
+        isExitRow: apiSeat.isExitRow || false  // ✅ Add isExitRow
       });
     });
 
