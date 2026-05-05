@@ -24,6 +24,8 @@ export default defineConfig({
       '/api/search': {
         target: 'http://localhost:5012',
         changeOrigin: true,
+        proxyTimeout: 120000, // 120 seconds
+        timeout: 120000,
       },
       // Hotel booking service — port 5013
       '/api/booking': {

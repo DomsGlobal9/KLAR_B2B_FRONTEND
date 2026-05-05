@@ -11,6 +11,7 @@ import type {
 
 const api = axios.create({
   baseURL: SEARCH_API_BASE_URL,
+  timeout: 120000, // 120 seconds for long hotel searches
   headers: {
     'Content-Type': 'application/json',
   },

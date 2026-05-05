@@ -192,10 +192,22 @@ export default function HotelAutocomplete({
                   </button>
                 ))
               ) : !isLoading && (
-                <div className="px-5 py-8 text-center bg-gray-50/50">
-                  <Search className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                  <p className="text-sm text-gray-500 font-medium font-inter">No results found for "{localValue}"</p>
-                  <p className="text-[11px] text-gray-400 mt-1">Try searching for a different city or hotel</p>
+                <div className="py-1">
+                  <button
+                    onClick={() => onChange(localValue, '', undefined)}
+                    className="w-full px-5 py-4 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group flex items-center gap-4"
+                  >
+                    <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors">
+                      <Search className="w-5 h-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900 text-[15px]">Search for "{localValue}"</p>
+                      <p className="text-[11px] text-gray-500 uppercase tracking-tight">Global Search</p>
+                    </div>
+                  </button>
+                  <div className="px-5 py-6 text-center bg-gray-50/20">
+                    <p className="text-[11px] text-gray-400">Click above to search this exact location</p>
+                  </div>
                 </div>
               )}
             </div>

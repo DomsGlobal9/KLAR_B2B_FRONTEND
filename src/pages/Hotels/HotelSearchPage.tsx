@@ -158,7 +158,7 @@ const HotelSearchPage = () => {
 
   const handleInitialSearch = async (params: any) => {
     try {
-      if (!params.location || !params.destinationCode) {
+      if (!params.location) {
         setIsLoading(false);
         return;
       }
@@ -194,6 +194,10 @@ const HotelSearchPage = () => {
 
   const handleSearch = async (page = 1) => {
     if (!searchParams || isFetchingRef.current) return;
+
+    if (!searchParams.location) {
+      return;
+    }
 
     if (searchParams.hotelId && page === 1) {
       isFetchingRef.current = false;
@@ -367,7 +371,13 @@ const HotelSearchPage = () => {
       }
 
       return true;
-    }).sort((a, b) => {
+    });
+
+    // Only sort if a specific sort option is selected.
+    // This preserves the search/page order (appending new hotels at the end).
+    if (!sortBy) return filtered;
+
+    return [...filtered].sort((a, b) => {
       if (sortBy === 'price_asc') {
         return (a.price || 0) - (b.price || 0);
       }
