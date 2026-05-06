@@ -5,6 +5,7 @@ import { getFlightBookings, getFlightBookingsByBookingId, validateBooking } from
 import BookingCard from './bookingComponent/BookingCard';
 import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
 import HoldConfirmationDetailsModal from './bookingComponent/HoldConfirmationDetailsModal';
+import { langs } from 'i18n-iso-countries';
 
 const MyBookingsPage = () => {
   const [mainTab, setMainTab] = useState('flight');
@@ -20,7 +21,8 @@ const MyBookingsPage = () => {
 
   const mainTabs = [
     { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
-    { id: 'flight', label: 'Flight Bookings', icon: '✈️' }
+    { id: 'flight', label: 'Flight Bookings', icon: '✈️' },
+    {id: "insurance", label: "Insurance", icon: "🛡️"}
   ];
 
   const subTabs = [

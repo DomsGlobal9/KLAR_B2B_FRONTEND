@@ -39,6 +39,7 @@ const PaymentPage = lazy(() => import('../pages/Payment'));
 const ProfilePage = lazy(() => import('../pages/Profile'));
 const SettingsPage = lazy(() => import('../pages/Profile/SettingsPage'));
 const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
+const InsuranceBookingsPage = lazy(() => import('../pages/Insurance/InsuranceBookingsPage'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
 const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
@@ -113,6 +114,7 @@ export const AppRouter = () => {
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+              <Route path={ROUTES.INSURANCE_BOOKINGS} element={<InsuranceBookingsPage />} />
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
               <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
               <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
