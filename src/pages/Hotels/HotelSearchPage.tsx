@@ -7,6 +7,7 @@ import { FaChevronRight } from 'react-icons/fa';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
@@ -16,6 +17,7 @@ import { config } from '@/config/env.config';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 
 const HotelSearchPage = () => {
+  const { applyMarkup } = useMarkup('HOTELS');
   const [searchParams, setSearchParams] = useState<{
     location: string;
     destinationCode: string;
@@ -317,10 +319,20 @@ const HotelSearchPage = () => {
   };
 
   // ── Client-side filtering ────────────────────────────────────────────────────
-  const filteredHotels = useMemo(() => {
-    if (!allHotels.length) return [];
+  const hotelsWithMarkup = useMemo(() => {
+    return allHotels.map(hotel => ({
+      ...hotel,
+      apiPrice: hotel.price || 0,
+      price: applyMarkup(hotel.price || 0),
+      originalPrice: hotel.originalPrice ? applyMarkup(hotel.originalPrice) : hotel.originalPrice,
+      altDeal: hotel.altDeal ? { ...hotel.altDeal, price: applyMarkup(hotel.altDeal.price || 0) } : hotel.altDeal
+    }));
+  }, [allHotels, applyMarkup]);
 
-    return allHotels.filter((hotel) => {
+  const filteredHotels = useMemo(() => {
+    if (!hotelsWithMarkup.length) return [];
+
+    const filtered = hotelsWithMarkup.filter((hotel) => {
       // 1. Text search (hotel name or city)
       if (activeFilters.searchText.trim()) {
         const q = activeFilters.searchText.toLowerCase();
@@ -394,7 +406,7 @@ const HotelSearchPage = () => {
       }
       return 0;
     });
-  }, [allHotels, activeFilters, sortBy]);
+  }, [hotelsWithMarkup, activeFilters, sortBy]);
 
 
   return (

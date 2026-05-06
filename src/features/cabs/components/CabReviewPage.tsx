@@ -72,8 +72,8 @@ export default function CabReviewPage() {
         // Auth check - should have been handled by search results, but for direct access/refresh:
         const activeToken = token || localStorage.getItem('token') || localStorage.getItem('authToken');
         if (!activeToken) {
-           sessionStorage.setItem('redirectPath', '/cabs/review');
-           navigate('/login');
+            sessionStorage.setItem('redirectPath', '/cabs/review');
+            navigate('/login');
         }
 
         fetchWalletInfo();
@@ -101,8 +101,8 @@ export default function CabReviewPage() {
     const cabTax = Number(selectedCab?.tax || selectedCab?.rawQuote?.pricing?.totalTax || selectedCab?.rawQuote?.fareBreakup?.totalTax || 0);
     const cabPrice = baseFare + cabTax;
     const cabMarkupDetails = getMarkupForService('CABS');
-    const cabMarkupDisplay = cabMarkupDetails.percentage > 0 
-        ? `${cabMarkupDetails.percentage}%` 
+    const cabMarkupDisplay = cabMarkupDetails.percentage > 0
+        ? `${cabMarkupDetails.percentage}%`
         : `₹${cabMarkupDetails.fixed}`;
     const cabMarkupAmount = (cabPrice * cabMarkupDetails.percentage / 100) + cabMarkupDetails.fixed;
     const finalCabPrice = cabPrice + cabMarkupAmount;
@@ -299,7 +299,7 @@ export default function CabReviewPage() {
         return (
             <div className="min-h-screen bg-gray-50 flex flex-col pt-16 font-outfit">
                 <MainNavbar activeService="cabs" />
-                
+
                 <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
                     <div className="bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 overflow-hidden">
                         {/* Status Banner */}
@@ -308,14 +308,14 @@ export default function CabReviewPage() {
                                 <Search className="w-64 h-64 absolute -top-20 -left-20 rotate-12" />
                                 <Car className="w-64 h-64 absolute -bottom-20 -right-20 -rotate-12" />
                             </div>
-                            
+
                             <div className="relative z-10 flex flex-col items-center">
                                 <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30 animate-bounce">
                                     <CheckCircle2 className="w-10 h-10 text-white" />
                                 </div>
                                 <h1 className="text-4xl font-black mb-2 tracking-tight">Booking Confirmed!</h1>
                                 <p className="text-white/80 font-medium">Your ride is reserved and ready for departure.</p>
-                                
+
                                 <div className="mt-8 flex items-center gap-2 bg-black/10 backdrop-blur-sm px-6 py-2 rounded-full border border-white/10">
                                     <span className="text-xs font-bold uppercase tracking-widest text-white/60">Booking ID:</span>
                                     <span className="text-sm font-black">{bookingSuccess.bookingId}</span>
@@ -413,14 +413,14 @@ export default function CabReviewPage() {
                                     </div>
 
                                     <div className="flex flex-col gap-3">
-                                        <button 
+                                        <button
                                             onClick={() => navigate('/dashboard')}
                                             className="w-full bg-blue-600 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95 flex items-center justify-center gap-2"
                                         >
                                             Return to Home
                                             <ArrowRight className="w-4 h-4" />
                                         </button>
-                                        <button 
+                                        <button
                                             onClick={() => navigate('/my-bookings')}
                                             className="w-full bg-gray-50 text-gray-500 font-bold py-5 rounded-2xl border border-gray-100 hover:bg-white hover:border-gray-200 transition-all"
                                         >
@@ -441,7 +441,7 @@ export default function CabReviewPage() {
         return (
             <div className="min-h-screen bg-gray-50 flex flex-col pt-16 font-outfit">
                 <MainNavbar activeService="cabs" />
-                
+
                 <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
                     <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 overflow-hidden text-center">
                         <div className="bg-gradient-to-r from-red-500 to-rose-600 p-12 text-white flex flex-col items-center">
@@ -451,7 +451,7 @@ export default function CabReviewPage() {
                             <h1 className="text-3xl font-black mb-2 tracking-tight">Booking Failed</h1>
                             <p className="text-white/80 font-medium">We encountered an issue while processing your request.</p>
                         </div>
-                        
+
                         <div className="p-10 space-y-8">
                             <div className="bg-red-50 rounded-2xl p-6 border border-red-100">
                                 <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-2">Error Details</p>
@@ -465,14 +465,14 @@ export default function CabReviewPage() {
                             </p>
 
                             <div className="flex flex-col gap-3">
-                                <button 
+                                <button
                                     onClick={() => setBookingError(null)}
                                     className="w-full bg-blue-600 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95 flex items-center justify-center gap-2"
                                 >
                                     Try Again
                                     <ArrowRight className="w-4 h-4" />
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => navigate('/dashboard')}
                                     className="w-full bg-gray-50 text-gray-500 font-bold py-5 rounded-2xl border border-gray-100 hover:bg-white hover:border-gray-200 transition-all"
                                 >
@@ -770,8 +770,8 @@ export default function CabReviewPage() {
                             disabled={!confirmed || isSubmitting}
                             onClick={handleBooking}
                             className={`w-full py-5 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all shadow-xl active:scale-95 ${confirmed && !isSubmitting
-                                    ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                                    : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
+                                ? 'bg-orange-500 hover:bg-orange-600 text-white'
+                                : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
                                 }`}
                         >
                             {isSubmitting ? (

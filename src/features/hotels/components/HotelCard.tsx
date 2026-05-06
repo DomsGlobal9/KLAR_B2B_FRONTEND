@@ -12,6 +12,7 @@ interface HotelCardProps {
   reviewScore: string;
   reviewLabel: string;
   price: number;
+  apiPrice?: number;
   originalPrice?: number | null;
   discount?: string | null;
   image: string;
@@ -36,7 +37,7 @@ interface HotelCardProps {
 
 const HotelCard: React.FC<HotelCardProps> = ({
   id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
-  price, originalPrice, discount, image, images = [], propertyCode, brandCode,
+  price, apiPrice, originalPrice, discount, image, images = [], propertyCode, brandCode,
   city, address, amenities, allotment, cancellationPolicy, description,
   checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = [],
   source, isRefundable, altDeal
@@ -60,6 +61,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
   const perNightPrice = React.useMemo(() => {
     return Math.round(price / nights);
   }, [price, nights]);
+
+  const perNightApiPrice = React.useMemo(() => {
+    return apiPrice ? Math.round(apiPrice / nights) : null;
+  }, [apiPrice, nights]);
 
   const perNightOriginalPrice = React.useMemo(() => {
     return originalPrice ? Math.round(originalPrice / nights) : null;
@@ -372,6 +377,12 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   </span>
                   <span className="text-gray-500 text-[12px] font-bold">/ night</span>
                 </div>
+                {perNightApiPrice && (
+                  <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-end">
+                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
+                    <span className="text-[12px] font-black text-gray-700">₹{perNightApiPrice.toLocaleString()}</span>
+                  </div>
+                )}
 
                 <div className="flex flex-col items-end">
                   {nights > 1 && (

@@ -82,14 +82,12 @@ const HotelReviewBooking = () => {
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
-  // Derived price state - Use useMemo instead of useState so they update after hydration
   const baseFare = useMemo(() => {
     return roomsToBook.reduce((sum, room) => {
-      const netInINR = room?.netPriceInINR !== undefined
-        ? room.netPriceInINR
-        : convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
+      // room.price already includes the markup from the previous page
+      const priceInINR = convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
       const discInINR = room?.discountAmountInINR || 0;
-      return sum + netInINR + discInINR;
+      return sum + priceInINR + discInINR;
     }, 0);
   }, [roomsToBook, hotelData]);
 
@@ -432,12 +430,11 @@ const HotelReviewBooking = () => {
   const totalAmount = useMemo(() => {
     return Number(baseFare) +
       Number(taxesFees) +
-      Number(adminMarkup) +
       Number(additionalMarkup) -
       Number(additionalDiscount) -
       Number(commissionTDS) -
       totalDiscount;
-  }, [baseFare, taxesFees, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, totalDiscount]);
+  }, [baseFare, taxesFees, additionalMarkup, additionalDiscount, commissionTDS, totalDiscount]);
 
   // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
   const providerTotal = useMemo(() => {
@@ -1767,8 +1764,6 @@ const HotelReviewBooking = () => {
                       <span className="text-gray-500 font-medium">Admin Markup ({adminMarkupInfo.display})</span>
                       <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
-
-
                   </div>
 
                   {/* Inclusive Price Note */}

@@ -28,6 +28,7 @@ import {
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
+import { useMarkup } from '../../features/hotels/hooks/useMarkup';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import LoginForm from '../../features/authentication/components/LoginForm';
 import Footer from '../../components/layout/Footer';
@@ -169,12 +170,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
       });
     } else if (typeof taxesInfo === 'number') {
       excluded = convertToINR(taxesInfo, hotelData?.currency || 'INR');
-      breakdown.push({ name: 'Taxes & Fees', amount: excluded, included: false });
-    }
-
-    // Fallback: if we have price difference but no breakdown, assume excluded
-    if (included === 0 && excluded === 0 && Number(price) > Number(netPrice)) {
-      excluded = Number(price) - Number(netPrice);
       breakdown.push({ name: 'Taxes & Fees', amount: excluded, included: false });
     }
 
@@ -327,11 +322,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <p className="text-[11px] text-gray-400 mb-1">Per Room / Night :</p>
             <div className="flex flex-col gap-1 mb-4">
               <span className="text-xl font-bold text-gray-900">
-                INR {perNightNetPrice.toLocaleString()}
+                INR {perNightTotalPrice.toLocaleString()}
               </span>
+              {perNightNetPrice && (
+                <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-start">
+                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
+                  <span className="text-[12px] font-black text-gray-700">INR {perNightNetPrice.toLocaleString()}</span>
+                </div>
+              )}
               {nights > 1 && (
                 <span className="text-blue-600 text-[12px] font-bold">
-                  Total INR {Number(netPrice).toLocaleString()} for {nights} nights
+                  Total INR {Number(price).toLocaleString()} for {nights} nights
                 </span>
               )}
               {taxesAmountInINR > 0 ? (
@@ -532,6 +533,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 </span>
                 <span className="text-gray-400 text-[10px] font-bold">/ night</span>
               </div>
+              {perNightNetPrice && (
+                <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-start">
+                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
+                  <span className="text-[12px] font-black text-gray-700">INR {perNightNetPrice.toLocaleString()}</span>
+                </div>
+              )}
               {nights > 1 && (
                 <span className="text-blue-600 text-[10px] font-bold mt-1">
                   Total INR {Math.round(Number(price)).toLocaleString()} ({nights} nights)
@@ -955,6 +962,7 @@ const HotelDetailPage = () => {
   const { id } = useParams();
   const location = useLocation();
   const [urlSearchParams] = useSearchParams();
+  const { applyMarkup } = useMarkup('HOTELS');
 
   const [hotelData, setHotelData] = useState<any>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
@@ -1593,7 +1601,7 @@ const HotelDetailPage = () => {
                 >
                   {sortedImages[0] ? (
                     <div className="relative h-full w-full">
-                      <img src={sortedImages[0]} alt="Main" className="w-full h-full object-cover block" />
+                      <img src={sortedImages[0]} alt="Main" loading="lazy" className="w-full h-full object-cover block" />
                       {hotelData.offers && hotelData.offers.length > 0 && (
                         <div className="absolute top-3 right-3 flex flex-col gap-1.5">
                           {hotelData.offers.map((offer: any, idx: number) => {
@@ -1619,6 +1627,7 @@ const HotelDetailPage = () => {
                     <img
                       src={sortedImages[1] || sortedImages[0]}
                       alt="Secondary"
+                      loading="lazy"
                       className="w-full h-full object-cover block"
                     />
                   </div>
@@ -1626,6 +1635,7 @@ const HotelDetailPage = () => {
                     <img
                       src={sortedImages[2] || sortedImages[0]}
                       alt="Tertiary"
+                      loading="lazy"
                       className="w-full h-full object-cover block"
                     />
                     {sortedImages.length > 3 && (
@@ -1644,13 +1654,20 @@ const HotelDetailPage = () => {
               {(() => {
                 const availableRooms = selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType);
                 if (availableRooms.length > 0) {
-                  const featuredRoom = availableRooms[0];
+                  const rawFeatured = availableRooms[0];
+                  const featuredRoom = {
+                    ...rawFeatured,
+                    apiPrice: rawFeatured.price || 0,
+                    apiTotalPriceInclusive: rawFeatured.totalPriceInclusive || rawFeatured.price || 0,
+                    totalPriceInclusive: rawFeatured.totalPriceInclusive ? applyMarkup(rawFeatured.totalPriceInclusive) : undefined,
+                    price: rawFeatured.price ? applyMarkup(rawFeatured.price) : rawFeatured.price,
+                  };
                   return (
                     <RoomCard
                       onRequireLogin={() => setShowLoginModal(true)}
                       title={featuredRoom.roomTypeName || 'Twin Room'}
                       price={featuredRoom.totalPriceInclusive || featuredRoom.price || 0}
-                      netPrice={featuredRoom.price || 0}
+                      netPrice={featuredRoom.apiTotalPriceInclusive || featuredRoom.apiPrice || 0}
                       image={formatHotelImageUrl(featuredRoom.images?.[0]) || ''}
                       images={featuredRoom.images || []}
                       features={extractFeatures({
@@ -1846,6 +1863,17 @@ const HotelDetailPage = () => {
 
           {/* Available Rooms Section - Streamlined Header */}
           <div className="mb-20" id="rooms">
+            {(() => {
+              const markedUpRoomProducts = roomProducts.map(room => ({
+                ...room,
+                apiPrice: room.price || 0,
+                apiTotalPriceInclusive: room.totalPriceInclusive || room.price || 0,
+                totalPriceInclusive: room.totalPriceInclusive ? applyMarkup(room.totalPriceInclusive) : undefined,
+                price: room.price ? applyMarkup(room.price) : room.price,
+              }));
+
+              return (
+                <>
             {isLoadingRooms && (
               <div className="flex items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
                 <div className="text-center">
@@ -1854,6 +1882,7 @@ const HotelDetailPage = () => {
                 </div>
               </div>
             )}
+
 
             {roomsError && (
               <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-8 text-center shadow-sm">
@@ -1905,13 +1934,13 @@ const HotelDetailPage = () => {
                           </div>
                           {/* Cards for this slot */}
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
+                            {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
                               <RoomCard
                                 onRequireLogin={() => setShowLoginModal(true)}
                                 key={index}
                                 title={room.roomTypeName || 'Room'}
                                 price={room.totalPriceInclusive || room.price || 0}
-                                netPrice={room.price || 0}
+                                netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
                                 image={room.images?.[0] || room.image || ''}
                                 images={room.images || []}
                                 features={extractFeatures({
@@ -1981,13 +2010,13 @@ const HotelDetailPage = () => {
                 ) : (
                   /* Single-room mode: flat grid (original behaviour) */
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {(selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
+                    {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
                       <RoomCard
                         onRequireLogin={() => setShowLoginModal(true)}
                         key={index}
                         title={room.roomTypeName || 'Room'}
                         price={room.totalPriceInclusive || room.price || 0}
-                        netPrice={room.price || 0}
+                        netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
                         image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
                         features={extractFeatures({
                           hotelBoard: room.boardName,
@@ -2034,6 +2063,9 @@ const HotelDetailPage = () => {
                 </p>
               </div>
             )}
+                </>
+              );
+            })()}
           </div>
 
           {/* Location Map Section */}

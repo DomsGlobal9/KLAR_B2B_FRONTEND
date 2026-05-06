@@ -24,6 +24,7 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     reviewScore: hotel.reviewScore?.toString() || '0.0',
     reviewLabel: hotel.reviewLabel || '',
     price: hotel.price || 0,
+    apiPrice: (hotel as any).apiPrice || hotel.price || 0,
     originalPrice: hotel.originalPrice ?? null,
     discount: hotel.discount ?? null,
     image: hotel.images?.[0] ?? '',
