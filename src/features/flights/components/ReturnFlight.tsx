@@ -523,22 +523,48 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               onClick={onBack}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-5 h-5 text-gray-700" />
+              <ArrowLeft className="w-5 h-5 mt-24 text-gray-700" />
             </button>
-            <h1 className="text-xl font-bold text-gray-900">Search Results</h1>
+            <h1 className="text-xl font-bold mt-22 text-gray-900">Search Results</h1>
           </div>
-          <CommonSearchBar
-            onSearch={handleSearch}
-            isLoading={isFetching}
-            initialParams={{
-              tripType: 'return',
-              from: activeSearchParams.from,
-              to: activeSearchParams.to,
-              departureDate: activeSearchParams.departure,
-              returnDate: activeSearchParams.returnDate,
-              cabinClass: '',
-            }}
-          />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 pb-2">
+            <CommonSearchBar
+              onSearch={handleSearch}
+              isLoading={isFetching}
+              initialParams={{
+                tripType: 'return',
+                from: activeSearchParams.from,
+                to: activeSearchParams.to,
+                departureDate: activeSearchParams.departure,
+                returnDate: activeSearchParams.returnDate,
+                cabinClass: (() => {
+                  // Get cabin class from sessionStorage
+                  const paramsString = sessionStorage.getItem('flightSearchParams');
+                  if (paramsString) {
+                    const parsedParams = JSON.parse(paramsString);
+                    const cabinClass = parsedParams.class || parsedParams.cabinClass;
+                    console.log('Loaded cabin class from sessionStorage:', cabinClass);
+                    return cabinClass?.toUpperCase() || 'ECONOMY';
+                  }
+                  return 'ECONOMY';
+                })(),
+                paxInfo: (() => {
+                  // Get pax info from sessionStorage
+                  const paramsString = sessionStorage.getItem('flightSearchParams');
+                  if (paramsString) {
+                    const parsedParams = JSON.parse(paramsString);
+                    const travelerDetails = parsedParams.travelerDetails || parsedParams.paxInfo;
+                    return {
+                      ADULT: travelerDetails?.adults || travelerDetails?.ADULT || 1,
+                      CHILD: travelerDetails?.children || travelerDetails?.CHILD || 0,
+                      INFANT: travelerDetails?.infants || travelerDetails?.INFANT || 0,
+                    };
+                  }
+                  return { ADULT: 1, CHILD: 0, INFANT: 0 };
+                })(),
+              }}
+            />
+          </div>
         </div>
       </div>
 

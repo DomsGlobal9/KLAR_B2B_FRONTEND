@@ -111,6 +111,17 @@ export interface ReturnFlightProps {
     departureDate?: string;
     returnDate?: string;
     travelers: string;
+    cabinClass?: string;
+    travelerDetails?: { 
+      adults?: number;
+      children?: number;
+      infants?: number;
+    };
+    paxInfo?: { 
+      ADULT?: number;
+      CHILD?: number;
+      INFANT?: number;
+    };
   };
   onBack: () => void;
   onBookNow?: () => void;

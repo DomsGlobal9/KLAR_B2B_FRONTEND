@@ -570,6 +570,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               to: searchParams?.to || '',
               departureDate: searchParams?.departureDate || '',
               cabinClass: searchParams?.class || '',
+              paxInfo: {  // Add this
+                ADULT: searchParams?.travelerDetails?.adults ||
+                  JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.adults || 1,
+                CHILD: searchParams?.travelerDetails?.children ||
+                  JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.children || 0,
+                INFANT: searchParams?.travelerDetails?.infants ||
+                  JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.infants || 0,
+              },
             }}
           />
         </div>
