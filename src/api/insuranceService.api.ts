@@ -210,7 +210,7 @@ export const bookInsurancePlan = async (payload) => {
 
 export const getInsuranceBookingDetails = async (bookingId) => {
   try {
-    const response = await apiClient.post("/booking-details", { bookingId });
+    const response = await apiClient.get(`/bookings/${bookingId}`);
     return response.data;
   } catch (error) {
     console.error("Booking Details Error:", error?.response?.data);

@@ -97,6 +97,7 @@ const InsuranceBookingsPage = () => {
     
     try {
       const bookingId = booking?.bookingId || booking?._id;
+      console.log("100 InsuranceBookingsPage handleViewDetails bookingId:", bookingId);
       if (bookingId) {
         console.log('Fetching detailed data for bookingId:', bookingId);
         const detailedBooking = await getInsuranceBookingById(bookingId);

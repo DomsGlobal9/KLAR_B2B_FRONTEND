@@ -40,7 +40,8 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
   const totalAmount = booking?.amount || booking?.totalPrice || 0;
   const status = booking?.status || 'Unknown';
   const bookingStatus = typeof status === 'string' ? status.toLowerCase() : status;
-  const bookingId = booking?.bookingId || booking?._id;
+  const bookingId = booking?.bookingId
+  console.log('44 InsuranceBookingCard Booking ID:', bookingId);
 
   const canShowCancelButton = bookingStatus !== 'cancelled' && bookingStatus !== 'CANCELLED';
 
