@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import { getFlightBookingsByBookingIdFromTripjack, searchReissueInit } from '@/api/flightService.api';
 import LocationAutocomplete from '../Common/LocationAutocomplete';
 
 const formatDate = (dateString: string | number | Date) => {
@@ -84,25 +84,178 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
     const gstInfo = booking?.data?.GSTInformation || booking?.GSTInformation;
     const isSotoBooking = booking?.data?.isSotoBooking || booking?.isSotoBooking || false;
 
+    // Replace the handleModificationSubmit function with this updated version:
+
     const handleModificationSubmit = async () => {
         setLoading(true);
         try {
-            // Here you would call your modification API
-            // const response = await submitModification(bookingId, modificationData);
+            // Extract airport code from LocationAutocomplete value (format: "City Name (CODE)")
+            const extractCode = (loc: string) => {
+                if (!loc) return '';
+                const match = loc.match(/\(([A-Z]{3})\)/);
+                return match ? match[1] : loc.trim();
+            };
 
-            console.log('Submitting modification:', {
-                bookingId: order?.BookingId,
-                modificationType,
-                modificationData,
-                selectedSegment
-            });
+            // Prepare routeInfos based on selected segments and modification type
+            let routeInfos = [];
+            const selectedIndices = selectedSegments?.length > 0 ? selectedSegments : (selectedSegment !== null ? [selectedSegment] : []);
 
-            alert('Modification request submitted successfully!');
-            onModificationSubmit && onModificationSubmit();
+            if (selectedIndices.length === 0) {
+                alert('Please select at least one segment to modify');
+                setLoading(false);
+                return;
+            }
+
+            if (modificationType === 'date_change') {
+                // For date change, keep existing airports but use new dates
+                for (const segIdx of selectedIndices) {
+                    const originalTrip = tripInfos[segIdx];
+                    const originalSegment = originalTrip?.SegmentInformation?.[0];
+
+                    if (!originalSegment) {
+                        console.error(`Segment ${segIdx} not found`);
+                        continue;
+                    }
+
+                    // Get new date (either bulk or individual)
+                    let newDate = modificationData.newDate;
+                    if (selectedSegments?.length > 1 && modificationData[`newDate_${segIdx}`]) {
+                        newDate = modificationData[`newDate_${segIdx}`];
+                    }
+
+                    if (!newDate) {
+                        alert(`Please select a new date for segment ${segIdx + 1}`);
+                        setLoading(false);
+                        return;
+                    }
+
+                    const departureCode = originalSegment?.DepartureAirport?.SSRCode ||
+                        originalSegment?.DepartureAirport?.cityCode;
+                    const arrivalCode = originalSegment?.ArrivalAirport?.SSRCode ||
+                        originalSegment?.ArrivalAirport?.cityCode;
+
+                    routeInfos.push({
+                        fromCityOrAirport: { code: departureCode },
+                        toCityOrAirport: { code: arrivalCode },
+                        travelDate: newDate,
+                    });
+                }
+            }
+            else if (modificationType === 'route_change') {
+                // For route change, use new airports (either bulk or individual)
+                for (const segIdx of selectedIndices) {
+                    // Get departure airport (bulk or individual)
+                    let departureAirport = modificationData.departureAirport;
+                    let arrivalAirport = modificationData.arrivalAirport;
+
+                    if (selectedSegments?.length > 1) {
+                        departureAirport = modificationData[`departureAirport_${segIdx}`] || departureAirport;
+                        arrivalAirport = modificationData[`arrivalAirport_${segIdx}`] || arrivalAirport;
+                    }
+
+                    // Validate that new airports are provided for route change
+                    if (!departureAirport || !arrivalAirport) {
+                        alert(`Please provide both departure and arrival airports for segment ${segIdx + 1}`);
+                        setLoading(false);
+                        return;
+                    }
+
+                    // Get travel date (use newRouteDate if provided, otherwise use original date)
+                    let travelDate = modificationData.newRouteDate;
+                    if (!travelDate && selectedSegments?.length > 1 && modificationData[`newRouteDate_${segIdx}`]) {
+                        travelDate = modificationData[`newRouteDate_${segIdx}`];
+                    }
+
+                    const originalTrip = tripInfos[segIdx];
+                    const originalSegment = originalTrip?.SegmentInformation?.[0];
+
+                    const departureCode = extractCode(departureAirport);
+                    const arrivalCode = extractCode(arrivalAirport);
+
+                    // If extraction failed, try to use as is (might be just the code)
+                    const finalDepartureCode = departureCode || departureAirport;
+                    const finalArrivalCode = arrivalCode || arrivalAirport;
+
+                    routeInfos.push({
+                        fromCityOrAirport: { code: finalDepartureCode },
+                        toCityOrAirport: { code: finalArrivalCode },
+                        travelDate: travelDate || (originalSegment?.DepartureTime?.split('T')[0]) || '',
+                    });
+                }
+            }
+
+            if (routeInfos.length === 0) {
+                alert('No valid route information found for modification');
+                setLoading(false);
+                return;
+            }
+
+            // Get passenger IDs (all passengers)
+            const paxIds = travellerInfos.map((_, index) => index);
+
+            // Calculate passenger counts
+            const adultCount = travellerInfos.filter(p => p.PaxType === 'ADULT').length;
+            const childCount = travellerInfos.filter(p => p.PaxType === 'CHILD').length;
+            const infantCount = travellerInfos.filter(p => p.PaxType === 'INFANT').length;
+
+            // Prepare payload for searchReissueInit
+            const payload = {
+                searchQuery: {
+                    pnr: order?.BookingId || '',
+                    oldBookingId: order?.BookingId || '',
+                    paxIds: paxIds,
+                    routeInfos: routeInfos,
+                    paxInfo: {
+                        ADULT: adultCount,
+                        ...(childCount > 0 && { CHILD: childCount }),
+                        ...(infantCount > 0 && { INFANT: infantCount })
+                    }
+                }
+            };
+
+            console.log('Calling searchReissueInit with payload:', JSON.stringify(payload, null, 2));
+
+            // Call the API
+            const response = await searchReissueInit(payload);
+
+            console.log('Search reissue init response:', response);
+
+            // Show success message
+            alert('Modification request submitted successfully! Check the response for reissue options.');
+
+            // Call the callback if provided
+            if (onModificationSubmit) {
+                onModificationSubmit(response);
+            }
+
             onClose();
-        } catch (error) {
-            console.error('Modification failed:', error);
-            alert('Modification failed. Please try again.');
+        } catch (error: any) {
+            console.error('Modification failed - Full error:', error);
+
+            // Try to get more detailed error message
+            let errorMessage = 'Modification failed. Please try again.';
+
+            if (error?.response?.data) {
+                if (typeof error.response.data === 'object') {
+                    if (error.response.data.message) {
+                        if (typeof error.response.data.message === 'object') {
+                            errorMessage = JSON.stringify(error.response.data.message);
+                        } else {
+                            errorMessage = error.response.data.message;
+                        }
+                    } else if (error.response.data.error) {
+                        errorMessage = error.response.data.error;
+                    } else {
+                        errorMessage = JSON.stringify(error.response.data);
+                    }
+                } else {
+                    errorMessage = error.response.data;
+                }
+            } else if (error?.message) {
+                errorMessage = error.message;
+            }
+
+            alert(`Modification failed: ${errorMessage}`);
         } finally {
             setLoading(false);
         }
