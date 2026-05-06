@@ -18,6 +18,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
     const navigate = useNavigate();
     const { fareRuleData, flightDetails, selectedFare, fareId } = location.state || {};
     const [activeTab, setActiveTab] = useState<'cancellation' | 'datechange' | 'noshow' | 'seat' | 'summary'>('summary');
+    const [isLoading, setIsLoading] = useState(false);
 
     if (!fareRuleData) {
         return (
@@ -60,6 +61,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
     };
 
     const handleConfirm = async () => {
+        setIsLoading(true);
         try {
             const payload = {
                 priceIds: [fareId]
@@ -70,23 +72,20 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             if (reviewData && reviewData.success === false) {
                 let errorMessage = reviewData.message || "Failed to get review details";
 
-                
                 if (reviewData.errorCode) {
                     errorMessage += `\nError Code: ${reviewData.errorCode}`;
                 }
 
-                
                 if (reviewData.details) {
                     errorMessage += `\n${reviewData.details}`;
                 }
 
-                
                 if (reviewData.referenceId) {
                     errorMessage += `\nReference ID: ${reviewData.referenceId}`;
                 }
 
-                
                 alert(errorMessage);
+                setIsLoading(false);
                 return;
             }
 
@@ -94,6 +93,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             if (!reviewData || !reviewData.data) {
                 console.error("Invalid response structure: Missing data");
                 alert("Invalid response from server. Please try again.");
+                setIsLoading(false);
                 return;
             }
 
@@ -101,6 +101,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             if (reviewData.data.status && reviewData.data.status.success === false) {
                 const errorMessage = reviewData.data.status.message || "Failed to get review details";
                 alert(errorMessage);
+                setIsLoading(false);
                 return;
             }
 
@@ -108,6 +109,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             if (!reviewData.data.mappedData) {
                 console.error("Missing mappedData in response");
                 alert("Invalid response structure: Missing booking data");
+                setIsLoading(false);
                 return;
             }
 
@@ -115,12 +117,14 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             if (!reviewData.data.mappedData.bookingId) {
                 console.error("Missing bookingId in response");
                 alert("Unable to proceed: Booking ID not received");
+                setIsLoading(false);
                 return;
             }
 
             if (!reviewData.data.sessionId) {
                 console.error("Missing sessionId in response");
                 alert("Unable to proceed: Session ID not received");
+                setIsLoading(false);
                 return;
             }
 
@@ -145,6 +149,7 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             if (!verifyBookingId || !verifySessionId) {
                 console.error("Failed to save data to session storage");
                 alert("Failed to save booking information. Please try again.");
+                setIsLoading(false);
                 return;
             }
 
@@ -161,11 +166,9 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
         } catch (error: any) {
             console.error("Error calling review API:", error);
 
-            
             let errorMessage = "Failed to get review details. Please try again.";
             let errorDetails = "";
 
-            
             if (error.response?.data?.success === false) {
                 errorMessage = error.response.data.message || errorMessage;
 
@@ -179,14 +182,12 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                     errorDetails += `\nReference ID: ${error.response.data.referenceId}`;
                 }
             }
-            
             else if (error.response?.data?.status?.message) {
                 errorMessage = error.response.data.status.message;
                 if (error.response.data.status.httpStatus) {
                     errorDetails += `\nStatus: ${error.response.data.status.httpStatus}`;
                 }
             }
-            
             else if (error.response?.data?.errors && error.response.data.errors.length > 0) {
                 const apiError = error.response.data.errors[0];
                 errorMessage = apiError.message || errorMessage;
@@ -201,7 +202,6 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                     errorDetails += `\nReference ID: ${apiError.id}`;
                 }
             }
-            
             else if (error.response?.data?.message) {
                 errorMessage = error.response.data.message;
             }
@@ -210,8 +210,8 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
             }
 
             const fullErrorMessage = errorMessage + errorDetails;
-
             alert(fullErrorMessage);
+            setIsLoading(false);
             return;
         }
     };
@@ -629,9 +629,37 @@ export default function FareRulesPage({ onConfirm }: FareRulesPageProps) {
                         </button>
                         <button
                             onClick={handleConfirm}
-                            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm"
+                            disabled={isLoading}
+                            className={`px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm ${isLoading ? 'opacity-75 cursor-not-allowed' : ''
+                                }`}
                         >
-                            Confirm & Proceed to Booking
+                            {isLoading ? (
+                                <div className="flex items-center gap-2">
+                                    <svg
+                                        className="animate-spin h-5 w-5 text-white"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    <span>Processing...</span>
+                                </div>
+                            ) : (
+                                'Confirm & Proceed to Booking'
+                            )}
                         </button>
                     </div>
                 </div>
