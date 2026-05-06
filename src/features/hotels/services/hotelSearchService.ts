@@ -159,7 +159,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         const hotels = hotelsData.map((hotel: any) => {
           // Robust field mapping to handle multiple backend formats
           const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || '';
-          const name = hotel.name || hotel.propertyName || hotel.PropertyName || 'Hotel Name';
+          const name = hotel.name || hotel.propertyName || hotel.PropertyName || '';
           const address = hotel.address || hotel.street || '';
           const rating = hotel.starRating || parseFloat(hotel.categoryCode) || 0;
           const price = hotel.price || hotel.minPrice || 0;

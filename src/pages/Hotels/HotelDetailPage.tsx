@@ -61,10 +61,13 @@ interface RoomCardProps {
   onRequireLogin?: () => void;
   roomIndex?: number;
   variant?: 'featured' | 'grid';
-  // TripJack Support
-  reviewHash?: string;
-  correlationId?: string;
-  hid?: string;
+  mealBasis?: string;
+  compliance?: {
+    panRequired: boolean;
+    passportRequired: boolean;
+    gstType?: string;
+  };
+  pricingBreakdown?: any;
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({
@@ -97,6 +100,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
   reviewHash,
   correlationId,
   hid,
+  mealBasis,
+  compliance,
+  pricingBreakdown,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -269,9 +275,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
       <div className={`flex flex-col h-full bg-[#F8F9FB] rounded-xl border border-gray-200 overflow-hidden transition-all ${isSelected ? 'ring-2 ring-blue-500' : ''}`}>
         <div className="p-6 flex flex-col h-full">
           <div className="mb-4">
-            <h3 className="text-xl font-medium text-gray-800 mb-2">{title || 'Room Type'}</h3>
-            <p className="text-sm text-gray-500">Fits {adults} Adult - {children} Child</p>
+            <h3 className="text-xl font-medium text-gray-800 mb-2">{title}</h3>
+            <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
           </div>
+
+          {/* Compliance Badges */}
+          {compliance && (compliance.panRequired || compliance.passportRequired) && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {compliance.panRequired && (
+                <span className="bg-amber-50 text-amber-700 text-[9px] font-bold px-2 py-0.5 rounded border border-amber-200 uppercase">
+                  PAN Required
+                </span>
+              )}
+              {compliance.passportRequired && (
+                <span className="bg-purple-50 text-purple-700 text-[9px] font-bold px-2 py-0.5 rounded border border-purple-200 uppercase">
+                  Passport Required
+                </span>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-6">
             {features.length > 0 ? features.slice(0, 6).map((feature: string, idx: number) => {
               const f = String(feature);
@@ -421,9 +443,26 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
       <div className="p-5 flex flex-col flex-grow">
         <div className="mb-4">
-          <h3 className="text-lg font-bold text-gray-900 leading-tight group-hover:text-blue-700 transition-colors line-clamp-2 min-h-[3rem]">{title}</h3>
-          <p className="text-[11px] text-gray-400 font-medium mt-1 uppercase tracking-wider">{boardName || 'Room Only'}</p>
+          <h3 className="text-lg font-bold text-gray-900 leading-tight group-hover:text-blue-700 transition-colors line-clamp-2 min-h-[3rem]">
+            {title}
+          </h3>
         </div>
+
+        {/* Compliance Badges */}
+        {compliance && (compliance.panRequired || compliance.passportRequired) && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {compliance.panRequired && (
+              <span className="bg-amber-50 text-amber-700 text-[9px] font-bold px-2 py-0.5 rounded border border-amber-200 uppercase">
+                PAN Required
+              </span>
+            )}
+            {compliance.passportRequired && (
+              <span className="bg-purple-50 text-purple-700 text-[9px] font-bold px-2 py-0.5 rounded border border-purple-200 uppercase">
+                Passport Required
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="space-y-2 mb-6 flex-grow ">
           {features.length > 0 ? features.slice(0, 6).map((feature: string, idx: number) => {
@@ -510,7 +549,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <span className="block text-[10px] text-blue-600 font-black text-right">
                     + INR {Math.round(taxesAmountInINR).toLocaleString()} TAXES
                   </span>
-
+                  {pricingBreakdown && (Number(pricingBreakdown.mf || 0) > 0) && (
+                    <span className="block text-[8px] text-gray-400 font-medium text-right uppercase">
+                      Incl. {Math.round(Number(pricingBreakdown.mf || 0) + Number(pricingBreakdown.mft || 0))} Fees
+                    </span>
+                  )}
                 </div>
               ) : (
                 <span className="block text-[9px] text-green-600 font-bold uppercase tracking-tighter mt-1 text-right">
@@ -1264,11 +1307,14 @@ const HotelDetailPage = () => {
               correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || response.body?.correlationId || '',
               hid: rate.hid || rate.tjHotelId || response.body?.hid || '',
               allocationDetails: rate.allocationDetails || room.allocationDetails || '',
+              mealBasis: rate.mealBasis || room.mealBasis || '',
+              compliance: rate.compliance || room.compliance || null,
+              pricingBreakdown: rate.pricing || room.pricing || null,
               // Attach amenities strictly from roomFacility
               amenities: roomAmenities,
               // Extraction of features for display
               features: extractFeatures({
-                hotelBoard: rate.boardName || room.boardName,
+                hotelBoard: rate.boardName || room.boardName || rate.mealBasis || room.mealBasis,
                 cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies,
                 allotment: rate.allotment,
                 amenities: roomAmenities,
@@ -1311,27 +1357,24 @@ const HotelDetailPage = () => {
       });
       console.log('Final flattened room products (deduped):', uniqueRooms);
 
-      // Sort images for each room to ensure best display in cards
-      const sortedRooms = await Promise.all(uniqueRooms.map(async (room) => {
-        if (room.images && room.images.length > 1) {
-          // Format URLs temporarily for dimension probing
-          const formatted = room.images.map(formatHotelImageUrl);
-          const sortedFormatted = await sortHotelImagesByDimensions(formatted, 1.33); // Room cards are ~4:3
+      // Initial set to allow rooms to show up fast
+      setRoomProducts(uniqueRooms);
 
-          // Map back to original identifiers by finding indices
+      // Async sort images in background without blocking the UI
+      Promise.all(uniqueRooms.map(async (room) => {
+        if (room.images && room.images.length > 1) {
+          const formatted = room.images.map(formatHotelImageUrl);
+          const sortedFormatted = await sortHotelImagesByDimensions(formatted, 1.33);
           const sortedOriginal = sortedFormatted.map(sf => {
             const idx = formatted.indexOf(sf);
-            if (idx === -1) {
-              console.warn(`[DEBUG] sortHotelImages: Failed to find formatted URL "${sf}" in formatted array. Index is -1.`);
-            }
-            return room.images[idx] || sf; // Fallback to sf if idx is -1
+            return room.images[idx] || sf;
           });
           return { ...room, images: sortedOriginal };
         }
         return room;
-      }));
-
-      setRoomProducts(sortedRooms);
+      })).then(sortedRooms => {
+        setRoomProducts(sortedRooms);
+      });
     } catch (error: any) {
       console.error('Error fetching room products:', error);
       setRoomsError(error.message || 'Failed to fetch room products');
@@ -1479,7 +1522,7 @@ const HotelDetailPage = () => {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <h1 className="text-3xl font-bold text-gray-900">
-                    {hotelData.name || 'data is not there'}
+                    {hotelData.name}
                   </h1>
                   <div className="flex text-[#FFC107] text-sm">
                     {[...Array(Math.min(hotelData.rating || 5, 5))].map((_, i) => (
@@ -1526,7 +1569,7 @@ const HotelDetailPage = () => {
                       {hotelData.address ||
                         hotelData.location ||
                         hotelData.city ||
-                        'Location not available'}
+                        ''}
                     </span>
                   </div>
                   {hotelData.distance && (
@@ -1566,7 +1609,7 @@ const HotelDetailPage = () => {
                       )}
                     </div>
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">data is not there</div>
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs italic">No hotel photo available</div>
                   )}
                 </div>
 
@@ -1632,6 +1675,9 @@ const HotelDetailPage = () => {
                       reviewHash={featuredRoom.reviewHash}
                       correlationId={featuredRoom.correlationId}
                       hid={featuredRoom.hid}
+                      mealBasis={featuredRoom.mealBasis}
+                      compliance={featuredRoom.compliance}
+                      pricingBreakdown={featuredRoom.pricingBreakdown}
                     />
                   );
                 }
@@ -1705,7 +1751,7 @@ const HotelDetailPage = () => {
             <div className="flex flex-col lg:flex-row items-center justify-between gap-6 bg-[#ebf4fa] p-4 rounded-xl border border-blue-50/50 shadow-sm">
               {/* Left Side: Scrollable Segments/Amenities (White Pills) */}
               <div className="flex-1 w-full flex overflow-x-auto gap-3 items-center no-scrollbar">
-                {(hotelData.amenities && hotelData.amenities.length > 0 ? hotelData.amenities : ['Room Only', 'Free Wifi', 'Express Check In', 'Parking']).slice(0, 15).map((amenity: string, idx: number) => (
+                {(hotelData.amenities && hotelData.amenities.length > 0 ? hotelData.amenities : []).slice(0, 15).map((amenity: string, idx: number) => (
                   <div
                     key={idx}
                     className="whitespace-nowrap px-5 py-2.5 bg-white rounded-xl text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default"
@@ -1896,6 +1942,9 @@ const HotelDetailPage = () => {
                                 reviewHash={room.reviewHash}
                                 correlationId={room.correlationId}
                                 hid={room.hid}
+                                mealBasis={room.mealBasis}
+                                compliance={room.compliance}
+                                pricingBreakdown={room.pricingBreakdown}
                               />
                             ))}
                           </div>
@@ -1939,7 +1988,7 @@ const HotelDetailPage = () => {
                         title={room.roomTypeName || 'Room'}
                         price={room.totalPriceInclusive || room.price || 0}
                         netPrice={room.price || 0}
-                        image={formatHotelImageUrl(room.images?.[0] || room.image) || sortedImages[0] || ''}
+                        image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
                         features={extractFeatures({
                           hotelBoard: room.boardName,
                           cancellationPolicies: room.cancellationPolicies,
@@ -1966,6 +2015,9 @@ const HotelDetailPage = () => {
                         reviewHash={room.reviewHash}
                         correlationId={room.correlationId}
                         hid={room.hid}
+                        mealBasis={room.mealBasis}
+                        compliance={room.compliance}
+                        pricingBreakdown={room.pricingBreakdown}
                       />
                     ))}
                   </div>

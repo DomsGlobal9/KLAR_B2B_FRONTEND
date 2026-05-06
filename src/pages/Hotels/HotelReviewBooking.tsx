@@ -128,7 +128,11 @@ const HotelReviewBooking = () => {
 
   const [markups, setMarkups] = useState<any[]>([]);
   const adminMarkupInfo = useMemo(() => {
-    const item = Array.isArray(markups) ? markups.find((m: any) => m.serviceType === 'HOTELS') : null;
+    // Robustly handle backend response which could be an array or an object with a 'services' property
+    const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
+    // Check for both 'HOTELS' and 'HOTEL' for backward/forward compatibility
+    const item = services.find((m: any) => m.serviceType === 'HOTELS' || m.serviceType === 'HOTEL');
+    
     if (!item) return { amount: 0, display: '₹0' };
     
     if (item.percentageMarkup) {
@@ -1065,14 +1069,12 @@ const HotelReviewBooking = () => {
                                   {amt.toLowerCase()}
                                 </span>
                               ))
-                            ) : (
-                              <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-400 rounded border border-gray-100">
-                                Room Amenities
+                            ) : null}
+                            { (room.boardName || hotelData.hotelBoard) && (
+                              <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
+                                {room.boardName || hotelData.hotelBoard}
                               </span>
                             )}
-                            <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
-                              {room.boardName || hotelData.hotelBoard || 'ROOM ONLY'}
-                            </span>
                           </div>
                         </div>
                         <div className="text-right ml-2">

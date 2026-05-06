@@ -81,8 +81,15 @@ export default function CabReviewPage() {
     }, [navigate, token]);
 
     const getMarkupForService = (serviceType: string) => {
-        if (!Array.isArray(markups)) return { percentage: 0, fixed: 0 };
-        const markup = markups.find(m => m?.serviceType === serviceType);
+        const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
+        // Check for both singular and plural (e.g. CAB vs CABS)
+        const mapping: Record<string, string[]> = {
+            'CABS': ['CABS', 'CAB'],
+            'HOTELS': ['HOTELS', 'HOTEL'],
+            'FLIGHTS': ['FLIGHTS', 'FLIGHT']
+        };
+        const searchTerms = mapping[serviceType] || [serviceType];
+        const markup = services.find((m: any) => searchTerms.includes(m?.serviceType));
         if (!markup) return { percentage: 0, fixed: 0 };
         return {
             percentage: markup.percentageMarkup || 0,

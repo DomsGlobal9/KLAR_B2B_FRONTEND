@@ -435,8 +435,8 @@ const HotelBookingConfirmed = () => {
                   {roomsToBook.map((room, idx) => (
                     <div key={idx} className={`${isMultiRoom ? 'p-3 bg-gray-50 border border-gray-100 rounded-lg' : ''}`}>
                       {isMultiRoom && <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">Room {idx + 1}</p>}
-                      <p className="text-base font-bold text-gray-900">{room?.title || room?.roomName || 'Standard Room'}</p>
-                      <p className="text-xs text-gray-600 mt-1">{room?.boardName || 'Room Only'} • {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''} {room?.children ? `, ${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''}</p>
+                      <p className="text-base font-bold text-gray-900">{room?.title || room?.roomName || ''}</p>
+                      <p className="text-xs text-gray-600 mt-1">{room?.boardName || ''} { (room?.boardName) ? '•' : '' } {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''} {room?.children ? `, ${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''}</p>
                       {room?.rateComments && <div className="mt-3 p-2 bg-blue-50 border border-blue-100 rounded text-[11px] text-blue-800 italic"><strong>Tariff Note:</strong> {room.rateComments}</div>}
                     </div>
                   ))}
