@@ -37,18 +37,28 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
   };
 
   /**
-   * Format date
-   */
+ * Format date from "22-May-26" to "22 May"
+ */
   const formatDate = (date: string, day: string) => {
     if (!date) return 'N/A';
-    // Format date from "08-05-26" to "26 May"
+
     const parts = date.split('-');
     if (parts.length === 3) {
-      const day = parts[2];
-      const month = parts[1];
+      const dayNum = parts[0]; 
+      const month = parts[1]; 
+      const year = parts[2];
+
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${parseInt(day)} ${monthNames[parseInt(month) - 1]}`;
+      let monthName = month;
+
+      // Check if month is a number (1-12)
+      if (!isNaN(parseInt(month))) {
+        monthName = monthNames[parseInt(month) - 1];
+      }
+
+      return `${parseInt(dayNum)} ${monthName}`;
     }
+
     return date;
   };
 
