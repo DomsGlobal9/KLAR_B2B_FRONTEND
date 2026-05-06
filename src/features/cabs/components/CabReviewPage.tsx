@@ -797,8 +797,12 @@ export default function CabReviewPage() {
                                 </div>
                                 <div className="p-8 space-y-6">
                                     <div className="flex justify-between items-center">
+                                        <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Admin Markup ({cabMarkupDisplay})</span>
+                                        <span className="text-sm font-black text-gray-900">₹{cabMarkupAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Base Fare</span>
-                                        <span className="text-sm font-black text-gray-900">₹{(baseFare || 0).toLocaleString()}</span>
+                                        <span className="text-sm font-black text-gray-900">₹{((baseFare || 0) + cabMarkupAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Taxes & Fees</span>
@@ -807,10 +811,6 @@ export default function CabReviewPage() {
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Service Fee</span>
                                         <span className="text-sm font-black text-green-600 font-bold uppercase tracking-widest">Free</span>
-                                    </div>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Admin Markup ({cabMarkupDisplay})</span>
-                                        <span className="text-sm font-black text-gray-900">₹{cabMarkupAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                     </div>
 
                                     <div className="pt-6 border-t border-gray-100 flex justify-between items-center">

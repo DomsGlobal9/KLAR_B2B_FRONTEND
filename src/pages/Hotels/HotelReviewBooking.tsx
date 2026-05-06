@@ -84,10 +84,11 @@ const HotelReviewBooking = () => {
 
   const baseFare = useMemo(() => {
     return roomsToBook.reduce((sum, room) => {
-      // room.price already includes the markup from the previous page
-      const priceInINR = convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
+      const netInINR = room?.netPriceInINR !== undefined
+        ? room.netPriceInINR
+        : convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
       const discInINR = room?.discountAmountInINR || 0;
-      return sum + priceInINR + discInINR;
+      return sum + netInINR + discInINR;
     }, 0);
   }, [roomsToBook, hotelData]);
 
@@ -384,19 +385,29 @@ const HotelReviewBooking = () => {
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
-  const formatHotelTime = (timeStr: string | null | undefined) => {
-    if (!timeStr) return null;
+  const formatHotelTime = (timeStr: string | null | undefined, type: 'in' | 'out') => {
+    if (!timeStr) return '';
     const clean = timeStr.trim();
+    if (!clean) return '';
+
+    // If it already has a prefix, return as is
+    const lower = clean.toLowerCase();
+    if (lower.includes('after') || lower.includes('before') || lower.includes('from') || lower.includes('until')) {
+      return clean;
+    }
+
+    // HH:mm format
     if (/^\d{1,2}:\d{2}$/.test(clean)) {
       const [h, m] = clean.split(':');
       if (h) {
         const hour = parseInt(h);
         const ampm = hour >= 12 ? 'PM' : 'AM';
         const h12 = hour % 12 || 12;
-        return `${h12}:${m || '00'} ${ampm}`;
+        const formatted = `${h12}:${m || '00'} ${ampm}`;
+        return type === 'in' ? `After ${formatted}` : `Before ${formatted}`;
       }
     }
-    return clean;
+    return type === 'in' ? `After ${clean}` : `Before ${clean}`;
   };
 
   const formatCancellationDate = (dateString: string) => {
@@ -430,11 +441,12 @@ const HotelReviewBooking = () => {
   const totalAmount = useMemo(() => {
     return Number(baseFare) +
       Number(taxesFees) +
+      Number(adminMarkup) +
       Number(additionalMarkup) -
       Number(additionalDiscount) -
       Number(commissionTDS) -
       totalDiscount;
-  }, [baseFare, taxesFees, additionalMarkup, additionalDiscount, commissionTDS, totalDiscount]);
+  }, [baseFare, taxesFees, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, totalDiscount]);
 
   // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
   const providerTotal = useMemo(() => {
@@ -1034,14 +1046,14 @@ const HotelReviewBooking = () => {
                     <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
                     <p className="text-xs text-gray-500">
-                      {formatHotelTime(selectedRoom.checkInTime || hotelData.checkInTime) || 'After 2:00 PM'}
+                      {formatHotelTime(selectedRoom.checkInTime || hotelData.checkInTime, 'in')}
                     </p>
                   </div>
                   <div className="bg-blue-50 p-3 rounded">
                     <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
                     <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
                     <p className="text-xs text-gray-500">
-                      {formatHotelTime(selectedRoom.checkOutTime || hotelData.checkOutTime) || 'Before 11:00 AM'}
+                      {formatHotelTime(selectedRoom.checkOutTime || hotelData.checkOutTime, 'out')}
                     </p>
                   </div>
                 </div>
@@ -1059,18 +1071,31 @@ const HotelReviewBooking = () => {
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-900">1x {room.title}</p>
                           <div className="flex flex-wrap gap-2 mt-2">
-                            {room.amenities && room.amenities.length > 0 ? (
+                            { (room.boardName || hotelData.hotelBoard) && (
+                              <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
+                                {room.boardName || hotelData.hotelBoard}
+                              </span>
+                            )}
+                            {room.cancellationPolicies && room.cancellationPolicies.length > 0 && (
+                              <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
+                                {(() => {
+                                  const policy = room.cancellationPolicies[0];
+                                  if (policy.amount && policy.fromDate) {
+                                    const formattedDate = new Date(policy.fromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                                    const amount = Math.round(Number(policy.amount));
+                                    return `Cancellation Charges Of ${amount} INR Apply From ${formattedDate}`;
+                                  }
+                                  return 'Cancellation policies apply';
+                                })()}
+                              </span>
+                            )}
+                            {room.amenities && room.amenities.length > 0 && (
                               room.amenities.slice(0, 3).map((amt: string, i: number) => (
                                 <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
                                   {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
                                   {amt.toLowerCase()}
                                 </span>
                               ))
-                            ) : null}
-                            { (room.boardName || hotelData.hotelBoard) && (
-                              <span className="text-[10px] px-2 py-1 bg-blue-50 text-blue-600 rounded border border-blue-100 font-bold uppercase">
-                                {room.boardName || hotelData.hotelBoard}
-                              </span>
                             )}
                           </div>
                         </div>
@@ -1709,6 +1734,10 @@ const HotelReviewBooking = () => {
                   {/* Fare Section */}
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 font-medium">Admin Markup ({adminMarkupInfo.display})</span>
+                      <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Base Fare (Total for {nights} night{nights > 1 ? 's' : ''})</span>
                       <span className="font-bold text-gray-900 tracking-tight text-base">INR {baseFare.toLocaleString()}</span>
                     </div>
@@ -1758,11 +1787,6 @@ const HotelReviewBooking = () => {
                           </p>
                         )}
                       </div>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Admin Markup ({adminMarkupInfo.display})</span>
-                      <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                   </div>
 
