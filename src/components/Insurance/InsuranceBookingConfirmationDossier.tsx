@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { CheckCircle, Download, Calendar, Users, Globe, Shield, CreditCard, ChevronDown } from 'lucide-react';
-import { getInsuranceBookingDetailsFromDb } from '@/api/insuranceService.api';
+import { getInsuranceBookingDetails } from '@/api/insuranceService.api';
 
 const InsuranceBookingConfirmationDossier: React.FC = () => {
   const [activeTab, setActiveTab] = useState('Fare');
@@ -21,7 +21,7 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
       if (urlBid) {
         setIsLoading(true);
         try {
-          const response = await getInsuranceBookingDetailsFromDb(urlBid);
+          const response = await getInsuranceBookingDetails(urlBid);
           // Based on your JSON, the document is in response.body
           if (response && response.body) {
             setLocalBookingData(response.body);
