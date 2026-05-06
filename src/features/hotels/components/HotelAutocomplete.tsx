@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
-import { getHotelSuggestions } from '../services/hotelSearchService';
+import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
 import { getRecentSearches } from '@/utils/hotelUtils';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
@@ -10,15 +10,6 @@ interface HotelAutocompleteProps {
   placeholder?: string;
   className?: string;
 }
-
-const POPULAR_DESTINATIONS: HotelSuggestion[] = [
-  { id: 'DEL', name: 'Delhi', type: 'popular' },
-  { id: 'BOM', name: 'Mumbai', type: 'popular' },
-  { id: 'BLR', name: 'Bengaluru', type: 'popular' },
-  { id: 'GOI', name: 'Goa', type: 'popular' },
-  { id: 'MAA', name: 'Chennai', type: 'popular' },
-  { id: 'DXB', name: 'Dubai', type: 'popular' },
-];
 
 export default function HotelAutocomplete({
   value,
@@ -32,10 +23,22 @@ export default function HotelAutocomplete({
   const [localValue, setLocalValue] = useState(value);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const [popularDestinations, setPopularDestinations] = useState<HotelSuggestion[]>([]);
 
   useEffect(() => {
     setLocalValue(value);
   }, [value]);
+
+  useEffect(() => {
+    // Fetch popular destinations on mount
+    getPopularDestinations().then(data => {
+      if (data && data.length > 0) {
+        setPopularDestinations(data);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -53,14 +56,26 @@ export default function HotelAutocomplete({
       return;
     }
 
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
     setIsLoading(true);
     try {
-      const data = await getHotelSuggestions(query);
-      setSuggestions(data);
-    } catch (error) {
-      console.error('Autocomplete error:', error);
+      const data = await getHotelSuggestions(query, abortController.signal);
+      if (!abortController.signal.aborted) {
+        setSuggestions(data);
+      }
+    } catch (error: any) {
+      if (!abortController.signal.aborted) {
+        console.error('Autocomplete error:', error);
+      }
     } finally {
-      setIsLoading(false);
+      if (!abortController.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
@@ -83,13 +98,13 @@ export default function HotelAutocomplete({
   const handleSelect = (suggestion: HotelSuggestion) => {
     const displayValue = suggestion.name;
     setLocalValue(displayValue);
-    
+
     if (suggestion.type === 'hotel') {
       onChange(displayValue, '', suggestion.hotelId);
     } else {
       onChange(displayValue, suggestion.destCode || suggestion.id, undefined);
     }
-    
+
     setIsOpen(false);
   };
 
@@ -149,7 +164,7 @@ export default function HotelAutocomplete({
                 <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                   Popular Destinations
                 </div>
-                {POPULAR_DESTINATIONS.map((dest) => (
+                {popularDestinations.map((dest) => (
                   <button
                     key={`pop-${dest.id}`}
                     onClick={() => handleSelect(dest)}

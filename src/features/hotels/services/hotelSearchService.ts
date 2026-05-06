@@ -72,16 +72,49 @@ export const searchDestinations = async (): Promise<Destination[]> => {
   return destinationsPromise;
 };
 
+let popularDestinationsPromise: Promise<HotelSuggestion[]> | null = null;
+
+/**
+ * Get popular destinations from DB
+ */
+export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
+  if (popularDestinationsPromise) {
+    return popularDestinationsPromise;
+  }
+
+  popularDestinationsPromise = (async () => {
+    try {
+      const response = await api.get(HOTEL_API_ENDPOINTS.POPULAR_DESTINATIONS);
+      return response.data.body || [];
+    } catch (error) {
+      console.error('Error fetching popular destinations:', error);
+      popularDestinationsPromise = null;
+      return [];
+    }
+  })();
+
+  return popularDestinationsPromise;
+};
+
 /**
  * Search for hotel and destination suggestions
  */
-export const getHotelSuggestions = async (query: string): Promise<HotelSuggestion[]> => {
+export const getHotelSuggestions = async (query: string, signal?: AbortSignal): Promise<HotelSuggestion[]> => {
   if (!query || query.length < 2) return [];
 
   try {
-    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`);
-    return response.data.body || [];
+    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`, {
+      signal
+    });
+    const results = response.data.body || [];
+    return results.map((item: any) => ({
+      ...item,
+      name: item.name || item.label || '',
+    }));
   } catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     console.error('Error fetching hotel suggestions:', error);
     return [];
   }
