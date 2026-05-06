@@ -59,9 +59,12 @@ const HotelReviewBooking = () => {
   // --- END HYDRATION ---
 
   // Support both multi-room (selectedRooms[]) and single-room (selectedRoom) flows
-  const roomsToBook: any[] = (selectedRoomsState && selectedRoomsState.length > 0)
-    ? selectedRoomsState
-    : (selectedRoom ? [selectedRoom] : []);
+  const roomsToBook: any[] = useMemo(() => {
+    return (selectedRoomsState && selectedRoomsState.length > 0)
+      ? selectedRoomsState
+      : (selectedRoom ? [selectedRoom] : []);
+  }, [selectedRoom, selectedRoomsState]);
+
   const isMultiRoom = roomsToBook.length > 1;
 
   const [instructionOpen, setInstructionOpen] = useState(true); // Open by default for visibility
@@ -70,7 +73,7 @@ const HotelReviewBooking = () => {
   const [showTravelerForm, setShowTravelerForm] = useState(true);
   const [showGSTForm, setShowGSTForm] = useState(false);
 
-  const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut);
+  const nights = useMemo(() => calculateNights(searchParams?.checkIn, searchParams?.checkOut), [searchParams]);
 
   const [specialRequests, setSpecialRequests] = useState<any[]>([]);
   const [selectedRequests, setSelectedRequests] = useState<string[]>([]);
@@ -79,19 +82,8 @@ const HotelReviewBooking = () => {
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
-  if (isHydrating) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-500 font-medium text-sm">Recovering your booking session...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Initial price state from selected rooms (summed)
-  const [baseFare] = useState(() => {
+  // Derived price state - Use useMemo instead of useState so they update after hydration
+  const baseFare = useMemo(() => {
     return roomsToBook.reduce((sum, room) => {
       const netInINR = room?.netPriceInINR !== undefined
         ? room.netPriceInINR
@@ -99,9 +91,9 @@ const HotelReviewBooking = () => {
       const discInINR = room?.discountAmountInINR || 0;
       return sum + netInINR + discInINR;
     }, 0);
-  });
+  }, [roomsToBook, hotelData]);
 
-  const [taxesFees] = useState(() => {
+  const taxesFees = useMemo(() => {
     return roomsToBook.reduce((sum, room) => {
       if (room?.taxesAmountInINR !== undefined) return sum + room.taxesAmountInINR;
       if (room?.taxesInfo?.taxes) {
@@ -116,9 +108,9 @@ const HotelReviewBooking = () => {
       }
       return sum + (room?.taxes || 0);
     }, 0);
-  });
+  }, [roomsToBook, hotelData]);
 
-  const [includedTaxes] = useState(() => {
+  const includedTaxes = useMemo(() => {
     return roomsToBook.reduce((sum, room) => {
       if (room?.taxesInfo?.taxes) {
         let included = 0;
@@ -132,11 +124,11 @@ const HotelReviewBooking = () => {
       }
       return 0;
     }, 0);
-  });
+  }, [roomsToBook, hotelData]);
 
   const [markups, setMarkups] = useState<any[]>([]);
   const adminMarkupInfo = useMemo(() => {
-    const item = markups.find((m: any) => m.serviceType === 'HOTELS');
+    const item = Array.isArray(markups) ? markups.find((m: any) => m.serviceType === 'HOTELS') : null;
     if (!item) return { amount: 0, display: '₹0' };
     
     if (item.percentageMarkup) {
@@ -174,7 +166,6 @@ const HotelReviewBooking = () => {
   const [dynamicPanRequired, setDynamicPanRequired] = useState(false);
   const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
 
-
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [gstDetails, setGstDetails] = useState({
     gstNumber: '',
@@ -183,24 +174,28 @@ const HotelReviewBooking = () => {
   });
 
   const [selectedPayment, setSelectedPayment] = useState('wallet');
-  const [dynamicRateComments, setDynamicRateComments] = useState<string>(() => {
-    // Check single room first
-    const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
-    // Then check rooms array 
-    const fromRooms = selectedRoomsState?.find((r: any) => r?.rateComments || r?.RateComments);
-    const fromRoomsComments = fromRooms?.rateComments || fromRooms?.RateComments;
-    // Then check hotel-level
-    const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
-    const result = fromRoom || fromRoomsComments || fromHotel || '';
-    console.log('[DEBUG] Initial rateComments:', { fromRoom, fromRoomsComments, fromHotel, result });
-    return result;
-  });
+  const [dynamicRateComments, setDynamicRateComments] = useState<string>('');
 
+  // Effect to sync rate comments when room data loads
+  useEffect(() => {
+    if (!dynamicRateComments) {
+      const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
+      const fromRooms = selectedRoomsState?.find((r: any) => r?.rateComments || r?.RateComments);
+      const fromRoomsComments = fromRooms?.rateComments || fromRooms?.RateComments;
+      const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
+      const result = fromRoom || fromRoomsComments || fromHotel || '';
+      if (result) {
+        console.log('[DEBUG] Syncing rateComments:', result);
+        setDynamicRateComments(result);
+      }
+    }
+  }, [selectedRoom, selectedRoomsState, hotelData]);
+
+  // Main Effect
   useEffect(() => {
     console.log('--- ENTERING BOOKING REVIEW FLOW ---');
     console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom });
     console.log('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
-    console.log('Dynamic Comments initial:', dynamicRateComments);
     console.log('Hotel Description:', hotelData?.description?.substring(0, 50) + '...');
 
     if (!hotelData || roomsToBook.length === 0) {
@@ -221,56 +216,116 @@ const HotelReviewBooking = () => {
     fetchSpecialRequests();
     fetchWalletInfo();
     fetchMarkups();
-  }, []);
+  }, [hotelData, selectedRoom, isHydrating]); // Added dependencies for safety
 
-  const fetchMarkups = async () => {
-    try {
-      const response = await getMyMarkups('HOTELS');
-      if (response.data.success) {
-        setMarkups(response.data.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch markups:', error);
-    }
-  };
-
-  const fetchWalletInfo = async () => {
-    try {
-      const response = await getWalletInfo();
-      if (response.data.success) {
-        setWalletBalance(response.data.data.balance);
-      }
-    } catch (error) {
-      console.error('Failed to fetch wallet info:', error);
-    }
-  };
-
-  const fetchSpecialRequests = async () => {
-    setIsLoadingRequests(true);
-    try {
-      const requests = await getSpecialRequests();
-      setSpecialRequests(requests);
-    } catch (error: any) {
-      console.error('Failed to fetch special requests:', error.message);
-    } finally {
-      setIsLoadingRequests(false);
-    }
-  };
-
-  // Sync rate comments and description if they arrive via hydration or state updates
+  // Hydration Effect
   useEffect(() => {
-    if (!dynamicRateComments) {
-      const fromRoom = selectedRoom?.rateComments || selectedRoom?.RateComments;
-      const fromRooms = selectedRoomsState?.find((r: any) => r?.rateComments || r?.RateComments);
-      const fromRoomsComments = fromRooms?.rateComments || fromRooms?.RateComments;
-      const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
-      const result = fromRoom || fromRoomsComments || fromHotel || '';
-      if (result) {
-        console.log('[DEBUG] Syncing rateComments:', result);
-        setDynamicRateComments(result);
+    const hydrate = async () => {
+      if (!isHydrating) return;
+      const hotelId = searchParamsUrl.get('hotelId');
+      const checkIn = searchParamsUrl.get('checkIn');
+      const checkOut = searchParamsUrl.get('checkOut');
+      const optionId = searchParamsUrl.get('optionId');
+      const reviewHash = searchParamsUrl.get('reviewHash');
+      const correlationId = searchParamsUrl.get('correlationId');
+      const hid = searchParamsUrl.get('hid');
+      const adults = parseInt(searchParamsUrl.get('adults') || '2');
+      const children = parseInt(searchParamsUrl.get('children') || '0');
+
+      if (!hotelId || !checkIn || !checkOut) {
+        setIsHydrating(false);
+        return;
       }
-    }
-  }, [selectedRoom, selectedRoomsState, hotelData, dynamicRateComments]);
+
+      try {
+        const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+        const cachedHotel = recentHotels.find((h: any) => h.id === hotelId);
+        if (cachedHotel) {
+          setHotelData(cachedHotel.hotel);
+          setSearchParams(cachedHotel.searchParams || {
+            location: cachedHotel.location,
+            checkIn, checkOut,
+            rooms: [{ Adults: adults, Children: children, childrenAges: [] }]
+          });
+        } else {
+          setHotelData({ id: hotelId, name: 'Loading...', images: [], address: '' });
+          setSearchParams({
+            location: '', checkIn, checkOut,
+            rooms: [{ Adults: adults, Children: children, childrenAges: [] }]
+          });
+        }
+
+        const hotelIdStr = hotelId as string;
+        const productsResponse: any = await getHotelProducts(hotelIdStr, {
+          PropertyCode: hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr,
+          checkin: checkIn as string,
+          checkout: checkOut as string,
+          Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }],
+          correlationId: correlationId as string
+        } as any);
+
+        const products = productsResponse?.body?.products || productsResponse?.results || [];
+        const flattenedRooms: any[] = [];
+        products.forEach((room: any) => {
+          const rates = Array.isArray(room.rate) ? room.rate : (room.rates ? (Array.isArray(room.rates) ? room.rates : [room.rates]) : []);
+          if (rates.length > 0) {
+            rates.forEach((rate: any) => {
+              flattenedRooms.push({
+                ...room,
+                rateKey: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
+                optionId: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
+                reviewHash: rate.reviewHash || rate.ReviewHash || rate.review_hash || productsResponse.body?.reviewHash || '',
+                correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || productsResponse.body?.correlationId || '',
+                hid: rate.hid || rate.tjHotelId || productsResponse.body?.hid || '',
+                price: rate.price || rate.net || rate.rate || 0,
+                boardName: rate.boardName || room.boardName || '',
+                adults: rate.adults || adults,
+                children: rate.children || children,
+              });
+            });
+          } else {
+            flattenedRooms.push({
+              ...room,
+              rateKey: room.rateKey || room.optionId || room.RoomSelectionKey || '',
+              optionId: room.optionId || room.RoomSelectionKey || room.rateKey || '',
+              reviewHash: room.reviewHash || room.ReviewHash || room.review_hash || productsResponse.body?.reviewHash || '',
+              correlationId: room.correlationId || room.CorrelationId || room._correlationId || productsResponse.body?.correlationId || '',
+              hid: room.hid || room.tjHotelId || productsResponse.body?.hid || '',
+            });
+          }
+        });
+
+        const foundRoom = flattenedRooms.find((p: any) => p.optionId === optionId || p.rateKey === optionId);
+        const resolvedRoom = foundRoom || (flattenedRooms.length > 0 ? flattenedRooms[0] : null);
+
+        if (resolvedRoom) {
+          const finalRoom = {
+            ...resolvedRoom,
+            reviewHash: resolvedRoom.reviewHash || reviewHash || '',
+            correlationId: resolvedRoom.correlationId || correlationId || '',
+            hid: resolvedRoom.hid || hid || ''
+          };
+          setSelectedRoom(finalRoom);
+        }
+      } catch (err) {
+        console.error('Failed to hydrate review page:', err);
+      } finally {
+        setIsHydrating(false);
+      }
+    };
+    hydrate();
+  }, [isHydrating, searchParamsUrl]);
+
+  if (isHydrating) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-500 font-medium text-sm">Recovering your booking session...</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleRequestToggle = (code: string) => {
     setSelectedRequests((prev) =>
@@ -302,7 +357,6 @@ const HotelReviewBooking = () => {
     if (!passportNumber.trim()) {
       newErrors.passportNumber = "Passport Number is required";
     }
-
 
     if (showGSTForm) {
       if (!gstDetails.gstNumber.trim() || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstDetails.gstNumber.toUpperCase())) {
@@ -362,130 +416,63 @@ const HotelReviewBooking = () => {
     return `${datePart}, ${timePart}`;
   };
 
-  const totalDiscount = roomsToBook.reduce((sum, room) => {
-    return sum + (room.offers || []).reduce((oSum: number, o: any) => {
-      const val = Math.abs(parseFloat(o.value || o.amount || '0'));
-      return oSum + convertToINR(val, hotelData?.currency || 'INR');
+  const totalDiscount = useMemo(() => {
+    return roomsToBook.reduce((sum, room) => {
+      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
+        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
+        return oSum + convertToINR(val, hotelData?.currency || 'INR');
+      }, 0);
     }, 0);
-  }, 0);
+  }, [roomsToBook, hotelData]);
 
-  const totalAmount =
-    Number(baseFare) +
-    Number(taxesFees) +
-    Number(adminMarkup) +
-    Number(additionalMarkup) -
-    Number(additionalDiscount) -
-    Number(commissionTDS) -
-    totalDiscount;
+  const totalAmount = useMemo(() => {
+    return Number(baseFare) +
+      Number(taxesFees) +
+      Number(adminMarkup) +
+      Number(additionalMarkup) -
+      Number(additionalDiscount) -
+      Number(commissionTDS) -
+      totalDiscount;
+  }, [baseFare, taxesFees, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, totalDiscount]);
 
   // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
-  // This is what we send back to TJ/RG to avoid price mismatch errors
-  const providerTotal = Number(baseFare) + Number(taxesFees) - totalDiscount;
+  const providerTotal = useMemo(() => {
+    return Number(baseFare) + Number(taxesFees) - totalDiscount;
+  }, [baseFare, taxesFees, totalDiscount]);
 
-  useEffect(() => {
-    const hydrate = async () => {
-      if (!isHydrating) return;
-      const hotelId = searchParamsUrl.get('hotelId');
-      const checkIn = searchParamsUrl.get('checkIn');
-      const checkOut = searchParamsUrl.get('checkOut');
-      const optionId = searchParamsUrl.get('optionId');
-      const reviewHash = searchParamsUrl.get('reviewHash');
-      const correlationId = searchParamsUrl.get('correlationId');
-      const hid = searchParamsUrl.get('hid');
-      const adults = parseInt(searchParamsUrl.get('adults') || '2');
-      const children = parseInt(searchParamsUrl.get('children') || '0');
-
-      if (!hotelId || !checkIn || !checkOut) {
-        setIsHydrating(false);
-        return;
+  const fetchMarkups = async () => {
+    try {
+      const response = await getMyMarkups('HOTELS');
+      if (response.data.success) {
+        setMarkups(response.data.data);
       }
+    } catch (error) {
+      console.error('Failed to fetch markups:', error);
+    }
+  };
 
-      try {
-        const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
-        const cachedHotel = recentHotels.find((h: any) => h.id === hotelId);
-        if (cachedHotel) {
-          setHotelData(cachedHotel.hotel);
-          setSearchParams(cachedHotel.searchParams || {
-            location: cachedHotel.location,
-            checkIn, checkOut,
-            rooms: [{ Adults: adults, Children: children, childrenAges: [] }]
-          });
-        } else {
-          setHotelData({ id: hotelId, name: 'Loading...', images: [], address: '' });
-          setSearchParams({
-            location: '', checkIn, checkOut,
-            rooms: [{ Adults: adults, Children: children, childrenAges: [] }]
-          });
-        }
-
-        const hotelIdStr = hotelId as string;
-        const productsResponse: any = await getHotelProducts(hotelIdStr, {
-          PropertyCode: hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr,
-          checkin: checkIn as string,
-          checkout: checkOut as string,
-          Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }]
-        } as any);
-
-        const products = productsResponse?.body?.products || productsResponse?.results || [];
-
-        // Flatten products to find the specific rate if needed (similar to HotelDetailPage logic)
-        const flattenedRooms: any[] = [];
-        products.forEach((room: any) => {
-          const rates = Array.isArray(room.rate) ? room.rate : (room.rates ? (Array.isArray(room.rates) ? room.rates : [room.rates]) : []);
-          if (rates.length > 0) {
-            rates.forEach((rate: any) => {
-              flattenedRooms.push({
-                ...room,
-                rateKey: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
-                optionId: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
-                reviewHash: rate.reviewHash || rate.ReviewHash || rate.review_hash || productsResponse.body?.reviewHash || '',
-                correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || productsResponse.body?.correlationId || '',
-                hid: rate.hid || rate.tjHotelId || productsResponse.body?.hid || '',
-                price: rate.price || rate.net || rate.rate || 0,
-                boardName: rate.boardName || room.boardName || '',
-                adults: rate.adults || adults,
-                children: rate.children || children,
-              });
-            });
-          } else {
-            flattenedRooms.push({
-              ...room,
-              rateKey: room.rateKey || room.optionId || room.RoomSelectionKey || '',
-              optionId: room.optionId || room.RoomSelectionKey || room.rateKey || '',
-              reviewHash: room.reviewHash || room.ReviewHash || room.review_hash || productsResponse.body?.reviewHash || '',
-              correlationId: room.correlationId || room.CorrelationId || room._correlationId || productsResponse.body?.correlationId || '',
-              hid: room.hid || room.tjHotelId || productsResponse.body?.hid || '',
-            });
-          }
-        });
-
-        const foundRoom = flattenedRooms.find((p: any) => p.optionId === optionId || p.rateKey === optionId);
-        const resolvedRoom = foundRoom || (flattenedRooms.length > 0 ? flattenedRooms[0] : null);
-
-        if (resolvedRoom) {
-          // If hydrated from URL, ensure metadata from URL is used if API response is missing it
-          const finalRoom = {
-            ...resolvedRoom,
-            reviewHash: resolvedRoom.reviewHash || reviewHash || '',
-            correlationId: resolvedRoom.correlationId || correlationId || '',
-            hid: resolvedRoom.hid || hid || ''
-          };
-
-          console.log('[HYDRATE] Found room with metadata:', {
-            reviewHash: finalRoom.reviewHash,
-            correlationId: finalRoom.correlationId,
-            hid: finalRoom.hid
-          });
-          setSelectedRoom(finalRoom);
-        }
-      } catch (err) {
-        console.error('Failed to hydrate review page:', err);
-      } finally {
-        setIsHydrating(false);
+  const fetchWalletInfo = async () => {
+    try {
+      const response = await getWalletInfo();
+      if (response.data.success) {
+        setWalletBalance(response.data.data.balance);
       }
-    };
-    hydrate();
-  }, [isHydrating, searchParamsUrl]);
+    } catch (error) {
+      console.error('Failed to fetch wallet info:', error);
+    }
+  };
+
+  const fetchSpecialRequests = async () => {
+    setIsLoadingRequests(true);
+    try {
+      const requests = await getSpecialRequests();
+      setSpecialRequests(requests);
+    } catch (error: any) {
+      console.error('Failed to fetch special requests:', error.message);
+    } finally {
+      setIsLoadingRequests(false);
+    }
+  };
 
   const handleContinueBooking = async () => {
     // Validation
@@ -926,33 +913,33 @@ const HotelReviewBooking = () => {
           'RateGain could not verify this room availability. Please try another room.',
         );
       }
-    } catch (error: any) {
-      console.log('--- BOOKING FLOW INTERRUPTED ---');
-      console.error('Booking error:', error);
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        'Connection lost during booking. Please check your network and try again.';
-
-      const isRateExpired =
-        errorMessage.includes('expired') ||
-        errorMessage.includes('search again') ||
-        errorMessage.includes('no longer available');
-
-      setBookingError(errorMessage);
-
-      if (isRateExpired) {
-        setRoomGoneMessage(errorMessage);
-        setShowRoomGoneError(true);
-      } else {
-        alert(`Booking Failed: ${errorMessage}`);
-      }
     } finally {
       setIsBooking(false);
     }
   };
 
-  if (!hotelData || !selectedRoom) return null;
+
+  if (!hotelData || !selectedRoom) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border border-gray-100">
+          <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <FaInfoCircle className="text-blue-500 text-4xl" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-3">Session Expired</h2>
+          <p className="text-gray-600 mb-8 leading-relaxed">
+            We couldn't retrieve your booking details. This can happen if you refresh the page or wait too long.
+          </p>
+          <button
+            onClick={() => navigate('/hotels/search')}
+            className="w-full bg-[#1e1e6e] text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-blue-900 transition-all shadow-lg active:scale-95"
+          >
+            Go Back to Search
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col pt-4">
@@ -1840,7 +1827,7 @@ const HotelReviewBooking = () => {
                   </h4>
                   <div className="space-y-2 text-[11px]">
                     {[
-                      { id: 'wallet', label: 'Wallet Balance', desc: walletBalance !== null ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
+                      { id: 'wallet', label: 'Wallet Balance', desc: (walletBalance !== null && walletBalance !== undefined) ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
                     ].map((option) => (
                       <label
                         key={option.id}

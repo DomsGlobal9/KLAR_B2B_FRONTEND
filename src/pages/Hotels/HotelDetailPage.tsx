@@ -1115,6 +1115,7 @@ const HotelDetailPage = () => {
           };
         }),
         destinationCode: searchParams.destinationCode || searchParams.destCode,
+        correlationId: hotelData?.correlationId || hotelData?.rawPayload?._correlationId,
       });
 
       console.log('Room products response:', response);

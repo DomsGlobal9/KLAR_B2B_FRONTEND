@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AsyncSelect from 'react-select/async';
+// @ts-ignore
+const AsyncSelectComponent = AsyncSelect.default || AsyncSelect;
 import { MapPin, Loader2 } from 'lucide-react';
 import { searchCabLocations, getCabLatLong } from '@/api/cabs.api';
 
@@ -134,7 +136,7 @@ export default function CabLocationAutocomplete({
           <MapPin className="w-4 h-4 text-gray-400" />
         )}
       </div>
-      <AsyncSelect
+      <AsyncSelectComponent
         loadOptions={loadOptions}
         value={valueState}
         onChange={handleSelect}

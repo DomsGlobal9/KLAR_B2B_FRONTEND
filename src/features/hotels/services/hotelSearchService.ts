@@ -366,11 +366,13 @@ export const getHotelProducts = async (
       childrenAges?: number[];
     }>;
     destinationCode?: string;
+    correlationId?: string;
   },
 ): Promise<HotelProductResponse> => {
   const payload = {
     PropertyId: propertyId,
     destinationCode: params.destinationCode,
+    correlationId: params.correlationId,
     ...params,
     Rooms: params.Rooms.map((room) => ({
       NumberOfRoom: room.numberOfRoom || 1,
