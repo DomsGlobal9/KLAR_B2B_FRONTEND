@@ -1017,7 +1017,7 @@ export default function SeatSelection({ onBack, onContinue, seatMapData }: SeatS
         });
       }
 
-      const traveler = {
+      const traveler: any = {
         type: baseData.type || 'adult',
         title: baseData.title || 'Mr',
         firstName: baseData.firstName || '',
