@@ -38,6 +38,10 @@ export const ROUTES = {
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
   PRIVACY_POLICY: '/privacy-policy',
 
+  // Cab routes
+  CAB_SEARCH: '/cabs/search',
+  CAB_REVIEW: '/cabs/review',
+
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',

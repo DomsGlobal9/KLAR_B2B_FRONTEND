@@ -2,8 +2,8 @@
 import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
-import { login, clearMessages, clearLoginResult } from '../authSlice';
-import { RootState } from '../../../app/store';
+import { login, clearMessages, clearLoginResult, logout as reduxLogout } from '../authSlice';
+import { RootState, persistor } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
 
 export type LoginResult =
@@ -154,10 +154,19 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
-    console.log('################trying to login', { email, password });
-    // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
+    // ✅ CRITICAL FIX: Purge all stale auth state before new login
+    // This ensures old JWT/user data never bleeds into the new session
+    dispatch(reduxLogout());       // reset Redux auth state
+    persistor.purge();             // wipe redux-persist from localStorage
+    localStorage.removeItem('token');
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('userId');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('authToken');
+
+    // Dispatch login action
     dispatch(login({ email, password }));
-    console.log('$$$$$$$$$$$$$Login successfull');
+    console.log('$$$$$$$$$$$$$Login dispatched');
   };
 
   // Load remembered email on component mount

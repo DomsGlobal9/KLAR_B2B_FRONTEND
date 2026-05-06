@@ -393,9 +393,12 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
             {/* Compare Deals Section */}
             {altDeal && (
-              <div className="mt-2 w-full bg-indigo-50/50 border border-indigo-100 rounded-xl p-2 flex items-center justify-between">
+              <div className="mt-2 w-full bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-tight">Other Deal</span>
+                  <div className="flex items-center gap-1 mb-0.5">
+                    <ShieldCheck size={10} className="text-indigo-600" />
+                    <span className="text-[10px] text-indigo-600 font-black uppercase tracking-wider">Alt Deal Found</span>
+                  </div>
                   <span className="text-[11px] text-gray-700 font-bold">{altDeal.source === 'RG' ? 'RateGain' : 'TripJack'}</span>
                 </div>
                 <div className="text-right">
