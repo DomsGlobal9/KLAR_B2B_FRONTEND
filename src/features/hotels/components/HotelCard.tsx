@@ -227,7 +227,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
               <svg className="w-12 h-12 mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
               </svg>
-              <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">No Image</span>
+              <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest"></span>
             </div>
           </div>
         )}
@@ -266,7 +266,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   className={i < Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'fill-gray-200 text-gray-200'}
                 />
               ))}
-              <span className="text-gray-400 text-[12px] ml-1">{rating}-star hotel</span>
+              <span className="text-gray-400 text-[12px] ml-1"></span>
             </div>
           )}
 
@@ -287,7 +287,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
           <div className="flex items-start gap-1.5 text-gray-500 text-[13px]">
             <MapPin size={13} className="flex-shrink-0 mt-0.5" />
             <span className="line-clamp-1">
-              {address?.split(',')[0] || city || location}
+              {address?.split(',')[0] || city || ''}
               {city ? `, ${city}` : ''}
               {distance ? ` · ${distance}` : ''}
             </span>

@@ -83,17 +83,18 @@ const HotelReviewBooking = () => {
   const [bookingError, setBookingError] = useState<string | null>(null);
 
   const baseFare = useMemo(() => {
-    return roomsToBook.reduce((sum, room) => {
+    const total = roomsToBook.reduce((sum, room) => {
       const netInINR = room?.netPriceInINR !== undefined
         ? room.netPriceInINR
         : convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
       const discInINR = room?.discountAmountInINR || 0;
       return sum + netInINR + discInINR;
     }, 0);
+    return Math.round(total);
   }, [roomsToBook, hotelData]);
 
   const taxesFees = useMemo(() => {
-    return roomsToBook.reduce((sum, room) => {
+    const total = roomsToBook.reduce((sum, room) => {
       if (room?.taxesAmountInINR !== undefined) return sum + room.taxesAmountInINR;
       if (room?.taxesInfo?.taxes) {
         let excludedTaxes = 0;
@@ -107,6 +108,7 @@ const HotelReviewBooking = () => {
       }
       return sum + (room?.taxes || 0);
     }, 0);
+    return Math.round(total);
   }, [roomsToBook, hotelData]);
 
   const includedTaxes = useMemo(() => {
@@ -430,12 +432,13 @@ const HotelReviewBooking = () => {
   };
 
   const totalDiscount = useMemo(() => {
-    return roomsToBook.reduce((sum, room) => {
+    const total = roomsToBook.reduce((sum, room) => {
       return sum + (room.offers || []).reduce((oSum: number, o: any) => {
         const val = Math.abs(parseFloat(o.value || o.amount || '0'));
         return oSum + convertToINR(val, hotelData?.currency || 'INR');
       }, 0);
     }, 0);
+    return Math.round(total);
   }, [roomsToBook, hotelData]);
 
   const totalAmount = useMemo(() => {
@@ -998,7 +1001,7 @@ const HotelReviewBooking = () => {
               className="cursor-pointer hover:underline"
               onClick={() => navigate('/hotels/search')}
             >
-              Hotels in {hotelData.city || 'Search'}
+              Hotels in {hotelData.city || ''}
             </span>
             <span className="mx-2 text-gray-400">›</span>
             <span className="text-gray-600">Review Your Booking</span>
@@ -1028,11 +1031,13 @@ const HotelReviewBooking = () => {
                   <div className="flex-1">
                     <h2 className="text-lg font-bold text-gray-900 mb-1">{hotelData.name}</h2>
                     <div className="flex items-center gap-1 mb-2">
-                      {[...Array(Math.min(hotelData.starRating || hotelData.rating || 3, 5))].map(
-                        (_, i) => (
-                          <FaStar key={i} className="text-yellow-400 text-xs" />
-                        ),
-                      )}
+                      {hotelData.starRating || hotelData.rating ? (
+                        [...Array(Math.min(hotelData.starRating || hotelData.rating, 5))].map(
+                          (_, i) => (
+                            <FaStar key={i} className="text-yellow-400 text-xs" />
+                          ),
+                        )
+                      ) : null}
                     </div>
                     <div className="flex items-center text-xs text-gray-600 mb-2">
                       <FaMapMarkerAlt className="text-red-500 mr-1" />
@@ -1071,9 +1076,9 @@ const HotelReviewBooking = () => {
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-900">1x {room.title}</p>
                           <div className="flex flex-wrap gap-2 mt-2">
-                            { (room.boardName || hotelData.hotelBoard) && (
+                            { (room.boardName) && (
                               <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
-                                {room.boardName || hotelData.hotelBoard}
+                                {room.boardName}
                               </span>
                             )}
                             {room.cancellationPolicies && room.cancellationPolicies.length > 0 && (
@@ -1085,7 +1090,7 @@ const HotelReviewBooking = () => {
                                     const amount = Math.round(Number(policy.amount));
                                     return `Cancellation Charges Of ${amount} INR Apply From ${formattedDate}`;
                                   }
-                                  return 'Cancellation policies apply';
+                                  return null;
                                 })()}
                               </span>
                             )}
@@ -1735,11 +1740,11 @@ const HotelReviewBooking = () => {
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Admin Markup ({adminMarkupInfo.display})</span>
-                      <span className="font-bold text-blue-600 tracking-tight">INR {adminMarkup.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      <span className="font-bold text-blue-600 tracking-tight">INR {Math.round(adminMarkup).toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Base Fare (Total for {nights} night{nights > 1 ? 's' : ''})</span>
-                      <span className="font-bold text-gray-900 tracking-tight text-base">INR {baseFare.toLocaleString()}</span>
+                      <span className="font-bold text-gray-900 tracking-tight text-base">INR {(baseFare + adminMarkup).toLocaleString()}</span>
                     </div>
                   </div>
 

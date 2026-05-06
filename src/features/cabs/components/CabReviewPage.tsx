@@ -515,7 +515,7 @@ export default function CabReviewPage() {
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                                 <div className="space-y-1">
                                     <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                                        {searchParams?.journeyType === 'airport_transfer' ? 'Airport Transfers' : (searchParams?.journeyType ? String(searchParams.journeyType).toUpperCase() : 'CITY TRANSFER')}
+                                        {searchParams?.journeyType ? String(searchParams.journeyType).toUpperCase() : ''}
                                         <span className="text-gray-300 mx-2">|</span>
                                         <span className="text-gray-500 text-lg font-semibold">{searchParams?.tripType === 'round_trip' ? 'Round Trip' : 'One Way'}</span>
                                     </h1>
@@ -536,11 +536,11 @@ export default function CabReviewPage() {
                                     <div className="flex flex-col gap-6">
                                         <div className="flex-1">
                                             <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">Pickup</p>
-                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.from || 'Origin'}</h3>
+                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.from || ''}</h3>
                                         </div>
                                         <div className="flex-1">
                                             <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">Drop</p>
-                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.to || 'Destination'}</h3>
+                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.to || ''}</h3>
                                         </div>
                                     </div>
                                 </div>
@@ -554,7 +554,7 @@ export default function CabReviewPage() {
                         {/* Vehicle Card */}
                         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-8">
                             <div className="w-full sm:w-48 h-32 bg-gray-50 rounded-xl flex items-center justify-center p-4 relative group overflow-hidden shrink-0">
-                                <span className="absolute top-2 left-2 bg-gray-100 text-[10px] font-bold px-2 py-0.5 rounded tracking-widest text-gray-500 uppercase">{selectedCab?.vehicleType || 'Cab'}</span>
+                                <span className="absolute top-2 left-2 bg-gray-100 text-[10px] font-bold px-2 py-0.5 rounded tracking-widest text-gray-500 uppercase">{selectedCab?.vehicleType || ''}</span>
                                 <img
                                     src={selectedCab?.image || ''}
                                     alt={selectedCab?.vehicleName || 'Vehicle'}
@@ -564,23 +564,25 @@ export default function CabReviewPage() {
                             <div className="flex-1 flex flex-col justify-between">
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-4">
-                                        <h2 className="text-2xl font-bold text-gray-900">{selectedCab?.vehicleName || 'Standard Vehicle'}</h2>
-                                        <div className="flex items-center gap-1.5 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
-                                            {selectedCab?.rating ? Number(selectedCab.rating).toFixed(1) : '4.5'} <span className="text-white/60">★</span>
-                                        </div>
+                                        <h2 className="text-2xl font-bold text-gray-900">{selectedCab?.vehicleName || ''}</h2>
+                                        {selectedCab?.rating && (
+                                            <div className="flex items-center gap-1.5 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
+                                                {Number(selectedCab.rating).toFixed(1)} <span className="text-white/60">★</span>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="flex flex-wrap gap-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
                                         <div className="flex items-center gap-1.5">
                                             <User className="w-4 h-4 text-gray-400" />
-                                            <span>{selectedCab?.seats || 4} Seats</span>
+                                            {selectedCab?.seats && <span>{selectedCab.seats} Seats</span>}
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <Shield className="w-4 h-4 text-gray-400" />
-                                            <span>{selectedCab?.bags || 2} Bags</span>
+                                            {selectedCab?.bags && <span>{selectedCab.bags} Bags</span>}
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <CheckCircle2 className="w-4 h-4 text-gray-400" />
-                                            <span>{Array.isArray(selectedCab?.features) ? selectedCab.features[0] : 'AC'}</span>
+                                            {Array.isArray(selectedCab?.features) && selectedCab.features.length > 0 && <span>{selectedCab.features[0]}</span>}
                                         </div>
                                     </div>
                                     <button className="text-blue-500 text-xs font-bold hover:underline underline-offset-4 transition-all">View policies</button>
