@@ -518,15 +518,18 @@ const InsuranceBookingsPage = () => {
   const counts = getCounts();
 
   const handleViewDetails = async (booking) => {
+     console.log('Opening details for booking:', booking);
     setIsModalOpen(true);
     setSelectedBooking(null);
     try {
       const bookingId = booking?.bookingId || booking?._id;
       const detailedBooking = await getInsuranceBookingById(bookingId);
       setSelectedBooking(detailedBooking?.data || detailedBooking);
+      setSelectedBooking(booking);
     } catch (error) {
       console.error('Error fetching booking details:', error);
       setIsModalOpen(false);
+      setSelectedBooking(booking);
     }
   };
 
