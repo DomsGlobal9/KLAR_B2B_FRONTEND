@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
+import { validateBooking } from '@/api/flightService.api';
+
+// Add a direct import check
+console.log('validateBooking import:', validateBooking);
 
 const getStatusColor = (status: any) => {
     const statusString = typeof status === 'string' ? status : '';
@@ -29,6 +33,7 @@ const BookingCard = ({ booking, onViewDetails, onCancelSuccess, onConfirmBooking
     const [cancellationRemarks, setCancellationRemarks] = useState('');
     const [showCancellationCharges, setShowCancellationCharges] = useState(false);
     const [cancellationPayload, setCancellationPayload] = useState(null);
+    const [isConfirming, setIsConfirming] = useState(false);
 
     const travellerInfos = booking?.travellers ||
         booking?.travellerInfo ||
@@ -70,9 +75,28 @@ const BookingCard = ({ booking, onViewDetails, onCancelSuccess, onConfirmBooking
         setShowCancellationCharges(true);
     };
 
-    const handleConfirmBooking = () => {
-        if (onConfirmBooking) {
-            onConfirmBooking(booking);
+    const handleConfirmBooking = async () => {
+        if (!onConfirmBooking || isConfirming) return;
+
+        setIsConfirming(true);
+
+        try {
+            const bookingId = booking?.bookingId || booking?.order?.bookingId;
+            if (!bookingId) {
+                console.error("Booking ID not found", { booking });
+                alert("Booking ID not found");
+                return;
+            }
+
+            // Call parent's handleConfirmBooking with the booking object
+            await onConfirmBooking(booking);
+
+        } catch (error: any) {
+            console.error("Failed to validate booking:", error);
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to validate booking. Please try again.";
+            alert(errorMessage);
+        } finally {
+            setIsConfirming(false);
         }
     };
 
@@ -114,9 +138,13 @@ const BookingCard = ({ booking, onViewDetails, onCancelSuccess, onConfirmBooking
                         {canShowConfirmButton && (
                             <button
                                 onClick={handleConfirmBooking}
-                                className="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                disabled={isConfirming}
+                                className={`flex-1 px-3 py-2 text-white rounded-lg transition-colors text-xs font-medium ${isConfirming
+                                    ? 'bg-green-400 cursor-not-allowed'
+                                    : 'bg-green-600 hover:bg-green-700'
+                                    }`}
                             >
-                                Confirm Booking
+                                {isConfirming ? 'Confirming...' : 'Confirm Booking'}
                             </button>
                         )}
                         {canShowCancelButton && (
