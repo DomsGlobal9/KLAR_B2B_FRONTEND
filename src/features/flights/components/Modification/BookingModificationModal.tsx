@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import LocationAutocomplete from '../Common/LocationAutocomplete';
 
 const formatDate = (dateString: string | number | Date) => {
     if (!dateString) return 'N/A';
@@ -401,11 +402,10 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             New Departure Airport (Apply to all)
                                         </label>
-                                        <input
-                                            type="text"
-                                            placeholder="e.g., DEL, BOM, BLR"
+                                        <LocationAutocomplete
                                             value={modificationData.departureAirport || ''}
-                                            onChange={(e) => setModificationData({ ...modificationData, departureAirport: e.target.value.toUpperCase() })}
+                                            onChange={(value) => setModificationData({ ...modificationData, departureAirport: value })}
+                                            placeholder="Where from?"
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
@@ -413,11 +413,10 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             New Arrival Airport (Apply to all)
                                         </label>
-                                        <input
-                                            type="text"
-                                            placeholder="e.g., DEL, BOM, BLR"
+                                        <LocationAutocomplete
                                             value={modificationData.arrivalAirport || ''}
-                                            onChange={(e) => setModificationData({ ...modificationData, arrivalAirport: e.target.value.toUpperCase() })}
+                                            onChange={(value) => setModificationData({ ...modificationData, arrivalAirport: value })}
+                                            placeholder="Where to?"
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
@@ -439,24 +438,22 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                                         Segment {segIdx + 1}: Current Route {currentDeparture} → {currentArrival}
                                                     </div>
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                        <input
-                                                            type="text"
-                                                            placeholder="New Departure Airport"
+                                                        <LocationAutocomplete
                                                             value={modificationData[`departureAirport_${segIdx}`] || ''}
-                                                            onChange={(e) => setModificationData({
+                                                            onChange={(value) => setModificationData({
                                                                 ...modificationData,
-                                                                [`departureAirport_${segIdx}`]: e.target.value.toUpperCase()
+                                                                [`departureAirport_${segIdx}`]: value
                                                             })}
+                                                            placeholder="New Departure Airport"
                                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                         />
-                                                        <input
-                                                            type="text"
-                                                            placeholder="New Arrival Airport"
+                                                        <LocationAutocomplete
                                                             value={modificationData[`arrivalAirport_${segIdx}`] || ''}
-                                                            onChange={(e) => setModificationData({
+                                                            onChange={(value) => setModificationData({
                                                                 ...modificationData,
-                                                                [`arrivalAirport_${segIdx}`]: e.target.value.toUpperCase()
+                                                                [`arrivalAirport_${segIdx}`]: value
                                                             })}
+                                                            placeholder="New Arrival Airport"
                                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                         />
                                                     </div>
@@ -487,11 +484,10 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             New Departure Airport
                                         </label>
-                                        <input
-                                            type="text"
-                                            placeholder="e.g., DEL, BOM, BLR"
+                                        <LocationAutocomplete
                                             value={modificationData.departureAirport || ''}
-                                            onChange={(e) => setModificationData({ ...modificationData, departureAirport: e.target.value.toUpperCase() })}
+                                            onChange={(value) => setModificationData({ ...modificationData, departureAirport: value })}
+                                            placeholder="Where from?"
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
@@ -499,11 +495,10 @@ const BookingModificationModal = ({ booking, onClose, onModificationSubmit }) =>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             New Arrival Airport
                                         </label>
-                                        <input
-                                            type="text"
-                                            placeholder="e.g., DEL, BOM, BLR"
+                                        <LocationAutocomplete
                                             value={modificationData.arrivalAirport || ''}
-                                            onChange={(e) => setModificationData({ ...modificationData, arrivalAirport: e.target.value.toUpperCase() })}
+                                            onChange={(value) => setModificationData({ ...modificationData, arrivalAirport: value })}
+                                            placeholder="Where to?"
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
