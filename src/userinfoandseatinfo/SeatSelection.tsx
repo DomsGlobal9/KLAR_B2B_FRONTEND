@@ -1212,8 +1212,6 @@ export default function SeatSelection({
           // No isHold field for regular booking
         };
 
-      console.log('🚀 FINAL UPDATE PAYLOAD:', JSON.stringify(updatePayload, null, 2));
-
       // const updateResponse = await updateBooking(updatePayload);
       const updateResponse = await updateAndBook(updatePayload);
 
@@ -1516,7 +1514,6 @@ export default function SeatSelection({
       });
     }
 
-    console.log('Built travelers for update:', JSON.stringify(travellers, null, 2));
     return travellers;
   };
 
