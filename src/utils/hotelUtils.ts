@@ -22,6 +22,9 @@ export const formatHotelImageUrl = (imagePath: string | null | undefined): strin
   if (!imagePath) return '';
   // If it's a full URL, return as is
   if (imagePath.startsWith('http')) return imagePath;
+
+  // If it's a TripJack property ID (e.g., "TJ:123" or just numeric), it's not an image URL
+  if (imagePath.startsWith('TJ:') || /^\d+$/.test(imagePath)) return '';
   
   // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
   // These need the Giata prefix

@@ -747,7 +747,7 @@ const HotelReviewBooking = () => {
           }),
           ...(precheckBookingId && { bookingId: precheckBookingId }), // TripJack requirement
           hotelName: hotelData.name,
-          hotelImage: hotelData.images?.[0] || '',
+          hotelImage: hotelData.images?.[0] || selectedRoom?.images?.[0] || selectedRoom?.image || (hotelData as any).imageUrl || '',
           roomName: roomsToBook[0]?.title || 'Standard Room'
         };
 

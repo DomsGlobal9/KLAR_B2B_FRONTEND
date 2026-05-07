@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
+import { ROUTES } from '@/routes/routes.config';
 import { FaHotel, FaInfoCircle, FaTimesCircle, FaCar, FaClock, FaMapMarkerAlt, FaUser, FaPhoneAlt, FaEnvelope, FaPlane } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
@@ -104,7 +106,7 @@ const FlightBookingDetailsModal = ({ booking, onClose, onCancelSuccess }: { book
         </div>
       </div>
     );
-  } 
+  }
 
   return (
     <>
@@ -433,27 +435,27 @@ const CabCancelDialog = ({
           </div>
           <h3 className="text-2xl font-bold text-gray-900 mb-2">Cancel Cab Booking?</h3>
           <p className="text-gray-500 mb-6 text-sm">Review the cancellation policy and charges before proceeding.</p>
-          
+
           <div className="bg-gray-50 rounded-2xl p-5 mb-6 text-left space-y-4 border border-gray-100">
             <div>
-               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Booking Reference</p>
-               <p className="text-sm font-bold text-gray-900">{booking.bookingId}</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Booking Reference</p>
+              <p className="text-sm font-bold text-gray-900">{booking.bookingId}</p>
             </div>
-            
+
             {policy && (
               <div className="space-y-3">
-                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Cancellation Policy</p>
-                 <div className="bg-amber-50 border border-amber-100 rounded-xl p-3">
-                    <p className="text-xs text-amber-800 leading-relaxed font-medium">
-                       {policy.description || policy.cancellationPolicy?.[0]?.description || "Cancellation charges may apply as per vendor policy."}
-                    </p>
-                 </div>
-                 {policy.refundAmount !== undefined && (
-                   <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-                      <p className="text-xs text-gray-500 font-bold uppercase">Estimated Refund</p>
-                      <p className="text-sm font-bold text-green-600">{booking.currency} {policy.refundAmount.toLocaleString()}</p>
-                   </div>
-                 )}
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Cancellation Policy</p>
+                <div className="bg-amber-50 border border-amber-100 rounded-xl p-3">
+                  <p className="text-xs text-amber-800 leading-relaxed font-medium">
+                    {policy.description || policy.cancellationPolicy?.[0]?.description || "Cancellation charges may apply as per vendor policy."}
+                  </p>
+                </div>
+                {policy.refundAmount !== undefined && (
+                  <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+                    <p className="text-xs text-gray-500 font-bold uppercase">Estimated Refund</p>
+                    <p className="text-sm font-bold text-green-600">{booking.currency} {policy.refundAmount.toLocaleString()}</p>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -469,11 +471,10 @@ const CabCancelDialog = ({
             <button
               onClick={onConfirm}
               disabled={isLoading}
-              className={`flex-1 px-6 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg ${
-                isLoading 
-                ? 'bg-red-300 text-white cursor-not-allowed' 
+              className={`flex-1 px-6 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg ${isLoading
+                ? 'bg-red-300 text-white cursor-not-allowed'
                 : 'bg-red-600 text-white hover:bg-red-700 shadow-red-100 active:scale-95'
-              }`}
+                }`}
             >
               {isLoading ? 'Cancelling...' : 'Confirm Cancel'}
             </button>
@@ -512,10 +513,10 @@ const HotelSuccessDialog = ({ result, onClose }: { result: any; onClose: () => v
 const getEffectiveHotelStatus = (booking: HotelBooking) => {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
-  
+
   const checkIn = new Date(booking.checkIn);
   checkIn.setHours(0, 0, 0, 0);
-  
+
   const checkOut = new Date(booking.checkOut);
   checkOut.setHours(0, 0, 0, 0);
 
@@ -527,22 +528,22 @@ const getEffectiveHotelStatus = (booking: HotelBooking) => {
       return { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-500', label: 'Checked In' };
     }
   }
-  
+
   return hotelStatusConfig[booking.status] || hotelStatusConfig.PENDING || { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Unknown' };
 };
 
 const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void }) => {
   const s = getEffectiveHotelStatus(booking);
-  
+
   // Try to find the best name possible
   const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
   const roomType = (booking as any).roomType || booking.rateGainResponse?.body?.roomType || booking.rooms?.[0]?.roomType || 'Standard Room';
-  
-  // Handle Hotel Images (if TripJack has it, or RateGain has it, or use fallback)
-  const tripJackImage = (booking as any).images?.[0];
+
+  // Handle Hotel Images: Prioritize dedicated hotelImage field, then provider specific paths, then fallback
+  const hotelImage = booking.hotelImage || (booking as any).images?.[0];
   const rateGainImage = booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath;
-  const imageUrl = tripJackImage || (rateGainImage ? formatHotelImageUrl(rateGainImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80');
-  
+  const imageUrl = formatHotelImageUrl(hotelImage || rateGainImage) || 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=600&q=80';
+
   const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
 
   // Modern UI changes: image background, gradient, badges
@@ -550,15 +551,15 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
     <div className="bg-white rounded-2xl shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-all duration-300 flex flex-col h-full border border-gray-100 overflow-hidden group">
       {/* Image Section */}
       <div className="relative h-48 overflow-hidden bg-gray-100">
-        <img 
-          src={imageUrl} 
+        <img
+          src={imageUrl}
           alt={hotelName}
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'; }}
+          onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=600&q=80'; }}
         />
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
-        
+
         {/* Badges */}
         <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full text-xs font-bold text-gray-800 shadow-sm flex items-center gap-1.5 z-10">
           <FaHotel className="text-blue-600" />
@@ -575,12 +576,12 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
         <div className="absolute bottom-0 left-0 w-full p-4 z-10">
           <h3 className="text-xl font-bold text-white mb-1 line-clamp-1 truncate drop-shadow-md">{hotelName}</h3>
           <p className="text-xs text-white/90 font-medium line-clamp-1 drop-shadow-sm flex items-center gap-1.5">
-             <span className="w-1.5 h-1.5 bg-blue-400 rounded-full inline-block"></span>
-             {roomType}
+            <span className="w-1.5 h-1.5 bg-blue-400 rounded-full inline-block"></span>
+            {roomType}
           </p>
         </div>
       </div>
-      
+
       {/* Content Section */}
       <div className="p-5 flex-1 flex flex-col bg-white overflow-hidden relative">
         <div className="flex justify-between items-start mb-4">
@@ -598,19 +599,19 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
 
         {/* Dates container */}
         <div className="bg-gray-50 rounded-xl p-3 mb-5 border border-gray-100 flex items-center justify-between shadow-inner">
-           <div className="text-center w-[45%]">
-             <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-in</p>
-             <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkIn)}</p>
-           </div>
-           <div className="w-[10%] flex justify-center">
-             <div className="h-[2px] w-4 bg-gray-300 rounded-full"></div>
-           </div>
-           <div className="text-center w-[45%]">
-             <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-out</p>
-             <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkOut)}</p>
-           </div>
+          <div className="text-center w-[45%]">
+            <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-in</p>
+            <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkIn)}</p>
+          </div>
+          <div className="w-[10%] flex justify-center">
+            <div className="h-[2px] w-4 bg-gray-300 rounded-full"></div>
+          </div>
+          <div className="text-center w-[45%]">
+            <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-out</p>
+            <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkOut)}</p>
+          </div>
         </div>
-        
+
         {/* Footer Actions */}
         <div className="flex items-center justify-between mt-auto">
           <div>
@@ -619,19 +620,19 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
               {booking.currencyCode} {booking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </p>
           </div>
-          
+
           <div className="flex gap-2">
-            <button 
-              onClick={() => onViewDetails(booking)} 
-              className="flex justify-center items-center p-2.5 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(37,99,235,0.2)]" 
+            <button
+              onClick={() => onViewDetails(booking)}
+              className="flex justify-center items-center p-2.5 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(37,99,235,0.2)]"
               title="View Details"
             >
               <FaInfoCircle size={18} />
             </button>
             {booking.status === 'CONFIRMED' && (
-              <button 
-                onClick={() => onCancel(booking)} 
-                className="flex justify-center items-center p-2.5 text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(220,38,38,0.2)]" 
+              <button
+                onClick={() => onCancel(booking)}
+                className="flex justify-center items-center p-2.5 text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(220,38,38,0.2)]"
                 title="Cancel Booking"
               >
                 <FaTimesCircle size={18} />
@@ -652,29 +653,41 @@ const formatCancellationDate = (dateString: string) => {
 
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void }) => {
   const s = getEffectiveHotelStatus(booking);
-  
-  const hotelName = booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
+
+  const hotelName = booking.hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
+  const hotelImage = booking.hotelImage || (booking as any).images?.[0];
   const rateGainImage = booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath;
-  const imageUrl = rateGainImage ? formatHotelImageUrl(rateGainImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
+  const imageUrl = formatHotelImageUrl(hotelImage || rateGainImage) || 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&q=80';
   const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
   const guestName = booking.guestName || "Primary Guest";
-  
-  // Extract traveler contact info from rateGainRequest with fallback paths
-  const travelerInfo = booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] || 
-                      booking.rateGainRequest?.RoomSelection?.[0]?.Guest?.[0] || 
-                      booking.rateGainRequest?.Guest?.[0] ||
-                      {};
-  const contactEmail = travelerInfo.Email || travelerInfo.email || 'N/A';
-  const contactPhone = travelerInfo.Phone || travelerInfo.phone || 'N/A';
 
-  // Extract cancellation policies with comprehensive fallback paths
-  const cancellationPolicies = booking.rateGainResponse?.body?.cancellationPolicies || 
-                               booking.rateGainResponse?.body?.preCheckResponse?.rooms?.[0]?.rates?.[0]?.cancellationPolicies ||
-                               booking.rateGainResponse?.body?.preCheckResponse?.cancellationPolicies ||
-                               booking.rateGainResponse?.cancellationPolicies ||
-                               booking.rooms?.[0]?.cancellationPolicies || 
-                               booking.rooms?.[0]?.rates?.[0]?.cancellationPolicies ||
-                               [];
+  // Extract traveler contact info with comprehensive fallback paths for both providers
+  const travelerInfo = booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] ||
+    booking.rateGainRequest?.RoomSelection?.[0]?.Guest?.[0] ||
+    booking.rateGainRequest?.Guest?.[0] ||
+    {};
+
+  const tjDelivery = (booking as any).tripJackRequest?.deliveryInfo || (booking as any).tripJackResponse?.order?.deliveryInfo;
+  const tjEmail = tjDelivery?.emails?.[0] || (booking as any).tripJackResponse?.order?.deliveryInfo?.emails?.[0];
+  const tjPhone = tjDelivery?.contacts?.[0] || (booking as any).tripJackResponse?.order?.deliveryInfo?.contacts?.[0];
+
+  const contactEmail = travelerInfo.Email || travelerInfo.email || tjEmail || booking.email || (booking as any).emailAddress || 'Not Provided';
+  const contactPhone = travelerInfo.Phone || travelerInfo.phone || tjPhone || booking.phone || (booking as any).phoneNumber || 'Not Provided';
+
+  // Extract cancellation policies with comprehensive fallback paths for both providers
+  const tjPolicies = (booking as any).tripJackResponse?.order?.hotelCancellationPolicies ||
+    (booking as any).tripJackResponse?.itemInfos?.HOTEL?.cancellationPolicy ||
+    (booking as any).tripJackResponse?.order?.itemInfos?.HOTEL?.cancellationPolicy || [];
+
+  const cancellationPolicies = (Array.isArray(tjPolicies) && tjPolicies.length > 0) ? tjPolicies : (
+    booking.rateGainResponse?.body?.cancellationPolicies ||
+    booking.rateGainResponse?.body?.preCheckResponse?.rooms?.[0]?.rates?.[0]?.cancellationPolicies ||
+    booking.rateGainResponse?.body?.preCheckResponse?.cancellationPolicies ||
+    booking.rateGainResponse?.cancellationPolicies ||
+    booking.rooms?.[0]?.cancellationPolicies ||
+    booking.rooms?.[0]?.rates?.[0]?.cancellationPolicies ||
+    []
+  );
 
   const [modificationPolicy, setModificationPolicy] = useState<any>(null);
   const [loadingPolicy, setLoadingPolicy] = useState(false);
@@ -682,9 +695,9 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
   useEffect(() => {
     const fetchPolicy = async () => {
       // For RG bookings, we might already have it in the stored response
-      const storedPolicy = booking.rateGainResponse?.body?.modificationPolicies || 
-                          booking.rateGainResponse?.body?.booking?.modificationPolicies;
-      
+      const storedPolicy = booking.rateGainResponse?.body?.modificationPolicies ||
+        booking.rateGainResponse?.body?.booking?.modificationPolicies;
+
       if (storedPolicy) {
         setModificationPolicy({ allowed: !!storedPolicy.modification, details: storedPolicy });
         return;
@@ -708,7 +721,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
       <div className="relative bg-[#f8f9fc] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200 flex flex-col">
-        
+
         {/* Header Actions */}
         <div className="absolute top-4 right-4 z-20 flex gap-2">
           <button onClick={onClose} className="p-2.5 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-full transition-colors text-white shadow-lg">
@@ -718,14 +731,14 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
 
         {/* Hero Image Section */}
         <div className="relative h-64 w-full shrink-0 bg-gray-900">
-          <img 
-            src={imageUrl} 
+          <img
+            src={imageUrl}
             alt={hotelName}
             className="w-full h-full object-cover opacity-90"
             onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'; }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#f8f9fc] via-black/20 to-transparent"></div>
-          
+
           <div className="absolute bottom-6 left-6 right-6 z-10">
             <div className="flex items-end justify-between">
               <div>
@@ -749,46 +762,47 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
 
         {/* Scrollable Content */}
         <div className="overflow-y-auto p-6 space-y-6 flex-1 custom-scrollbar">
-          
+
           {/* Info Cards Grid */}
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
-               <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  <span className="text-xl">👤</span>
-               </div>
-               <div>
-                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Primary Guest</p>
-                 <p className="font-bold text-gray-900 capitalize">{guestName}</p>
-                 <p className="text-xs text-gray-500 mt-1">{booking.rooms?.length || 1} Room • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
-               </div>
+              <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <span className="text-xl">👤</span>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Primary Guest</p>
+                <p className="font-bold text-gray-900 capitalize">{guestName}</p>
+                <p className="text-xs text-gray-500 mt-1">{booking.rooms?.length || 1} Room • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
+              </div>
             </div>
-            
+
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
-               <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold text-sm">
-                  ID
-               </div>
-               <div>
-                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Confirmation No.</p>
-                 <p className="font-bold text-gray-900">{booking.confirmationNumber || booking.reservationId || 'Pending'}</p>
-                 <p className="text-xs text-gray-500 mt-1 uppercase">Booking Ref</p>
-               </div>
+              <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold text-sm">
+                ID
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Confirmation No.</p>
+                <p className="font-bold text-gray-900">{booking.confirmationNumber || booking.reservationId || 'Pending'}</p>
+                <p className="font-bold text-gray-900 truncate">{(booking as any).referenceId || (booking as any).tripJackResponse?.order?.bookingId || (booking as any).bookingId || '---'}</p>
+                <p className="text-xs text-gray-500 mt-1 uppercase tracking-tight">Booking Ref / API ID</p>
+              </div>
             </div>
 
             {/* Traveler Contact Info */}
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 col-span-2">
-               <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 font-bold text-sm">
-                  📞
-               </div>
-               <div className="grid grid-cols-2 gap-4 w-full">
-                 <div>
-                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Email Address</p>
-                   <p className="font-bold text-gray-900 truncate">{contactEmail}</p>
-                 </div>
-                 <div>
-                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Phone Number</p>
-                   <p className="font-bold text-gray-900">{contactPhone}</p>
-                 </div>
-               </div>
+              <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 font-bold text-sm">
+                📞
+              </div>
+              <div className="grid grid-cols-2 gap-4 w-full">
+                <div>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Email Address</p>
+                  <p className="font-bold text-gray-900 truncate">{contactEmail}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Phone Number</p>
+                  <p className="font-bold text-gray-900">{contactPhone}</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -896,8 +910,8 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
                       {modificationPolicy.allowed ? 'Modification Allowed' : 'Modification Restricted'}
                     </p>
                     <p className="text-xs text-gray-600 leading-relaxed">
-                      {modificationPolicy.allowed 
-                        ? 'This booking can be modified (dates, rooms, or guests). Please note that changes may incur additional charges based on availability.' 
+                      {modificationPolicy.allowed
+                        ? 'This booking can be modified (dates, rooms, or guests). Please note that changes may incur additional charges based on availability.'
                         : 'This booking is locked and cannot be modified via the automated system. For critical changes, please contact our support team.'}
                     </p>
                     {modificationPolicy.allowed && (
@@ -944,10 +958,18 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
 
         {/* Footer Actions */}
         <div className="p-5 border-t border-gray-100 bg-white flex gap-3">
-          <button onClick={onClose} className="py-3.5 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl transition-all shadow-sm">Close Dashboard</button>
+          {booking.status !== 'CANCELLED' && booking.status !== 'FAILED' && (
+            <button
+              onClick={() => onCancel(booking)}
+              className="flex-1 py-3.5 px-4 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl transition-all border border-red-100 flex items-center justify-center gap-2"
+            >
+              Cancel Booking
+            </button>
+          )}
+          <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-900 hover:bg-black text-white font-bold rounded-xl transition-all shadow-md">Close Dashboard</button>
           {booking.status === 'CONFIRMED' && modificationPolicy?.allowed && (
-            <button 
-              onClick={() => alert(`Modify flow for ${booking.confirmationNumber} is under implementation. Please contact support@klar.com with your Reference ID.`)} 
+            <button
+              onClick={() => alert(`Modify flow for ${booking.confirmationNumber} is under implementation. Please contact support@klar.com with your Reference ID.`)}
               className="flex-1 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
             >
               <FaInfoCircle /> Modify Booking
@@ -976,12 +998,12 @@ const cabStatusConfig: Record<string, { bg: string; text: string; dot: string; l
 
 const CabBookingCard = ({ booking, onCancel, onViewDetails }: { booking: any; onCancel: (b: any) => void; onViewDetails: (b: any) => void }) => {
   const s = cabStatusConfig[booking.status] || cabStatusConfig.PENDING;
-  
+
   return (
     <div className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col h-full border border-gray-100 overflow-hidden group">
       <div className="relative h-40 overflow-hidden bg-gray-100">
-        <img 
-          src={booking.vehicleType?.toLowerCase().includes('innova') ? 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400' : 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=400'} 
+        <img
+          src={booking.vehicleType?.toLowerCase().includes('innova') ? 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400' : 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=400'}
           alt={booking.vehicleType}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -996,27 +1018,27 @@ const CabBookingCard = ({ booking, onCancel, onViewDetails }: { booking: any; on
           </span>
         </div>
       </div>
-      
+
       <div className="p-4 flex-1 flex flex-col">
         <div className="mb-4">
           <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{booking.vehicleType}</h3>
           <div className="flex items-center gap-1 text-[11px] text-gray-500 font-medium uppercase tracking-wider">
-            <FaClock className="text-gray-400" /> 
+            <FaClock className="text-gray-400" />
             {new Date(booking.pickupDate).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
 
         <div className="space-y-3 mb-5">
-           <div className="flex items-start gap-2">
-              <div className="mt-1 w-1.5 h-1.5 rounded-full bg-green-500 shrink-0"></div>
-              <p className="text-xs text-gray-600 line-clamp-1 italic">{booking.origin?.displayAddress}</p>
-           </div>
-           <div className="flex items-start gap-2">
-              <div className="mt-1 w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"></div>
-              <p className="text-xs text-gray-600 line-clamp-1 italic">{booking.destination?.displayAddress}</p>
-           </div>
+          <div className="flex items-start gap-2">
+            <div className="mt-1 w-1.5 h-1.5 rounded-full bg-green-500 shrink-0"></div>
+            <p className="text-xs text-gray-600 line-clamp-1 italic">{booking.origin?.displayAddress}</p>
+          </div>
+          <div className="flex items-start gap-2">
+            <div className="mt-1 w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"></div>
+            <p className="text-xs text-gray-600 line-clamp-1 italic">{booking.destination?.displayAddress}</p>
+          </div>
         </div>
-        
+
         <div className="flex items-center justify-between mt-auto">
           <div>
             <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Total cost</p>
@@ -1024,7 +1046,7 @@ const CabBookingCard = ({ booking, onCancel, onViewDetails }: { booking: any; on
               {booking.currency} {booking.totalAmount?.toLocaleString()}
             </p>
           </div>
-          
+
           <div className="flex gap-2">
             <button onClick={() => onViewDetails(booking)} className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-lg transition-all">
               <FaInfoCircle size={16} />
@@ -1043,7 +1065,7 @@ const CabBookingCard = ({ booking, onCancel, onViewDetails }: { booking: any; on
 
 const CabBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: any; onClose: () => void; onCancel: (b: any) => void }) => {
   const s = cabStatusConfig[booking.status] || cabStatusConfig.PENDING;
-  
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
@@ -1068,11 +1090,11 @@ const CabBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: any; 
         <div className="overflow-y-auto p-6 space-y-6">
           {/* Status Banner */}
           <div className={`p-4 rounded-2xl ${s.bg} flex items-center justify-between`}>
-             <div className="flex items-center gap-2">
-                <span className={`w-2.5 h-2.5 rounded-full ${s.dot}`}></span>
-                <span className={`font-bold text-sm ${s.text}`}>{s.label}</span>
-             </div>
-             <p className="text-xs font-bold text-gray-500">Booked on {new Date(booking.createdAt).toLocaleDateString()}</p>
+            <div className="flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full ${s.dot}`}></span>
+              <span className={`font-bold text-sm ${s.text}`}>{s.label}</span>
+            </div>
+            <p className="text-xs font-bold text-gray-500">Booked on {new Date(booking.createdAt).toLocaleDateString()}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1080,23 +1102,23 @@ const CabBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: any; 
             <div className="space-y-4">
               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Journey Route</h4>
               <div className="relative space-y-8 pl-4">
-                 <div className="absolute left-[19px] top-4 bottom-4 w-[2px] bg-dashed border-l-2 border-dashed border-gray-200"></div>
-                 
-                 <div className="relative flex gap-4">
-                    <div className="w-4 h-4 rounded-full bg-green-500 ring-4 ring-green-50 shrink-0 z-10"></div>
-                    <div>
-                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Pickup Location</p>
-                       <p className="text-sm font-bold text-gray-900">{booking.origin?.displayAddress}</p>
-                    </div>
-                 </div>
+                <div className="absolute left-[19px] top-4 bottom-4 w-[2px] bg-dashed border-l-2 border-dashed border-gray-200"></div>
 
-                 <div className="relative flex gap-4">
-                    <div className="w-4 h-4 rounded-full bg-red-500 ring-4 ring-red-50 shrink-0 z-10"></div>
-                    <div>
-                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Drop Location</p>
-                       <p className="text-sm font-bold text-gray-900">{booking.destination?.displayAddress}</p>
-                    </div>
-                 </div>
+                <div className="relative flex gap-4">
+                  <div className="w-4 h-4 rounded-full bg-green-500 ring-4 ring-green-50 shrink-0 z-10"></div>
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Pickup Location</p>
+                    <p className="text-sm font-bold text-gray-900">{booking.origin?.displayAddress}</p>
+                  </div>
+                </div>
+
+                <div className="relative flex gap-4">
+                  <div className="w-4 h-4 rounded-full bg-red-500 ring-4 ring-red-50 shrink-0 z-10"></div>
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Drop Location</p>
+                    <p className="text-sm font-bold text-gray-900">{booking.destination?.displayAddress}</p>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1104,173 +1126,173 @@ const CabBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: any; 
             <div className="space-y-4">
               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Trip Details</h4>
               <div className="bg-gray-50 rounded-2xl p-5 space-y-4 border border-gray-100">
-                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm text-blue-600">
-                          <FaClock size={16} />
-                       </div>
-                       <div>
-                          <p className="text-[10px] font-bold text-gray-400 uppercase">Pickup Time</p>
-                          <p className="text-sm font-bold text-gray-800">{new Date(booking.pickupDate).toLocaleString()}</p>
-                       </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm text-blue-600">
+                      <FaClock size={16} />
                     </div>
-                    {booking.distance && (
-                      <div className="text-right">
-                         <p className="text-[10px] font-bold text-gray-400 uppercase">Distance</p>
-                         <p className="text-sm font-bold text-gray-800">{booking.distance}</p>
-                      </div>
-                    )}
-                 </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">Pickup Time</p>
+                      <p className="text-sm font-bold text-gray-800">{new Date(booking.pickupDate).toLocaleString()}</p>
+                    </div>
+                  </div>
+                  {booking.distance && (
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">Distance</p>
+                      <p className="text-sm font-bold text-gray-800">{booking.distance}</p>
+                    </div>
+                  )}
+                </div>
 
-                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm text-blue-600">
-                          <FaCar size={16} />
-                       </div>
-                       <div>
-                          <p className="text-[10px] font-bold text-gray-400 uppercase">Vehicle</p>
-                          <p className="text-sm font-bold text-gray-800">{booking.vehicleType} ({booking.vehicleCategory})</p>
-                       </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm text-blue-600">
+                      <FaCar size={16} />
                     </div>
-                    {booking.duration && (
-                      <div className="text-right">
-                         <p className="text-[10px] font-bold text-gray-400 uppercase">Duration</p>
-                         <p className="text-sm font-bold text-gray-800">{booking.duration} min</p>
-                      </div>
-                    )}
-                 </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">Vehicle</p>
+                      <p className="text-sm font-bold text-gray-800">{booking.vehicleType} ({booking.vehicleCategory})</p>
+                    </div>
+                  </div>
+                  {booking.duration && (
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">Duration</p>
+                      <p className="text-sm font-bold text-gray-800">{booking.duration} min</p>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
           {/* Tracking & Ride Status (If Available) */}
           {(booking.trackingLink || booking.rideStatus) && (
-             <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 flex items-center justify-between">
-                <div>
-                   <p className="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-1">Ride Status</p>
-                   <p className="text-sm font-bold text-blue-900">{booking.rideStatus?.replace('_', ' ') || 'SCHEDULED'}</p>
-                </div>
-                {booking.trackingLink && (
-                  <a 
-                    href={booking.trackingLink} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all flex items-center gap-2"
-                  >
-                    <FaMapMarkerAlt />
-                    Track Ride
-                  </a>
-                )}
-             </div>
+            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-1">Ride Status</p>
+                <p className="text-sm font-bold text-blue-900">{booking.rideStatus?.replace('_', ' ') || 'SCHEDULED'}</p>
+              </div>
+              {booking.trackingLink && (
+                <a
+                  href={booking.trackingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all flex items-center gap-2"
+                >
+                  <FaMapMarkerAlt />
+                  Track Ride
+                </a>
+              )}
+            </div>
           )}
 
           <hr className="border-gray-100" />
 
           {/* Passenger */}
           <div className="space-y-4">
-             <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Passenger Information</h4>
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl">
-                   <FaUser className="text-gray-400" />
-                   <div>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">Name</p>
-                      <p className="text-xs font-bold text-gray-900">{booking.passenger?.firstName} {booking.passenger?.lastName}</p>
-                   </div>
+            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Passenger Information</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl">
+                <FaUser className="text-gray-400" />
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase">Name</p>
+                  <p className="text-xs font-bold text-gray-900">{booking.passenger?.firstName} {booking.passenger?.lastName}</p>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl">
-                   <FaPhoneAlt className="text-gray-400" />
-                   <div>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">Phone</p>
-                      <p className="text-xs font-bold text-gray-900">{booking.passenger?.phone}</p>
-                   </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl">
+                <FaPhoneAlt className="text-gray-400" />
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase">Phone</p>
+                  <p className="text-xs font-bold text-gray-900">{booking.passenger?.phone}</p>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl">
-                   <FaEnvelope className="text-gray-400" />
-                   <div>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">Email</p>
-                      <p className="text-xs font-bold text-gray-900 truncate">{booking.passenger?.email}</p>
-                   </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl">
+                <FaEnvelope className="text-gray-400" />
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase">Email</p>
+                  <p className="text-xs font-bold text-gray-900 truncate">{booking.passenger?.email}</p>
                 </div>
-             </div>
+              </div>
+            </div>
           </div>
 
           {/* Fare Breakup */}
           {booking.priceBreakup && (
             <div className="space-y-4">
-               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Fare Summary</h4>
-               <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-                  <div className="p-4 space-y-3">
-                     <div className="flex justify-between text-sm">
-                        <span className="text-gray-500">Base Fare</span>
-                        <span className="font-bold text-gray-900">{booking.currency} {(booking.totalAmount - (booking.order?.taxes || 0)).toLocaleString()}</span>
-                     </div>
-                     {booking.order?.taxes > 0 && (
-                       <div className="flex justify-between text-sm">
-                          <span className="text-gray-500">Taxes & Fees</span>
-                          <span className="font-bold text-gray-900">{booking.currency} {booking.order.taxes.toLocaleString()}</span>
-                       </div>
-                     )}
+              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Fare Summary</h4>
+              <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                <div className="p-4 space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Base Fare</span>
+                    <span className="font-bold text-gray-900">{booking.currency} {(booking.totalAmount - (booking.order?.taxes || 0)).toLocaleString()}</span>
                   </div>
-                  <div className="bg-gray-50 p-4 flex justify-between items-center border-t border-gray-100">
-                     <span className="text-sm font-bold text-gray-900">Paid Amount</span>
-                     <span className="text-lg font-black text-blue-600">{booking.currency} {booking.totalAmount?.toLocaleString()}</span>
-                  </div>
-               </div>
+                  {booking.order?.taxes > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Taxes & Fees</span>
+                      <span className="font-bold text-gray-900">{booking.currency} {booking.order.taxes.toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="bg-gray-50 p-4 flex justify-between items-center border-t border-gray-100">
+                  <span className="text-sm font-bold text-gray-900">Paid Amount</span>
+                  <span className="text-lg font-black text-blue-600">{booking.currency} {booking.totalAmount?.toLocaleString()}</span>
+                </div>
+              </div>
             </div>
           )}
 
           {/* Cancellation Policies */}
           {(booking.policies?.cancellationPolicy || booking.order?.policies?.cancellationPolicy) && (
             <div className="space-y-4">
-               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Cancellation & Amendment</h4>
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 space-y-3">
-                     <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest flex items-center gap-2">
-                        <FaInfoCircle />
-                        Refund Rules
-                     </p>
-                     {(booking.policies?.cancellationPolicy || booking.order?.policies?.cancellationPolicy).map((policy: any, idx: number) => (
-                       <div key={idx} className="flex items-start gap-3">
-                          <div className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0"></div>
-                          <p className="text-xs text-amber-900 font-medium leading-relaxed">{policy.description}</p>
-                       </div>
-                     ))}
-                  </div>
-                  {booking.policies?.amendmentPolicy && (
-                    <div className="bg-gray-50 border border-gray-100 rounded-2xl p-5 space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Modification Info</p>
-                       <p className="text-xs text-gray-700 leading-relaxed">{booking.policies.amendmentPolicy}</p>
+              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Cancellation & Amendment</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 space-y-3">
+                  <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest flex items-center gap-2">
+                    <FaInfoCircle />
+                    Refund Rules
+                  </p>
+                  {(booking.policies?.cancellationPolicy || booking.order?.policies?.cancellationPolicy).map((policy: any, idx: number) => (
+                    <div key={idx} className="flex items-start gap-3">
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0"></div>
+                      <p className="text-xs text-amber-900 font-medium leading-relaxed">{policy.description}</p>
                     </div>
-                  )}
-               </div>
+                  ))}
+                </div>
+                {booking.policies?.amendmentPolicy && (
+                  <div className="bg-gray-50 border border-gray-100 rounded-2xl p-5 space-y-2">
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Modification Info</p>
+                    <p className="text-xs text-gray-700 leading-relaxed">{booking.policies.amendmentPolicy}</p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
           {/* Inclusions & Exclusions */}
           {(booking.order?.policies?.inclusions || booking.policies?.inclusions) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-               <div className="space-y-3">
-                  <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Inclusions</h4>
-                  <ul className="space-y-2">
-                     {(booking.order?.policies?.inclusions || booking.policies?.inclusions).map((item: string, idx: number) => (
-                       <li key={idx} className="flex items-center gap-2 text-xs text-gray-600 font-medium">
-                          <span className="w-1 h-1 rounded-full bg-green-500"></span>
-                          {item}
-                       </li>
-                     ))}
-                  </ul>
-               </div>
-               <div className="space-y-3">
-                  <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Exclusions</h4>
-                  <ul className="space-y-2">
-                     {(booking.order?.policies?.exclusions || booking.policies?.exclusions).map((item: string, idx: number) => (
-                       <li key={idx} className="flex items-center gap-2 text-xs text-gray-600 font-medium">
-                          <span className="w-1 h-1 rounded-full bg-red-500"></span>
-                          {item}
-                       </li>
-                     ))}
-                  </ul>
-               </div>
+              <div className="space-y-3">
+                <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Inclusions</h4>
+                <ul className="space-y-2">
+                  {(booking.order?.policies?.inclusions || booking.policies?.inclusions).map((item: string, idx: number) => (
+                    <li key={idx} className="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                      <span className="w-1 h-1 rounded-full bg-green-500"></span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-3">
+                <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Exclusions</h4>
+                <ul className="space-y-2">
+                  {(booking.order?.policies?.exclusions || booking.policies?.exclusions).map((item: string, idx: number) => (
+                    <li key={idx} className="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                      <span className="w-1 h-1 rounded-full bg-red-500"></span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           )}
 
@@ -1278,16 +1300,16 @@ const CabBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: any; 
 
         {/* Footer */}
         <div className="p-6 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-           <div>
-              <p className="text-[10px] text-gray-400 font-bold tracking-widest uppercase mb-1">Total Payment</p>
-              <p className="text-2xl font-black text-gray-900">{booking.currency} {booking.totalAmount?.toLocaleString()}</p>
-           </div>
-           <div className="flex gap-3">
-              <button onClick={onClose} className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all text-sm">Close</button>
-              {(booking.status === 'CONFIRMED' || booking.status === 'PAYMENT_SUCCESS') && (
-                <button onClick={() => onCancel(booking)} className="px-6 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all text-sm shadow-lg shadow-red-200">Cancel Booking</button>
-              )}
-           </div>
+          <div>
+            <p className="text-[10px] text-gray-400 font-bold tracking-widest uppercase mb-1">Total Payment</p>
+            <p className="text-2xl font-black text-gray-900">{booking.currency} {booking.totalAmount?.toLocaleString()}</p>
+          </div>
+          <div className="flex gap-3">
+            <button onClick={onClose} className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all text-sm">Close</button>
+            {(booking.status === 'CONFIRMED' || booking.status === 'PAYMENT_SUCCESS') && (
+              <button onClick={() => onCancel(booking)} className="px-6 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all text-sm shadow-lg shadow-red-200">Cancel Booking</button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -1356,17 +1378,18 @@ const FlightBookingCard = ({ booking, onViewDetails, onCancel }: { booking: any;
 };
 
 const MyBookingsPage = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [mainTab, setMainTab] = useState('hotel'); // Default to hotel as per user request
   const [subTab, setSubTab] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
+
   const [flightBookings, setFlightBookings] = useState<any[]>([]);
   const [hotelBookings, setHotelBookings] = useState<HotelBooking[]>([]);
   const [cabBookings, setCabBookings] = useState<any[]>([]);
-  
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState<any>(null);
@@ -1433,17 +1456,17 @@ const MyBookingsPage = () => {
           // Fetch Cab Bookings
           const userDataStr = localStorage.getItem('userData');
           const userStr = localStorage.getItem('user');
-          const userId = user?.userId || user?.id || user?._id || localStorage.getItem('userId') || 
-                        (userDataStr ? JSON.parse(userDataStr)._id || JSON.parse(userDataStr).id : '') ||
-                        (userStr ? JSON.parse(userStr).userId || JSON.parse(userStr).id : '');
-          
+          const userId = user?.userId || user?.id || user?._id || localStorage.getItem('userId') ||
+            (userDataStr ? JSON.parse(userDataStr)._id || JSON.parse(userDataStr).id : '') ||
+            (userStr ? JSON.parse(userStr).userId || JSON.parse(userStr).id : '');
+
           if (!userId) {
             console.error("No userId found for cab bookings fetch");
             setCabBookings([]);
             setLoading(false);
             return;
           }
-          
+
           const response = await getMyCabBookings(userId);
           if (response && (response.success || response.status === 'success') && Array.isArray(response.data)) {
             setCabBookings(response.data);
@@ -1459,9 +1482,15 @@ const MyBookingsPage = () => {
           const response = await getBookings();
           // TEMPORARY DEBUG LOGGING: Store the raw response to state so we can see it!
           (window as any)._DEBUG_RESPONSE = response;
-          
+
           if (response && response.body && Array.isArray(response.body.bookings)) {
-            setHotelBookings(response.body.bookings);
+            // Deduplicate by ID to prevent "two times coming" if backend returns duplicates
+            const uniqueBookings = response.body.bookings.reduce((acc: any[], current: any) => {
+              const x = acc.find(item => item._id === current._id || item.bookingId === current.bookingId);
+              if (!x) return acc.concat([current]);
+              else return acc;
+            }, []);
+            setHotelBookings(uniqueBookings);
             setPagination(response.body.pagination || null);
           } else if (response && response.body && Array.isArray(response.body)) {
             setHotelBookings(response.body);
@@ -1488,7 +1517,7 @@ const MyBookingsPage = () => {
 
   // Handle successful flight cancellation
   const handleCancelSuccess = (cancelledBookingId: string) => {
-    setFlightBookings(prevBookings => 
+    setFlightBookings(prevBookings =>
       prevBookings.map(booking => {
         const bookingId = booking?.order?.bookingId || booking?.bookingId;
         if (bookingId === cancelledBookingId) {
@@ -1514,9 +1543,9 @@ const MyBookingsPage = () => {
       };
       const response = await cancelHotelBookingApi(cancelData);
       setHotelCancelResult(response);
-      
+
       // Update local state
-      setHotelBookings(prev => prev.map(b => 
+      setHotelBookings(prev => prev.map(b =>
         b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
       ));
     } catch (err: any) {
@@ -1537,7 +1566,7 @@ const MyBookingsPage = () => {
       if (response && (response.status === 'success' || response.success || response.data?.amendStatus === 'SUCCESS' || response.bookingId)) {
         alert('Cab booking cancelled successfully!');
         // Update local state
-        setCabBookings(prev => prev.map(b => 
+        setCabBookings(prev => prev.map(b =>
           b.bookingId === selectedBooking.bookingId ? { ...b, status: 'CANCELLED' } : b
         ));
         setShowCabCancelDialog(false);
@@ -1565,7 +1594,7 @@ const MyBookingsPage = () => {
       case 'upcoming':
         return list.filter(b => {
           const status = mainTab === 'hotel' || mainTab === 'cab'
-            ? b.status 
+            ? b.status
             : (b?.order?.status?.toLowerCase() || b?.status?.toLowerCase());
           return (mainTab === 'hotel' || mainTab === 'cab')
             ? (status === 'CONFIRMED' || status === 'PENDING' || status === 'HELD' || status === 'PAYMENT_SUCCESS')
@@ -1574,14 +1603,14 @@ const MyBookingsPage = () => {
       case 'past':
         return list.filter(b => {
           const status = mainTab === 'hotel' || mainTab === 'cab'
-            ? b.status 
+            ? b.status
             : (b?.order?.status?.toLowerCase() || b?.status?.toLowerCase());
           return (mainTab === 'hotel' || mainTab === 'cab') ? false : status === 'completed';
         });
       case 'cancelled':
         return list.filter(b => {
           const status = mainTab === 'hotel' || mainTab === 'cab'
-            ? b.status 
+            ? b.status
             : (b?.order?.status?.toLowerCase() || b?.status?.toLowerCase());
           return (mainTab === 'hotel' || mainTab === 'cab') ? status === 'CANCELLED' : status === 'cancelled';
         });
@@ -1678,8 +1707,8 @@ const MyBookingsPage = () => {
           setCabCancelPolicy(policyData.data.amendment);
           setShowCabCancelDialog(true);
         } else if (policyData && policyData.success === false) {
-           // Professional handling of "Amendment not Allowed"
-           alert(`Cancellation not available: ${policyData.message || 'This booking status does not allow cancellations at this time.'}`);
+          // Professional handling of "Amendment not Allowed"
+          alert(`Cancellation not available: ${policyData.message || 'This booking status does not allow cancellations at this time.'}`);
         } else {
           setCabCancelPolicy(null);
           setShowCabCancelDialog(true);
@@ -1688,9 +1717,9 @@ const MyBookingsPage = () => {
         console.error('Error fetching cab cancellation charges:', error);
         const errorMsg = error.response?.data?.message || error.message;
         if (errorMsg?.includes('not Allowed')) {
-           alert('Cancellation not available: This booking is currently being processed and cannot be cancelled yet. Please try again in a few minutes or contact support.');
+          alert('Cancellation not available: This booking is currently being processed and cannot be cancelled yet. Please try again in a few minutes or contact support.');
         } else {
-           alert(errorMsg || 'Failed to fetch cancellation details. Please try again.');
+          alert(errorMsg || 'Failed to fetch cancellation details. Please try again.');
         }
       } finally {
         setLoading(false);
@@ -1863,7 +1892,7 @@ const MyBookingsPage = () => {
               <div className="text-center py-12 bg-white rounded-lg">
                 <div className="text-6xl mb-4">📅</div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
-                <p className="text-gray-600 mb-6">
+                <p className="text-gray-600 mb-2">
                   {mainTab === 'hotel'
                     ? "You don't have any hotel bookings yet."
                     : mainTab === 'cab'
@@ -1874,14 +1903,13 @@ const MyBookingsPage = () => {
                             "You don't have any cancelled flight bookings."
                   }
                 </p>
-                <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                  Browse {mainTab === 'hotel' ? 'Hotels' : mainTab === 'cab' ? 'Cabs' : 'Flights'}
+                <p className="text-blue-600 font-bold mb-6">Add your bookings to get started</p>
+                <button 
+                  onClick={() => navigate('/')}
+                  className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-bold shadow-lg shadow-blue-100"
+                >
+                  Add Your Bookings
                 </button>
-                {/* Temporary debug block */}
-                <div className="mt-8 text-left bg-gray-100 p-4 rounded text-xs overflow-auto max-w-full">
-                  <p className="font-bold text-red-500 mb-2">DEBUG INFO (Frontend Response Payload):</p>
-                  <pre>{JSON.stringify((window as any)._DEBUG_RESPONSE, null, 2)}</pre>
-                </div>
               </div>
             )}
           </>
