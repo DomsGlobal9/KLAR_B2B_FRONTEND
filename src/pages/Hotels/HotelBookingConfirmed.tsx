@@ -129,16 +129,23 @@ const HotelBookingConfirmed = () => {
                 status: data.status,
               },
               searchParams: {
-                checkIn: data.checkIn?.split('T')[0],
-                checkOut: data.checkOut?.split('T')[0],
+                checkIn: (data.checkIn as any)?.toString()?.split('T')[0] || '',
+                checkOut: (data.checkOut as any)?.toString()?.split('T')[0] || '',
               },
               selectedRoom: data.rooms?.[0] || {},
               selectedRooms: data.rooms || [],
-              traveler: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0] || 
-                        data.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] || {
-                          firstName: data.guestName?.split(' ')[0],
-                          lastName: data.guestName?.split(' ').slice(1).join(' '),
-                        }
+              traveler: {
+                title: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.ti || '',
+                firstName: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.fN || data.guestName?.split(' ')[0],
+                lastName: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.lN || data.guestName?.split(' ').slice(1).join(' '),
+                email: data.tripJackRequest?.deliveryInfo?.emails?.[0] || '',
+                mobile: data.tripJackRequest?.deliveryInfo?.contacts?.[0] || '',
+              },
+              pricingBreakdown: {
+                baseFare: data.totalAmount || 0,
+                taxesFees: 0,
+                totalAmount: data.totalAmount || 0
+              }
             });
             
             if (data.status !== bookingStatus) {
@@ -173,7 +180,7 @@ const HotelBookingConfirmed = () => {
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [bookingStatus, error]); // Removed retryCount to stop the infinite dependency cycle
+  }, [bookingStatus, error, bookingIdFromUrl]); 
 
   // Handle browser back button
   useEffect(() => {
@@ -447,8 +454,8 @@ const HotelBookingConfirmed = () => {
             <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
               <h2 className="font-bold text-gray-900 mb-4">Payment Summary</h2>
               <div className="space-y-2 text-sm mb-4">
-                <div className="flex justify-between"><span className="text-gray-600">Base Room Rate</span><span className="font-medium">INR {pricingBreakdown?.baseFare?.toLocaleString() || baseFare.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">Taxes & Fees</span><span className="font-medium">INR {pricingBreakdown?.taxesFees?.toLocaleString() || taxesFees.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Base Room Rate</span><span className="font-medium">INR {pricingBreakdown?.baseFare?.toLocaleString() || baseFare?.toLocaleString() || '0'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Taxes & Fees</span><span className="font-medium">INR {pricingBreakdown?.taxesFees?.toLocaleString() || taxesFees?.toLocaleString() || '0'}</span></div>
                 {pricingBreakdown?.agentCommission > 0 && <div className="flex justify-between"><span className="text-gray-600">Agent Commission</span><span className="font-medium text-blue-600">INR {pricingBreakdown.agentCommission.toLocaleString()}</span></div>}
               </div>
               <div className="border-t border-gray-200 pt-3 flex flex-col gap-2">

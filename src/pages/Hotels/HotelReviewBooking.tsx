@@ -555,7 +555,7 @@ const HotelReviewBooking = () => {
     }
   };
 
-  const handleContinueBooking = async () => {
+  const handleContinueBooking = async (forceHold: boolean = false) => {
     // Validation
     if (!validateForm()) {
       setShowTravelerForm(true);
@@ -565,6 +565,7 @@ const HotelReviewBooking = () => {
 
     setIsBooking(true);
     setBookingError(null);
+    setIsHoldBooking(forceHold); // Sync state with action
 
     // Track payment for auto-refund on failure
     const demandBookingId = `demand-${Date.now()}`;
@@ -804,7 +805,7 @@ const HotelReviewBooking = () => {
       ) {
         // --- PAYMENT INTERCEPTION ---
         // SKIP WALLET DEBIT IF HOLD BOOKING IS SELECTED
-        if (selectedPayment === 'wallet' && !isHoldBooking) {
+        if (selectedPayment === 'wallet' && !forceHold) {
           console.log('Phase 1.5: Processing Wallet Payment');
           if (walletBalance === null || walletBalance < totalAmount) {
             const errorMsg = `Insufficient wallet balance. Required: ₹${Math.round(totalAmount).toLocaleString()}, Available: ₹${walletBalance?.toLocaleString() || '0'}`;
@@ -937,7 +938,7 @@ const HotelReviewBooking = () => {
           const tjCommitPayload = {
             bookingId: tjBookingId,
             type: "HOTEL",
-            ...(isHoldBooking && { isHold: true }), // Flag for backend to handle Hold
+            ...( forceHold && { isHold: true }), // Flag for backend to handle Hold
             roomTravellerInfo: roomsToBook.map((_, roomIdx) => {
               const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
               const adults = searchRoom?.Adults || 1;
@@ -1005,7 +1006,21 @@ const HotelReviewBooking = () => {
               code: ["+91"]
             },
             propertyId: hotelData.id,
-            paymentInfos: [{ amount: finalNetPrice }]
+            // Pass extra info for DB storage
+            hotelName: hotelData.name,
+            hotelAddress: hotelData.address,
+            city: hotelData.city,
+            hotelImage: hotelData.images?.[0] || hotelData.hotelImage,
+            starRating: hotelData.starRating || hotelData.rating,
+            checkIn: searchParams?.checkIn,
+            checkOut: searchParams?.checkOut,
+            amenities: hotelData.amenities,
+            images: hotelData.images,
+            roomName: roomsToBook[0]?.title || roomsToBook[0]?.roomName,
+            totalPrice: totalAmount,
+            currency: hotelData.currency || 'INR',
+            // Instant booking: include paymentInfos. Hold: omit.
+            ...((!isHoldBooking && !forceHold) && { paymentInfos: [{ amount: finalNetPrice }] })
           };
 
           // CRITICAL: Ensure the RoomSelection.RoomRate is also the markup-free price
@@ -1059,7 +1074,7 @@ const HotelReviewBooking = () => {
           navigate(`/hotels/booking-confirmed?bookingId=${bId}`, {
             state: {
               ...hotelData,
-              status: hotelData?.id?.startsWith('TJ:') ? 'PENDING' : 'CONFIRMED',
+              status: forceHold ? 'HELD' : (hotelData?.id?.startsWith('TJ:') ? 'PENDING' : 'CONFIRMED'),
               rateComments: finalComments, // top-level explicit field as extra fallback
               selectedRoom: {
                 ...selectedRoom,
@@ -2304,24 +2319,6 @@ const HotelReviewBooking = () => {
                 {/* Additional Markup and Discount */}
 
 
-                {/* Hold Toggle */}
-                {(onHoldAllowed || selectedRoom?.onHoldAllowed || roomsToBook[0]?.onHoldAllowed) && (
-                  <div className="mb-6 p-4 bg-purple-50/50 rounded-2xl border border-purple-100 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-purple-900">Hold this booking?</p>
-                      <p className="text-[10px] text-purple-600 font-medium">Secure the price now, pay later.</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        checked={isHoldBooking}
-                        onChange={(e) => setIsHoldBooking(e.target.checked)}
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
-                    </label>
-                  </div>
-                )}
 
                 {/* Payment Options */}
                 <div className="mb-5">
@@ -2354,6 +2351,23 @@ const HotelReviewBooking = () => {
                       </label>
                     ))}
                   </div>
+
+                  {/* Dedicated Hold Button below Wallet Balance - Only show if API allows it */}
+                  {onHoldAllowed && (
+                    <div className="mt-4">
+                      <button
+                        onClick={() => handleContinueBooking(true)}
+                        disabled={isBooking}
+                        className="w-full py-3 bg-purple-50 border border-purple-200 text-purple-700 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-purple-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                      >
+                        <Clock size={14} />
+                        Hold Booking
+                      </button>
+                      <p className="text-[9px] text-purple-400 mt-1.5 text-center font-medium">
+                        * No payment required now. Price secured for limited time.
+                      </p>
+                    </div>
+                  )}
                 </div>
                 <button
                   onClick={handleContinueBooking}
