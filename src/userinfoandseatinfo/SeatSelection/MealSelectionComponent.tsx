@@ -257,7 +257,7 @@ export default function MealSelectionComponent({
             )}
 
             {/* Meal selection summary */}
-            <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
+            {/* <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
                 <p className="text-sm text-blue-700 flex items-center gap-2">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -268,7 +268,7 @@ export default function MealSelectionComponent({
                     </span>
                     <span>item(s)</span>
                 </p>
-            </div>
+            </div> */}
 
             {/* Traveler Tabs */}
             {travelerCount > 1 && (
@@ -308,7 +308,7 @@ export default function MealSelectionComponent({
             )}
 
             {/* Meal selection per traveler summary for current segment */}
-            {currentSegmentIdForMeals && (
+            {/* {currentSegmentIdForMeals && (
                 <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
                     <p className="text-sm text-blue-700 flex items-center gap-2">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -323,7 +323,7 @@ export default function MealSelectionComponent({
                         <span>item(s) selected</span>
                     </p>
                 </div>
-            )}
+            )} */}
 
             {/* Meal options */}
             {currentSegmentMealOptions.map((meal: any, index: number) => {
