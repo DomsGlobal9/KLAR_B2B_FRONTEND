@@ -32,7 +32,7 @@ const formatDateTime = (dateTimeString) => {
   if (!dateTimeString) return 'N/A';
   return new Date(dateTimeString).toLocaleString('en-US', {
     month: 'long',
-    day: 'numeric',
+    day: 'numeric', 
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit'
@@ -64,18 +64,26 @@ const InsuranceBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => 
     );
   }
 
-  // Extract data from booking object
-  const travellers = booking?.travellers || [];
-  const totalAmount = booking?.amount || 0;
-  const bookingStatus = booking?.status || 'Unknown';
-  const bookingId = booking?.bookingId || booking?._id;
-  const createdAt = booking?.createdAt;
   
   // Extract policy benefits
-  const tjDetails = booking?.tjBookingDetailsResponse;
-  const insuranceInfo = tjDetails?.itemInfos?.INSURANCE?.iinfo;
+//   const tjDetails = booking?.tjBookingDetailsResponse;
+const tjDetails = booking?.tjBookingDetailsResponse?.order || booking?.order;
+ const insuranceInfo = booking?.tjBookingDetailsResponse?.itemInfos?.INSURANCE?.iinfo;
   const policyData = insuranceInfo?.pli?.[0]?.pi?.[0];
   const policyBenefits = policyData?.pbft || [];
+
+
+  
+  // Extract data from booking object
+//   const travellers = booking?.travellers || [];
+const travellers = tjDetails?.travellerInfo || booking?.travellers || [];
+//   const totalAmount = booking?.amount || 0;
+const totalAmount = tjDetails?.amount || booking?.amount || 0;
+  const bookingStatus = booking?.status || tjDetails?.status || 'Unknown';
+  const bookingId = booking?.bookingId || booking?._id;
+  const createdAt = booking?.createdAt;
+
+
   
   const insuranceBenefits = policyBenefits.filter(b => b.type === 'INSURANCE_BENEFIT');
   const assistanceBenefits = policyBenefits.filter(b => b.type === 'ASSISTANCE_BENEFIT');

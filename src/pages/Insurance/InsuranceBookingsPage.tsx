@@ -1,4 +1,3 @@
-// InsuranceBookingsPage.jsx
 import React, { useState, useEffect } from 'react';
 import InsuranceBookingCard from './insuranceBookingComponent/InsuranceBookingCard';
 import InsuranceBookingDetailsModal from './insuranceBookingComponent/InsuranceBookingDetailsModal';
@@ -20,7 +19,6 @@ const InsuranceBookingsPage = () => {
     { id: 'cancelled', label: 'Cancelled' },
   ];
 
-  // Fetch insurance bookings from API
   useEffect(() => {
     fetchInsuranceBookings();
   }, []);
@@ -30,9 +28,7 @@ const InsuranceBookingsPage = () => {
     setError(null);
     try {
       const response = await getInsuranceBookings();
-      console.log('Insurance bookings response:', response);
       
-      // Handle different response structures
       if (response?.status === true && response?.body?.bookings) {
         setBookings(response.body.bookings);
         setPagination(response.body.pagination);
@@ -61,18 +57,12 @@ const InsuranceBookingsPage = () => {
 
   const getFilteredBookings = () => {
     if (!bookings.length) return [];
-
     switch (subTab) {
-      case 'all':
-        return bookings;
-      case 'initiated':
-        return bookings.filter(b => getStatus(b) === 'initiated');
-      case 'completed':
-        return bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'confirmed');
-      case 'cancelled':
-        return bookings.filter(b => getStatus(b) === 'cancelled');
-      default:
-        return bookings;
+      case 'all': return bookings;
+      case 'initiated': return bookings.filter(b => getStatus(b) === 'initiated');
+      case 'completed': return bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'confirmed' || getStatus(b) === 'completed');
+      case 'cancelled': return bookings.filter(b => getStatus(b) === 'cancelled');
+      default: return bookings;
     }
   };
 
@@ -80,7 +70,7 @@ const InsuranceBookingsPage = () => {
     return {
       all: bookings.length || 0,
       initiated: bookings.filter(b => getStatus(b) === 'initiated').length || 0,
-      completed: bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'confirmed').length || 0,
+      completed: bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'confirmed' || getStatus(b) === 'completed').length || 0,
       cancelled: bookings.filter(b => getStatus(b) === 'cancelled').length || 0,
     };
   };
@@ -89,30 +79,27 @@ const InsuranceBookingsPage = () => {
   const counts = getCounts();
 
   const handleViewDetails = async (booking) => {
-    console.log('Opening details for booking:', booking);
-    
-    // First, show the modal with the existing booking data
     setIsModalOpen(true);
-    setSelectedBooking(booking); // Show modal with current data immediately
+    setSelectedBooking(booking); // Show initial data immediately
     
     try {
-      const bookingId = booking?.bookingId || booking?._id;
-      console.log("100 InsuranceBookingsPage handleViewDetails bookingId:", bookingId);
-      if (bookingId) {
-        console.log('Fetching detailed data for bookingId:', bookingId);
-        const detailedBooking = await getInsuranceBookingById(bookingId);
-        console.log('Detailed booking response:', detailedBooking);
-        
-        // Update with detailed data when available
-        const detailedData = detailedBooking?.data || detailedBooking;
+      // FIX: Prioritize _id (Mongo ID) over bookingId for the API call
+      const mongoId = booking?._id;
+      
+      if (mongoId) {
+        console.log('Fetching detailed data using Mongo ID:', mongoId);
+        const response = await getInsuranceBookingById(mongoId);
+        // const detailedData = response?.data || response;
+        const detailedData = response?.body || response?.data || response;
         if (detailedData) {
           setSelectedBooking(detailedData);
         }
+      } else {
+        console.warn('Mongo _id not found on booking object. Using existing data.');
       }
     } catch (error) {
       console.error('Error fetching detailed booking:', error);
-      // Keep the original booking data - don't close the modal
-      // Modal already showing with original data
+      // Fallback: the modal stays open with the 'booking' data passed from the card
     }
   };
 
@@ -134,7 +121,6 @@ const InsuranceBookingsPage = () => {
 
   return (
     <div className="animate-fadeIn">
-      {/* Sub-tabs Navigation with Counts */}
       <div className="mb-6">
         <div className="border-b border-gray-200 flex-1">
           <nav className="flex space-x-6">
@@ -151,9 +137,7 @@ const InsuranceBookingsPage = () => {
                 {tab.label}
                 {counts[tab.id] > 0 && (
                   <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
-                    subTab === tab.id
-                      ? 'bg-blue-100 text-blue-600'
-                      : 'bg-gray-100 text-gray-600'
+                    subTab === tab.id ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
                   }`}>
                     {counts[tab.id]}
                   </span>
@@ -164,7 +148,6 @@ const InsuranceBookingsPage = () => {
         </div>
       </div>
 
-      {/* Loading State */}
       {loading && (
         <div className="text-center py-12">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
@@ -172,22 +155,17 @@ const InsuranceBookingsPage = () => {
         </div>
       )}
 
-      {/* Error State */}
       {error && !loading && (
         <div className="text-center py-12 bg-white rounded-lg">
           <div className="text-6xl mb-4">⚠️</div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button 
-            onClick={fetchInsuranceBookings} 
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-          >
+          <button onClick={fetchInsuranceBookings} className="px-6 py-3 bg-blue-600 text-white rounded-lg">
             Try Again
           </button>
         </div>
       )}
 
-      {/* Content Area */}
       {!loading && !error && (
         <>
           {filteredBookings.length > 0 ? (
@@ -210,7 +188,7 @@ const InsuranceBookingsPage = () => {
                   ? "You haven't purchased any insurance policies yet." 
                   : `No ${subTab} insurance records found.`}
               </p>
-              <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <button className="px-6 py-3 bg-blue-600 text-white rounded-lg transition-colors">
                 Explore Insurance Plans
               </button>
             </div>
@@ -218,7 +196,6 @@ const InsuranceBookingsPage = () => {
         </>
       )}
 
-      {/* Modal */}
       {isModalOpen && selectedBooking && (
         <InsuranceBookingDetailsModal
           booking={selectedBooking}
