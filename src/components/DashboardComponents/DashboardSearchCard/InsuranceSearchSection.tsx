@@ -207,9 +207,9 @@ const InsuranceSearchSection: React.FC = () => {
     startDate: '',
     endDate: '',
     travellerDetails: [{ dob: '', age: '22' }],
-    region: 'Worldwide excl US & Canada',
-    duration: '45 Days',
-    coverageDuration: '180',
+    region: '',
+    duration: '',
+    coverageDuration: '',
   });
 
   const handleInputChange = (field: keyof FormData, value: string | number) => {
@@ -286,6 +286,7 @@ const InsuranceSearchSection: React.FC = () => {
     try {
       const payload = buildIsqPayload();
       const response = await searchInsurancePackages(payload);
+      console.log("289 InsuranceSearchSection - Search Response:", response);
 
       if (response) {
         navigate('/insurance/search', { state: response });

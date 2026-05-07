@@ -38,19 +38,19 @@ const KlarTravellerDossier: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
   const [travellers, setTravellers] = useState<TravellerData[]>([
-    {
-      id: 1,
-      firstName: '',
-      lastName: '',
-      dob: '',
-      gender: '',
-      passportNumber: '',
-      nomineeName: '',
-      relationship: 'Legal Heir',
-      mobile: '',
-      email: '',
-      passportFile: null,
-    },
+    // {
+    //   id: 1,
+    //   firstName: '',
+    //   lastName: '',
+    //   dob: '',
+    //   gender: '',
+    //   passportNumber: '',
+    //   nomineeName: '',
+    //   relationship: 'Legal Heir',
+    //   mobile: '',
+    //   email: '',
+    //   passportFile: null,
+    // },
   ]);
 
   const handleInputChange = (id: number, field: keyof TravellerData, value: any) => {
@@ -75,6 +75,32 @@ const KlarTravellerDossier: React.FC = () => {
       },
     ]);
   };
+
+
+  React.useEffect(() => {
+  const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
+  const reviewTravellers = planInfo?.iti || [];
+
+  if (reviewTravellers.length > 0) {
+    // Generate the correct number of empty form objects based on the search
+    const initialTravellers = reviewTravellers.map((rev: any, index: number) => ({
+      id: index + 1,
+      firstName: '',
+      lastName: '',
+      dob: rev.dob || '', // If you have DOB from search, pre-fill it
+      gender: '',
+      passportNumber: '',
+      nomineeName: '',
+      relationship: 'Legal Heir',
+      mobile: '',
+      email: '',
+      passportFile: null,
+    }));
+    setTravellers(initialTravellers);
+  }
+}, [reviewData]);
+
+
 
   const removeTraveller = (id: number) => {
     if (travellers.length > 1) {
@@ -211,6 +237,9 @@ const KlarTravellerDossier: React.FC = () => {
   if (!selectedPlan) {
     return <div className="p-20 text-center">Invalid Session. Please start a new search.</div>;
   }
+
+
+  
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] pb-20 font-sans text-[#1A2B3D]">
