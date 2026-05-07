@@ -65,7 +65,8 @@ const KlarTravellerDossier: React.FC = () => {
 
   React.useEffect(() => {
   const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
-  const reviewTravellers = planInfo?.iti || [];
+  // const reviewTravellers = planInfo?.iti || [];
+  const reviewTravellers = planInfo?.iti || reviewData?.isq?.iti || [];
 
   if (reviewTravellers.length > 0) {
     // Generate the correct number of empty form objects based on the search
@@ -74,7 +75,7 @@ const KlarTravellerDossier: React.FC = () => {
       firstName: '',
       lastName: '',
       dob: rev.dob || '', 
-      gender: '',
+      gender: rev.gen === 'M' ? 'Male' : rev.gen === 'F' ? 'Female' : '',
       passportNumber: '',
       nomineeName: '',
       relationship: 'Legal Heir',
