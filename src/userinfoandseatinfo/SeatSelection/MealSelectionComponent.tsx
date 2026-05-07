@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Utensils } from 'lucide-react';
 
 const storeMealCodeMapping = (mealId: string, airlineCode: string) => {
@@ -72,6 +72,9 @@ export default function MealSelectionComponent({
     allFlights: allFlightsProp
 }: MealSelectionComponentProps) {
 
+    const [mealSelectionWarning, setMealSelectionWarning] = useState<string | null>(null);
+
+
     useEffect(() => {
         if (travelerCount > 0 && availableSegments.length > 0) {
             setSelectedMealsPerTravelerPerSegment(prev => {
@@ -104,21 +107,27 @@ export default function MealSelectionComponent({
             }
 
             const currentCount = newSelections[travelerIndex][segmentId][mealId] || 0;
+            const hasAnySelection = Object.values(newSelections[travelerIndex][segmentId] || {}).some((count: any) => count > 0);
 
             if (increment) {
-                newSelections[travelerIndex][segmentId][mealId] = currentCount + 1;
+                if (hasAnySelection && currentCount === 0) {
+                    setMealSelectionWarning(`Traveler ${travelerIndex + 1} can only select one meal per flight segment. Please remove the current selection first.`);
+                    setTimeout(() => setMealSelectionWarning(null), 3000);
+                    return prev;
+                }
+
+                setMealSelectionWarning(null);
+                newSelections[travelerIndex][segmentId][mealId] = 1;
                 if (airlineCode) {
                     storeMealCodeMapping(mealId, airlineCode);
                 }
             } else {
-                if (currentCount <= 1) {
-                    delete newSelections[travelerIndex][segmentId][mealId];
-                    removeMealCodeMapping(mealId);
-                    if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
-                        delete newSelections[travelerIndex][segmentId];
-                    }
-                } else {
-                    newSelections[travelerIndex][segmentId][mealId] = currentCount - 1;
+                setMealSelectionWarning(null);
+                delete newSelections[travelerIndex][segmentId][mealId];
+                removeMealCodeMapping(mealId);
+
+                if (Object.keys(newSelections[travelerIndex][segmentId]).length === 0) {
+                    delete newSelections[travelerIndex][segmentId];
                 }
             }
 
@@ -235,6 +244,15 @@ export default function MealSelectionComponent({
                             );
                         })}
                     </div>
+                </div>
+            )}
+
+            {mealSelectionWarning && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {mealSelectionWarning}
                 </div>
             )}
 
@@ -374,7 +392,7 @@ export default function MealSelectionComponent({
                                 <>
                                     <div className={`flex items-center gap-1 bg-white px-3 py-1.5 rounded-full border ${isFree ? 'border-green-200' : 'border-gray-200'}`}>
                                         <Utensils className={`w-4 h-4 ${isFree ? 'text-green-500' : 'text-orange-500'}`} />
-                                        <span className="text-sm font-bold text-gray-700 mx-1">{quantity}</span>
+                                        <span className="text-sm font-bold text-gray-700 mx-1">1</span>
                                         <span className="text-xs text-gray-500">selected</span>
                                     </div>
                                     <button
@@ -386,16 +404,20 @@ export default function MealSelectionComponent({
                                     </button>
                                 </>
                             )}
-                            <button
-                                onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForMeals, airlineCode)}
-                                className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
-                                    ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600'
-                                    : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600'
-                                    }`}
-                                title="Add"
-                            >
-                                <span className="relative z-10">+</span>
-                            </button>
+
+                            {/* Only show Add button if no meal is selected for this traveler on this segment */}
+                            {!isSelected && (
+                                <button
+                                    onClick={() => updateMealCount(mealId, true, currentSegmentIdForMeals, selectedTravelerForMeals, airlineCode)}
+                                    className={`relative w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl ${isFree
+                                        ? 'bg-gradient-to-br from-green-400 to-emerald-500 text-white hover:from-green-500 hover:to-emerald-600'
+                                        : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white hover:from-emerald-500 hover:to-teal-600'
+                                        }`}
+                                    title="Add"
+                                >
+                                    <span className="relative z-10">+</span>
+                                </button>
+                            )}
                         </div>
                     </div>
                 );
