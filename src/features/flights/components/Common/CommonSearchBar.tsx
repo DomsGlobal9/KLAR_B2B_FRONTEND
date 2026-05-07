@@ -200,26 +200,26 @@ export default function CommonSearchBarEnhanced({
   };
 
   const totalTravelers = paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT;
-const displayCabinClass = cabinClass || 'Economy';
-const travelersLabel = `${totalTravelers} ${totalTravelers === 1 ? 'Pax' : 'Pax'}, ${displayCabinClass.charAt(0) + displayCabinClass.slice(1).toLowerCase().replace('_', ' ')}, ${fareType || 'Regular'}`;
+  const displayCabinClass = cabinClass || 'Economy';
+  const travelersLabel = `${totalTravelers} ${totalTravelers === 1 ? 'Pax' : 'Pax'}, ${displayCabinClass.charAt(0) + displayCabinClass.slice(1).toLowerCase().replace('_', ' ')}, ${fareType || 'Regular'}`;
 
-const getMultiCitySummary = () => {
-  if (tripType !== 'multicity') return null;
-  
-  const segmentCount = segments.length;
-  const firstSegment = segments[0];
-  const lastSegment = segments[segments.length - 1];
-  
-  if (!firstSegment?.from || !lastSegment?.to) return `${segmentCount} Segments`;
-  
-  const fromCity = firstSegment.from.split('(')[0].trim();
-  const toCity = lastSegment.to.split('(')[0].trim();
-  return `${fromCity} → ${toCity} (${segmentCount} Segments)`;
-};
+  const getMultiCitySummary = () => {
+    if (tripType !== 'multicity') return null;
 
- useEffect(() => {
-  console.log('Current values:', { cabinClass, fareType, paxInfo, travelersLabel });
-}, [cabinClass, fareType, paxInfo, travelersLabel]);
+    const segmentCount = segments.length;
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+
+    if (!firstSegment?.from || !lastSegment?.to) return `${segmentCount} Segments`;
+
+    const fromCity = firstSegment.from.split('(')[0].trim();
+    const toCity = lastSegment.to.split('(')[0].trim();
+    return `${fromCity} → ${toCity} (${segmentCount} Segments)`;
+  };
+
+  useEffect(() => {
+    console.log('Current values:', { cabinClass, fareType, paxInfo, travelersLabel });
+  }, [cabinClass, fareType, paxInfo, travelersLabel]);
 
   const formatDisplayDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -247,40 +247,91 @@ const getMultiCitySummary = () => {
 
             <div className="h-12 w-px bg-gray-300"></div>
 
-            {/* From */}
-            <div className="flex-1">
-              <div className="text-xs font-medium text-gray-600 mb-2">From</div>
-              <div className="text-sm font-medium">{from}</div>
-            </div>
-
-            {/* Swap Button */}
-            <div className="flex-shrink-0 p-2 rounded-full bg-red-500 text-grey-500" aria-label="Swap origin and destination">
-              <ArrowRightLeft className="w-4 h-4" />
-            </div>
-
-            {/* To */}
-            <div className="flex-1">
-              <div className="text-xs font-medium text-gray-600 mb-2">To</div>
-              <div className="text-sm font-medium">{to}</div>
-            </div>
-
-            <div className="h-12 w-px bg-gray-300"></div>
-
-            {/* Departure */}
-            <div className="flex-shrink-0 w-32">
-              <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
-              <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
-            </div>
-
-            <div className="h-12 w-px bg-gray-300"></div>
-
-            {/* Return */}
-            <div className="flex-shrink-0 w-24">
-              <div className="text-xs font-medium text-gray-600 mb-2">Return</div>
-              <div className="text-sm font-medium">
-                {tripType === 'return' && returnDate ? formatDisplayDate(returnDate) : 'No'}
+            {/* Route Information - Different for Multi City */}
+            {tripType === 'multicity' ? (
+              <div className="flex-1 min-w-0 pl-12">
+                <div className="text-xs font-medium text-gray-600 mb-2">Route</div>
+                <div className="space-y-1">
+                  {segments.map((seg, idx) => {
+                    if (!seg.from || !seg.to) return null;
+                    const fromCity = seg.from.split('(')[0].trim();
+                    const toCity = seg.to.split('(')[0].trim();
+                    const fromCode = seg.from.match(/\(([^)]+)\)/)?.[1] || '';
+                    const toCode = seg.to.match(/\(([^)]+)\)/)?.[1] || '';
+                    return (
+                      <div key={idx} className="text-sm">
+                        <span className="font-medium">{idx + 1}.</span>
+                        <span className="ml-2">
+                          {fromCode || fromCity} → {toCode || toCity}
+                        </span>
+                        {seg[idx]?.date && (
+                          <span className="text-xs text-gray-500 ml-2">
+                            ({formatDisplayDate(seg.date)})
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="flex-1">
+                  <div className="text-xs font-medium text-gray-600 mb-2">From</div>
+                  <div className="text-sm font-medium">{from || 'Not selected'}</div>
+                </div>
+
+                <div className="flex-shrink-0 p-2 rounded-full bg-red-500 text-white cursor-pointer hover:bg-red-600 transition-colors"
+                  onClick={handleSwapLocations}
+                  aria-label="Swap origin and destination">
+                  <ArrowRightLeft className="w-4 h-4" />
+                </div>
+
+                <div className="flex-1">
+                  <div className="text-xs font-medium text-gray-600 mb-2">To</div>
+                  <div className="text-sm font-medium">{to || 'Not selected'}</div>
+                </div>
+              </>
+            )}
+
+            <div className="h-12 w-px bg-gray-300"></div>
+
+            {/* Date Information */}
+            {tripType === 'multicity' ? (
+              <div className="flex-shrink-0 w-56 ml-10">
+                <div className="text-xs font-medium text-gray-600 mb-2">Travel Dates</div>
+                <div className="space-y-1">
+                  {segments.map((seg, idx) => {
+                    if (!seg.date) return null;
+                    return (
+                      <div key={idx} className="text-sm">
+                        <span className="font-medium">{idx + 1}.</span>
+                        <span className="ml-2">{formatDisplayDate(seg.date)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : tripType === 'return' ? (
+              <>
+                <div className="flex-shrink-0 w-32">
+                  <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
+                  <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+                </div>
+                <div className="h-12 w-px bg-gray-300"></div>
+                <div className="flex-shrink-0 w-24">
+                  <div className="text-xs font-medium text-gray-600 mb-2">Return</div>
+                  <div className="text-sm font-medium">
+                    {returnDate ? formatDisplayDate(returnDate) : 'Not selected'}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex-shrink-0 w-32">
+                <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
+                <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+              </div>
+            )}
 
             <div className="h-12 w-px bg-gray-300"></div>
 
