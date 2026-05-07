@@ -94,6 +94,8 @@ export default function SeatSelection({
   const [baggageSegments, setBaggageSegments] = useState<string[]>([]);
   const [isConnectingFlight, setIsConnectingFlight] = useState(false);
   const [isMultiCity, setIsMultiCity] = useState(false);
+  const [mealOnlySegments, setMealOnlySegments] = useState<string[]>([]);
+  const [baggageOnlySegments, setBaggageOnlySegments] = useState<string[]>([]);
 
   const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: string } }>({});
 
@@ -222,13 +224,14 @@ export default function SeatSelection({
     setCurrentSegmentIdForMeals(segmentIds[0]);
     setCurrentSegmentIdForBaggage(segmentIds[0]);
 
-    // Only set if availableSegments is empty (don't override seat map segments)
+    // DON'T set availableSegments here - let seat map API set it
+    // Only set it if seat map API hasn't set it yet
     setAvailableSegments(prev => {
       if (prev.length === 0) {
-        console.log('Setting availableSegments from price data:', segmentIds);
+        console.log('Setting availableSegments from price data (fallback):', segmentIds);
         return segmentIds;
       }
-      console.log('Keeping existing availableSegments:', prev);
+      console.log('Keeping existing availableSegments from seat map:', prev);
       return prev;
     });
   }, []);
@@ -371,6 +374,7 @@ export default function SeatSelection({
               updated[i] = {};
             }
             availableSegments.forEach(segmentId => {
+              // Only add if not already present (preserve existing selections)
               if (updated[i][segmentId] === undefined) {
                 updated[i][segmentId] = '';
               }
@@ -723,14 +727,18 @@ export default function SeatSelection({
         sessionStorage.setItem('baggageBySegment', JSON.stringify(baggageMapLocal));
 
         // Update available segments with all segments from API
+        // if (uniqueSegmentIds.length > 0) {
+        //   console.log("🔄 Updating availableSegments with:", uniqueSegmentIds);
+        //   setAvailableSegments(prev => {
+        //     const merged = [...new Set([...prev, ...uniqueSegmentIds])];
+        //     console.log("  - Previous availableSegments:", prev);
+        //     console.log("  - New availableSegments:", merged);
+        //     return merged;
+        //   });
+        // }
+
         if (uniqueSegmentIds.length > 0) {
-          console.log("🔄 Updating availableSegments with:", uniqueSegmentIds);
-          setAvailableSegments(prev => {
-            const merged = [...new Set([...prev, ...uniqueSegmentIds])];
-            console.log("  - Previous availableSegments:", prev);
-            console.log("  - New availableSegments:", merged);
-            return merged;
-          });
+          console.log("📊 Meal/Baggage segments found (NOT updating availableSegments):", uniqueSegmentIds);
         }
 
         // Set meal segments and baggage segments
@@ -738,6 +746,12 @@ export default function SeatSelection({
         const baggageSegIds = Object.keys(baggageMapLocal);
         setMealSegments(mealSegIds);
         setBaggageSegments(baggageSegIds);
+
+        setMealOnlySegments(mealSegIds);
+        setBaggageOnlySegments(baggageSegIds);
+
+        sessionStorage.setItem('mealOnlySegments', JSON.stringify(mealSegIds));
+        sessionStorage.setItem('baggageOnlySegments', JSON.stringify(baggageSegIds));
 
         // Set current segments if not already set
         if (mealSegIds.length > 0 && !currentSegmentIdForMeals) {
@@ -837,13 +851,9 @@ export default function SeatSelection({
     try {
       console.log('🔍 Processing seat map data from API:', apiResponse);
 
-      // Reset error state
       setSeatApiError(false);
-
-      // Clear any error flag from sessionStorage
       sessionStorage.removeItem('seatMapError');
 
-      // Check if apiResponse is valid
       if (!apiResponse) {
         console.error('❌ No API response provided');
         setSeats([]);
@@ -851,7 +861,6 @@ export default function SeatSelection({
         return;
       }
 
-      // Check if the response has success flag and it's false
       if (apiResponse.success === false) {
         console.error('❌ API returned success: false');
         setSeats([]);
@@ -885,13 +894,13 @@ export default function SeatSelection({
         return;
       }
 
-      const segmentIds = Object.keys(tripSeatMapData);
-      console.log(`📊 Found ${segmentIds.length} segments:`, segmentIds);
+      const seatMapSegmentIds = Object.keys(tripSeatMapData);
+      console.log(`📊 Found ${seatMapSegmentIds.length} segments from seat map API:`, seatMapSegmentIds);
 
       const allSeatMaps: { [segmentId: string]: Seat[] } = {};
 
       // Process each segment
-      segmentIds.forEach((segmentId) => {
+      seatMapSegmentIds.forEach((segmentId) => {
         const segmentData = tripSeatMapData[segmentId];
         console.log(`📊 Processing segment ${segmentId}`);
 
@@ -946,6 +955,8 @@ export default function SeatSelection({
           });
           allSeatMaps[segmentId] = sortedSeats;
           console.log(`✅ Segment ${segmentId}: ${sortedSeats.length} seats processed`);
+        } else {
+          console.warn(`⚠️ No valid seats found for segment ${segmentId}`);
         }
       });
 
@@ -959,18 +970,23 @@ export default function SeatSelection({
       console.log('🎯 Setting allSegmentsSeatMaps with keys:', Object.keys(allSeatMaps));
       setAllSegmentsSeatMaps(allSeatMaps);
 
-      // IMPORTANT: Set available segments
-      const segmentsToSet = Object.keys(allSeatMaps);
-      console.log('🎯 Setting availableSegments to:', segmentsToSet);
-      setAvailableSegments(segmentsToSet);
+      // IMPORTANT: Set availableSegments to ONLY seat map segments (replace, don't merge)
+      const segmentsFromSeatMap = Object.keys(allSeatMaps);
+      console.log('🎯 Setting availableSegments to ONLY seat map segments:', segmentsFromSeatMap);
+      setAvailableSegments(segmentsFromSeatMap);
 
-      const firstSegmentId = segmentsToSet[0];
-      if (firstSegmentId && allSeatMaps[firstSegmentId]) {
-        console.log(`🎯 Setting currentSegmentId to: ${firstSegmentId}`);
-        setCurrentSegmentId(firstSegmentId);
-        setCurrentSegmentIdForMeals(firstSegmentId);
-        setCurrentSegmentIdForBaggage(firstSegmentId);
-        setSeats(allSeatMaps[firstSegmentId]);
+      // Store in sessionStorage for consistency
+      sessionStorage.setItem('availableSegmentsFromSeatMap', JSON.stringify(segmentsFromSeatMap));
+      sessionStorage.setItem('seatMapSegments', JSON.stringify(segmentsFromSeatMap));
+
+      // Set current segment to the first segment with seat map
+      const firstSegmentWithSeatMap = segmentsFromSeatMap[0];
+      if (firstSegmentWithSeatMap && allSeatMaps[firstSegmentWithSeatMap]) {
+        console.log(`🎯 Setting currentSegmentId to: ${firstSegmentWithSeatMap}`);
+        setCurrentSegmentId(firstSegmentWithSeatMap);
+        setSeats(allSeatMaps[firstSegmentWithSeatMap]);
+      } else {
+        console.warn('⚠️ No valid first segment found to set as current');
       }
 
     } catch (error) {
@@ -1997,7 +2013,7 @@ export default function SeatSelection({
               {activeSubTab === 'baggage' && (
                 <BaggageSelectionComponent
                   travelerCount={travelerCount}
-                  availableSegments={availableSegments}
+                  availableSegments={baggageOnlySegments}
                   currentSegmentIdForBaggage={currentSegmentIdForBaggage}
                   setCurrentSegmentIdForBaggage={setCurrentSegmentIdForBaggage}
                   selectedTravelerForBaggage={selectedTravelerForBaggage}
@@ -2018,7 +2034,7 @@ export default function SeatSelection({
               {activeSubTab === 'meal' && (
                 <MealSelectionComponent
                   travelerCount={travelerCount}
-                  availableSegments={availableSegments}
+                  availableSegments={mealOnlySegments}
                   currentSegmentIdForMeals={currentSegmentIdForMeals}
                   setCurrentSegmentIdForMeals={setCurrentSegmentIdForMeals}
                   selectedTravelerForMeals={selectedTravelerForMeals}
