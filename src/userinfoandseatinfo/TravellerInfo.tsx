@@ -10,7 +10,7 @@ import ActionButtons from './TravellerInfo/ActionButtons';
 import Loader from './TravellerInfo/Loader';
 import GSTInfoForm from './TravellerInfo/GSTInfoForm';
 import EmergencyContactForm from './TravellerInfo/EmergencyContactForm';
-import { getSeatDetails, initLocalBooking } from '@/api/flightService.api';
+import { initLocalBooking } from '@/api/flightService.api';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -566,7 +566,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const travellerIds = bookingResponse.data.travellers.map((t: any) => t.travellerId);
         sessionStorage.setItem('travellerIds', JSON.stringify(travellerIds));
       }
-      console.log("^^^^^^^^^^^", JSON.stringify(bookingResponse, null, 2));
+
 
       // Store the response
       sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
@@ -585,40 +585,16 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
        */
       const responseBookingId = bookingResponse.data?.bookingId || finalBookingId;
       if (responseBookingId) {
-        try {
-          const seatMapResult = await getSeatDetails({ bookingId: responseBookingId });
-          console.log('=== SEAT MAP API RAW RESPONSE ===');
-          console.log('Full response:', JSON.stringify(seatMapResult, null, 2));
-
-          // Check if the API call was successful
-          if (seatMapResult && seatMapResult.success === true && seatMapResult.data && seatMapResult.data.tripSeatMap) {
-            // Store the raw response only if successful
-            sessionStorage.setItem('seatMapResponse', JSON.stringify(seatMapResult));
-            console.log('Stored seat map in sessionStorage');
-
-            // Also store the bookingId if available in response
-            if (seatMapResult.data?.bookingId) {
-              sessionStorage.setItem('bookingId', seatMapResult.data.bookingId);
-            }
-            // Remove error flag if it exists
-            sessionStorage.removeItem('seatMapError');
-          } else {
-            // API call returned error or empty data - clear existing seat map
-            console.error('Seat map API returned error or empty data:', seatMapResult);
-            sessionStorage.removeItem('seatMapResponse');
-            sessionStorage.setItem('seatMapError', 'true');
-          }
-        } catch (apiError) {
-          console.error('Seat map API failed:', apiError);
-          // Clear existing seat map data to prevent showing stale data
-          sessionStorage.removeItem('seatMapResponse');
-          sessionStorage.setItem('seatMapError', 'true');
-        }
-      } else {
-        // No booking ID - clear seat map data
-        sessionStorage.removeItem('seatMapResponse');
-        sessionStorage.setItem('seatMapError', 'true');
+        sessionStorage.setItem('bookingId', responseBookingId);
+        // REMOVED: getSeatDetails call - will be done in SeatSelection component
       }
+
+      // Remove the seatMapError flag setting code too
+      // Remove the entire try-catch block that called getSeatDetails
+
+      // Store other data as before
+      sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
+      sessionStorage.setItem('bookingInitResponse', JSON.stringify(bookingResponse));
 
       await new Promise(resolve => setTimeout(resolve, 500));
 

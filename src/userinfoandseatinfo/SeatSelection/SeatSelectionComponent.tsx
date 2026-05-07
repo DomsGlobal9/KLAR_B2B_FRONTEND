@@ -1,11 +1,12 @@
 // src/components/SeatSelection/SeatSelectionComponent.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Info, Armchair, Ticket, Plane, Users, ChevronRight, X, Check } from 'lucide-react';
 
 interface Seat {
   id: string;
   row: number;
   column: string;
+  columnNumber: number;
   status: 'available' | 'booked' | 'blocked' | 'free' | 'selected';
   price?: number;
   currency?: string;
@@ -67,29 +68,25 @@ export default function SeatSelectionComponent({
   const [selectedPriceSeat, setSelectedPriceSeat] = useState<Seat | null>(null);
   const [selectedSeatType, setSelectedSeatType] = useState<string>('all');
 
-  // Get unique columns from actual seat data
-  const getLeftColumns = (): string[] => {
+  // Helper function to get aisle position based on total columns
+  const getAislePosition = useCallback((totalColumns: number): number => {
+    // For 6 columns: aisle after column 3 (C)
+    // For 8 columns: aisle after column 4 (D)
+    // For 10 columns: aisle after column 5 (E)
+    if (totalColumns === 6) return 3;
+    if (totalColumns === 8) return 4;
+    if (totalColumns === 10) return 5;
+    return Math.floor(totalColumns / 2); // Default to middle
+  }, []);
+
+  // Get sorted unique columns from seat data
+  const getSortedColumns = useCallback((): string[] => {
     const columns = new Set<string>();
     externalSeats.forEach(seat => {
-      if (['A', 'B', 'C'].includes(seat.column)) {
-        columns.add(seat.column);
-      }
+      columns.add(seat.column);
     });
     return Array.from(columns).sort();
-  };
-
-  const getRightColumns = (): string[] => {
-    const columns = new Set<string>();
-    externalSeats.forEach(seat => {
-      if (['D', 'E', 'F'].includes(seat.column)) {
-        columns.add(seat.column);
-      }
-    });
-    return Array.from(columns).sort();
-  };
-
-  const leftColumns = getLeftColumns();
-  const rightColumns = getRightColumns();
+  }, [externalSeats]);
 
   const getExitRows = (): number[] => {
     return externalSeats
@@ -102,30 +99,68 @@ export default function SeatSelectionComponent({
 
   // Group seats by row for display (left and right sections)
   useEffect(() => {
-    const rowsMap = new Map<number, { left: Map<string, Seat>; right: Map<string, Seat> }>();
+    if (externalSeats.length === 0) return;
 
+    const rowsMap = new Map<number, Map<string, Seat>>();
+
+    // First, group all seats by row and column
     externalSeats.forEach(seat => {
       if (!rowsMap.has(seat.row)) {
-        rowsMap.set(seat.row, { left: new Map(), right: new Map() });
+        rowsMap.set(seat.row, new Map());
       }
-      const rowData = rowsMap.get(seat.row)!;
-      if (['A', 'B', 'C'].includes(seat.column)) {
-        rowData.left.set(seat.column, seat);
-      } else {
-        rowData.right.set(seat.column, seat);
-      }
+      const rowMap = rowsMap.get(seat.row)!;
+      rowMap.set(seat.column, seat);
     });
 
-    const sortedRows = Array.from(rowsMap.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([row, { left, right }]) => ({
-        row,
-        leftSeats: leftColumns.map(col => left.get(col) || null),
-        rightSeats: rightColumns.map(col => right.get(col) || null)
-      }));
+    const allColumns = getSortedColumns();
+
+    // Convert to array format for rendering
+    const sortedRows = Array.from(rowsMap.keys())
+      .sort((a, b) => a - b)
+      .map(row => {
+        const rowMap = rowsMap.get(row)!;
+        const seatsInOrder = allColumns.map(col => rowMap.get(col) || null);
+
+        // Dynamic splitting
+        const aislePos = getAislePosition(allColumns.length);
+        const leftSeats = seatsInOrder.slice(0, aislePos);
+        const rightSeats = seatsInOrder.slice(aislePos);
+
+        return {
+          row,
+          leftSeats,
+          rightSeats
+        };
+      });
 
     setSeatRows(sortedRows);
-  }, [externalSeats, leftColumns, rightColumns]);
+  }, [externalSeats, getSortedColumns, getAislePosition]);
+
+  const renderColumnHeaders = () => {
+    const columns = getSortedColumns();
+    const aislePos = getAislePosition(columns.length);
+
+    return (
+      <div className="flex items-center justify-center gap-4 mb-2">
+        <div className="w-8"></div> {/* Spacer for row numbers */}
+        <div className="flex gap-2">
+          {columns.slice(0, aislePos).map(col => (
+            <div key={col} className="w-14 text-center text-xs font-semibold text-gray-500">
+              {col}
+            </div>
+          ))}
+        </div>
+        <div className="w-12"></div> {/* Aisle spacer */}
+        <div className="flex gap-2">
+          {columns.slice(aislePos).map(col => (
+            <div key={col} className="w-14 text-center text-xs font-semibold text-gray-500">
+              {col}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   // Update selected seat prices when selections change
   useEffect(() => {
@@ -187,12 +222,10 @@ export default function SeatSelectionComponent({
   const getSeatIcon = (seat: Seat | null, isSelectedForCurrentTraveler: boolean, isSelectedByOther: boolean) => {
     if (!seat) return null;
 
-    // Show booked icon for booked seats
     if (seat.status === 'booked') {
       return <X className="w-5 h-5 text-gray-500" strokeWidth={1.5} />;
     }
 
-    // Show blocked icon for blocked seats
     if (seat.status === 'blocked') {
       return <X className="w-5 h-5 text-gray-400" strokeWidth={1.5} />;
     }
@@ -593,7 +626,7 @@ export default function SeatSelectionComponent({
         </div>
       </div>
 
-      {/* Seat Map - 2x2 Layout Like Template */}
+      {/* Seat Map */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-5 py-3">
@@ -604,6 +637,11 @@ export default function SeatSelectionComponent({
             </div>
             <div className="text-xs opacity-75">Front → Rear</div>
           </div>
+        </div>
+
+        {/* Column Headers */}
+        <div className="px-4 pt-4">
+          {renderColumnHeaders()}
         </div>
 
         {/* Seat Map Body */}
@@ -625,11 +663,29 @@ export default function SeatSelectionComponent({
                   <div className="flex items-center justify-center mb-1">
                     <div className="flex gap-4 w-full max-w-md">
                       <div className="flex-1 text-center text-[10px] font-medium text-blue-600">
-                        {rowData.leftSeats.map(seat => seat?.price && seat.price > 0 && seat.status !== 'selected' && !isSeatDisabled(seat) ? `₹${seat.price}` : seat?.price === 0 && !isSeatDisabled(seat) ? 'Free' : '')}
+                        {rowData.leftSeats.map((seat, idx) => {
+                          if (!seat) return null;
+                          if (seat.price && seat.price > 0 && seat.status !== 'selected' && !isSeatDisabled(seat)) {
+                            return <span key={idx}>₹{seat.price}</span>;
+                          }
+                          if (seat.price === 0 && !isSeatDisabled(seat)) {
+                            return <span key={idx} className="text-green-600">Free</span>;
+                          }
+                          return null;
+                        })}
                       </div>
-                      <div className="w-16"></div>
+                      <div className="w-12"></div>
                       <div className="flex-1 text-center text-[10px] font-medium text-blue-600">
-                        {rowData.rightSeats.map(seat => seat?.price && seat.price > 0 && seat.status !== 'selected' && !isSeatDisabled(seat) ? `₹${seat.price}` : seat?.price === 0 && !isSeatDisabled(seat) ? 'Free' : '')}
+                        {rowData.rightSeats.map((seat, idx) => {
+                          if (!seat) return null;
+                          if (seat.price && seat.price > 0 && seat.status !== 'selected' && !isSeatDisabled(seat)) {
+                            return <span key={idx}>₹{seat.price}</span>;
+                          }
+                          if (seat.price === 0 && !isSeatDisabled(seat)) {
+                            return <span key={idx} className="text-green-600">Free</span>;
+                          }
+                          return null;
+                        })}
                       </div>
                     </div>
                   </div>
@@ -638,10 +694,10 @@ export default function SeatSelectionComponent({
                   <div className="flex items-center justify-center gap-4">
                     <span className="text-sm font-bold text-gray-400 w-8">{rowData.row}</span>
 
-                    {/* Left Side Seats */}
+                    {/* Left side seats */}
                     <div className="flex gap-2">
                       {rowData.leftSeats.map((seat, idx) => {
-                        if (!seat) return <div key={idx} className="w-16 h-16"></div>;
+                        if (!seat) return <div key={idx} className="w-14 h-14"></div>;
 
                         const isSelectedForCurrentTraveler =
                           selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId] === seat.id;
@@ -661,20 +717,13 @@ export default function SeatSelectionComponent({
                             onDoubleClick={(e) => handlePriceClick(seat, e)}
                             disabled={isSeatDisabled(seat) || isSelectedByOther}
                             title={seat.status === 'booked' ? 'Already Booked' : seat.status === 'blocked' ? 'Blocked' : `Seat ${seat.id}`}
-                            className={`
-    w-16 h-16 ${getSeatClassName(seat, isSelectedForCurrentTraveler, isSelectedByOther)}
-    ${seat.isWindow ? 'border-l-4 border-l-blue-400' : ''}
-    ${seat.isAisle ? 'border-r-2 border-r-gray-400' : ''}
-  `}
+                            className={`w-14 h-14 ${getSeatClassName(seat, isSelectedForCurrentTraveler, isSelectedByOther)}`}
                           >
                             <div className="flex flex-col items-center justify-center">
                               {getSeatIcon(seat, isSelectedForCurrentTraveler, isSelectedByOther)}
                               <span className="text-sm font-bold mt-1">{seat.id}</span>
-                              {seat.price !== undefined && seat.price > 0 && !isSelectedForCurrentTraveler && seat.status !== 'selected' && seat.status !== 'booked' && (
+                              {seat.price !== undefined && seat.price > 0 && !isSelectedForCurrentTraveler && seat.status !== 'selected' && (
                                 <span className="text-[10px] text-blue-600 mt-0.5">₹{seat.price}</span>
-                              )}
-                              {seat.status === 'booked' && (
-                                <span className="text-[8px] text-gray-500 mt-0.5">BOOKED</span>
                               )}
                             </div>
                             <div className="absolute -top-1 -right-1 text-xs">
@@ -691,14 +740,14 @@ export default function SeatSelectionComponent({
                     </div>
 
                     {/* Aisle */}
-                    <div className="w-16 text-center">
+                    <div className="w-12 text-center">
                       <div className="text-xs text-gray-400">AISLE</div>
                     </div>
 
-                    {/* Right Side Seats */}
+                    {/* Right side seats */}
                     <div className="flex gap-2">
                       {rowData.rightSeats.map((seat, idx) => {
-                        if (!seat) return <div key={idx} className="w-16 h-16"></div>;
+                        if (!seat) return <div key={idx} className="w-14 h-14"></div>;
 
                         const isSelectedForCurrentTraveler =
                           selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId] === seat.id;
@@ -718,23 +767,13 @@ export default function SeatSelectionComponent({
                             onDoubleClick={(e) => handlePriceClick(seat, e)}
                             disabled={isSeatDisabled(seat) || isSelectedByOther}
                             title={seat.status === 'booked' ? 'Already Booked' : seat.status === 'blocked' ? 'Blocked' : `Seat ${seat.id}`}
-                            className={`
-    w-16 h-16 ${getSeatClassName(seat, isSelectedForCurrentTraveler, isSelectedByOther)}
-    ${seat.isWindow ? 'border-r-4 border-r-blue-400' : ''}
-    ${seat.isAisle ? 'border-l-2 border-l-gray-400' : ''}
-  `}
+                            className={`w-14 h-14 ${getSeatClassName(seat, isSelectedForCurrentTraveler, isSelectedByOther)}`}
                           >
                             <div className="flex flex-col items-center justify-center">
                               {getSeatIcon(seat, isSelectedForCurrentTraveler, isSelectedByOther)}
                               <span className="text-sm font-bold mt-1">{seat.id}</span>
-                              {seat.price !== undefined && seat.price > 0 && !isSelectedForCurrentTraveler && seat.status !== 'selected' && seat.status !== 'booked' && seat.status !== 'blocked' && (
+                              {seat.price !== undefined && seat.price > 0 && !isSelectedForCurrentTraveler && seat.status !== 'selected' && (
                                 <span className="text-[10px] text-blue-600 mt-0.5">₹{seat.price}</span>
-                              )}
-                              {seat.status === 'booked' && (
-                                <span className="text-[8px] font-bold text-red-500 mt-0.5">BOOKED</span>
-                              )}
-                              {seat.status === 'blocked' && (
-                                <span className="text-[8px] font-bold text-gray-400 mt-0.5">BLOCKED</span>
                               )}
                             </div>
                             <div className="absolute -top-1 -right-1 text-xs">
