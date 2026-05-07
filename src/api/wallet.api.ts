@@ -45,3 +45,16 @@ export const deductWalletBalance = (payload: {
     bookingId: payload.referenceId 
   });
 };
+
+export const refundWalletBalance = (payload: {
+  amount: number;
+  referenceType: string;
+  referenceId: string;
+  description: string;
+}) => {
+  return API.post<DebitResponse>('/user/wallet/credit', {
+    ...payload,
+    type: 'REFUND',
+    paymentMethod: 'WALLET'
+  });
+};

@@ -69,6 +69,7 @@ interface RoomCardProps {
     gstType?: string;
   };
   pricingBreakdown?: any;
+  onHoldAllowed?: boolean;
 }
 
 const RoomCard: React.FC<RoomCardProps> = ({
@@ -104,6 +105,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   mealBasis,
   compliance,
   pricingBreakdown,
+  onHoldAllowed,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -204,6 +206,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     reviewHash: reviewHash || '',
     correlationId: correlationId || '',
     hid: hid || '',
+    pricing: pricingBreakdown || null,
+    onHoldAllowed: onHoldAllowed || false,
   });
 
   const handleSelect = () => {
@@ -541,7 +545,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
               )}
               {nights > 1 && (
                 <span className="text-blue-600 text-[10px] font-bold mt-1">
-                  Total INR {Math.round(Number(price)).toLocaleString()} ({nights} nights)
+                  Total INR {Number(price).toLocaleString()} ({nights} nights)
                 </span>
               )}
             </div>
@@ -1654,13 +1658,22 @@ const HotelDetailPage = () => {
               {(() => {
                 const availableRooms = selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType);
                 if (availableRooms.length > 0) {
+                  const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
                   const rawFeatured = availableRooms[0];
+                  const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
+                  
+                  // Same consistent math as the grid
+                  const perNightNet = apiTotal / nights;
+                  const perNightRetail = applyMarkup(perNightNet);
+                  const roundedPerNightRetail = Math.round(perNightRetail);
+                  const retailTotal = roundedPerNightRetail * nights;
+
                   const featuredRoom = {
                     ...rawFeatured,
                     apiPrice: rawFeatured.price || 0,
-                    apiTotalPriceInclusive: rawFeatured.totalPriceInclusive || rawFeatured.price || 0,
-                    totalPriceInclusive: rawFeatured.totalPriceInclusive ? applyMarkup(rawFeatured.totalPriceInclusive) : undefined,
-                    price: rawFeatured.price ? applyMarkup(rawFeatured.price) : rawFeatured.price,
+                    apiTotalPriceInclusive: apiTotal,
+                    totalPriceInclusive: retailTotal,
+                    price: retailTotal,
                   };
                   return (
                     <RoomCard
@@ -1694,7 +1707,8 @@ const HotelDetailPage = () => {
                       hid={featuredRoom.hid}
                       mealBasis={featuredRoom.mealBasis}
                       compliance={featuredRoom.compliance}
-                      pricingBreakdown={featuredRoom.pricingBreakdown}
+                      pricingBreakdown={featuredRoom.pricing || featuredRoom.pricingBreakdown}
+                      onHoldAllowed={featuredRoom.onHoldAllowed}
                     />
                   );
                 }
@@ -1864,13 +1878,27 @@ const HotelDetailPage = () => {
           {/* Available Rooms Section - Streamlined Header */}
           <div className="mb-20" id="rooms">
             {(() => {
-              const markedUpRoomProducts = roomProducts.map(room => ({
-                ...room,
-                apiPrice: room.price || 0,
-                apiTotalPriceInclusive: room.totalPriceInclusive || room.price || 0,
-                totalPriceInclusive: room.totalPriceInclusive ? applyMarkup(room.totalPriceInclusive) : undefined,
-                price: room.price ? applyMarkup(room.price) : room.price,
-              }));
+              const markedUpRoomProducts = roomProducts.map((room: any) => {
+                const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
+                const apiTotal = room.totalPriceInclusive || room.price || 0;
+                
+                // Calculate per-night net
+                const perNightNet = apiTotal / nights;
+                // Apply markup to per-night
+                const perNightRetail = applyMarkup(perNightNet);
+                // Round per-night retail to ensure clean multiplication
+                const roundedPerNightRetail = Math.round(perNightRetail);
+                // Calculate total from rounded per-night to match UI expectation
+                const retailTotal = roundedPerNightRetail * nights;
+                
+                return {
+                  ...room,
+                  apiPrice: room.price || 0,
+                  apiTotalPriceInclusive: apiTotal,
+                  totalPriceInclusive: retailTotal,
+                  price: retailTotal, 
+                };
+              });
 
               return (
                 <>
@@ -1973,7 +2001,8 @@ const HotelDetailPage = () => {
                                 hid={room.hid}
                                 mealBasis={room.mealBasis}
                                 compliance={room.compliance}
-                                pricingBreakdown={room.pricingBreakdown}
+                                pricingBreakdown={room.pricing || room.pricingBreakdown}
+                                onHoldAllowed={room.onHoldAllowed}
                               />
                             ))}
                           </div>
@@ -2046,7 +2075,8 @@ const HotelDetailPage = () => {
                         hid={room.hid}
                         mealBasis={room.mealBasis}
                         compliance={room.compliance}
-                        pricingBreakdown={room.pricingBreakdown}
+                        pricingBreakdown={room.pricing || room.pricingBreakdown}
+                        onHoldAllowed={room.onHoldAllowed}
                       />
                     ))}
                   </div>
