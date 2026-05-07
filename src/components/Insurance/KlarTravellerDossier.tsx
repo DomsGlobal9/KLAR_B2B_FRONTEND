@@ -37,21 +37,7 @@ const KlarTravellerDossier: React.FC = () => {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
-  const [travellers, setTravellers] = useState<TravellerData[]>([
-    // {
-    //   id: 1,
-    //   firstName: '',
-    //   lastName: '',
-    //   dob: '',
-    //   gender: '',
-    //   passportNumber: '',
-    //   nomineeName: '',
-    //   relationship: 'Legal Heir',
-    //   mobile: '',
-    //   email: '',
-    //   passportFile: null,
-    // },
-  ]);
+  const [travellers, setTravellers] = useState<TravellerData[]>([]);
 
   const handleInputChange = (id: number, field: keyof TravellerData, value: any) => {
     setTravellers((prev) => prev.map((t) => (t.id === id ? { ...t, [field]: value } : t)));
@@ -87,7 +73,7 @@ const KlarTravellerDossier: React.FC = () => {
       id: index + 1,
       firstName: '',
       lastName: '',
-      dob: rev.dob || '', // If you have DOB from search, pre-fill it
+      dob: rev.dob || '', 
       gender: '',
       passportNumber: '',
       nomineeName: '',
