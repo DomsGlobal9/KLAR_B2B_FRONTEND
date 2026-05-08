@@ -33,7 +33,7 @@ const KlarTravellerDossier: React.FC = () => {
   const location = useLocation();
 
   const { reviewData, selectedPlan, bookingId } = location.state || {};
-  console.log('36 KlarTravellerDossier received reviewData:', bookingId);
+  console.log('36 KlarTravellerDossier received reviewData:', reviewData);
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
@@ -65,8 +65,10 @@ const KlarTravellerDossier: React.FC = () => {
 
   React.useEffect(() => {
   const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
+  console.log("68 KlarTravellerDossier planInfo on load:", planInfo);
   // const reviewTravellers = planInfo?.iti || [];
   const reviewTravellers = planInfo?.iti || reviewData?.isq?.iti || [];
+  console.log("71 KlarTravellerDossier reviewTravellers on load:", reviewTravellers);
 
   if (reviewTravellers.length > 0) {
     // Generate the correct number of empty form objects based on the search
