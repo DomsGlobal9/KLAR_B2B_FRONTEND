@@ -207,7 +207,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
     correlationId: correlationId || '',
     hid: hid || '',
     pricing: pricingBreakdown || null,
-    onHoldAllowed: onHoldAllowed || false,
+    onHoldAllowed: onHoldAllowed,
   });
 
   const handleSelect = () => {
@@ -215,8 +215,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const localToken = localStorage.getItem('token') || localStorage.getItem('authToken');
     const isReallyAuthenticated = isAuthenticated || !!localToken;
 
-    console.log('[DEBUG] handleSelect called. Auth state:', { 
-      isAuthenticated, 
+    console.log('[DEBUG] handleSelect called. Auth state:', {
+      isAuthenticated,
       hasLocalToken: !!localToken,
       isReallyAuthenticated
     });
@@ -244,15 +244,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
       searchParamsUrl.set('adults', (searchParams?.rooms?.[0]?.Adults || 2).toString());
       searchParamsUrl.set('children', (searchParams?.rooms?.[0]?.Children || 0).toString());
       if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
-      
+
       // Inject TJ metadata into URL for session recovery/hydration
       if (hotelData?.id?.startsWith('TJ:')) {
         const reviewHash = roomData.reviewHash || '';
         const correlationId = roomData.correlationId || '';
         const hid = roomData.hid || '';
         if (reviewHash) searchParamsUrl.set('reviewHash', reviewHash);
-        if (correlationId) searchParamsUrl.set('correlationId', correlationId);
-        if (hid) searchParamsUrl.set('hid', hid);
+        if (roomData.correlationId) searchParamsUrl.set('correlationId', roomData.correlationId);
+        if (roomData.hid) searchParamsUrl.set('hid', roomData.hid);
+        if (roomData.onHoldAllowed) searchParamsUrl.set('hold', '1');
       }
 
       console.log('[DEBUG] Navigating to review with URL:', `/hotels/review-booking?${searchParamsUrl.toString()}`);
@@ -302,8 +303,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
               return (
                 <div key={idx} className={`flex items-center gap-2.5 text-[12px] font-medium ${isUrgent ? 'text-red-600 animate-pulse' :
-                    isCancellation ? 'text-blue-700' :
-                      isMeal ? 'text-green-700' : 'text-gray-600'
+                  isCancellation ? 'text-blue-700' :
+                    isMeal ? 'text-green-700' : 'text-gray-600'
                   }`}>
                   {isMeal ? <Utensils size={12} className="shrink-0" /> :
                     isCancellation ? <FaCheckCircle size={12} className="shrink-0" /> :
@@ -478,8 +479,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
             return (
               <div key={idx} className={`flex items-center gap-2.5 text-[12px] font-medium ${isUrgent ? 'text-red-600 animate-pulse' :
-                  isCancellation ? 'text-blue-700' :
-                    isMeal ? 'text-green-700' : 'text-gray-600'
+                isCancellation ? 'text-blue-700' :
+                  isMeal ? 'text-green-700' : 'text-gray-600'
                 }`}>
                 {isMeal ? <Utensils size={12} className="shrink-0" /> :
                   isCancellation ? <FaCheckCircle size={12} className="shrink-0" /> :
@@ -1039,12 +1040,12 @@ const HotelDetailPage = () => {
     hasFetchedRef.current = false;
     setSelectedRooms({});
     setRoomProducts([]);
-    
+
     if (location.state?.hotel) {
       setHotelData(location.state.hotel);
     } else if (id) {
       // Direct URL access fallback: initialize skeleton hotelData from ID
-      const isTJ = id.startsWith('TJ:') || /^\d+$/.test(id); 
+      const isTJ = id.startsWith('TJ:') || /^\d+$/.test(id);
       const isRG = id.startsWith('RG:');
       const normalizedId = isTJ && !id.startsWith('TJ:') ? `TJ:${id}` : id;
       const propertyCode = isTJ ? normalizedId.replace('TJ:', '') : isRG ? id.replace('RG:', '') : id;
@@ -1069,7 +1070,7 @@ const HotelDetailPage = () => {
     if (checkin) {
       const city = urlSearchParams.get('city');
       const decodedRooms = decodeRoomsFromUrl(urlSearchParams.get('rooms'));
-      
+
       setSearchParams((prev: any) => {
         // Deep consistency check to avoid redundant state updates
         const isSame = prev &&
@@ -1077,7 +1078,7 @@ const HotelDetailPage = () => {
           prev.checkOut === urlSearchParams.get('checkout') &&
           prev.location === (city || location.state?.searchParams?.location || '') &&
           JSON.stringify(prev.rooms) === JSON.stringify(decodedRooms);
-          
+
         if (isSame) return prev;
 
         return {
@@ -1661,7 +1662,7 @@ const HotelDetailPage = () => {
                   const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
                   const rawFeatured = availableRooms[0];
                   const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
-                  
+
                   // Same consistent math as the grid
                   const perNightNet = apiTotal / nights;
                   const perNightRetail = applyMarkup(perNightNet);
@@ -1881,7 +1882,7 @@ const HotelDetailPage = () => {
               const markedUpRoomProducts = roomProducts.map((room: any) => {
                 const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
                 const apiTotal = room.totalPriceInclusive || room.price || 0;
-                
+
                 // Calculate per-night net
                 const perNightNet = apiTotal / nights;
                 // Apply markup to per-night
@@ -1890,209 +1891,209 @@ const HotelDetailPage = () => {
                 const roundedPerNightRetail = Math.round(perNightRetail);
                 // Calculate total from rounded per-night to match UI expectation
                 const retailTotal = roundedPerNightRetail * nights;
-                
+
                 return {
                   ...room,
                   apiPrice: room.price || 0,
                   apiTotalPriceInclusive: apiTotal,
                   totalPriceInclusive: retailTotal,
-                  price: retailTotal, 
+                  price: retailTotal,
                 };
               });
 
               return (
                 <>
-            {isLoadingRooms && (
-              <div className="flex items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
-                <div className="text-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                  <p className="text-gray-400 text-sm font-bold uppercase tracking-widest">Loading Rooms...</p>
-                </div>
-              </div>
-            )}
-
-
-            {roomsError && (
-              <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-8 text-center shadow-sm">
-                <div className="text-5xl mb-4">⚠️</div>
-                <p className="text-gray-800 font-semibold mb-2 text-lg">No API data</p>
-                <p className="text-sm text-gray-600 mb-4">
-                  We couldn't retrieve room products at this time.
-                </p>
-                <button
-                  onClick={fetchRoomProducts}
-                  className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-semibold shadow-md hover:shadow-lg transition-all"
-                >
-                  Try Again
-                </button>
-              </div>
-            )}
-            {!isLoadingRooms && !roomsError && roomProducts.length > 0 && (
-              <>
-                {isMultiRoom ? (
-                  /* Multi-room mode: group cards by slot */
-                  <div className="space-y-10">
-                    {Array.from({ length: totalSlots }, (_, slotIdx) => {
-                      const slotConfig = searchParams.rooms[slotIdx];
-                      const slotAdults = slotConfig?.Adults || 1;
-                      const slotChildren = slotConfig?.Children || 0;
-                      const selected = selectedRooms[slotIdx];
-                      return (
-                        <div key={slotIdx}>
-                          {/* Slot header */}
-                          <div className={`flex items-center justify-between mb-4 p-4 rounded-xl border-2 ${selected ? 'border-green-400 bg-green-50' : 'border-blue-200 bg-blue-50'}`}>
-                            <div>
-                              <h3 className="font-bold text-gray-900 text-base">
-                                Room {slotIdx + 1}
-                              </h3>
-                              <p className="text-sm text-gray-600">
-                                {slotAdults} Adult{slotAdults > 1 ? 's' : ''}
-                                {slotChildren > 0 ? `, ${slotChildren} Child${slotChildren > 1 ? 'ren' : ''}` : ''}
-                              </p>
-                            </div>
-                            {selected && (
-                              <div className="flex items-center gap-2 text-green-700 font-semibold text-sm">
-                                <FaCheckCircle className="text-green-500" size={16} />
-                                {selected.title || 'Room selected'}
-                              </div>
-                            )}
-                            {!selected && (
-                              <span className="text-blue-600 text-sm font-semibold">← Choose a room</span>
-                            )}
-                          </div>
-                          {/* Cards for this slot */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
-                              <RoomCard
-                                onRequireLogin={() => setShowLoginModal(true)}
-                                key={index}
-                                title={room.roomTypeName || 'Room'}
-                                price={room.totalPriceInclusive || room.price || 0}
-                                netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
-                                image={room.images?.[0] || room.image || ''}
-                                images={room.images || []}
-                                features={extractFeatures({
-                                  hotelBoard: room.boardName,
-                                  cancellationPolicies: room.cancellationPolicies,
-                                  allotment: room.allotment,
-                                  amenities: room.amenities,
-                                  ...room
-                                })}
-                                rateKey={room.rateKey}
-                                boardName={room.boardName}
-                                adults={slotAdults}
-                                children={slotChildren}
-                                roomTypeCode={room.roomTypeCode}
-                                numberOfRooms={room.numberOfRooms}
-                                allotment={room.allotment}
-                                hotelData={hotelData}
-                                searchParams={searchParams}
-                                rateComments={room.rateComments}
-                                cancellationPolicies={room.cancellationPolicies || []}
-                                offers={room.offers || []}
-                                taxesInfo={room.taxesInfo || null}
-                                isMandatory={room.isMandatory || false}
-                                isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
-                                onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
-                                roomIndex={slotIdx}
-                                variant="grid"
-                                reviewHash={room.reviewHash}
-                                correlationId={room.correlationId}
-                                hid={room.hid}
-                                mealBasis={room.mealBasis}
-                                compliance={room.compliance}
-                                pricingBreakdown={room.pricing || room.pricingBreakdown}
-                                onHoldAllowed={room.onHoldAllowed}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {/* Sticky CTA when all slots selected */}
-                    {allSlotsSelected && (
-                      <div className="sticky bottom-4 z-20 animate-in slide-in-from-bottom-4 duration-300">
-                        <div className="bg-green-600 text-white rounded-2xl shadow-2xl p-4 flex items-center justify-between">
-                          <div>
-                            <p className="font-bold text-base">All {totalSlots} rooms selected!</p>
-                            <p className="text-green-100 text-sm">
-                              Total: ₹{Object.values(selectedRooms).reduce((s: number, r: any) => s + Number(r.netPriceInINR || r.price || 0), 0).toLocaleString()}
-                            </p>
-                          </div>
-                          <button
-                            onClick={() => {
-                              if (!isAuthenticated) {
-                                setShowLoginModal(true);
-                                return;
-                              }
-                              navigateToBooking();
-                            }}
-                            className="bg-white text-green-700 font-bold px-6 py-2.5 rounded-xl hover:bg-green-50 transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide"
-                          >
-                            Book Selected Rooms →
-                          </button>
-                        </div>
+                  {isLoadingRooms && (
+                    <div className="flex items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                        <p className="text-gray-400 text-sm font-bold uppercase tracking-widest">Loading Rooms...</p>
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Single-room mode: flat grid (original behaviour) */
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
-                      <RoomCard
-                        onRequireLogin={() => setShowLoginModal(true)}
-                        key={index}
-                        title={room.roomTypeName || 'Room'}
-                        price={room.totalPriceInclusive || room.price || 0}
-                        netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
-                        image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
-                        features={extractFeatures({
-                          hotelBoard: room.boardName,
-                          cancellationPolicies: room.cancellationPolicies,
-                          allotment: room.allotment,
-                          amenities: room.amenities,
-                          ...room
-                        })}
-                        rateKey={room.rateKey}
-                        boardName={room.boardName}
-                        adults={room.adults}
-                        children={room.children}
-                        roomTypeCode={room.roomTypeCode}
-                        numberOfRooms={room.numberOfRooms}
-                        allotment={room.allotment}
-                        hotelData={hotelData}
-                        searchParams={searchParams}
-                        rateComments={room.rateComments}
-                        cancellationPolicies={room.cancellationPolicies || []}
-                        offers={room.offers || []}
-                        taxesInfo={room.taxesInfo || null}
-                        isMandatory={room.isMandatory || false}
-                        isSelected={false} // Always false in single-room grid to allow re-selection
-                        variant="grid"
-                        reviewHash={room.reviewHash}
-                        correlationId={room.correlationId}
-                        hid={room.hid}
-                        mealBasis={room.mealBasis}
-                        compliance={room.compliance}
-                        pricingBreakdown={room.pricing || room.pricingBreakdown}
-                        onHoldAllowed={room.onHoldAllowed}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
+                    </div>
+                  )}
 
-            {!isLoadingRooms && !roomsError && roomProducts.length === 0 && (
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center shadow-sm">
-                <div className="text-4xl mb-3">📭</div>
-                <p className="text-gray-800 font-semibold text-lg">No API data</p>
-                <p className="text-sm text-gray-600">
-                  No rooms are currently available for this property.
-                </p>
-              </div>
-            )}
+
+                  {roomsError && (
+                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-8 text-center shadow-sm">
+                      <div className="text-5xl mb-4">⚠️</div>
+                      <p className="text-gray-800 font-semibold mb-2 text-lg">No API data</p>
+                      <p className="text-sm text-gray-600 mb-4">
+                        We couldn't retrieve room products at this time.
+                      </p>
+                      <button
+                        onClick={fetchRoomProducts}
+                        className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-semibold shadow-md hover:shadow-lg transition-all"
+                      >
+                        Try Again
+                      </button>
+                    </div>
+                  )}
+                  {!isLoadingRooms && !roomsError && roomProducts.length > 0 && (
+                    <>
+                      {isMultiRoom ? (
+                        /* Multi-room mode: group cards by slot */
+                        <div className="space-y-10">
+                          {Array.from({ length: totalSlots }, (_, slotIdx) => {
+                            const slotConfig = searchParams.rooms[slotIdx];
+                            const slotAdults = slotConfig?.Adults || 1;
+                            const slotChildren = slotConfig?.Children || 0;
+                            const selected = selectedRooms[slotIdx];
+                            return (
+                              <div key={slotIdx}>
+                                {/* Slot header */}
+                                <div className={`flex items-center justify-between mb-4 p-4 rounded-xl border-2 ${selected ? 'border-green-400 bg-green-50' : 'border-blue-200 bg-blue-50'}`}>
+                                  <div>
+                                    <h3 className="font-bold text-gray-900 text-base">
+                                      Room {slotIdx + 1}
+                                    </h3>
+                                    <p className="text-sm text-gray-600">
+                                      {slotAdults} Adult{slotAdults > 1 ? 's' : ''}
+                                      {slotChildren > 0 ? `, ${slotChildren} Child${slotChildren > 1 ? 'ren' : ''}` : ''}
+                                    </p>
+                                  </div>
+                                  {selected && (
+                                    <div className="flex items-center gap-2 text-green-700 font-semibold text-sm">
+                                      <FaCheckCircle className="text-green-500" size={16} />
+                                      {selected.title || 'Room selected'}
+                                    </div>
+                                  )}
+                                  {!selected && (
+                                    <span className="text-blue-600 text-sm font-semibold">← Choose a room</span>
+                                  )}
+                                </div>
+                                {/* Cards for this slot */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                  {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
+                                    <RoomCard
+                                      onRequireLogin={() => setShowLoginModal(true)}
+                                      key={index}
+                                      title={room.roomTypeName || 'Room'}
+                                      price={room.totalPriceInclusive || room.price || 0}
+                                      netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
+                                      image={room.images?.[0] || room.image || ''}
+                                      images={room.images || []}
+                                      features={extractFeatures({
+                                        hotelBoard: room.boardName,
+                                        cancellationPolicies: room.cancellationPolicies,
+                                        allotment: room.allotment,
+                                        amenities: room.amenities,
+                                        ...room
+                                      })}
+                                      rateKey={room.rateKey}
+                                      boardName={room.boardName}
+                                      adults={slotAdults}
+                                      children={slotChildren}
+                                      roomTypeCode={room.roomTypeCode}
+                                      numberOfRooms={room.numberOfRooms}
+                                      allotment={room.allotment}
+                                      hotelData={hotelData}
+                                      searchParams={searchParams}
+                                      rateComments={room.rateComments}
+                                      cancellationPolicies={room.cancellationPolicies || []}
+                                      offers={room.offers || []}
+                                      taxesInfo={room.taxesInfo || null}
+                                      isMandatory={room.isMandatory || false}
+                                      isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
+                                      onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
+                                      roomIndex={slotIdx}
+                                      variant="grid"
+                                      reviewHash={room.reviewHash}
+                                      correlationId={room.correlationId}
+                                      hid={room.hid}
+                                      mealBasis={room.mealBasis}
+                                      compliance={room.compliance}
+                                      pricingBreakdown={room.pricing || room.pricingBreakdown}
+                                      onHoldAllowed={room.onHoldAllowed}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          {/* Sticky CTA when all slots selected */}
+                          {allSlotsSelected && (
+                            <div className="sticky bottom-4 z-20 animate-in slide-in-from-bottom-4 duration-300">
+                              <div className="bg-green-600 text-white rounded-2xl shadow-2xl p-4 flex items-center justify-between">
+                                <div>
+                                  <p className="font-bold text-base">All {totalSlots} rooms selected!</p>
+                                  <p className="text-green-100 text-sm">
+                                    Total: ₹{Object.values(selectedRooms).reduce((s: number, r: any) => s + Number(r.netPriceInINR || r.price || 0), 0).toLocaleString()}
+                                  </p>
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    if (!isAuthenticated) {
+                                      setShowLoginModal(true);
+                                      return;
+                                    }
+                                    navigateToBooking();
+                                  }}
+                                  className="bg-white text-green-700 font-bold px-6 py-2.5 rounded-xl hover:bg-green-50 transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide"
+                                >
+                                  Book Selected Rooms →
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        /* Single-room mode: flat grid (original behaviour) */
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                          {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
+                            <RoomCard
+                              onRequireLogin={() => setShowLoginModal(true)}
+                              key={index}
+                              title={room.roomTypeName || 'Room'}
+                              price={room.totalPriceInclusive || room.price || 0}
+                              netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
+                              image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
+                              features={extractFeatures({
+                                hotelBoard: room.boardName,
+                                cancellationPolicies: room.cancellationPolicies,
+                                allotment: room.allotment,
+                                amenities: room.amenities,
+                                ...room
+                              })}
+                              rateKey={room.rateKey}
+                              boardName={room.boardName}
+                              adults={room.adults}
+                              children={room.children}
+                              roomTypeCode={room.roomTypeCode}
+                              numberOfRooms={room.numberOfRooms}
+                              allotment={room.allotment}
+                              hotelData={hotelData}
+                              searchParams={searchParams}
+                              rateComments={room.rateComments}
+                              cancellationPolicies={room.cancellationPolicies || []}
+                              offers={room.offers || []}
+                              taxesInfo={room.taxesInfo || null}
+                              isMandatory={room.isMandatory || false}
+                              isSelected={false} // Always false in single-room grid to allow re-selection
+                              variant="grid"
+                              reviewHash={room.reviewHash}
+                              correlationId={room.correlationId}
+                              hid={room.hid}
+                              mealBasis={room.mealBasis}
+                              compliance={room.compliance}
+                              pricingBreakdown={room.pricing || room.pricingBreakdown}
+                              onHoldAllowed={room.onHoldAllowed}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {!isLoadingRooms && !roomsError && roomProducts.length === 0 && (
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center shadow-sm">
+                      <div className="text-4xl mb-3">📭</div>
+                      <p className="text-gray-800 font-semibold text-lg">No API data</p>
+                      <p className="text-sm text-gray-600">
+                        No rooms are currently available for this property.
+                      </p>
+                    </div>
+                  )}
                 </>
               );
             })()}
@@ -2144,9 +2145,9 @@ const HotelDetailPage = () => {
         hotelName={hotelData.name}
       />
 
-      <LoginModal 
-        isOpen={showLoginModal} 
-        onClose={() => setShowLoginModal(false)} 
+      <LoginModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
       />
 
       <Footer />
@@ -2162,9 +2163,9 @@ const LoginModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
-      <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
-        onClick={onClose} 
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
       />
       <div className="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row animate-in fade-in zoom-in duration-300">
         {/* Left Side: Image/Branding */}
@@ -2185,23 +2186,23 @@ const LoginModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
 
         {/* Right Side: Login Form */}
         <div className="w-full md:w-1/2 p-2 relative bg-white flex flex-col">
-          <button 
+          <button
             onClick={onClose}
             className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 p-2 hover:bg-gray-100 rounded-full transition-all"
           >
             <X size={24} />
           </button>
-          
+
           <div className="flex-1 scale-90 -mt-8">
-            <LoginForm 
+            <LoginForm
               disableRedirect={true}
               onLoginResult={(result) => {
                 if (result.type === 'DASHBOARD' || result.type === 'ACTIVE') {
                   onClose();
                   // Force a small reload or state update if needed
-                  window.location.reload(); 
+                  window.location.reload();
                 }
-              }} 
+              }}
               onNavigateToSignup={() => {
                 onClose();
                 navigate('/signup');

@@ -50,13 +50,19 @@ const HotelReviewBooking = () => {
     hotelData: stateHotelData,
     searchParams: stateSearchParams,
     selectedRoom: stateSelectedRoom,
-    selectedRooms: selectedRoomsState
+    selectedRooms: selectedRoomsState,
+    onHoldAllowed: stateOnHoldAllowed
   } = (location.state as any) || {};
 
   // --- HYDRATION FROM URL FALLBACK ---
   const [hotelData, setHotelData] = useState<any>(stateHotelData);
   const [searchParams, setSearchParams] = useState<any>(stateSearchParams);
   const [selectedRoom, setSelectedRoom] = useState<any>(stateSelectedRoom);
+  const onHoldAllowed = useMemo(() => {
+    return stateOnHoldAllowed ?? selectedRoom?.onHoldAllowed ?? stateSelectedRoom?.onHoldAllowed ?? false;
+  }, [stateOnHoldAllowed, selectedRoom, stateSelectedRoom, hotelData]);
+
+  const [isHold, setIsHold] = useState(false);
   const [isHydrating, setIsHydrating] = useState(!stateHotelData && !!searchParamsUrl.get('hotelId'));
   // --- END HYDRATION ---
 
@@ -231,7 +237,7 @@ const HotelReviewBooking = () => {
   // Main Effect
   useEffect(() => {
     console.log('--- ENTERING BOOKING REVIEW FLOW ---');
-    console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom });
+    console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom, onHoldAllowed });
     console.log('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
     console.log('Hotel Description:', hotelData?.description?.substring(0, 50) || 'No description');
 
@@ -253,7 +259,7 @@ const HotelReviewBooking = () => {
     fetchSpecialRequests();
     fetchWalletInfo();
     fetchMarkups();
-  }, [hotelData, selectedRoom, isHydrating]); // Added dependencies for safety
+  }, [hotelData, selectedRoom, isHydrating, onHoldAllowed]); // Added dependencies for safety
 
   // Hydration Effect
   useEffect(() => {
@@ -268,6 +274,7 @@ const HotelReviewBooking = () => {
       const hid = searchParamsUrl.get('hid');
       const adults = parseInt(searchParamsUrl.get('adults') || '2');
       const children = parseInt(searchParamsUrl.get('children') || '0');
+      const urlHold = searchParamsUrl.get('hold') === '1';
 
       if (!hotelId || !checkIn || !checkOut) {
         setIsHydrating(false);
@@ -340,7 +347,8 @@ const HotelReviewBooking = () => {
             ...resolvedRoom,
             reviewHash: resolvedRoom.reviewHash || reviewHash || '',
             correlationId: resolvedRoom.correlationId || correlationId || '',
-            hid: resolvedRoom.hid || hid || ''
+            hid: resolvedRoom.hid || hid || '',
+            onHoldAllowed: resolvedRoom.onHoldAllowed || urlHold || false
           };
           setSelectedRoom(finalRoom);
         }
@@ -552,7 +560,7 @@ const HotelReviewBooking = () => {
     }
   };
 
-  const handleContinueBooking = async () => {
+  const handleContinueBooking = async (isHoldBooking: boolean = false) => {
     // Validation
     if (!validateForm()) {
       setShowTravelerForm(true);
@@ -578,14 +586,9 @@ const HotelReviewBooking = () => {
 
       console.log('Rooms to book:', roomsToBook);
 
-      // Format Credit Card for RateGain Spec
-      // Note: Passing a dummy card structure for RateGain when not collecting card info explicitly
-      let formattedCreditCard = {
-        Number: "1111222233334444",
-        IssuedName: `${firstName} ${lastName}`,
-        ExpirationDate: "2030-12",
-        TypeIdentifier: "VISA",
-      };
+      // Credit Card will be initialized only if needed (RateGain)
+      let formattedCreditCard: any = null;
+
 
       const bookingPayload: any = {
         ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
@@ -814,7 +817,7 @@ const HotelReviewBooking = () => {
       ) {
         // --- PAYMENT INTERCEPTION ---
         // SKIP WALLET DEBIT IF HOLD BOOKING IS SELECTED
-        if (selectedPayment === 'wallet') {
+        if (selectedPayment === 'wallet' && !isHoldBooking) {
           console.log('Phase 1.5: Processing Wallet Payment');
           if (walletBalance === null || walletBalance < totalAmount) {
             const errorMsg = `Insufficient wallet balance. Required: ₹${Math.round(totalAmount).toLocaleString()}, Available: ₹${walletBalance?.toLocaleString() || '0'}`;
@@ -933,7 +936,8 @@ const HotelReviewBooking = () => {
           commitPayload.RoomSelection[0].RoomRate = Number(Number(freshNet).toFixed(2));
         }
 
-        console.log('Final Commit Payload (Pre-TJ Logic):', JSON.stringify(commitPayload, null, 2));
+        // Log removed to avoid confusion with provider-specific logic
+
 
         let commitResponse: any;
         if (hotelData?.id?.startsWith('TJ:')) {
@@ -1020,7 +1024,7 @@ const HotelReviewBooking = () => {
             totalPrice: totalAmount,
             currency: hotelData.currency || 'INR',
             // Instant booking: include paymentInfos. Hold: omit.
-            paymentInfos: [{ amount: finalNetPrice }]
+            ...(!isHoldBooking && { paymentInfos: [{ amount: finalNetPrice }] })
           };
 
           // CRITICAL: Ensure the RoomSelection.RoomRate is also the markup-free price
@@ -1034,8 +1038,19 @@ const HotelReviewBooking = () => {
           commitResponse = await commitTJ(tjCommitPayload);
         } else {
           // --- RATEGAIN COMMIT ---
+          // Initialize dummy card only for RateGain
+          formattedCreditCard = {
+            Number: "1111222233334444",
+            IssuedName: `${firstName} ${lastName}`,
+            ExpirationDate: "2030-12",
+            TypeIdentifier: "VISA",
+          };
+          commitPayload.CreditCard = formattedCreditCard;
+
+          console.log('[RateGain] Sending Final Commit Payload:', JSON.stringify(commitPayload, null, 2));
           commitResponse = await commitBooking(commitPayload);
         }
+
 
         const isSuccessful = (commitResponse.status === 'success' || commitResponse.statusCode === 200) &&
           commitResponse.body?.status?.success !== false;
@@ -1074,7 +1089,7 @@ const HotelReviewBooking = () => {
           navigate(`/hotels/booking-confirmed?bookingId=${bId}`, {
             state: {
               ...hotelData,
-              status: hotelData?.id?.startsWith('TJ:') ? 'PENDING' : 'CONFIRMED',
+              status: isHoldBooking ? 'HELD' : (hotelData?.id?.startsWith('TJ:') ? 'PENDING' : 'CONFIRMED'),
               rateComments: finalComments, // top-level explicit field as extra fallback
               selectedRoom: {
                 ...selectedRoom,
@@ -1716,7 +1731,8 @@ const HotelReviewBooking = () => {
                             onChange={(e) => {
                               const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
                               setFirstName(val);
-                              setTravelerError('');
+                              setBookingError(null);
+
                             }}
                             maxLength={50}
                             placeholder="As per passport"
@@ -1734,7 +1750,8 @@ const HotelReviewBooking = () => {
                             onChange={(e) => {
                               const val = e.target.value.replace(/[^A-Za-z\s\-']/g, '');
                               setLastName(val);
-                              setTravelerError('');
+                              setBookingError(null);
+
                             }}
                             maxLength={50}
                             placeholder="Required"
@@ -1802,7 +1819,8 @@ const HotelReviewBooking = () => {
                         <input
                           type="email"
                           value={email}
-                          onChange={(e) => { setEmail(e.target.value); setTravelerError(''); }}
+                          onChange={(e) => { setEmail(e.target.value); setBookingError(null); }}
+
                           maxLength={100}
                           placeholder="Confirmation will be sent here"
                           className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.email ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
@@ -2354,8 +2372,25 @@ const HotelReviewBooking = () => {
                     ))}
                   </div>
                 </div>
+                {onHoldAllowed && (
+                  <button
+                    onClick={() => handleContinueBooking(true)}
+                    disabled={isBooking}
+                    className={`w-full text-blue-700 font-bold py-3 rounded-xl transition-all border-2 border-blue-100 mb-3 text-xs uppercase tracking-widest flex items-center justify-center gap-2 ${isBooking
+                      ? 'bg-gray-50 text-gray-400 border-gray-100 cursor-not-allowed'
+                      : 'bg-blue-50 hover:bg-blue-100 active:scale-[0.98]'
+                      }`}
+                  >
+                    {isBooking ? (
+                      <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
+                    ) : (
+                      <Clock size={14} />
+                    )}
+                    Hold Booking (No Payment)
+                  </button>
+                )}
                 <button
-                  onClick={handleContinueBooking}
+                  onClick={() => handleContinueBooking(false)}
                   disabled={isBooking}
                   className={`w-full text-white font-black py-4 rounded-xl transition-all shadow-lg text-sm uppercase tracking-widest flex flex-col items-center justify-center gap-1 ${isBooking
                     ? 'bg-gray-400 cursor-not-allowed'

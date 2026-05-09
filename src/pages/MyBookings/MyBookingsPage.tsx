@@ -7,7 +7,8 @@ import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import Footer from '@/components/layout/Footer';
 import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../../api/flights.api';
-import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDetails, getModificationPolicy } from '../../features/hotels/services/hotelBookingService';
+import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDetails, getModificationPolicy, commitBooking as confirmHotelBookingApi } from '../../features/hotels/services/hotelBookingService';
+
 import { getMyCabBookings, cancelCabBooking as cancelCabBookingApi, getCabAmendmentCharges } from '@/api/cabs.api';
 
 // ─── Hotel Types ─────────────────────────────────────
@@ -629,6 +630,14 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
             >
               <FaInfoCircle size={18} />
             </button>
+            {booking.status === 'HELD' && (
+              <button
+                onClick={() => onViewDetails(booking)}
+                className="flex justify-center items-center px-4 py-2 text-white bg-purple-600 hover:bg-purple-700 rounded-xl transition-all font-bold text-xs shadow-lg shadow-purple-100 active:scale-95"
+              >
+                Confirm Now
+              </button>
+            )}
             {booking.status === 'CONFIRMED' && (
               <button
                 onClick={() => onCancel(booking)}
@@ -638,6 +647,7 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
                 <FaTimesCircle size={18} />
               </button>
             )}
+
           </div>
         </div>
       </div>
@@ -717,7 +727,34 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
     fetchPolicy();
   }, [booking.confirmationNumber, booking.rateGainResponse]);
 
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const handleConfirm = async () => {
+    setIsConfirming(true);
+    setConfirmError(null);
+    try {
+      const payload = {
+        bookingId: booking.confirmationNumber || booking.reservationId,
+        provider: booking.propertyId?.startsWith('TJ:') ? 'tripjack' : 'rategain'
+      };
+      const res = await confirmHotelBookingApi(payload);
+      if (res.status === 'success' || res.status === true) {
+        alert("Booking confirmed successfully!");
+        onClose();
+        window.location.reload();
+      } else {
+        setConfirmError(res.message || "Confirmation failed");
+      }
+    } catch (err: any) {
+      setConfirmError(err.message || "Failed to confirm booking");
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
   return (
+
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
       <div className="relative bg-[#f8f9fc] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200 flex flex-col">
@@ -957,30 +994,43 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
         </div>
 
         {/* Footer Actions */}
-        <div className="p-5 border-t border-gray-100 bg-white flex gap-3">
-          {booking.status !== 'CANCELLED' && booking.status !== 'FAILED' && (
-            <button
-              onClick={() => onCancel(booking)}
-              className="flex-1 py-3.5 px-4 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl transition-all border border-red-100 flex items-center justify-center gap-2"
-            >
-              Cancel Booking
-            </button>
+        <div className="p-5 border-t border-gray-100 bg-white flex flex-col gap-3">
+          {confirmError && (
+            <div className="p-3 bg-red-50 text-red-600 rounded-xl border border-red-100 text-xs font-bold text-center">
+              {confirmError}
+            </div>
           )}
-          <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-900 hover:bg-black text-white font-bold rounded-xl transition-all shadow-md">Close Dashboard</button>
-          {booking.status === 'CONFIRMED' && modificationPolicy?.allowed && (
-            <button
-              onClick={() => alert(`Modify flow for ${booking.confirmationNumber} is under implementation. Please contact support@klar.com with your Reference ID.`)}
-              className="flex-1 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
-            >
-              <FaInfoCircle /> Modify Booking
-            </button>
-          )}
-          {booking.status === 'CONFIRMED' && (
-            <button onClick={() => onCancel(booking)} className="flex-1 py-3.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-red-600/20 flex items-center justify-center gap-2">
-              <FaTimesCircle /> Cancel Reservation
-            </button>
-          )}
+
+          <div className="flex gap-3">
+            {booking.status === 'HELD' && (
+              <button
+                onClick={handleConfirm}
+                disabled={isConfirming}
+                className="flex-[2] py-3.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-purple-100 flex items-center justify-center gap-2"
+              >
+                {isConfirming ? (
+                  <>
+                    <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                    Confirming...
+                  </>
+                ) : (
+                  <>🚀 Confirm & Pay Now</>
+                )}
+              </button>
+            )}
+
+            {booking.status !== 'CANCELLED' && booking.status !== 'FAILED' && booking.status !== 'HELD' && (
+              <button
+                onClick={() => onCancel(booking)}
+                className="flex-1 py-3.5 px-4 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl transition-all border border-red-100 flex items-center justify-center gap-2"
+              >
+                Cancel Booking
+              </button>
+            )}
+            <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-900 hover:bg-black text-white font-bold rounded-xl transition-all shadow-md">Close Dashboard</button>
+          </div>
         </div>
+
       </div>
     </div>
   );
