@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Calendar, Search } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Calendar, Search, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
@@ -11,14 +11,22 @@ import { encodeRoomsToUrl, saveRecentSearch } from '@/utils/hotelUtils';
 
 export default function HotelSearchSection() {
     const navigate = useNavigate();
-    const today = new Date().toISOString().split('T')[0];
+    
+    // Default dates: Today and Tomorrow
+    const getTodayStr = () => new Date().toISOString().split('T')[0];
+    const getTomorrowStr = () => {
+        const date = new Date();
+        date.setDate(date.getDate() + 1);
+        return date.toISOString().split('T')[0];
+    };
 
     const [hotelLocation, setHotelLocation] = useState('');
     const [hotelDestCode, setHotelDestCode] = useState('');
     const [hotelId, setHotelId] = useState<string | undefined>(undefined);
-    const [checkIn, setCheckIn] = useState('');
-    const [checkOut, setCheckOut] = useState('');
+    const [checkIn, setCheckIn] = useState(getTodayStr());
+    const [checkOut, setCheckOut] = useState(getTomorrowStr());
     const [bookForGroup] = useState(false);
+    const [searching, setSearching] = useState(false);
     const [rooms, setRooms] = useState<RoomOccupancy[]>([
         { numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] },
     ]);
@@ -29,8 +37,10 @@ export default function HotelSearchSection() {
         setHotelId(hId);
     };
 
-    const handleHotelSearch = () => {
+    const handleHotelSearch = async () => {
         if (!hotelLocation || !checkIn || !checkOut) return;
+        
+        setSearching(true);
         const searchParams = {
             location: hotelLocation,
             destinationCode: hotelDestCode,
@@ -53,24 +63,33 @@ export default function HotelSearchSection() {
         sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
         sessionStorage.removeItem('hotelSearchResults');
 
-        searchHotels(apiParams).catch(err => console.error('Early search initiation failed:', err));
+        try {
+            // Initiate background search to warm cache
+            searchHotels(apiParams).catch(err => console.error('Early search initiation failed:', err));
 
-        saveRecentSearch({
-            name: hotelLocation,
-            type: hotelId ? 'hotel' : 'city',
-            checkIn,
-            checkOut,
-            rooms: rooms,
-            destCode: hotelDestCode,
-            hotelId: hotelId
-        });
+            saveRecentSearch({
+                name: hotelLocation,
+                type: hotelId ? 'hotel' : 'city',
+                checkIn,
+                checkOut,
+                rooms: rooms,
+                destCode: hotelDestCode,
+                hotelId: hotelId
+            });
 
-        const roomsStr = encodeRoomsToUrl(rooms);
-        const searchUrl = hotelId
-            ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
-            : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+            const roomsStr = encodeRoomsToUrl(rooms);
+            const searchUrl = hotelId
+                ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
+                : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
 
-        navigate(searchUrl, { state: { triggerSearch: true } });
+            // Add a small delay for the loader effect as requested
+            setTimeout(() => {
+                navigate(searchUrl, { state: { triggerSearch: true } });
+            }, 800);
+        } catch (error) {
+            console.error('Search failed:', error);
+            setSearching(false);
+        }
     };
 
     const inputWrapperClass = "bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative";
@@ -80,34 +99,22 @@ export default function HotelSearchSection() {
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_1.2fr] gap-4">
                     <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full">
-                        {config.dashboardSearchEnabled ? (
-                            <HotelAutocomplete
-                                value={hotelLocation}
-                                onChange={handleAutocompleteChange}
-                                placeholder="e.g. Goa, Taj Palace"
-                                className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
-                            />
-                        ) : (
-                            <DestinationAutocomplete
-                                value={hotelLocation}
-                                onChange={handleAutocompleteChange}
-                                placeholder="Where are you going?"
-                                className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
-                            />
-                        )}
+                        {/* Always use HotelAutocomplete for DB-backed search as requested */}
+                        <HotelAutocomplete
+                            value={hotelLocation}
+                            onChange={handleAutocompleteChange}
+                            placeholder="e.g. Goa, Taj Palace"
+                            className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
+                        />
                     </div>
 
                     <div className={inputWrapperClass}>
                         <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <input
-                            type={checkIn ? "date" : "text"}
+                            type="date"
                             value={checkIn}
-                            min={today}
+                            min={getTodayStr()}
                             onChange={(e) => setCheckIn(e.target.value)}
-                            onFocus={(e) => (e.target.type = "date")}
-                            onBlur={(e) => {
-                                if (!e.target.value) e.target.type = "text";
-                            }}
                             className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none"
                             placeholder="Check-in"
                         />
@@ -116,14 +123,10 @@ export default function HotelSearchSection() {
                     <div className={inputWrapperClass}>
                         <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
                         <input
-                            type={checkOut ? "date" : "text"}
+                            type="date"
                             value={checkOut}
-                            min={checkIn || today}
+                            min={checkIn || getTodayStr()}
                             onChange={(e) => setCheckOut(e.target.value)}
-                            onFocus={(e) => (e.target.type = "date")}
-                            onBlur={(e) => {
-                                if (!e.target.value) e.target.type = "text";
-                            }}
                             className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none"
                             placeholder="Check-out"
                         />
@@ -149,12 +152,22 @@ export default function HotelSearchSection() {
                 </div>
                 <button
                     onClick={handleHotelSearch}
-                    className="bg-[#E81919] hover:bg-red-700 text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-transform active:scale-95 whitespace-nowrap"
+                    disabled={searching}
+                    className="bg-[#E81919] hover:bg-red-700 text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-transform active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed whitespace-nowrap min-w-[180px] justify-center"
                 >
-                    <Search className="w-4 h-4" />
-                    Search Hotels
+                    {searching ? (
+                        <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Searching...
+                        </>
+                    ) : (
+                        <>
+                            <Search className="w-4 h-4" />
+                            Search Hotels
+                        </>
+                    )}
                 </button>
             </div>
         </div>
     );
-}
+}

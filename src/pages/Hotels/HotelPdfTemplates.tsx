@@ -99,12 +99,12 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                         <div className="bg-gray-50 border border-gray-100 p-3 rounded-xl">
                             <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Check-in Date</p>
                             <p className="font-bold text-gray-900">{formatDate(search?.checkIn)}</p>
-                            <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkInTime || 'After 2:00 PM'}</p>
+                            { (rooms?.[0]?.checkInTime) && <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkInTime}</p> }
                         </div>
                         <div className="bg-gray-50 border border-gray-100 p-3 rounded-xl">
                             <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Check-out Date</p>
                             <p className="font-bold text-gray-900">{formatDate(search?.checkOut)}</p>
-                            <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkOutTime || 'Before 11:00 AM'}</p>
+                            { (rooms?.[0]?.checkOutTime) && <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkOutTime}</p> }
                         </div>
                     </div>
                 </div>
@@ -162,25 +162,25 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                     <div className="p-4 space-y-2">
                         <div className="flex justify-between text-xs font-medium text-gray-600">
                             <span>Room Charges</span>
-                            <span>INR {finalPricing.baseFare.toLocaleString()}</span>
+                            <span>INR {finalPricing.baseFare?.toLocaleString() || '0'}</span>
                         </div>
                         {finalPricing.totalDiscount > 0 && (
                             <div className="flex justify-between text-xs font-medium text-green-600">
                                 <span>Discounts/Offers</span>
-                                <span>- INR {finalPricing.totalDiscount.toLocaleString()}</span>
+                                <span>- INR {finalPricing.totalDiscount?.toLocaleString() || '0'}</span>
                             </div>
                         )}
                         <div className="flex justify-between text-xs font-medium text-gray-600">
                             <span>Taxes & Fees</span>
-                            <span>INR {finalPricing.taxesFees.toLocaleString()}</span>
+                            <span>INR {finalPricing.taxesFees?.toLocaleString() || '0'}</span>
                         </div>
                         <div className="flex justify-between text-xs font-medium text-blue-600">
                             <span>Service Markup</span>
-                            <span>INR {(finalPricing.adminMarkup + finalPricing.agentCommission + (finalPricing.markupActive ? finalPricing.additionalMarkup : -finalPricing.additionalDiscount)).toLocaleString()}</span>
+                            <span>INR {( (Number(finalPricing.adminMarkup) || 0) + (Number(finalPricing.agentCommission) || 0) + (finalPricing.markupActive ? (Number(finalPricing.additionalMarkup) || 0) : -(Number(finalPricing.additionalDiscount) || 0)) ).toLocaleString()}</span>
                         </div>
                         <div className="mt-4 pt-4 border-t border-gray-200 flex justify-between items-end">
                             <p className="text-[10px] text-gray-400 uppercase font-bold">Total Amount Paid</p>
-                            <p className="text-xl font-black text-[#1e1e6e]">INR {Math.round(finalPricing.totalAmount).toLocaleString()}</p>
+                            <p className="text-xl font-black text-[#1e1e6e]">INR {Math.round(finalPricing.totalAmount || 0).toLocaleString()}</p>
                         </div>
                     </div>
                 </div>
@@ -200,9 +200,9 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                             <div className="flex justify-between items-start mb-2">
                                 <div>
                                     <p className="text-[10px] font-bold text-[#1e1e6e] uppercase mb-1">Room {idx + 1}</p>
-                                    <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{room?.title || room?.roomName || 'Standard Room'}</p>
+                                    <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{room?.title || room?.roomName || ''}</p>
                                     <p className="text-xs text-gray-600 mt-1">
-                                        <span className="font-semibold text-gray-800">{room?.boardName || 'Room Only'}</span> • {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''}
+                                        <span className="font-semibold text-gray-800">{room?.boardName || ''}</span> { (room?.boardName) ? '•' : '' } {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''}
                                         {room?.children ? `, ${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''}
                                     </p>
                                 </div>
@@ -292,11 +292,11 @@ export const InvoiceTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                         <tr>
                             <td className="px-4 py-4">
                                 <p className="font-bold text-gray-900 text-sm">{rooms?.length} Room{rooms?.length > 1 ? 's' : ''}</p>
-                                <p className="text-xs text-gray-500 mt-1">{rooms?.[0]?.boardName || 'Room Only'}</p>
+                                <p className="text-xs text-gray-500 mt-1">{rooms?.[0]?.boardName || ''}</p>
                             </td>
                             <td className="px-4 py-4 text-center text-sm font-medium text-gray-900">{formatDate(search?.checkIn)}</td>
                             <td className="px-4 py-4 text-center text-sm font-medium text-gray-900">{formatDate(search?.checkOut)}</td>
-                            <td className="px-4 py-4 text-right text-sm font-bold text-gray-900">INR {prices?.base.toLocaleString()}</td>
+                            <td className="px-4 py-4 text-right text-sm font-bold text-gray-900">INR {prices?.base?.toLocaleString() || '0'}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -307,52 +307,46 @@ export const InvoiceTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                 <div className="space-y-3">
                     <div className="flex justify-between text-sm text-gray-600">
                         <span>Base Room Rate</span>
-                        <span>INR {finalPricing.baseFare.toLocaleString()}</span>
+                        <span>INR {finalPricing.baseFare?.toLocaleString() || '0'}</span>
                     </div>
-
                     {finalPricing.totalDiscount > 0 && (
                         <div className="flex justify-between text-sm text-green-600">
                             <span>Special Offers / Discounts</span>
-                            <span>- INR {finalPricing.totalDiscount.toLocaleString()}</span>
+                            <span>- INR {finalPricing.totalDiscount?.toLocaleString() || '0'}</span>
                         </div>
                     )}
-
                     <div className="flex justify-between text-sm text-gray-600">
                         <span>Taxes & Fees</span>
-                        <span>INR {finalPricing.taxesFees.toLocaleString()}</span>
+                        <span>INR {finalPricing.taxesFees?.toLocaleString() || '0'}</span>
                     </div>
-
                     <div className="flex justify-between text-sm text-blue-600">
                         <span>Admin Markup</span>
-                        <span>INR {finalPricing.adminMarkup.toLocaleString()}</span>
+                        <span>INR {finalPricing.adminMarkup?.toLocaleString() || '0'}</span>
                     </div>
-
                     {finalPricing.agentCommission > 0 && (
                         <div className="flex justify-between text-sm text-blue-600">
                             <span>Agent Commission</span>
-                            <span>INR {finalPricing.agentCommission.toLocaleString()}</span>
+                            <span>INR {finalPricing.agentCommission?.toLocaleString() || '0'}</span>
                         </div>
                     )}
-
                     {finalPricing.markupActive ? (
-                        finalPricing.additionalMarkup > 0 && (
+                        (Number(finalPricing.additionalMarkup) || 0) > 0 && (
                             <div className="flex justify-between text-sm text-blue-600">
                                 <span>Service Increment</span>
-                                <span>INR {finalPricing.additionalMarkup.toLocaleString()}</span>
+                                <span>INR {finalPricing.additionalMarkup?.toLocaleString() || '0'}</span>
                             </div>
                         )
                     ) : (
-                        finalPricing.additionalDiscount > 0 && (
+                        (Number(finalPricing.additionalDiscount) || 0) > 0 && (
                             <div className="flex justify-between text-sm text-green-600">
                                 <span>Service Discount</span>
-                                <span>- INR {finalPricing.additionalDiscount.toLocaleString()}</span>
+                                <span>- INR {finalPricing.additionalDiscount?.toLocaleString() || '0'}</span>
                             </div>
                         )
                     )}
-
                     <div className="flex justify-between text-lg font-black text-gray-900 pt-3 border-t border-gray-200">
                         <span>Total Amount Paid</span>
-                        <span>INR {Math.round(finalPricing.totalAmount).toLocaleString()}</span>
+                        <span>INR {Math.round(finalPricing.totalAmount || 0).toLocaleString()}</span>
                     </div>
                 </div>
             </div>

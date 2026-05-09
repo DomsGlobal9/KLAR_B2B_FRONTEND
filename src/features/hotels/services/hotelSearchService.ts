@@ -11,6 +11,7 @@ import type {
 
 const api = axios.create({
   baseURL: SEARCH_API_BASE_URL,
+  timeout: 120000, // 120 seconds for long hotel searches
   headers: {
     'Content-Type': 'application/json',
   },
@@ -71,16 +72,49 @@ export const searchDestinations = async (): Promise<Destination[]> => {
   return destinationsPromise;
 };
 
+let popularDestinationsPromise: Promise<HotelSuggestion[]> | null = null;
+
+/**
+ * Get popular destinations from DB
+ */
+export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
+  if (popularDestinationsPromise) {
+    return popularDestinationsPromise;
+  }
+
+  popularDestinationsPromise = (async () => {
+    try {
+      const response = await api.get(HOTEL_API_ENDPOINTS.POPULAR_DESTINATIONS);
+      return response.data.body || [];
+    } catch (error) {
+      console.error('Error fetching popular destinations:', error);
+      popularDestinationsPromise = null;
+      return [];
+    }
+  })();
+
+  return popularDestinationsPromise;
+};
+
 /**
  * Search for hotel and destination suggestions
  */
-export const getHotelSuggestions = async (query: string): Promise<HotelSuggestion[]> => {
+export const getHotelSuggestions = async (query: string, signal?: AbortSignal): Promise<HotelSuggestion[]> => {
   if (!query || query.length < 2) return [];
 
   try {
-    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`);
-    return response.data.body || [];
+    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`, {
+      signal
+    });
+    const results = response.data.body || [];
+    return results.map((item: any) => ({
+      ...item,
+      name: item.name || item.label || '',
+    }));
   } catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     console.error('Error fetching hotel suggestions:', error);
     return [];
   }
@@ -97,6 +131,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       checkout: params.checkout,
       countryCode: params.countryCode || 'IN',
       currency: params.currency || 'INR',
+      pageNo: params.pageNo || 1,
       rooms: params.rooms.map((room: any) => ({
         adults: room.Adults || room.adults || 2,
         children: room.Children || room.children || 0,
@@ -107,7 +142,6 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     // Check if we already have an active search for these normalized parameters
     const paramKey = JSON.stringify(searchPayload);
     if (activeSearchPromise && activeSearchParams === paramKey) {
-      console.log('🏨 Returning active search promise (pre-fetched or concurrent)');
       return activeSearchPromise;
     }
 
@@ -125,7 +159,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         const hotels = hotelsData.map((hotel: any) => {
           // Robust field mapping to handle multiple backend formats
           const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || '';
-          const name = hotel.name || hotel.propertyName || hotel.PropertyName || 'Hotel Name';
+          const name = hotel.name || hotel.propertyName || hotel.PropertyName || '';
           const address = hotel.address || hotel.street || '';
           const rating = hotel.starRating || parseFloat(hotel.categoryCode) || 0;
           const price = hotel.price || hotel.minPrice || 0;
@@ -177,7 +211,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         const result = {
           hotels,
           meta: response.data.meta,
-          total: hotels.length,
+          total: response.data.total || hotels.length,
         };
 
         return result;
@@ -332,11 +366,13 @@ export const getHotelProducts = async (
       childrenAges?: number[];
     }>;
     destinationCode?: string;
+    correlationId?: string;
   },
 ): Promise<HotelProductResponse> => {
   const payload = {
     PropertyId: propertyId,
     destinationCode: params.destinationCode,
+    correlationId: params.correlationId,
     ...params,
     Rooms: params.Rooms.map((room) => ({
       NumberOfRoom: room.numberOfRoom || 1,

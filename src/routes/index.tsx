@@ -66,6 +66,10 @@ const PackagesPage = lazy(() => import('../pages/Packages/PackagesPage'));
 const ToursPage = lazy(() => import('../pages/Tours/ToursPage'));
 const PackageDetailPage = lazy(() => import('../pages/Packages/PackageDetailPage'));
 
+// Cab Pages
+const CabSearchResultsPage = lazy(() => import('../pages/Cabs/CabSearchResultsPage'));
+const CabReviewPage = lazy(() => import('../features/cabs/components/CabReviewPage'));
+
 /**
  * Main Application Router
  * Implements React Router v6 with code splitting and protected routes
@@ -125,6 +129,10 @@ export const AppRouter = () => {
               <Route path="/packages/search" element={<PackagesPage />} />
               <Route path="/tours/search" element={<ToursPage />} />
               <Route path="/packages/:id" element={<PackageDetailPage />} />
+
+              {/* Cab Routes */}
+              <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
+              <Route path={ROUTES.CAB_REVIEW} element={<CabReviewPage />} />
             </Route>
 
             {/* Public Pages */}

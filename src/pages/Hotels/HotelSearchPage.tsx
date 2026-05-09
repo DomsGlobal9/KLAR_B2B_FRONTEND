@@ -7,13 +7,17 @@ import { FaChevronRight } from 'react-icons/fa';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { encodeRoomsToUrl, decodeRoomsFromUrl } from '@/utils/hotelUtils';
 import { config } from '@/config/env.config';
 
+import SearchLoader from '@/features/hotels/components/SearchLoader';
+
 const HotelSearchPage = () => {
+  const { applyMarkup } = useMarkup('HOTELS');
   const [searchParams, setSearchParams] = useState<{
     location: string;
     destinationCode: string;
@@ -36,9 +40,10 @@ const HotelSearchPage = () => {
     return hasParams && !hasResults;
   });
   const [currentPage, setCurrentPage] = useState(1);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [totalHotels, setTotalHotels] = useState(0);
 
-  const [sortBy, setSortBy] = useState<string>('price_asc');
+  const [sortBy, setSortBy] = useState<string>('');
 
   // Active filter state
   const [activeFilters, setActiveFilters] = useState<FilterState>({
@@ -48,6 +53,7 @@ const HotelSearchPage = () => {
     propertyTypes: [],
     amenities: [],
     searchText: '',
+    showOnlyAltDeals: false,
   });
 
 
@@ -153,11 +159,8 @@ const HotelSearchPage = () => {
   }, [location.search, location.state]);
 
   const handleInitialSearch = async (params: any) => {
-    setIsLoading(true);
-    setCurrentPage(1);
     try {
-      if (!params.location || !params.destinationCode) {
-        console.warn('🏨 Skipping initial search: location or destination code missing', params);
+      if (!params.location) {
         setIsLoading(false);
         return;
       }
@@ -189,18 +192,30 @@ const HotelSearchPage = () => {
     }
   };
 
+  const isFetchingRef = useRef<boolean>(false);
+
   const handleSearch = async (page = 1) => {
-    if (!searchParams) return;
+    if (!searchParams || isFetchingRef.current) return;
+
+    if (!searchParams.location) {
+      return;
+    }
 
     if (searchParams.hotelId && page === 1) {
+      isFetchingRef.current = false;
       const roomsStr = encodeRoomsToUrl(searchParams.rooms);
       navigate(`/hotels/${searchParams.hotelId}?city=${encodeURIComponent(searchParams.location)}&checkin=${searchParams.checkIn}&checkout=${searchParams.checkOut}&rooms=${roomsStr}`);
       return;
     }
 
-    setIsLoading(true);
+    if (page > 1) {
+      setIsFetchingMore(true);
+    } else {
+      setIsLoading(true);
+    }
+    
+    isFetchingRef.current = true;
     setCurrentPage(page);
-    console.log('Current Search Params State:', searchParams);
 
     if (page === 1) {
       setUrlSearchParams({
@@ -231,26 +246,27 @@ const HotelSearchPage = () => {
         pageNo: page,
       };
 
-      console.log('Sending Search Request:', apiParams);
+      const startTime = Date.now();
+      if (page > 1) {
+        console.log(`[PAGINATION] 🚀 Infinite Scroll started for Page ${page}...`);
+        console.log(`[PAGINATION] 📦 Request Payload:`, JSON.stringify(apiParams, null, 2));
+      }
+
       const response = await searchHotels(apiParams);
-      console.log('Received Search Response:', response);
+      const duration = Date.now() - startTime;
 
       if (page === 1) {
         setAllHotels(response.hotels);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
       } else {
+        console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
+        
         setAllHotels((prev) => {
-          // Deduplicate based on hotelId
+          // Deduplicate based on id (frontend-mapped property)
           const existingIds = new Set(prev.map(h => h.id));
           const newUniqueHotels = response.hotels.filter(h => !existingIds.has(h.id));
 
-          if (newUniqueHotels.length === 0) {
-            console.log('No new unique hotels found in next page, stopping pagination.');
-            // Setting totalHotels to current length will stop further infinite scroll triggers
-            setTotalHotels(prev.length);
-            return prev;
-          }
-
+          console.log(`[PAGINATION] ✅ UI Updated: Added ${newUniqueHotels.length} new hotels to the list.`);
           return [...prev, ...newUniqueHotels];
         });
 
@@ -278,12 +294,15 @@ const HotelSearchPage = () => {
           propertyTypes: [],
           amenities: [],
           searchText: '',
+          showOnlyAltDeals: false,
         });
       }
     } catch (error) {
       console.error('Search failed', error);
     } finally {
       setIsLoading(false);
+      setIsFetchingMore(false);
+      isFetchingRef.current = false;
     }
   };
 
@@ -300,10 +319,20 @@ const HotelSearchPage = () => {
   };
 
   // ── Client-side filtering ────────────────────────────────────────────────────
-  const filteredHotels = useMemo(() => {
-    if (!allHotels.length) return [];
+  const hotelsWithMarkup = useMemo(() => {
+    return allHotels.map(hotel => ({
+      ...hotel,
+      apiPrice: hotel.price || 0,
+      price: applyMarkup(hotel.price || 0),
+      originalPrice: hotel.originalPrice ? applyMarkup(hotel.originalPrice) : hotel.originalPrice,
+      altDeal: hotel.altDeal ? { ...hotel.altDeal, price: applyMarkup(hotel.altDeal.price || 0) } : hotel.altDeal
+    }));
+  }, [allHotels, applyMarkup]);
 
-    return allHotels.filter((hotel) => {
+  const filteredHotels = useMemo(() => {
+    if (!hotelsWithMarkup.length) return [];
+
+    const filtered = hotelsWithMarkup.filter((hotel) => {
       // 1. Text search (hotel name or city)
       if (activeFilters.searchText.trim()) {
         const q = activeFilters.searchText.toLowerCase();
@@ -348,8 +377,19 @@ const HotelSearchPage = () => {
         if (!allPresent) return false;
       }
 
+      // 7. Alternative Deals (mapped from both providers)
+      if (activeFilters.showOnlyAltDeals) {
+        if (!hotel.altDeal) return false;
+      }
+
       return true;
-    }).sort((a, b) => {
+    });
+
+    // Only sort if a specific sort option is selected.
+    // This preserves the search/page order (appending new hotels at the end).
+    if (!sortBy) return filtered;
+
+    return [...filtered].sort((a, b) => {
       if (sortBy === 'price_asc') {
         return (a.price || 0) - (b.price || 0);
       }
@@ -366,11 +406,16 @@ const HotelSearchPage = () => {
       }
       return 0;
     });
-  }, [allHotels, activeFilters, sortBy]);
+  }, [hotelsWithMarkup, activeFilters, sortBy]);
 
 
   return (
     <>
+      {isLoading && currentPage === 1 && (
+        <SearchLoader 
+          location={searchParams?.location || 'Selected Location'} 
+        />
+      )}
 
       <div className="min-h-screen bg-gray-50 pb-10">
         {/* Search Header */}
@@ -537,6 +582,7 @@ const HotelSearchPage = () => {
               <HotelList
                 hotels={filteredHotels}
                 isLoading={isLoading}
+                isFetchingMore={isFetchingMore}
                 currentPage={currentPage}
                 totalRecords={totalHotels}
                 unfilteredCount={allHotels.length}

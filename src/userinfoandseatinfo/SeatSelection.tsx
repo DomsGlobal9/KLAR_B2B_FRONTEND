@@ -1574,7 +1574,7 @@ export default function SeatSelection({
         });
       }
 
-      const traveler = {
+      const traveler: any = {
         type: baseData.type || 'adult',
         title: baseData.title || 'Mr',
         firstName: baseData.firstName || '',
