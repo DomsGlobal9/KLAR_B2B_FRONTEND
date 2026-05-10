@@ -420,7 +420,6 @@ export const confirmBooking = async (payload: {
   }
 };
 
-// In your flightService.api.ts file
 export const searchOneWayFilterFlights = async (
   payload: any,
   sortBy?: string,

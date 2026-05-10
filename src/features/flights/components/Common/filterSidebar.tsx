@@ -19,7 +19,6 @@ export default function FlightFilterSidebar({
     const [openSections, setOpenSections] = useState({
         sortBy: true,
         stops: true,
-        refundType: true,
         priceRange: true,
         arrivalTime: true,
     });
@@ -28,7 +27,6 @@ export default function FlightFilterSidebar({
     const [primarySort, setPrimarySort] = useState('PRICE');
     const [secondarySort, setSecondarySort] = useState('LOW_TO_HIGH');
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
-    const [selectedRefundTypes, setSelectedRefundTypes] = useState<string[]>([]);
     const [minPrice, setMinPrice] = useState<number>(0);
     const [maxPrice, setMaxPrice] = useState<number>(100000);
     const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
@@ -43,13 +41,12 @@ export default function FlightFilterSidebar({
             primarySort !== 'PRICE' ||
             secondarySort !== 'LOW_TO_HIGH' ||
             selectedStops.length > 0 ||
-            selectedRefundTypes.length > 0 ||
             minPrice > 0 ||
             maxPrice < 100000 ||
             selectedArrivalTimes.length > 0;
 
         setHasChanges(hasActiveFilters);
-    }, [primarySort, secondarySort, selectedStops, selectedRefundTypes, minPrice, maxPrice, selectedArrivalTimes]);
+    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes]);
 
     const toggleSection = (section: keyof typeof openSections) => {
         setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -60,14 +57,6 @@ export default function FlightFilterSidebar({
             prev.includes(stop)
                 ? prev.filter(s => s !== stop)
                 : [...prev, stop]
-        );
-    };
-
-    const handleRefundTypeChange = (type: string) => {
-        setSelectedRefundTypes(prev =>
-            prev.includes(type)
-                ? prev.filter(t => t !== type)
-                : [...prev, type]
         );
     };
 
@@ -84,7 +73,6 @@ export default function FlightFilterSidebar({
         setPrimarySort('PRICE');
         setSecondarySort('LOW_TO_HIGH');
         setSelectedStops([]);
-        setSelectedRefundTypes([]);
         setMinPrice(0);
         setMaxPrice(100000);
         setSelectedArrivalTimes([]);
@@ -99,8 +87,10 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            // Call API with no sort parameters (default sorting)
-            const response = await searchOneWayFilterFlights(searchQuery);
+            // Remove filters object when resetting
+            const { filters, ...resetPayload } = searchQuery;
+
+            const response = await searchOneWayFilterFlights(resetPayload);
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
@@ -163,29 +153,67 @@ export default function FlightFilterSidebar({
                 sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
             }
 
-            // Build filter parameters - add to searchModifiers
+            // Build filters object as per API requirement
+            const filters: any = {};
+
+            // Add stops filter
+            if (selectedStops.length > 0) {
+                const stopValues = selectedStops.map(stop => {
+                    switch (stop) {
+                        case 'NON_STOP': return 0;
+                        case 'ONE_STOP': return 1;
+                        case 'TWO_PLUS_STOPS': return 2;
+                        default: return 0;
+                    }
+                });
+                filters.stops = stopValues;
+            }
+
+
+            // Add price range filter
+            if (minPrice > 0 || maxPrice < 100000) {
+                filters.priceRange = {
+                    min: minPrice,
+                    max: maxPrice
+                };
+            }
+
+            // Add arrival time filter (convert to time ranges)
+            if (selectedArrivalTimes.length > 0) {
+                const timeRanges = selectedArrivalTimes.map(time => {
+                    switch (time) {
+                        case 'BEFORE_6AM':
+                            return { start: "00:00", end: "06:00" };
+                        case '6AM_TO_12PM':
+                            return { start: "06:00", end: "12:00" };
+                        case '12PM_TO_6PM':
+                            return { start: "12:00", end: "18:00" };
+                        case 'AFTER_6PM':
+                            return { start: "18:00", end: "23:59" };
+                        default:
+                            return null;
+                    }
+                }).filter(range => range !== null);
+
+                if (timeRanges.length > 0) {
+                    // For multiple arrival time selections, you might need to handle differently
+                    // This takes the first selected range
+                    filters.arrivalTimeRange = timeRanges[0];
+                }
+            }
+
+            // Construct the final payload
             const filterPayload = {
                 ...searchQuery,
-                searchModifiers: {
-                    ...searchQuery.searchModifiers,
-                    // Add stops filter if any selected
-                    ...(selectedStops.length > 0 && { stops: selectedStops }),
-                    // Add refund type filter if any selected
-                    ...(selectedRefundTypes.length > 0 && { refundType: selectedRefundTypes }),
-                    // Add price range filter
-                    ...(minPrice > 0 && { minPrice }),
-                    ...(maxPrice < 100000 && { maxPrice }),
-                    // Add arrival time filter if any selected
-                    ...(selectedArrivalTimes.length > 0 && { arrivalTime: selectedArrivalTimes }),
-                }
+                filters: Object.keys(filters).length > 0 ? filters : undefined
             };
 
-            console.log('Calling API with:', { filterPayload, sortBy, sortOrder }); // Debug log
+            console.log('Calling API with:', { filterPayload, sortBy, sortOrder });
 
             // Call the API with sort parameters
             const response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
 
-            console.log('API Response:', response); // Debug log
+            console.log('API Response:', response);
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
@@ -429,53 +457,6 @@ export default function FlightFilterSidebar({
                                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                             />
                             <span className="text-gray-700">2+ Stops</span>
-                        </label>
-                    </div>
-                )}
-            </div>
-
-            {/* Refund Type Section */}
-            <div className="mb-6 border-b border-gray-100 pb-4">
-                <button
-                    onClick={() => toggleSection('refundType')}
-                    className="flex items-center justify-between w-full mb-3"
-                >
-                    <span className="font-medium text-gray-900">Refund Type</span>
-                    {openSections.refundType ? (
-                        <ChevronUp className="w-4 h-4 text-gray-500" />
-                    ) : (
-                        <ChevronDown className="w-4 h-4 text-gray-500" />
-                    )}
-                </button>
-
-                {openSections.refundType && (
-                    <div className="space-y-3">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={selectedRefundTypes.includes('REFUNDABLE')}
-                                onChange={() => handleRefundTypeChange('REFUNDABLE')}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-gray-700">Refundable</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={selectedRefundTypes.includes('NON_REFUNDABLE')}
-                                onChange={() => handleRefundTypeChange('NON_REFUNDABLE')}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-gray-700">Non-refundable</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={selectedRefundTypes.includes('HOLD_AVAILABLE')}
-                                onChange={() => handleRefundTypeChange('HOLD_AVAILABLE')}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-gray-700">Hold Available</span>
                         </label>
                     </div>
                 )}
