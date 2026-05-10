@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import { searchFlightsWithFilters } from '@/api/flights.api';
+import { searchOneWayFilterFlights } from '@/api/flightService.api';
 
 interface FlightFilterSidebarProps {
     searchQuery: any; // The current search query payload
@@ -98,14 +99,8 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            const filterParams = {
-                searchQuery: searchQuery,
-                page: 1,
-                limit: 10,
-                // Don't include any filter parameters - only the search query
-            };
-
-            const response = await searchFlightsWithFilters(filterParams);
+            // Call API with no sort parameters (default sorting)
+            const response = await searchOneWayFilterFlights(searchQuery);
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
@@ -133,20 +128,64 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            const filterParams = {
-                searchQuery: searchQuery,
-                page: 1,
-                limit: 10,
-                primarySort: primarySort,
-                secondarySort: secondarySort,
-                stops: selectedStops,
-                refundType: selectedRefundTypes,
-                minPrice: minPrice,
-                maxPrice: maxPrice,
-                arrivalTime: selectedArrivalTimes,
+            // Map frontend sort options to API parameters
+            let sortBy: string | undefined;
+            let sortOrder: string | undefined;
+
+            // Handle Price sorting
+            if (primarySort === 'PRICE') {
+                sortBy = 'price';
+                sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
+            }
+            // Handle Stops (Minimum)
+            else if (primarySort === 'STOPS_MINIMUM') {
+                sortBy = 'stops';
+                sortOrder = 'asc';
+            }
+            // Handle Duration (Minimum)
+            else if (primarySort === 'DURATION_MINIMUM') {
+                sortBy = 'duration';
+                sortOrder = 'asc';
+            }
+            // Handle Arrival (Earliest)
+            else if (primarySort === 'ARRIVAL_EARLIEST') {
+                sortBy = 'arrivalTime';
+                sortOrder = 'asc';
+            }
+            // Handle Departure (Earliest)
+            else if (primarySort === 'DEPARTURE_EARLIEST') {
+                sortBy = 'departureTime';
+                sortOrder = 'asc';
+            }
+            // Handle Airline sorting
+            else if (primarySort === 'AIRLINE') {
+                sortBy = 'airline';
+                sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
+            }
+
+            // Build filter parameters - add to searchModifiers
+            const filterPayload = {
+                ...searchQuery,
+                searchModifiers: {
+                    ...searchQuery.searchModifiers,
+                    // Add stops filter if any selected
+                    ...(selectedStops.length > 0 && { stops: selectedStops }),
+                    // Add refund type filter if any selected
+                    ...(selectedRefundTypes.length > 0 && { refundType: selectedRefundTypes }),
+                    // Add price range filter
+                    ...(minPrice > 0 && { minPrice }),
+                    ...(maxPrice < 100000 && { maxPrice }),
+                    // Add arrival time filter if any selected
+                    ...(selectedArrivalTimes.length > 0 && { arrivalTime: selectedArrivalTimes }),
+                }
             };
 
-            const response = await searchFlightsWithFilters(filterParams);
+            console.log('Calling API with:', { filterPayload, sortBy, sortOrder }); // Debug log
+
+            // Call the API with sort parameters
+            const response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
+
+            console.log('API Response:', response); // Debug log
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];

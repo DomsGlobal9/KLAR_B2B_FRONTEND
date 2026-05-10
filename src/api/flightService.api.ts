@@ -419,3 +419,28 @@ export const confirmBooking = async (payload: {
     throw error;
   }
 };
+
+// In your flightService.api.ts file
+export const searchOneWayFilterFlights = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/oneway";
+
+    // Add query parameters if sortBy and sortOrder are provided
+    if (sortBy && sortOrder) {
+      url += `?sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    console.log('Making API call to:', url); // Debug log
+    console.log('With payload:', payload); // Debug log
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("One-way search failed:", error?.response || error);
+    throw error;
+  }
+};
