@@ -284,14 +284,22 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   }, [error, success]);
 
 
+  // Handler for filter sidebar
   const handleFilteredFlights = (filteredFlightsData: any) => {
-    if (filteredFlightsData.onwardFlights) {
-      setOnwardFlights(filteredFlightsData.onwardFlights);
+    // Check if the response has onward and return flights structure
+    if (filteredFlightsData.onwardFlights || filteredFlightsData.returnFlights) {
+      setOnwardFlights(filteredFlightsData.onwardFlights || []);
       setReturnFlights(filteredFlightsData.returnFlights || []);
       setIsFilterApplied(true);
       setOnwardHasMore(false);
       setReturnHasMore(false);
       success('Filters applied successfully', 'Success');
+    }
+    // If it's a one-way style response (single array of flights)
+    else if (Array.isArray(filteredFlightsData)) {
+      // For return flights, we need to split the response
+      // You might need to adjust this based on your API response structure
+      console.warn('Received one-way style response for return flight:', filteredFlightsData);
     }
   };
 
@@ -586,10 +594,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           <div className="w-80 flex-shrink-0">
             <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
               <FlightFilterSidebar
-                searchQuery={lastSearchPayload?.searchQuery}
+                searchQuery={lastSearchPayload}
                 onFilterChange={handleFilteredFlights}
                 onLoadingChange={setIsFilterLoading}
                 onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                flightType="return"
               />
             </div>
           </div>

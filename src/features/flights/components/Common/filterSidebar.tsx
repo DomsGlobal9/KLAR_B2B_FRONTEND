@@ -1,20 +1,22 @@
 import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import { searchFlightsWithFilters } from '@/api/flights.api';
-import { searchOneWayFilterFlights } from '@/api/flightService.api';
+import { searchOneWayFilterFlights, searchReturnFilterFlights } from '@/api/flightService.api';
 
 interface FlightFilterSidebarProps {
     searchQuery: any; // The current search query payload
     onFilterChange: (filteredFlights: any[]) => void;
     onLoadingChange?: (isLoading: boolean) => void;
     onError?: (error: string) => void;
+    flightType?: 'oneway' | 'return';
 }
 
 export default function FlightFilterSidebar({
     searchQuery,
     onFilterChange,
     onLoadingChange,
-    onError
+    onError,
+    flightType = 'oneway'
 }: FlightFilterSidebarProps) {
     const [openSections, setOpenSections] = useState({
         sortBy: true,
@@ -90,7 +92,13 @@ export default function FlightFilterSidebar({
             // Remove filters object when resetting
             const { filters, ...resetPayload } = searchQuery;
 
-            const response = await searchOneWayFilterFlights(resetPayload);
+            let response;
+            if (flightType === 'return') {
+                const { searchReturnFilterFlights } = await import('@/api/flightService.api');
+                response = await searchReturnFilterFlights(resetPayload);
+            } else {
+                response = await searchOneWayFilterFlights(resetPayload);
+            }
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
@@ -169,7 +177,6 @@ export default function FlightFilterSidebar({
                 filters.stops = stopValues;
             }
 
-
             // Add price range filter
             if (minPrice > 0 || maxPrice < 100000) {
                 filters.priceRange = {
@@ -196,8 +203,6 @@ export default function FlightFilterSidebar({
                 }).filter(range => range !== null);
 
                 if (timeRanges.length > 0) {
-                    // For multiple arrival time selections, you might need to handle differently
-                    // This takes the first selected range
                     filters.arrivalTimeRange = timeRanges[0];
                 }
             }
@@ -208,10 +213,15 @@ export default function FlightFilterSidebar({
                 filters: Object.keys(filters).length > 0 ? filters : undefined
             };
 
-            console.log('Calling API with:', { filterPayload, sortBy, sortOrder });
+            console.log('Calling API with:', { filterPayload, sortBy, sortOrder, flightType });
 
-            // Call the API with sort parameters
-            const response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
+            // Call the appropriate API based on flight type
+            let response;
+            if (flightType === 'return') {
+                response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
+            } else {
+                response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
+            }
 
             console.log('API Response:', response);
 

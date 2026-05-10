@@ -603,6 +603,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                 onFilterChange={handleFilteredFlights}
                 onLoadingChange={setIsFilterLoading}
                 onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                flightType="oneway"
               />
             </div>
           )}
