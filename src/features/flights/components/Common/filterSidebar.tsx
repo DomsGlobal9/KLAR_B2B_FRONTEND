@@ -24,8 +24,8 @@ export default function FlightFilterSidebar({
     });
 
     // Filter states
-    const [primarySort, setPrimarySort] = useState('CHEAPEST');
-    const [secondarySort, setSecondarySort] = useState('NONE');
+    const [primarySort, setPrimarySort] = useState('PRICE');
+    const [secondarySort, setSecondarySort] = useState('LOW_TO_HIGH');
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
     const [selectedRefundTypes, setSelectedRefundTypes] = useState<string[]>([]);
     const [minPrice, setMinPrice] = useState<number>(0);
@@ -39,8 +39,8 @@ export default function FlightFilterSidebar({
     useEffect(() => {
         // Check if any filter has non-default values
         const hasActiveFilters =
-            primarySort !== 'CHEAPEST' ||
-            secondarySort !== 'NONE' ||
+            primarySort !== 'PRICE' ||
+            secondarySort !== 'LOW_TO_HIGH' ||
             selectedStops.length > 0 ||
             selectedRefundTypes.length > 0 ||
             minPrice > 0 ||
@@ -80,8 +80,8 @@ export default function FlightFilterSidebar({
 
     const resetAllFilters = async () => {
         // Reset all filter states to default
-        setPrimarySort('CHEAPEST');
-        setSecondarySort('NONE');
+        setPrimarySort('PRICE');
+        setSecondarySort('LOW_TO_HIGH');
         setSelectedStops([]);
         setSelectedRefundTypes([]);
         setMinPrice(0);
@@ -197,62 +197,152 @@ export default function FlightFilterSidebar({
 
                 {openSections.sortBy && (
                     <div className="space-y-3">
+                        {/* Price option */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between cursor-pointer" onClick={() => {
+                                if (primarySort === 'PRICE') {
+                                    // Toggle between low-to-high and high-to-low
+                                    setSecondarySort(prev => prev === 'LOW_TO_HIGH' ? 'HIGH_TO_LOW' : 'LOW_TO_HIGH');
+                                } else {
+                                    setPrimarySort('PRICE');
+                                    setSecondarySort('LOW_TO_HIGH');
+                                }
+                            }}>
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-4 h-4 rounded-full border ${primarySort === 'PRICE' ? 'border-blue-600 bg-blue-600' : 'border-gray-300'}`}>
+                                        {primarySort === 'PRICE' && <div className="w-2 h-2 rounded-full bg-white m-0.5"></div>}
+                                    </div>
+                                    <span className="text-gray-700">Price</span>
+                                </div>
+                                {primarySort === 'PRICE' && (
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('LOW_TO_HIGH');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'LOW_TO_HIGH' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            Low to High
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('HIGH_TO_LOW');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'HIGH_TO_LOW' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            High to Low
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Stops (Minimum) option */}
                         <label className="flex items-center gap-3 cursor-pointer">
                             <input
                                 type="radio"
                                 name="primarySort"
-                                value="CHEAPEST"
-                                checked={primarySort === 'CHEAPEST'}
-                                onChange={(e) => setPrimarySort(e.target.value)}
+                                value="STOPS_MINIMUM"
+                                checked={primarySort === 'STOPS_MINIMUM'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
                                 className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                             />
-                            <span className="text-gray-700">Cheapest</span>
+                            <span className="text-gray-700">Stops (Minimum)</span>
                         </label>
+
+                        {/* Duration (Minimum) option */}
                         <label className="flex items-center gap-3 cursor-pointer">
                             <input
                                 type="radio"
                                 name="primarySort"
-                                value="QUICKEST"
-                                checked={primarySort === 'QUICKEST'}
-                                onChange={(e) => setPrimarySort(e.target.value)}
+                                value="DURATION_MINIMUM"
+                                checked={primarySort === 'DURATION_MINIMUM'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
                                 className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                             />
-                            <span className="text-gray-700">Quickest</span>
+                            <span className="text-gray-700">Duration (Minimum)</span>
                         </label>
-                        <div className="space-y-2 pl-7">
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="secondarySort"
-                                    value="EARLY_DEPARTURE"
-                                    checked={secondarySort === 'EARLY_DEPARTURE'}
-                                    onChange={(e) => setSecondarySort(e.target.value)}
-                                    className="w-3.5 h-3.5 text-blue-600 border-gray-300"
-                                />
-                                <span className="text-sm text-gray-600">Early Departure</span>
-                            </label>
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="secondarySort"
-                                    value="EARLY_ARRIVAL"
-                                    checked={secondarySort === 'EARLY_ARRIVAL'}
-                                    onChange={(e) => setSecondarySort(e.target.value)}
-                                    className="w-3.5 h-3.5 text-blue-600 border-gray-300"
-                                />
-                                <span className="text-sm text-gray-600">Early Arrival</span>
-                            </label>
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="secondarySort"
-                                    value="NONE"
-                                    checked={secondarySort === 'NONE'}
-                                    onChange={(e) => setSecondarySort(e.target.value)}
-                                    className="w-3.5 h-3.5 text-blue-600 border-gray-300"
-                                />
-                                <span className="text-sm text-gray-600">No Secondary Sort</span>
-                            </label>
+
+                        {/* Arrival (Earliest) option */}
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="primarySort"
+                                value="ARRIVAL_EARLIEST"
+                                checked={primarySort === 'ARRIVAL_EARLIEST'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
+                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                            />
+                            <span className="text-gray-700">Arrival (Earliest)</span>
+                        </label>
+
+                        {/* Departure (Earliest) option */}
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="primarySort"
+                                value="DEPARTURE_EARLIEST"
+                                checked={primarySort === 'DEPARTURE_EARLIEST'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
+                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                            />
+                            <span className="text-gray-700">Departure (Earliest)</span>
+                        </label>
+
+                        {/* Airline option */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between cursor-pointer" onClick={() => {
+                                if (primarySort === 'AIRLINE') {
+                                    // Toggle between A-Z and Z-A
+                                    setSecondarySort(prev => prev === 'A_TO_Z' ? 'Z_TO_A' : 'A_TO_Z');
+                                } else {
+                                    setPrimarySort('AIRLINE');
+                                    setSecondarySort('A_TO_Z');
+                                }
+                            }}>
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-4 h-4 rounded-full border ${primarySort === 'AIRLINE' ? 'border-blue-600 bg-blue-600' : 'border-gray-300'}`}>
+                                        {primarySort === 'AIRLINE' && <div className="w-2 h-2 rounded-full bg-white m-0.5"></div>}
+                                    </div>
+                                    <span className="text-gray-700">Airline</span>
+                                </div>
+                                {primarySort === 'AIRLINE' && (
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('A_TO_Z');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'A_TO_Z' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            A to Z
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('Z_TO_A');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'Z_TO_A' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            Z to A
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}
