@@ -148,9 +148,26 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         requestPayload.sortBy = getSortByField(sortBy);
         requestPayload.sortOrder = sortOrder;
       }
+
       SessionStorageService.set('onewaysearchpayload', requestPayload);
+
       const response = await searchOneWayFlights(requestPayload);
-      sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+
+      // Store sessionId correctly
+      if (response.data?.sessionId) {
+        sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+        console.log('Stored sessionId from response.data:', response.data.sessionId);
+      } else if (response.sessionId) {
+        sessionStorage.setItem('onewayFlightSessionId', response.sessionId);
+        console.log('Stored sessionId from response:', response.sessionId);
+      } else {
+        console.warn('No sessionId found in response:', response);
+      }
+
+      // Also store the sessionId from the API response if it's in a different location
+      if (response.data?.sessionId) {
+        sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+      }
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];

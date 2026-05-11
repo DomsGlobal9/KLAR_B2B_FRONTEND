@@ -101,40 +101,68 @@ const formatDate = (date: string, day: string) => {
   };
 
   /*
-  * Handle select button click
-  */
-  const handleDisplayFare = async () => {
-    try {
-      setIsLoading(true);
+* Handle select button click
+*/
+const handleDisplayFare = async () => {
+  try {
+    setIsLoading(true);
 
-      const flightKey = flight.flightKey;
-      const sessionId = sessionStorage.getItem("onewayFlightSessionId");
-
-      if (!flightKey || !sessionId) {
-        console.error("Missing flightKey or sessionId");
-        return;
-      }
-
-      const payload = {
-        sessionId,
-        flightKey,
-      };
-
-      const response = await getOnewayFareDetails(payload);
-
-      setSelectedFare(response);
-      setShowFareCard(true);
-
-    } catch (error) {
-      console.error('Error fetching fare details:', error);
-
-      // fallback (optional)
+    // Get the sessionId from session storage
+    const sessionId = sessionStorage.getItem("onewayFlightSessionId");
+    
+    // Get the flightKey - check multiple possible fields
+    const flightKey = flight.flightKey || flight.segmentId || flight.id;
+    
+    console.log('=== Fare Details Request ===');
+    console.log('Session ID:', sessionId);
+    console.log('Flight Key:', flightKey);
+    console.log('Full flight object:', flight);
+    
+    if (!flightKey) {
+      console.error("Missing flightKey - flight object:", flight);
+      // Try to show fallback fare data
       setSelectedFare(flight);
       setShowFareCard(true);
-    } finally {
-      setIsLoading(false);
+      return;
     }
-  };
+    
+    if (!sessionId) {
+      console.error("Missing sessionId - please search for flights again");
+      // Show error to user
+      alert("Session expired. Please search for flights again.");
+      return;
+    }
+
+    const payload = {
+      sessionId: sessionId,
+      flightKey: flightKey,
+    };
+
+    console.log('Calling fare API with payload:', payload);
+
+    const response = await getOnewayFareDetails(payload);
+    
+    console.log('Fare API response:', response);
+
+    if (response && response.success === false) {
+      console.error('Fare API returned error:', response.message);
+      // Fallback to flight data
+      setSelectedFare(flight);
+      setShowFareCard(true);
+    } else {
+      setSelectedFare(response);
+      setShowFareCard(true);
+    }
+
+  } catch (error) {
+    console.error('Error fetching fare details:', error);
+    // Fallback to flight data instead of showing error
+    setSelectedFare(flight);
+    setShowFareCard(true);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   // Get airline code (from API response)
   const airlineCode = flight.airlineCode || '';
