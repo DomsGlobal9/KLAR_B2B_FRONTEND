@@ -7,6 +7,10 @@ import { X, Landmark, CreditCard,
     MessageSquare, Info,
 
 } from 'lucide-react';
+// import CreditCardForm from '../../../features/bookings/components/CreditCardForm';
+// CASHFREE - Commented out
+// import { createOrder, verifyPaymentStatus } from '@/api/payment.service';
+// RAZORPAY - New import
 import { createRazorpayOrder, verifyRazorpayPayment, initiateRazorpayPayment } from '@/api/razorpay.api';
 
 
@@ -131,7 +135,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                 setRazorpayKeyId(razorpayKeyId);
                 
                 // Store order data in sessionStorage
-                // sessionStorage.setItem('walletTopupOrder', JSON.stringify(orderResponse.data));
+                sessionStorage.setItem('walletTopupOrder', JSON.stringify(orderResponse.data));
 
                 // Load Razorpay SDK
                 await loadRazorpaySDK();
@@ -163,9 +167,9 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                                 // Move to success step
                                 setStep(6);
                                 // Call parent callback if provided
-                                // if (onProceed) {
-                                //     onProceed(amountValue);
-                                // }
+                                if (onProceed) {
+                                    onProceed(amountValue);
+                                }
                             } else {
                                 console.log('Payment verification failed:', verifyResult);
                                 setPaymentError('Payment verification failed. Please contact support.');
@@ -864,7 +868,6 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
 };
 
 export default AddFundsModal;
-
 
 
 
