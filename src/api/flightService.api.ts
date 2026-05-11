@@ -455,7 +455,7 @@ export const searchReturnFilterFlights = async (
     let url = "/search/return";
 
     if (sortBy && sortOrder) {
-      url += `?sortBy=${sortBy}&sortOrder=${sortOrder}`;
+      url += `?sortTarget=both&sortBy=${sortBy}&sortOrder=${sortOrder}`;
     }
 
     console.log('Making API call to:', url);
