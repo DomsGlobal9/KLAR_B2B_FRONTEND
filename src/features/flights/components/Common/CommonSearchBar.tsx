@@ -57,6 +57,42 @@ export default function CommonSearchBarEnhanced({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Initialize segments for multi-city from initialParams
+  useEffect(() => {
+    if (initialParams?.tripType === 'multicity' && initialParams?.segments) {
+      const validSegments = initialParams.segments.map(seg => ({
+        from: seg.from || '',
+        to: seg.to || '',
+        date: seg.date || ''
+      }));
+      setSegments(validSegments);
+      
+      // Initialize temp segments for editing
+      if (isEditing) {
+        setTempSegments(JSON.parse(JSON.stringify(validSegments)));
+      }
+    }
+  }, []); // Run only once on mount
+
+  // Sync segments when initialParams changes
+  useEffect(() => {
+    if (initialParams?.segments && initialParams?.tripType === 'multicity') {
+      // Check if segments have actually changed
+      const currentSegmentsStr = JSON.stringify(segments);
+      const newSegmentsStr = JSON.stringify(initialParams.segments);
+      
+      if (currentSegmentsStr !== newSegmentsStr) {
+        console.log('Syncing segments from initialParams:', initialParams.segments);
+        setSegments(initialParams.segments);
+        
+        // Also update tempSegments if in edit mode
+        if (isEditing) {
+          setTempSegments(JSON.parse(JSON.stringify(initialParams.segments)));
+        }
+      }
+    }
+  }, [initialParams?.segments, initialParams?.tripType]);
+
   // Initialize temp segments when entering edit mode
   useEffect(() => {
     if (isEditing) {
@@ -108,6 +144,7 @@ export default function CommonSearchBarEnhanced({
   // Update the handleSearch function to save to sessionStorage
   const handleSearch = () => {
     const extractCode = (loc: string) => {
+      if (!loc) return '';
       const match = loc.match(/\(([A-Z]{3})\)/);
       return match ? match[1] : loc;
     };
@@ -115,7 +152,18 @@ export default function CommonSearchBarEnhanced({
     let routeInfos: any[] = [];
 
     if (tripType === 'multicity') {
-      routeInfos = segments.map((seg) => ({
+      // Use current segments (either from state or tempSegments if editing)
+      const currentSegments = isEditing ? tempSegments : segments;
+      
+      // Filter out incomplete segments
+      const validSegments = currentSegments.filter(seg => seg.from && seg.to && seg.date);
+      
+      if (validSegments.length === 0) {
+        console.error('No valid segments to search');
+        return;
+      }
+      
+      routeInfos = validSegments.map((seg) => ({
         fromCityOrAirport: { code: extractCode(seg.from) },
         toCityOrAirport: { code: extractCode(seg.to) },
         travelDate: seg.date,
@@ -171,7 +219,7 @@ export default function CommonSearchBarEnhanced({
         infants: paxInfo.INFANT,
         total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
       },
-      segments: tripType === 'multicity' ? segments : undefined,
+      segments: tripType === 'multicity' ? (isEditing ? tempSegments : segments) : undefined,
     };
 
     // Update sessionStorage with new search parameters
@@ -180,7 +228,7 @@ export default function CommonSearchBarEnhanced({
     // Also store separately for different trip types if needed
     if (tripType === 'multicity') {
       sessionStorage.setItem('multiCitySearchParams', JSON.stringify({
-        segments,
+        segments: isEditing ? tempSegments : segments,
         travelers: `${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT} Traveler${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT > 1 ? 's' : ''}, ${cabinClass}`,
         class: cabinClass,
         travelerDetails: {
@@ -201,8 +249,19 @@ export default function CommonSearchBarEnhanced({
 
   // Update handleSaveChanges to also save to sessionStorage
   const handleSaveChanges = () => {
+    let updatedSegments;
+    
     if (tripType === 'multicity') {
-      setSegments(tempSegments);
+      // Filter out incomplete segments before saving
+      const validSegments = tempSegments.filter(seg => seg.from && seg.to && seg.date);
+      
+      if (validSegments.length < 2) {
+        alert('Please add at least 2 complete segments for multi-city trip');
+        return;
+      }
+      
+      updatedSegments = validSegments;
+      setSegments(updatedSegments);
     }
 
     // Save to sessionStorage before searching
@@ -224,7 +283,7 @@ export default function CommonSearchBarEnhanced({
         infants: paxInfo.INFANT,
         total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
       },
-      segments: tripType === 'multicity' ? (tempSegments.length ? tempSegments : segments) : undefined,
+      segments: tripType === 'multicity' ? updatedSegments : undefined,
     };
 
     sessionStorage.setItem('flightSearchParams', JSON.stringify(searchParamsToStore));
@@ -301,9 +360,9 @@ export default function CommonSearchBarEnhanced({
                 <div className="text-xs font-medium text-gray-600 mb-2">Route</div>
                 <div className="space-y-2">
                   {(isEditing ? tempSegments : segments).map((seg, idx) => {
-                    // Show empty state for incomplete segments
-                    if (!isEditing && (!seg.from || !seg.to)) return null;
-
+                    // Always show all segments in edit mode, even if incomplete
+                    if (!isEditing && (!seg.from || !seg.to || !seg.date)) return null;
+                    
                     return (
                       <div key={idx} className="text-sm flex items-center gap-2 flex-wrap">
                         <span className="font-medium">{idx + 1}.</span>

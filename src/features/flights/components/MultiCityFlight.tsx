@@ -109,6 +109,40 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
   }, [currentSegment, filteredFlightsPerSegment]);
 
+  // Add this useEffect to handle segment updates from CommonSearchBar
+  useEffect(() => {
+    // If segments change and we're not in editing mode, update the search payload
+    if (searchPayload && !isEditingSearch.current) {
+      const extractCodeFromLocation = (locationString: string): string => {
+        if (!locationString) return '';
+        const match = locationString.match(/\(([^)]+)\)/);
+        return match && match[1] ? match[1] : locationString;
+      };
+
+      const updatedRouteInfos = searchPayload.searchQuery.routeInfos.map((route: any, index: number) => {
+        if (segments[index]) {
+          return {
+            ...route,
+            fromCityOrAirport: { code: extractCodeFromLocation(segments[index].from) },
+            toCityOrAirport: { code: extractCodeFromLocation(segments[index].to) },
+            travelDate: segments[index].date
+          };
+        }
+        return route;
+      });
+
+      const updatedPayload = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          routeInfos: updatedRouteInfos
+        }
+      };
+
+      setSearchPayload(updatedPayload);
+    }
+  }, [segments]);
+
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
     const dates = [];
@@ -934,7 +968,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             <h1 className="text-2xl font-bold text-black">Search Results</h1>
           </div>
           <CommonSearchBar
-          key={JSON.stringify(segments)}
+            key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
             onSearch={handleSearch}
             isLoading={isLoading}
             initialParams={{
