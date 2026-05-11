@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -19,7 +19,7 @@ interface MultiCityFlightProps {
 
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
   const navigate = useNavigate();
-
+  const isEditingSearch = useRef(false);
   // Initialize segments from sessionStorage if available
   const getInitialSegments = () => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -60,30 +60,30 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
   const [filteredFlightsPerSegment, setFilteredFlightsPerSegment] = useState<Map<number, FlightOption[]>>(new Map());
   const getInitialCabinClass = () => {
-  const paramsString = sessionStorage.getItem('flightSearchParams');
-  if (paramsString) {
-    const parsedParams = JSON.parse(paramsString);
-    return parsedParams.class || parsedParams.cabinClass || 'ECONOMY';
-  }
-  return 'ECONOMY';
-};
+    const paramsString = sessionStorage.getItem('flightSearchParams');
+    if (paramsString) {
+      const parsedParams = JSON.parse(paramsString);
+      return parsedParams.class || parsedParams.cabinClass || 'ECONOMY';
+    }
+    return 'ECONOMY';
+  };
 
-const getInitialPaxInfo = () => {
-  const paramsString = sessionStorage.getItem('flightSearchParams');
-  if (paramsString) {
-    const parsedParams = JSON.parse(paramsString);
-    const travelerDetails = parsedParams.travelerDetails || parsedParams.paxInfo;
-    return {
-      ADULT: travelerDetails?.adults || travelerDetails?.ADULT || 1,
-      CHILD: travelerDetails?.children || travelerDetails?.CHILD || 0,
-      INFANT: travelerDetails?.infants || travelerDetails?.INFANT || 0,
-    };
-  }
-  return { ADULT: 1, CHILD: 0, INFANT: 0 };
-};
+  const getInitialPaxInfo = () => {
+    const paramsString = sessionStorage.getItem('flightSearchParams');
+    if (paramsString) {
+      const parsedParams = JSON.parse(paramsString);
+      const travelerDetails = parsedParams.travelerDetails || parsedParams.paxInfo;
+      return {
+        ADULT: travelerDetails?.adults || travelerDetails?.ADULT || 1,
+        CHILD: travelerDetails?.children || travelerDetails?.CHILD || 0,
+        INFANT: travelerDetails?.infants || travelerDetails?.INFANT || 0,
+      };
+    }
+    return { ADULT: 1, CHILD: 0, INFANT: 0 };
+  };
 
-const [initialCabinClass, setInitialCabinClass] = useState(getInitialCabinClass());
-const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
+  const [initialCabinClass, setInitialCabinClass] = useState(getInitialCabinClass());
+  const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -339,6 +339,12 @@ const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
   }, [currentSegment]);
 
   useEffect(() => {
+    // Skip if we're in the middle of an edit search
+    if (isEditingSearch.current) {
+      console.log('Skipping sessionStorage load during edit search');
+      return;
+    }
+
     const paramsString = sessionStorage.getItem('flightSearchParams');
 
     if (!paramsString) {
@@ -400,7 +406,15 @@ const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
         console.error('No segments found in stored params');
         return;
       }
-      setSegments(segmentsData);
+
+      // Only update if segments have actually changed
+      const currentSegmentsStr = JSON.stringify(segments);
+      const newSegmentsStr = JSON.stringify(segmentsData);
+
+      if (currentSegmentsStr !== newSegmentsStr) {
+        console.log('Updating segments from sessionStorage:', segmentsData);
+        setSegments(segmentsData);
+      }
 
       // Build routeInfos for API
       const routeInfos = segmentsData.map((s: any) => ({
@@ -461,15 +475,19 @@ const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
         limit: itemsPerPage,
       });
     }
-  }, [searchPayload]); // Remove currentPage and itemsPerPage dependencies to avoid re-triggering
+  }, [searchPayload, loadFlights]);
 
   const handleSearch = async (payload: any) => {
+    // Set flag to indicate we're doing an edit search
+    isEditingSearch.current = true;
+
     const sq = payload.searchQuery;
 
     if (!sq.routeInfos || sq.routeInfos.length === 0) {
       console.error('No route information in search payload');
       return;
     }
+
     const newSegments = sq.routeInfos.map((r: any) => ({
       from: r.fromCityOrAirport.code,
       to: r.toCityOrAirport.code,
@@ -485,6 +503,7 @@ const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
       return;
     }
 
+    // Directly update segments without waiting for sessionStorage
     setSegments(newSegments);
     setCurrentSegment(0);
     setSelectedFlights(new Map());
@@ -509,19 +528,27 @@ const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
       INFANT: infants,
     });
 
-    sessionStorage.setItem(
-      'multiCitySearchParams',
-      JSON.stringify({
-        segments: newSegments,
-        travelers: `${travelerDetails.total} Traveler${travelerDetails.total > 1 ? 's' : ''}, ${sq.cabinClass}`,
-        class: sq.cabinClass,
-        travelerDetails: travelerDetails,
-        paxInfo: { ADULT: adults, CHILD: children, INFANT: infants }
-      }),
-    );
+    // Update sessionStorage with new values
+    const updatedSearchParams = {
+      tripType: 'multicity',
+      segments: newSegments,
+      travelers: `${travelerDetails.total} Traveler${travelerDetails.total > 1 ? 's' : ''}, ${sq.cabinClass}`,
+      class: sq.cabinClass,
+      travelerDetails: travelerDetails,
+      paxInfo: { ADULT: adults, CHILD: children, INFANT: infants }
+    };
+
+    sessionStorage.setItem('flightSearchParams', JSON.stringify(updatedSearchParams));
+    sessionStorage.setItem('multiCitySearchParams', JSON.stringify(updatedSearchParams));
 
     setSearchPayload(payload);
+
+    // Reset flag after a short delay
+    setTimeout(() => {
+      isEditingSearch.current = false;
+    }, 500);
   };
+
 
   const handlePageChange = (newPage: number) => {
     const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
@@ -907,6 +934,7 @@ const [initialPaxInfo, setInitialPaxInfo] = useState(getInitialPaxInfo());
             <h1 className="text-2xl font-bold text-black">Search Results</h1>
           </div>
           <CommonSearchBar
+          key={JSON.stringify(segments)}
             onSearch={handleSearch}
             isLoading={isLoading}
             initialParams={{

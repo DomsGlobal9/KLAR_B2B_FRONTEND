@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
+import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft, Edit2, Check, XCircle } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
-import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal.tsx';
 
 export default function CommonSearchBarEnhanced({
   onSearch,
@@ -34,11 +33,15 @@ export default function CommonSearchBarEnhanced({
     CHILD: initialParams?.paxInfo?.CHILD || 0,
     INFANT: initialParams?.paxInfo?.INFANT || 0,
   });
-  const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || '');
+  const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || 'ECONOMY');
   const [fareType, setFareType] = useState('Regular');
 
-  // UI State
-  const [showEditModal, setShowEditModal] = useState(false);
+  // UI State - For inline editing
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingField, setEditingField] = useState<string | null>(null);
+  const [tempSegments, setTempSegments] = useState<Segment[]>([]);
+
+  // Existing UI State
   const [showTravelerDropdown, setShowTravelerDropdown] = useState(false);
   const travelerRef = useRef<HTMLDivElement>(null);
 
@@ -54,31 +57,55 @@ export default function CommonSearchBarEnhanced({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Initialize temp segments when entering edit mode
+  useEffect(() => {
+    if (isEditing) {
+      setTempSegments(JSON.parse(JSON.stringify(segments)));
+    }
+  }, [isEditing, segments]);
+
   const handleSwapLocations = () => {
-    setFrom(to);
-    setTo(from);
+    if (!isEditing) {
+      setFrom(to);
+      setTo(from);
+    }
   };
 
   const handleAddSegment = () => {
-    if (segments.length < 5) {
+    if (segments.length < 5 && isEditing) {
+      setTempSegments([...tempSegments, { from: '', to: '', date: '' }]);
+    } else if (segments.length < 5 && !isEditing && tripType === 'multicity') {
       setSegments([...segments, { from: '', to: '', date: '' }]);
     }
   };
 
   const handleRemoveSegment = (index: number) => {
-    if (segments.length > 2) {
+    if (tripType === 'multicity') {
+      if (!isEditing && segments.length > 2) {
+        const newSegments = [...segments];
+        newSegments.splice(index, 1);
+        setSegments(newSegments);
+      } else if (isEditing && tempSegments.length > 2) {
+        const newSegments = [...tempSegments];
+        newSegments.splice(index, 1);
+        setTempSegments(newSegments);
+      }
+    }
+  };
+
+  const updateSegment = (index: number, field: keyof Segment, value: string, isTemp: boolean = false) => {
+    if (isTemp) {
+      const newSegments = [...tempSegments];
+      newSegments[index][field] = value;
+      setTempSegments(newSegments);
+    } else {
       const newSegments = [...segments];
-      newSegments.splice(index, 1);
+      newSegments[index][field] = value;
       setSegments(newSegments);
     }
   };
 
-  const updateSegment = (index: number, field: keyof Segment, value: string) => {
-    const newSegments = [...segments];
-    newSegments[index][field] = value;
-    setSegments(newSegments);
-  };
-
+  // Update the handleSearch function to save to sessionStorage
   const handleSearch = () => {
     const extractCode = (loc: string) => {
       const match = loc.match(/\(([A-Z]{3})\)/);
@@ -125,101 +152,99 @@ export default function CommonSearchBarEnhanced({
       },
     };
 
-    setShowEditModal(false);
-    onSearch(payload);
-  };
-
-  const handleModalSearch = (values: ModifySearchValues) => {
-    setTripType(values.tripType);
-    setFrom(values.from);
-    setTo(values.to);
-    setDepartureDate(values.departureDate);
-    setReturnDate(values.returnDate);
-    setPaxInfo(values.paxInfo);
-    setCabinClass(values.cabinClass);
-    setSegments(values.segments);
-
-    const extractCode = (loc: string) => {
-      const match = loc.match(/\(([A-Z]{3})\)/);
-      return match ? match[1] : loc;
+    // 🔥 CRITICAL: Save to sessionStorage so child components can access updated values
+    const searchParamsToStore = {
+      tripType,
+      from,
+      to,
+      departureDate,
+      returnDate,
+      class: cabinClass,
+      paxInfo: {
+        ADULT: paxInfo.ADULT,
+        CHILD: paxInfo.CHILD,
+        INFANT: paxInfo.INFANT,
+      },
+      travelerDetails: {
+        adults: paxInfo.ADULT,
+        children: paxInfo.CHILD,
+        infants: paxInfo.INFANT,
+        total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
+      },
+      segments: tripType === 'multicity' ? segments : undefined,
     };
 
-    let routeInfos: any[] = [];
+    // Update sessionStorage with new search parameters
+    sessionStorage.setItem('flightSearchParams', JSON.stringify(searchParamsToStore));
 
-    if (values.tripType === 'multicity') {
-      routeInfos = values.segments.map((seg) => ({
-        fromCityOrAirport: { code: extractCode(seg.from) },
-        toCityOrAirport: { code: extractCode(seg.to) },
-        travelDate: seg.date,
+    // Also store separately for different trip types if needed
+    if (tripType === 'multicity') {
+      sessionStorage.setItem('multiCitySearchParams', JSON.stringify({
+        segments,
+        travelers: `${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT} Traveler${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT > 1 ? 's' : ''}, ${cabinClass}`,
+        class: cabinClass,
+        travelerDetails: {
+          adults: paxInfo.ADULT,
+          children: paxInfo.CHILD,
+          infants: paxInfo.INFANT,
+          total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
+        },
+        paxInfo: { ADULT: paxInfo.ADULT, CHILD: paxInfo.CHILD, INFANT: paxInfo.INFANT }
       }));
     } else {
-      routeInfos.push({
-        fromCityOrAirport: { code: extractCode(values.from) },
-        toCityOrAirport: { code: extractCode(values.to) },
-        travelDate: values.departureDate,
-      });
-
-      if (values.tripType === 'return' && values.returnDate) {
-        routeInfos.push({
-          fromCityOrAirport: { code: extractCode(values.to) },
-          toCityOrAirport: { code: extractCode(values.from) },
-          travelDate: values.returnDate,
-        });
-      }
+      // For oneway and return, also update the specific session storage
+      sessionStorage.setItem('flightSearchParams', JSON.stringify(searchParamsToStore));
     }
 
-    const payload = {
-      searchQuery: {
-        cabinClass: values.cabinClass,
-        paxInfo: {
-          ADULT: values.paxInfo.ADULT,
-          CHILD: values.paxInfo.CHILD,
-          INFANT: values.paxInfo.INFANT,
-        },
-        routeInfos,
-        searchModifiers: {
-          isDirectFlight: true,
-          isConnectingFlight: true,
-        },
-      },
-    };
-
-    setShowEditModal(false);
     onSearch(payload);
   };
 
-  const currentSearchValues: ModifySearchValues = {
-    tripType,
-    from,
-    to,
-    departureDate,
-    returnDate,
-    paxInfo,
-    cabinClass,
-    segments,
+  // Update handleSaveChanges to also save to sessionStorage
+  const handleSaveChanges = () => {
+    if (tripType === 'multicity') {
+      setSegments(tempSegments);
+    }
+
+    // Save to sessionStorage before searching
+    const searchParamsToStore = {
+      tripType,
+      from,
+      to,
+      departureDate,
+      returnDate,
+      class: cabinClass,
+      paxInfo: {
+        ADULT: paxInfo.ADULT,
+        CHILD: paxInfo.CHILD,
+        INFANT: paxInfo.INFANT,
+      },
+      travelerDetails: {
+        adults: paxInfo.ADULT,
+        children: paxInfo.CHILD,
+        infants: paxInfo.INFANT,
+        total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
+      },
+      segments: tripType === 'multicity' ? (tempSegments.length ? tempSegments : segments) : undefined,
+    };
+
+    sessionStorage.setItem('flightSearchParams', JSON.stringify(searchParamsToStore));
+
+    setIsEditing(false);
+    setEditingField(null);
+    handleSearch(); // Trigger new search with updated values
+  };
+
+  // Cancel editing
+  const handleCancelEditing = () => {
+    // Reset temp data
+    setTempSegments(JSON.parse(JSON.stringify(segments)));
+    setIsEditing(false);
+    setEditingField(null);
   };
 
   const totalTravelers = paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT;
   const displayCabinClass = cabinClass || 'Economy';
   const travelersLabel = `${totalTravelers} ${totalTravelers === 1 ? 'Pax' : 'Pax'}, ${displayCabinClass.charAt(0) + displayCabinClass.slice(1).toLowerCase().replace('_', ' ')}, ${fareType || 'Regular'}`;
-
-  const getMultiCitySummary = () => {
-    if (tripType !== 'multicity') return null;
-
-    const segmentCount = segments.length;
-    const firstSegment = segments[0];
-    const lastSegment = segments[segments.length - 1];
-
-    if (!firstSegment?.from || !lastSegment?.to) return `${segmentCount} Segments`;
-
-    const fromCity = firstSegment.from.split('(')[0].trim();
-    const toCity = lastSegment.to.split('(')[0].trim();
-    return `${fromCity} → ${toCity} (${segmentCount} Segments)`;
-  };
-
-  useEffect(() => {
-    console.log('Current values:', { cabinClass, fareType, paxInfo, travelersLabel });
-  }, [cabinClass, fareType, paxInfo, travelersLabel]);
 
   const formatDisplayDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -227,13 +252,36 @@ export default function CommonSearchBarEnhanced({
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  // Render editable vs view mode
   return (
     <>
       <div className={`w-full ${className}`}>
         {/* Compact Horizontal Display */}
-        <div className="bg-[#E3F2FD] px-6 py-4 rounded-lg transition-shadow">
+        <div className={`${isEditing ? 'bg-white border-2 border-blue-400' : 'bg-[#E3F2FD]'} px-6 py-4 rounded-lg transition-shadow`}>
+
+          {/* Edit Mode Header */}
+          {isEditing && (
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-200">
+              <h3 className="text-md font-semibold text-gray-800">✏️ Modify Search</h3>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleCancelEditing}
+                  className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 flex items-center gap-1"
+                >
+                  <XCircle className="w-4 h-4" /> Cancel
+                </button>
+                <button
+                  onClick={handleSaveChanges}
+                  className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center gap-1"
+                >
+                  <Check className="w-4 h-4" /> Apply & Search
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-6">
-            {/* Trip Type */}
+            {/* Trip Type - NON-EDITABLE (Display only) */}
             <div className="flex-shrink-0">
               <div className="text-xs font-medium text-gray-600 mb-2">Trip Type</div>
               <div className="text-sm font-medium">
@@ -247,49 +295,109 @@ export default function CommonSearchBarEnhanced({
 
             <div className="h-12 w-px bg-gray-300"></div>
 
-            {/* Route Information - Different for Multi City */}
+            {/* Route Information */}
             {tripType === 'multicity' ? (
-              <div className="flex-1 min-w-0 pl-12">
+              <div className="flex-1 min-w-0">
                 <div className="text-xs font-medium text-gray-600 mb-2">Route</div>
-                <div className="space-y-1">
-                  {segments.map((seg, idx) => {
-                    if (!seg.from || !seg.to) return null;
-                    const fromCity = seg.from.split('(')[0].trim();
-                    const toCity = seg.to.split('(')[0].trim();
-                    const fromCode = seg.from.match(/\(([^)]+)\)/)?.[1] || '';
-                    const toCode = seg.to.match(/\(([^)]+)\)/)?.[1] || '';
+                <div className="space-y-2">
+                  {(isEditing ? tempSegments : segments).map((seg, idx) => {
+                    // Show empty state for incomplete segments
+                    if (!isEditing && (!seg.from || !seg.to)) return null;
+
                     return (
-                      <div key={idx} className="text-sm">
+                      <div key={idx} className="text-sm flex items-center gap-2 flex-wrap">
                         <span className="font-medium">{idx + 1}.</span>
-                        <span className="ml-2">
-                          {fromCode || fromCity} → {toCode || toCity}
-                        </span>
-                        {seg[idx]?.date && (
-                          <span className="text-xs text-gray-500 ml-2">
-                            ({formatDisplayDate(seg.date)})
-                          </span>
+                        {isEditing ? (
+                          <>
+                            <LocationAutocomplete
+                              value={seg.from}
+                              onChange={(val) => updateSegment(idx, 'from', val, true)}
+                              placeholder={`From ${idx + 1}`}
+                              className="flex-1 min-w-[150px]"
+                            />
+                            <span>→</span>
+                            <LocationAutocomplete
+                              value={seg.to}
+                              onChange={(val) => updateSegment(idx, 'to', val, true)}
+                              placeholder={`To ${idx + 1}`}
+                              className="flex-1 min-w-[150px]"
+                            />
+                            <input
+                              type="date"
+                              value={seg.date}
+                              onChange={(e) => updateSegment(idx, 'date', e.target.value, true)}
+                              min={today}
+                              className="border rounded px-2 py-1 text-sm"
+                            />
+                            {tempSegments.length > 2 && (
+                              <button
+                                onClick={() => handleRemoveSegment(idx)}
+                                className="p-1 text-red-500 hover:text-red-700"
+                              >
+                                <Minus className="w-4 h-4" />
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <span className="ml-2">
+                              {seg.from?.match(/\(([^)]+)\)/)?.[1] || seg.from?.split('(')[0].trim()} →
+                              {seg.to?.match(/\(([^)]+)\)/)?.[1] || seg.to?.split('(')[0].trim()}
+                            </span>
+                            {seg.date && (
+                              <span className="text-xs text-gray-500 ml-2">
+                                ({formatDisplayDate(seg.date)})
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
                     );
                   })}
+                  {isEditing && tempSegments.length < 5 && (
+                    <button
+                      onClick={handleAddSegment}
+                      className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 mt-1"
+                    >
+                      <Plus className="w-3 h-3" /> Add Segment
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
               <>
                 <div className="flex-1">
                   <div className="text-xs font-medium text-gray-600 mb-2">From</div>
-                  <div className="text-sm font-medium">{from || 'Not selected'}</div>
+                  {isEditing ? (
+                    <LocationAutocomplete
+                      value={from}
+                      onChange={setFrom}
+                      placeholder="From"
+                    />
+                  ) : (
+                    <div className="text-sm font-medium">{from || 'Not selected'}</div>
+                  )}
                 </div>
 
-                <div className="flex-shrink-0 p-2 rounded-full bg-red-500 text-white cursor-pointer hover:bg-red-600 transition-colors"
+                <div
+                  className={`flex-shrink-0 p-2 rounded-full text-white cursor-pointer transition-colors ${isEditing ? 'bg-gray-400 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600'}`}
                   onClick={handleSwapLocations}
-                  aria-label="Swap origin and destination">
+                  aria-label="Swap origin and destination"
+                >
                   <ArrowRightLeft className="w-4 h-4" />
                 </div>
 
                 <div className="flex-1">
                   <div className="text-xs font-medium text-gray-600 mb-2">To</div>
-                  <div className="text-sm font-medium">{to || 'Not selected'}</div>
+                  {isEditing ? (
+                    <LocationAutocomplete
+                      value={to}
+                      onChange={setTo}
+                      placeholder="To"
+                    />
+                  ) : (
+                    <div className="text-sm font-medium">{to || 'Not selected'}</div>
+                  )}
                 </div>
               </>
             )}
@@ -298,15 +406,27 @@ export default function CommonSearchBarEnhanced({
 
             {/* Date Information */}
             {tripType === 'multicity' ? (
-              <div className="flex-shrink-0 w-56 ml-10">
+              <div className="flex-shrink-0 w-56">
                 <div className="text-xs font-medium text-gray-600 mb-2">Travel Dates</div>
                 <div className="space-y-1">
-                  {segments.map((seg, idx) => {
-                    if (!seg.date) return null;
+                  {(isEditing ? tempSegments : segments).map((seg, idx) => {
+                    if (!isEditing && !seg.date) return null;
                     return (
                       <div key={idx} className="text-sm">
                         <span className="font-medium">{idx + 1}.</span>
-                        <span className="ml-2">{formatDisplayDate(seg.date)}</span>
+                        <span className="ml-2">
+                          {isEditing ? (
+                            <input
+                              type="date"
+                              value={seg.date}
+                              onChange={(e) => updateSegment(idx, 'date', e.target.value, true)}
+                              min={today}
+                              className="border rounded px-2 py-1 text-sm"
+                            />
+                          ) : (
+                            formatDisplayDate(seg.date)
+                          )}
+                        </span>
                       </div>
                     );
                   })}
@@ -316,45 +436,132 @@ export default function CommonSearchBarEnhanced({
               <>
                 <div className="flex-shrink-0 w-32">
                   <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
-                  <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+                  {isEditing ? (
+                    <input
+                      type="date"
+                      value={departureDate}
+                      onChange={(e) => setDepartureDate(e.target.value)}
+                      min={today}
+                      className="text-sm border rounded px-2 py-1 w-full"
+                    />
+                  ) : (
+                    <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+                  )}
                 </div>
                 <div className="h-12 w-px bg-gray-300"></div>
                 <div className="flex-shrink-0 w-24">
                   <div className="text-xs font-medium text-gray-600 mb-2">Return</div>
-                  <div className="text-sm font-medium">
-                    {returnDate ? formatDisplayDate(returnDate) : 'Not selected'}
-                  </div>
+                  {isEditing ? (
+                    <input
+                      type="date"
+                      value={returnDate}
+                      onChange={(e) => setReturnDate(e.target.value)}
+                      min={departureDate}
+                      className="text-sm border rounded px-2 py-1 w-full"
+                    />
+                  ) : (
+                    <div className="text-sm font-medium">
+                      {returnDate ? formatDisplayDate(returnDate) : 'Not selected'}
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
               <div className="flex-shrink-0 w-32">
                 <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
-                <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+                {isEditing ? (
+                  <input
+                    type="date"
+                    value={departureDate}
+                    onChange={(e) => setDepartureDate(e.target.value)}
+                    min={today}
+                    className="text-sm border rounded px-2 py-1 w-full"
+                  />
+                ) : (
+                  <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+                )}
               </div>
             )}
 
             <div className="h-12 w-px bg-gray-300"></div>
 
             {/* Travelers / Class / Fare */}
-            <div className="flex-1">
+            <div className="flex-1 relative" ref={travelerRef}>
               <div className="text-xs font-medium text-gray-600 mb-2">
                 Travellers / Class / Fare
               </div>
-              <div className="text-sm font-medium">{travelersLabel}</div>
+              {isEditing ? (
+                <button
+                  onClick={() => setShowTravelerDropdown(!showTravelerDropdown)}
+                  className="text-sm font-medium text-left w-full border rounded px-2 py-1 bg-white"
+                >
+                  {travelersLabel}
+                </button>
+              ) : (
+                <div className="text-sm font-medium cursor-pointer hover:text-blue-600" onClick={() => setIsEditing(true)}>
+                  {travelersLabel}
+                </div>
+              )}
+
+              {/* Traveler Dropdown */}
+              {showTravelerDropdown && isEditing && (
+                <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-4 z-50 w-80">
+                  <div className="space-y-4">
+                    {['ADULT', 'CHILD', 'INFANT'].map((type) => (
+                      <div key={type} className="flex justify-between items-center">
+                        <div>
+                          <div className="font-medium">{type}</div>
+                          <div className="text-xs text-gray-500">
+                            {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => setPaxInfo(prev => ({ ...prev, [type]: Math.max(0, prev[type as keyof typeof prev] - 1) }))}
+                            className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="w-8 text-center">{paxInfo[type as keyof typeof paxInfo]}</span>
+                          <button
+                            onClick={() => setPaxInfo(prev => ({ ...prev, [type]: prev[type as keyof typeof prev] + 1 }))}
+                            className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 pt-3 border-t">
+                    <select
+                      value={cabinClass}
+                      onChange={(e) => setCabinClass(e.target.value)}
+                      className="w-full border rounded px-2 py-1"
+                    >
+                      <option value="ECONOMY">Economy</option>
+                      <option value="PREMIUM_ECONOMY">Premium Economy</option>
+                      <option value="BUSINESS">Business</option>
+                      <option value="FIRST">First Class</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
+
+            {/* Edit Button - Only show when not in edit mode */}
+            {!isEditing && (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex-shrink-0 p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-full transition-colors"
+                aria-label="Edit search"
+              >
+                <Edit2 className="w-5 h-5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Edit Modal */}
-      {/* {showEditModal && (
-        <ModifySearchModal
-          isOpen={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          initialValues={currentSearchValues}
-          onSearch={handleModalSearch}
-        />
-      )} */}
     </>
   );
 }
