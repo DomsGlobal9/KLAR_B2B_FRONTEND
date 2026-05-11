@@ -24,7 +24,7 @@ export const ROUTES = {
   SEAT_SELECTION: '/booking/seat-selection',
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
-  WALLET: '/wallet',
+  WALLET: '/b2b/wallet',
   
 
   // Visa routes

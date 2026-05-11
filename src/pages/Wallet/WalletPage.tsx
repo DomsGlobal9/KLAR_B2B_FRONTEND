@@ -45,14 +45,14 @@ const WalletPage: React.FC = () => {
     const handleAddFundsProceed = async (amount: number) => {
         try {
             // Call backend to credit wallet in MongoDB
-            await walletService.creditWallet({
-                amount,
-                type: "TOP_UP",
-                paymentMethod: selectedPaymentMethod === "hdfc" ? "HDFC_BANK" : "NET_BANKING",
-                referenceType: "WEB_TOPUP",
-                referenceId: `TXN${Date.now()}`,
-                description: "Wallet Top-up from Wallet Page"
-            });
+            // await walletService.creditWallet({
+            //     amount,
+            //     type: "TOP_UP",
+            //     paymentMethod: selectedPaymentMethod === "hdfc" ? "HDFC_BANK" : "NET_BANKING",
+            //     referenceType: "WEB_TOPUP",
+            //     referenceId: `TXN${Date.now()}`,
+            //     description: "Wallet Top-up from Wallet Page"
+            // });
 
             // Re-fetch everything to ensure sync across all components
             await dispatch(fetchWalletData()).unwrap();
