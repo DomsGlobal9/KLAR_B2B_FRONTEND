@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import { searchFlightsWithFilters } from '@/api/flights.api';
-import { searchOneWayFilterFlights, searchReturnFilterFlights } from '@/api/flightService.api';
+import { searchOneWayFilterFlights, searchReturnFilterFlights, searchMultiCityFilterFlights } from '@/api/flightService.api';
 
 interface FlightFilterSidebarProps {
-    searchQuery: any; // The current search query payload
+    searchQuery: any;
     onFilterChange: (filteredFlights: any[]) => void;
     onLoadingChange?: (isLoading: boolean) => void;
     onError?: (error: string) => void;
-    flightType?: 'oneway' | 'return';
+    flightType?: 'oneway' | 'return' | 'multicity';
 }
 
 export default function FlightFilterSidebar({
@@ -219,6 +219,8 @@ export default function FlightFilterSidebar({
             let response;
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
+            } else if (flightType === 'multicity') {
+                response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
             } else {
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
             }

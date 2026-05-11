@@ -459,12 +459,35 @@ export const searchReturnFilterFlights = async (
     }
 
     console.log('Making API call to:', url);
-    console.log('With payload:', payload); 
+    console.log('With payload:', payload);
 
     const response = await apiClient.post(url, payload);
     return response.data;
   } catch (error: any) {
     console.error("Return flight search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchMultiCityFilterFlights = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/multicity";
+
+    if (sortBy && sortOrder) {
+      url += `?sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    console.log('Making API call to:', url);
+    console.log('With payload:', payload);
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city flight search failed:", error?.response || error);
     throw error;
   }
 };
