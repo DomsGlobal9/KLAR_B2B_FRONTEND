@@ -20,9 +20,10 @@ export type LoginResult =
 interface LoginProps {
   onNavigateToSignup: () => void;
   onLoginResult: (result: LoginResult) => void;
+  disableRedirect?: boolean;
 }
 
-export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps) {
+export default function Login({ onNavigateToSignup, onLoginResult, disableRedirect = false }: LoginProps) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { isLoading, isError, isSuccess, message, user, token } = useAppSelector(
@@ -60,13 +61,15 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
       handleUserStatus(user);
 
       // Then redirect to dashboard after a short delay (for better UX)
-      const timer = setTimeout(() => {
-        navigate('/dashboard', { replace: true });
-      }, 1500);
+      if (!disableRedirect) {
+        const timer = setTimeout(() => {
+          navigate('/dashboard', { replace: true });
+        }, 1500);
 
-      setRedirectTimer(timer);
+        setRedirectTimer(timer);
+      }
     }
-  }, [isSuccess, user, token, navigate]);
+  }, [isSuccess, user, token, navigate, disableRedirect]);
 
   // Handle error from Redux
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
-    console.log('################trying to login', { email, password });
+
     // Dispatch login action - REMOVED THE IMMEDIATE NAVIGATION
     dispatch(login({ email, password }));
     console.log('$$$$$$$$$$$$$Login successfull');
@@ -337,24 +340,34 @@ export default function Login({ onNavigateToSignup, onLoginResult }: LoginProps)
                   Create New Account
                 </button>
               </p>
+              {/* Privacy Policy & Terms of Use Links */}
+              <div className="mt-4 flex items-center justify-center gap-4 text-sm">
+                <button
+                  type="button"
+                  onClick={() => window.open('/privacy-policy', '_blank')}
+                  className="text-gray-500 hover:text-blue-700 hover:underline focus:outline-none transition-colors"
+                  disabled={isLoading}
+                >
+                  Privacy Policy
+                </button>
+                <span className="text-gray-300">|</span>
+                <button
+                  type="button"
+                  onClick={() => window.open('/terms-and-conditions', '_blank')}
+                  className="text-gray-500 hover:text-blue-700 hover:underline focus:outline-none transition-colors"
+                  disabled={isLoading}
+                >
+                  Terms of Use
+                </button>
+              </div>
             </div>
           </form>
-
-          {/* Demo Credentials (Optional - remove in production) */}
-          <div className="mt-6 text-center border-t pt-6">
-            <p className="text-xs text-gray-400 mb-2">Demo Credentials:</p>
-            <div className="flex gap-4 justify-center text-xs text-gray-500">
-              <span>Email: demo@business.com</span>
-              <span>Password: password123</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// Add this CSS to your global styles or component
 const styles = `
   @keyframes fadeIn {
     from {

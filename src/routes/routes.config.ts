@@ -1,7 +1,7 @@
 // Route configuration constants
 export const ROUTES = {
   // Public routes
-  LOGIN: '/login',
+  LOGIN: '/b2b',
   SIGNUP: '/signup',
 
   // Protected routes
@@ -24,6 +24,8 @@ export const ROUTES = {
   SEAT_SELECTION: '/booking/seat-selection',
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
+  WALLET: '/b2b/wallet',
+  
 
   // Visa routes
   VISA_SELECTION: '/visa',
@@ -37,6 +39,7 @@ export const ROUTES = {
   ABOUT_US: '/about-us',
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
   PRIVACY_POLICY: '/privacy-policy',
+  AGENT_DASHBOARD: '/agent-dashboard',
 
   // Error routes
   NOT_FOUND: '/404',

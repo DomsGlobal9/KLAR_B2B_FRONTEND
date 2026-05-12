@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { searchFlights } from '../../../api/flights.api';
+
 import CommonSearchBar from './Common/CommonSearchBar';
-import { parseLocation } from '../utils/utils';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
@@ -11,6 +10,9 @@ import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
 import FlightFilterSidebar from './Common/filterSidebar';
+import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
+import { searchOneWayFlights } from '@/api/flightService.api';
+import SessionStorageService from '../utils/sessionStorage.service';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -66,7 +68,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-  const { toasts, removeToast, success, error, warning, info } = useToast();
+  const { toasts, removeToast, error, warning } = useToast();
 
   // State for filter sidebar
   const [isFilterLoading, setIsFilterLoading] = useState(false);
@@ -81,31 +83,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setSearchParams(parsedParams);
       setSelectedDate(parsedParams.departureDate);
 
-      const travelerDetails = parsedParams.travelerDetails || {
-        adults: 1,
-        children: 0,
-        infants: 0
-      };
+      const payload = buildFlightSearchPayload(parsedParams);
 
-      const payload = {
-        searchQuery: {
-          cabinClass: parsedParams.class?.toUpperCase() || '',
-          paxInfo: {
-            ADULT: travelerDetails.adults.toString(),
-            CHILD: travelerDetails.children.toString(),
-            INFANT: travelerDetails.infants.toString()
-          },
-          routeInfos: [
-            {
-              fromCityOrAirport: { code: parseLocation(parsedParams.from).code },
-              toCityOrAirport: { code: parseLocation(parsedParams.to).code },
-              travelDate: parsedParams.departureDate,
-            },
-          ],
-          searchModifiers: { isDirectFlight: false, isConnectingFlight: true },
-        },
-      };
-      console.log("################",payload);
 
       setLastSearchPayload(payload);
       fetchFlights(payload, false, null);
@@ -113,15 +92,15 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   }, []);
 
-  // Add this effect to show toast when filters result in no flights
-  useEffect(() => {
-    if (flights.length > 0 && filteredFlights.length === 0 && !isFetching && !isFilterLoading) {
-      warning(
-        'No flights match your current filters. Try adjusting your search criteria.',
-        'No Matching Flights'
-      );
-    }
-  }, [filteredFlights.length, flights.length, isFetching, isFilterLoading]);
+  // Commented out filter toast notification
+  // useEffect(() => {
+  //   if (flights.length > 0 && filteredFlights.length === 0 && !isFetching && !isFilterLoading) {
+  //     warning(
+  //       'No flights match your current filters. Try adjusting your search criteria.',
+  //       'No Matching Flights'
+  //     );
+  //   }
+  // }, [filteredFlights.length, flights.length, isFetching, isFilterLoading]);
 
   /**
    * Fetch flight from API
@@ -143,21 +122,35 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setFetchError('');
 
       // Prepare request payload with cursor-based pagination
-      const requestPayload: any = {
-        searchQuery: payload.searchQuery,
-        limit: itemsPerPage,
-        sortBy: getSortByField(sortBy),
-        sortOrder: sortOrder
-      };
-
-
-      console.log("@@@@@@@@@@@@@@@@",requestPayload);
+      let requestPayload: any = { ...payload };
 
       if (cursor) {
         requestPayload.cursor = cursor;
       }
 
-      const response = await searchFlights(requestPayload);
+      if (!isLoadMore && itemsPerPage) {
+        requestPayload.limit = itemsPerPage;
+      }
+
+      if (sortBy) {
+        const getSortByField = (sort: string): string => {
+          switch (sort) {
+            case 'cheapest':
+              return 'price';
+            case 'quickest':
+              return 'duration';
+            case 'earliest':
+              return 'departureTime';
+            default:
+              return 'price';
+          }
+        };
+        requestPayload.sortBy = getSortByField(sortBy);
+        requestPayload.sortOrder = sortOrder;
+      }
+      SessionStorageService.set('onewaysearchpayload', requestPayload);
+      const response = await searchOneWayFlights(requestPayload);
+      sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];
@@ -167,10 +160,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         if (flightsData.length === 0) {
           // No flights found
           error(
-            'No flights available for this route. Please try different dates or destinations.',
+            'No flights available for this route. Please try different dates or destinations or class.',
             'Flights Not Available'
           );
-        } 
+        }
 
         if (isLoadMore) {
           // Append new flights to existing list
@@ -245,20 +238,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
-  // Helper function to map sortBy to backend field
-  const getSortByField = (sort: string): string => {
-    switch (sort) {
-      case 'cheapest':
-        return 'price';
-      case 'quickest':
-        return 'duration';
-      case 'earliest':
-        return 'departureTime';
-      default:
-        return 'price';
-    }
-  };
-
   /**
    * Function for handle search
    * @param payload
@@ -280,8 +259,24 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       return;
     }
 
-    setLastSearchPayload(payload);
-    const sq = payload.searchQuery;
+    // Transform the incoming payload to match new API format
+    const transformedPayload = {
+      cabinClass: payload.searchQuery.cabinClass || 'ECONOMY',
+      paxInfo: {
+        ADULT: parseInt(payload.searchQuery.paxInfo.ADULT),
+        CHILD: parseInt(payload.searchQuery.paxInfo.CHILD),
+        INFANT: parseInt(payload.searchQuery.paxInfo.INFANT)
+      },
+      routeInfos: payload.searchQuery.routeInfos,
+      searchModifiers: {
+        isDirectFlight: payload.searchQuery.searchModifiers.isDirectFlight,
+        isConnectingFlight: payload.searchQuery.searchModifiers.isConnectingFlight,
+        pft: ''
+      }
+    };
+
+    setLastSearchPayload(transformedPayload);
+    const sq = transformedPayload;
     const firstRoute = sq.routeInfos[0];
 
     // Reset pagination for new search
@@ -291,9 +286,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setIsFilterApplied(false);
 
     // Get traveler counts from the payload
-    const adults = parseInt(sq.paxInfo.ADULT) || 1;
-    const children = parseInt(sq.paxInfo.CHILD) || 0;
-    const infants = parseInt(sq.paxInfo.INFANT) || 0;
+    const adults = sq.paxInfo.ADULT || 1;
+    const children = sq.paxInfo.CHILD || 0;
+    const infants = sq.paxInfo.INFANT || 0;
 
     setSearchParams({
       tripType: 'oneway',
@@ -312,140 +307,143 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
-    await fetchFlights(payload, false, null);
+    await fetchFlights(transformedPayload, false, null);
   };
 
-  useEffect(() => {
-    if (flights.length > 0 && !isFilterApplied) {
-      applyFiltersAndSort();
-    }
-  }, [sortBy, earliestSort, filters, flights, isFilterApplied]);
+  // Commented out filter and sort logic
+  // useEffect(() => {
+  //   if (flights.length > 0 && !isFilterApplied) {
+  //     applyFiltersAndSort();
+  //   }
+  // }, [sortBy, earliestSort, filters, flights, isFilterApplied]);
 
-  const applyFiltersAndSort = () => {
-    if (!flights || flights.length === 0) {
-      setFilteredFlights([]);
-      return;
-    }
+  // Commented out the entire applyFiltersAndSort function
+  // const applyFiltersAndSort = () => {
+  //   if (!flights || flights.length === 0) {
+  //     setFilteredFlights([]);
+  //     return;
+  //   }
+  //
+  //   let filtered = [...flights];
+  //
+  //   if (filters.refundable) {
+  //     filtered = filtered.filter((f) => f.refundable);
+  //   }
+  //   if (filters.nonRefundable) {
+  //     filtered = filtered.filter((f) => !f.refundable);
+  //   }
+  //   if (filters.nonStop) {
+  //     filtered = filtered.filter((f) => f.stops === 0);
+  //   }
+  //   if (filters.oneStop) {
+  //     filtered = filtered.filter((f) => f.stops === 1);
+  //   }
+  //   if (filters.twoPlus) {
+  //     filtered = filtered.filter((f) => f.stops >= 2);
+  //   }
+  //
+  //   filtered = filtered.filter((f) => {
+  //     const cheapestFare = f.fareOptions?.reduce(
+  //       (min, fare) => (fare.totalFare < min.totalFare ? fare : min),
+  //       f.fareOptions[0],
+  //     );
+  //
+  //     return cheapestFare
+  //       ? cheapestFare.totalFare >= filters.priceMin && cheapestFare.totalFare <= filters.priceMax
+  //       : false;
+  //   });
+  //
+  //   if (
+  //     filters.arrivalBefore6 ||
+  //     filters.arrival6to12 ||
+  //     filters.arrivalAfter6 ||
+  //     filters.arrival12to6
+  //   ) {
+  //     filtered = filtered.filter((f) => {
+  //       if (!f.arrival?.date || !f.arrival?.time) return false;
+  //
+  //       const arrivalDateTime = `${f.arrival.date}T${f.arrival.time}`;
+  //       const arrivalHour = new Date(arrivalDateTime).getHours();
+  //
+  //       if (filters.arrivalBefore6 && arrivalHour < 6) return true;
+  //       if (filters.arrival6to12 && arrivalHour >= 6 && arrivalHour < 12) return true;
+  //       if (filters.arrival12to6 && arrivalHour >= 12 && arrivalHour < 18) return true;
+  //       if (filters.arrivalAfter6 && arrivalHour >= 18) return true;
+  //       return false;
+  //     });
+  //   }
+  //
+  //   if (sortBy === 'cheapest') {
+  //     filtered.sort((a, b) => {
+  //       if (
+  //         !a.fareOptions ||
+  //         !b.fareOptions ||
+  //         a.fareOptions.length === 0 ||
+  //         b.fareOptions.length === 0
+  //       ) {
+  //         return 0;
+  //       }
+  //       const aPrice = Math.min(...a.fareOptions.map((f) => f.totalFare));
+  //       const bPrice = Math.min(...b.fareOptions.map((f) => f.totalFare));
+  //       return aPrice - bPrice;
+  //     });
+  //   } else if (sortBy === 'quickest') {
+  //     filtered.sort((a, b) => {
+  //       const parseDuration = (duration: string): number => {
+  //         if (!duration) return 0;
+  //
+  //         const hours = duration.match(/(\d+)h/);
+  //         const minutes = duration.match(/(\d+)m/);
+  //
+  //         let totalMinutes = 0;
+  //         if (hours) totalMinutes += parseInt(hours[1]) * 60;
+  //         if (minutes) totalMinutes += parseInt(minutes[1]);
+  //
+  //         if (totalMinutes === 0 && !isNaN(parseInt(duration))) {
+  //           totalMinutes = parseInt(duration);
+  //         }
+  //
+  //         return totalMinutes;
+  //       };
+  //
+  //       const aDuration = parseDuration(a.duration);
+  //       const bDuration = parseDuration(b.duration);
+  //       return aDuration - bDuration;
+  //     });
+  //   } else if (sortBy === 'earliest') {
+  //     if (earliestSort === 'departure') {
+  //       filtered.sort((a, b) => {
+  //         if (
+  //           !a.departure?.date ||
+  //           !a.departure?.time ||
+  //           !b.departure?.date ||
+  //           !b.departure?.time
+  //         ) {
+  //           return 0;
+  //         }
+  //         const aDateTime = `${a.departure.date}T${a.departure.time}`;
+  //         const bDateTime = `${b.departure.date}T${b.departure.time}`;
+  //         return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
+  //       });
+  //     } else {
+  //       filtered.sort((a, b) => {
+  //         if (!a.arrival?.date || !a.arrival?.time || !b.arrival?.date || !b.arrival?.time) {
+  //           return 0;
+  //         }
+  //         const aDateTime = `${a.arrival.date}T${a.arrival.time}`;
+  //         const bDateTime = `${b.arrival.date}T${b.arrival.time}`;
+  //         return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
+  //       });
+  //     }
+  //   }
+  //
+  //   setFilteredFlights(filtered);
+  //   setCurrentPage(1);
+  // };
 
-    let filtered = [...flights];
-
-    if (filters.refundable) {
-      filtered = filtered.filter((f) => f.refundable);
-    }
-    if (filters.nonRefundable) {
-      filtered = filtered.filter((f) => !f.refundable);
-    }
-    if (filters.nonStop) {
-      filtered = filtered.filter((f) => f.stops === 0);
-    }
-    if (filters.oneStop) {
-      filtered = filtered.filter((f) => f.stops === 1);
-    }
-    if (filters.twoPlus) {
-      filtered = filtered.filter((f) => f.stops >= 2);
-    }
-
-    filtered = filtered.filter((f) => {
-      const cheapestFare = f.fareOptions?.reduce(
-        (min, fare) => (fare.totalFare < min.totalFare ? fare : min),
-        f.fareOptions[0],
-      );
-
-      return cheapestFare
-        ? cheapestFare.totalFare >= filters.priceMin && cheapestFare.totalFare <= filters.priceMax
-        : false;
-    });
-
-    if (
-      filters.arrivalBefore6 ||
-      filters.arrival6to12 ||
-      filters.arrivalAfter6 ||
-      filters.arrival12to6
-    ) {
-      filtered = filtered.filter((f) => {
-        if (!f.arrival?.date || !f.arrival?.time) return false;
-
-        const arrivalDateTime = `${f.arrival.date}T${f.arrival.time}`;
-        const arrivalHour = new Date(arrivalDateTime).getHours();
-
-        if (filters.arrivalBefore6 && arrivalHour < 6) return true;
-        if (filters.arrival6to12 && arrivalHour >= 6 && arrivalHour < 12) return true;
-        if (filters.arrival12to6 && arrivalHour >= 12 && arrivalHour < 18) return true;
-        if (filters.arrivalAfter6 && arrivalHour >= 18) return true;
-        return false;
-      });
-    }
-
-    if (sortBy === 'cheapest') {
-      filtered.sort((a, b) => {
-        if (
-          !a.fareOptions ||
-          !b.fareOptions ||
-          a.fareOptions.length === 0 ||
-          b.fareOptions.length === 0
-        ) {
-          return 0;
-        }
-        const aPrice = Math.min(...a.fareOptions.map((f) => f.totalFare));
-        const bPrice = Math.min(...b.fareOptions.map((f) => f.totalFare));
-        return aPrice - bPrice;
-      });
-    } else if (sortBy === 'quickest') {
-      filtered.sort((a, b) => {
-        const parseDuration = (duration: string): number => {
-          if (!duration) return 0;
-
-          const hours = duration.match(/(\d+)h/);
-          const minutes = duration.match(/(\d+)m/);
-
-          let totalMinutes = 0;
-          if (hours) totalMinutes += parseInt(hours[1]) * 60;
-          if (minutes) totalMinutes += parseInt(minutes[1]);
-
-          if (totalMinutes === 0 && !isNaN(parseInt(duration))) {
-            totalMinutes = parseInt(duration);
-          }
-
-          return totalMinutes;
-        };
-
-        const aDuration = parseDuration(a.duration);
-        const bDuration = parseDuration(b.duration);
-        return aDuration - bDuration;
-      });
-    } else if (sortBy === 'earliest') {
-      if (earliestSort === 'departure') {
-        filtered.sort((a, b) => {
-          if (
-            !a.departure?.date ||
-            !a.departure?.time ||
-            !b.departure?.date ||
-            !b.departure?.time
-          ) {
-            return 0;
-          }
-          const aDateTime = `${a.departure.date}T${a.departure.time}`;
-          const bDateTime = `${b.departure.date}T${b.departure.time}`;
-          return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
-        });
-      } else {
-        filtered.sort((a, b) => {
-          if (!a.arrival?.date || !a.arrival?.time || !b.arrival?.date || !b.arrival?.time) {
-            return 0;
-          }
-          const aDateTime = `${a.arrival.date}T${a.arrival.time}`;
-          const bDateTime = `${b.arrival.date}T${b.arrival.time}`;
-          return new Date(aDateTime).getTime() - new Date(bDateTime).getTime();
-        });
-      }
-    }
-
-    setFilteredFlights(filtered);
-    setCurrentPage(1);
-  };
-
-  // Handler for filter sidebar
+  // Handler for filter sidebar - simplified to just show flights without filtering
   const handleFilteredFlights = (filteredFlightsData: FlightData[]) => {
+    // Just display the flights without any filtering logic
     setFlights(filteredFlightsData);
     setFilteredFlights(filteredFlightsData);
     setCurrentPage(1);
@@ -453,11 +451,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setHasMore(false);
     setIsFilterApplied(true);
 
-    if (filteredFlightsData.length > 0) {
-      // success(`Found ${filteredFlightsData.length} flights with applied filters`, 'Filters Applied');
-    } else {
-      warning('No flights match your filter criteria', 'No Results');
-    }
+    // Removed the toast notifications
   };
 
   const loadMoreFlights = async () => {
@@ -470,7 +464,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     if (lastSearchPayload && !isFilterApplied) {
       try {
-        await fetchFlights(lastSearchPayload, true, nextCursor);
+        const loadMorePayload = {
+          ...lastSearchPayload,
+          cursor: nextCursor,
+          limit: itemsPerPage,
+          sortBy: getSortByFieldForLoadMore(sortBy),
+          sortOrder: sortOrder
+        };
+        await fetchFlights(loadMorePayload, true, nextCursor);
         setCurrentPage(prev => prev + 1);
       } catch (err) {
         error('Failed to load more flights. Please try again.', 'Loading Failed');
@@ -478,6 +479,18 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
+  const getSortByFieldForLoadMore = (sort: string): string => {
+    switch (sort) {
+      case 'cheapest':
+        return 'price';
+      case 'quickest':
+        return 'duration';
+      case 'earliest':
+        return 'departureTime';
+      default:
+        return 'price';
+    }
+  };
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -557,6 +570,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               to: searchParams?.to || '',
               departureDate: searchParams?.departureDate || '',
               cabinClass: searchParams?.class || '',
+              paxInfo: {  // Add this
+                ADULT: searchParams?.travelerDetails?.adults ||
+                  JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.adults || 1,
+                CHILD: searchParams?.travelerDetails?.children ||
+                  JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.children || 0,
+                INFANT: searchParams?.travelerDetails?.infants ||
+                  JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.infants || 0,
+              },
             }}
           />
         </div>
@@ -591,8 +612,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               </div>
             ) : (
               <>
-                {/* Show filter applied indicator */}
-                {isFilterApplied && (
+                {/* Show filter applied indicator - commented out */}
+                {/* {isFilterApplied && (
                   <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <p className="text-sm text-blue-700">
                       Showing filtered results • <button
@@ -608,7 +629,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                       </button>
                     </p>
                   </div>
-                )}
+                )} */}
 
                 <OneWayFlightList flights={filteredFlights} />
 

@@ -54,6 +54,13 @@ const Footer = () => {
         <div className="mb-10">
           <h4 className="text-[11px] font-bold text-gray-800 mb-4 uppercase tracking-wider">IMPORTANT LINKS</h4>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {/* B2B Login - Added as first item */}
+            <Link
+              to={ROUTES.LOGIN}
+              className="text-[10px] hover:text-[#FF5A5F] transition-colors border-r border-gray-300 pr-4 last:border-0"
+            >
+              B2B Login
+            </Link>
             {importantLinks.map((link, idx) => (
               link === "Privacy Policy" ? (
                 <Link key={idx} to={ROUTES.PRIVACY_POLICY} className="text-[10px] hover:text-[#FF5A5F] transition-colors border-r border-gray-300 pr-4 last:border-0">{link}</Link>

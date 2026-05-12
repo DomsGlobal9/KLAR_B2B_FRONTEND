@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
-import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal.tsx';  
+import ModifySearchModal, { ModifySearchValues } from './ModifySearchModal.tsx';
 
 export default function CommonSearchBarEnhanced({
   onSearch,
@@ -119,7 +119,7 @@ export default function CommonSearchBarEnhanced({
         },
         routeInfos,
         searchModifiers: {
-          isDirectFlight: false,
+          isDirectFlight: true,
           isConnectingFlight: true,
         },
       },
@@ -178,7 +178,7 @@ export default function CommonSearchBarEnhanced({
         },
         routeInfos,
         searchModifiers: {
-          isDirectFlight: false,
+          isDirectFlight: true,
           isConnectingFlight: true,
         },
       },
@@ -200,7 +200,26 @@ export default function CommonSearchBarEnhanced({
   };
 
   const totalTravelers = paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT;
-  const travelersLabel = `${totalTravelers} Pax, ${cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ')}, ${fareType}`;
+  const displayCabinClass = cabinClass || 'Economy';
+  const travelersLabel = `${totalTravelers} ${totalTravelers === 1 ? 'Pax' : 'Pax'}, ${displayCabinClass.charAt(0) + displayCabinClass.slice(1).toLowerCase().replace('_', ' ')}, ${fareType || 'Regular'}`;
+
+  const getMultiCitySummary = () => {
+    if (tripType !== 'multicity') return null;
+
+    const segmentCount = segments.length;
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+
+    if (!firstSegment?.from || !lastSegment?.to) return `${segmentCount} Segments`;
+
+    const fromCity = firstSegment.from.split('(')[0].trim();
+    const toCity = lastSegment.to.split('(')[0].trim();
+    return `${fromCity} → ${toCity} (${segmentCount} Segments)`;
+  };
+
+  useEffect(() => {
+    console.log('Current values:', { cabinClass, fareType, paxInfo, travelersLabel });
+  }, [cabinClass, fareType, paxInfo, travelersLabel]);
 
   const formatDisplayDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -212,112 +231,130 @@ export default function CommonSearchBarEnhanced({
     <>
       <div className={`w-full ${className}`}>
         {/* Compact Horizontal Display */}
-        <div className="bg-[#E3F2FD] px-6 py-4 rounded-lg hover:shadow-md transition-shadow">
+        <div className="bg-[#E3F2FD] px-6 py-4 rounded-lg transition-shadow">
           <div className="flex items-center gap-6">
             {/* Trip Type */}
             <div className="flex-shrink-0">
               <div className="text-xs font-medium text-gray-600 mb-2">Trip Type</div>
-              <button
-                onClick={() => setShowEditModal(true)}
-                className="text-sm font-medium border-b border-gray-800 pb-0.5 hover:text-blue-600 transition-colors"
-              >
+              <div className="text-sm font-medium">
                 {tripType === 'oneway'
                   ? 'One Way'
                   : tripType === 'return'
                     ? 'Round Trip'
                     : 'Multi City'}
-              </button>
+              </div>
             </div>
 
             <div className="h-12 w-px bg-gray-300"></div>
 
-            {/* From */}
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="flex-1 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
-            >
-              <div className="text-xs font-medium text-gray-600 mb-2">From</div>
-              <div className="text-sm font-medium">{from}</div>
-            </button>
-
-            {/* Swap Button */}
-            <button
-              onClick={handleSwapLocations}
-              className="flex-shrink-0 p-2 rounded-full bg-red-500 hover:bg-red-600 text-white transition-colors"
-              aria-label="Swap origin and destination"
-            >
-              <ArrowRightLeft className="w-4 h-4" />
-            </button>
-
-            {/* To */}
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="flex-1 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
-            >
-              <div className="text-xs font-medium text-gray-600 mb-2">To</div>
-              <div className="text-sm font-medium">{to}</div>
-            </button>
-
-            <div className="h-12 w-px bg-gray-300"></div>
-
-            {/* Departure */}
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="flex-shrink-0 w-32 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
-            >
-              <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
-              <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
-            </button>
-
-            <div className="h-12 w-px bg-gray-300"></div>
-
-            {/* Return */}
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="flex-shrink-0 w-24 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
-            >
-              <div className="text-xs font-medium text-gray-600 mb-2">Return</div>
-              <div className="text-sm font-medium">
-                {tripType === 'return' && returnDate ? formatDisplayDate(returnDate) : 'No'}
+            {/* Route Information - Different for Multi City */}
+            {tripType === 'multicity' ? (
+              <div className="flex-1 min-w-0 pl-12">
+                <div className="text-xs font-medium text-gray-600 mb-2">Route</div>
+                <div className="space-y-1">
+                  {segments.map((seg, idx) => {
+                    if (!seg.from || !seg.to) return null;
+                    const fromCity = seg.from.split('(')[0].trim();
+                    const toCity = seg.to.split('(')[0].trim();
+                    const fromCode = seg.from.match(/\(([^)]+)\)/)?.[1] || '';
+                    const toCode = seg.to.match(/\(([^)]+)\)/)?.[1] || '';
+                    return (
+                      <div key={idx} className="text-sm">
+                        <span className="font-medium">{idx + 1}.</span>
+                        <span className="ml-2">
+                          {fromCode || fromCity} → {toCode || toCity}
+                        </span>
+                        {seg[idx]?.date && (
+                          <span className="text-xs text-gray-500 ml-2">
+                            ({formatDisplayDate(seg.date)})
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </button>
+            ) : (
+              <>
+                <div className="flex-1">
+                  <div className="text-xs font-medium text-gray-600 mb-2">From</div>
+                  <div className="text-sm font-medium">{from || 'Not selected'}</div>
+                </div>
+
+                <div className="flex-shrink-0 p-2 rounded-full bg-red-500 text-white cursor-pointer hover:bg-red-600 transition-colors"
+                  onClick={handleSwapLocations}
+                  aria-label="Swap origin and destination">
+                  <ArrowRightLeft className="w-4 h-4" />
+                </div>
+
+                <div className="flex-1">
+                  <div className="text-xs font-medium text-gray-600 mb-2">To</div>
+                  <div className="text-sm font-medium">{to || 'Not selected'}</div>
+                </div>
+              </>
+            )}
+
+            <div className="h-12 w-px bg-gray-300"></div>
+
+            {/* Date Information */}
+            {tripType === 'multicity' ? (
+              <div className="flex-shrink-0 w-56 ml-10">
+                <div className="text-xs font-medium text-gray-600 mb-2">Travel Dates</div>
+                <div className="space-y-1">
+                  {segments.map((seg, idx) => {
+                    if (!seg.date) return null;
+                    return (
+                      <div key={idx} className="text-sm">
+                        <span className="font-medium">{idx + 1}.</span>
+                        <span className="ml-2">{formatDisplayDate(seg.date)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : tripType === 'return' ? (
+              <>
+                <div className="flex-shrink-0 w-32">
+                  <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
+                  <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+                </div>
+                <div className="h-12 w-px bg-gray-300"></div>
+                <div className="flex-shrink-0 w-24">
+                  <div className="text-xs font-medium text-gray-600 mb-2">Return</div>
+                  <div className="text-sm font-medium">
+                    {returnDate ? formatDisplayDate(returnDate) : 'Not selected'}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex-shrink-0 w-32">
+                <div className="text-xs font-medium text-gray-600 mb-2">Departure</div>
+                <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
+              </div>
+            )}
 
             <div className="h-12 w-px bg-gray-300"></div>
 
             {/* Travelers / Class / Fare */}
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="flex-1 text-left hover:bg-white/50 -m-2 p-2 rounded transition-colors"
-            >
+            <div className="flex-1">
               <div className="text-xs font-medium text-gray-600 mb-2">
                 Travellers / Class / Fare
               </div>
               <div className="text-sm font-medium">{travelersLabel}</div>
-            </button>
-
-            {/* <div className="h-12 w-px bg-gray-300"></div> */}
-
-            {/* Search Button */}
-            {/* <button
-              onClick={handleSearch}
-              disabled={isLoading}
-              className="flex-shrink-0 bg-[#000000] hover:bg-gray-900 text-white px-12 py-3 rounded-lg font-medium transition-colors disabled:opacity-60"
-            >
-              {isLoading ? 'Searching...' : 'Search'}
-            </button> */}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Edit Modal */}
-      {showEditModal && (
+      {/* {showEditModal && (
         <ModifySearchModal
           isOpen={showEditModal}
           onClose={() => setShowEditModal(false)}
           initialValues={currentSearchValues}
           onSearch={handleModalSearch}
         />
-      )}
+      )} */}
     </>
   );
 }

@@ -52,6 +52,8 @@ export interface FareOption {
 }
 
 export interface FlightOption {
+  selectedFareIdentifier: string;
+  operatingAirline: any;
   id: string;
   flightId: string;
   segmentId?: string;
@@ -88,10 +90,12 @@ export interface FlightOption {
   };
   duration: number;
   stops: number;
+  price?: number;
   fareOptions: FareOption[];
   isInternational?: boolean;
   isRedEye?: boolean;
   searchId?: string;
+  airlineCode?: string;
 }
 
 export interface FlightLeg {

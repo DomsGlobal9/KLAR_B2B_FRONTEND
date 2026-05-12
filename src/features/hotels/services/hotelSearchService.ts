@@ -92,6 +92,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
   try {
     const searchPayload = {
       destination: params.destination,
+      destinationCode: params.destinationCode,
       checkin: params.checkin,
       checkout: params.checkout,
       countryCode: params.countryCode || 'IN',
@@ -117,32 +118,40 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload);
         console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
 
-        // API returns unified hotels array in response.data.results
-        const hotelsData = response.data.results || [];
+        // API returns unified hotels array in response.data.results, but support 'body' as fallback
+        const hotelsData = (response.data.results || response.data.body || []);
 
         // Map Unified API fields to our frontend Hotel interface
         const hotels = hotelsData.map((hotel: any) => {
+          // Robust field mapping to handle multiple backend formats
+          const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || '';
+          const name = hotel.name || hotel.propertyName || hotel.PropertyName || 'Hotel Name';
+          const address = hotel.address || hotel.street || '';
+          const rating = hotel.starRating || parseFloat(hotel.categoryCode) || 0;
+          const price = hotel.price || hotel.minPrice || 0;
+          const currency = hotel.currency || hotel.Currency || 'INR';
+
           return {
-            id: hotel.hotelId || '',
-            name: hotel.name || 'Hotel Name',
-            address: hotel.address || '',
-            city: hotel.city || '',
-            country: hotel.country || '',
-            rating: hotel.starRating || 0,
-            starRating: hotel.starRating || 0,
+            id,
+            name,
+            address,
+            city: hotel.city || hotel.destinationName || '',
+            country: hotel.country || hotel.countryName || '',
+            rating,
+            starRating: rating,
             images: hotel.images || [],
-            amenities: hotel.amenities || [],
-            minPrice: hotel.price || 0,
-            price: hotel.price || 0,
-            currency: hotel.currency || 'INR',
+            amenities: hotel.amenities || hotel.hotelAmenities || [],
+            minPrice: price,
+            price,
+            currency,
             source: hotel.source,
             isRefundable: hotel.isRefundable,
-            mealBasis: hotel.mealBasis,
+            mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
             cancellationPolicy: hotel.isRefundable ? "NOR - Free Cancellation" : "NFR - Non-Refundable",
             longitude: hotel.longitude,
             latitude: hotel.latitude,
             // Retain legacy fields if components blindly expect them
-            propertyCode: hotel.propertyCode || hotel.hotelId,
+            propertyCode: hotel.propertyCode || id,
             brandCode: hotel.brandCode || '',
             distance: '',
             reviews: 0,
@@ -152,11 +161,11 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             discount: null,
             features: [hotel.mealBasis].filter(Boolean),
             badges: [],
-            description: '',
-            allotment: null,
+            description: hotel.description || '',
+            allotment: hotel.allotment,
             hotelSegment: 'Hotel',
             hotelSegments: ['Hotel'],
-            hotelBoards: [hotel.mealBasis].filter(Boolean),
+            hotelBoards: hotel.hotelBoard || [hotel.mealBasis].filter(Boolean),
             rateComments: '',
             checkInTime: '',
             checkOutTime: '',

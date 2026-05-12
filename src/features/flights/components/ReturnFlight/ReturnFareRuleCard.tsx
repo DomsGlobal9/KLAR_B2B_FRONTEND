@@ -26,7 +26,7 @@ export default function ReturnFareRuleCard({
     if (!isOpen) return null;
 
     // Show loading or error state if no fare rules
-    if (!fareRuleData?.data?.fareRules?.[0]?.structuredRules) {
+    if (!fareRuleData?.fareRule || Object.keys(fareRuleData.fareRule).length === 0) {
         return (
             <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center z-50">
                 <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-8">
@@ -46,8 +46,29 @@ export default function ReturnFareRuleCard({
     }
 
     const { data } = fareRuleData;
-    const fareRules = data.fareRules?.[0]?.structuredRules;
-    const summary = data.summary?.summaries?.[0];
+    const fareRuleObj = fareRuleData.fareRule;
+    // const summary = data.summary?.summaries?.[0];
+
+    const firstRouteKey = Object.keys(fareRuleObj)[0];
+    const routeData = fareRuleObj[firstRouteKey];
+    const fareRules = routeData?.tfr; // This contains CANCELLATION, DATECHANGE, NO_SHOW, SEAT_CHARGEABLE
+    const basicFareRules = routeData?.fr;
+
+    const summary = {
+        isRefundable: false, // Determine from your data if available
+        cancellationFee: fareRules?.CANCELLATION?.[0]?.amount || 0,
+        cancellationAdditionalFee: fareRules?.CANCELLATION?.[0]?.additionalFee || 0,
+        cancellationTimeWindow: fareRules?.CANCELLATION?.[0] ?
+            `${fareRules.CANCELLATION[0].st} - ${fareRules.CANCELLATION[0].et} hours` : 'N/A',
+        dateChangeFee: fareRules?.DATECHANGE?.[0]?.amount || 0,
+        dateChangeAdditionalFee: fareRules?.DATECHANGE?.[0]?.additionalFee || 0,
+        dateChangeTimeWindow: fareRules?.DATECHANGE?.[0] ?
+            `${fareRules.DATECHANGE[0].st} - ${fareRules.DATECHANGE[0].et} hours` : 'N/A',
+        dateChangePolicy: fareRules?.DATECHANGE?.[0]?.policyInfo || '',
+        noShowPolicy: fareRules?.NO_SHOW?.[0]?.policyInfo || '',
+        noShowTimeWindow: fareRules?.NO_SHOW?.[0] ?
+            `${fareRules.NO_SHOW[0].st} - ${fareRules.NO_SHOW[0].et} hours` : 'N/A'
+    };
 
     const formatCurrency = (amount: number) => {
         if (!amount && amount !== 0) return 'N/A';
@@ -99,8 +120,8 @@ export default function ReturnFareRuleCard({
     };
 
     const renderCancellationRules = () => {
-        const cancellation = fareRules?.cancellation;
-        if (!cancellation || Object.keys(cancellation).length === 0) {
+        const cancellation = fareRules?.CANCELLATION; // Note: uppercase CANCELLATION
+        if (!cancellation || cancellation.length === 0) {
             return <p className="text-gray-500">No cancellation rules available</p>;
         }
 
@@ -120,7 +141,7 @@ export default function ReturnFareRuleCard({
                     </div>
                 )}
 
-                {cancellation.timeWindows?.map((window: any, index: number) => (
+                {cancellation.map((window: any, index: number) => (
                     <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div className="flex items-center gap-2 mb-3">
                             <Clock className="w-4 h-4 text-gray-500" />
@@ -140,11 +161,11 @@ export default function ReturnFareRuleCard({
                             </div>
                         </div>
 
-                        {window.fcs && Object.entries(window.fcs).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
+                        {window.FareComponentsSummary && Object.entries(window.FareComponentsSummary).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
                             <div className="mt-3 pt-2 border-t border-gray-100">
                                 <p className="text-xs font-medium text-gray-600 mb-2">Fee Breakdown</p>
                                 <div className="grid grid-cols-2 gap-2">
-                                    {Object.entries(window.fcs).map(([code, amount]: [string, any]) => (
+                                    {Object.entries(window.FareComponentsSummary).map(([code, amount]: [string, any]) => (
                                         amount && Number(amount) > 0 && (
                                             <div key={code} className="text-xs">
                                                 <span className="text-gray-500">{getTaxDescription(code)}:</span>
@@ -166,8 +187,8 @@ export default function ReturnFareRuleCard({
     };
 
     const renderDateChangeRules = () => {
-        const dateChange = fareRules?.dateChange;
-        if (!dateChange || Object.keys(dateChange).length === 0) {
+        const dateChange = fareRules?.DATECHANGE; // Note: uppercase DATECHANGE
+        if (!dateChange || dateChange.length === 0) {
             return <p className="text-gray-500">No date change rules available</p>;
         }
 
@@ -190,7 +211,7 @@ export default function ReturnFareRuleCard({
                     </div>
                 )}
 
-                {dateChange.timeWindows?.map((window: any, index: number) => (
+                {dateChange.map((window: any, index: number) => (
                     <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div className="flex items-center gap-2 mb-3">
                             <Clock4 className="w-4 h-4 text-gray-500" />
@@ -210,11 +231,11 @@ export default function ReturnFareRuleCard({
                             </div>
                         </div>
 
-                        {window.fcs && Object.entries(window.fcs).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
+                        {window.FareComponentsSummary && Object.entries(window.FareComponentsSummary).filter(([_, value]) => value && Number(value) > 0).length > 0 && (
                             <div className="mt-3 pt-2 border-t border-gray-100">
                                 <p className="text-xs font-medium text-gray-600 mb-2">Fee Breakdown</p>
                                 <div className="grid grid-cols-2 gap-2">
-                                    {Object.entries(window.fcs).map(([code, amount]: [string, any]) => (
+                                    {Object.entries(window.FareComponentsSummary).map(([code, amount]: [string, any]) => (
                                         amount && Number(amount) > 0 && (
                                             <div key={code} className="text-xs">
                                                 <span className="text-gray-500">{getTaxDescription(code)}:</span>
@@ -236,8 +257,8 @@ export default function ReturnFareRuleCard({
     };
 
     const renderNoShowRules = () => {
-        const noShow = fareRules?.noShow;
-        if (!noShow || Object.keys(noShow).length === 0) {
+        const noShow = fareRules?.NO_SHOW; // Note: uppercase NO_SHOW
+        if (!noShow || noShow.length === 0) {
             return <p className="text-gray-500">No show rules available</p>;
         }
 
@@ -256,7 +277,7 @@ export default function ReturnFareRuleCard({
                     </div>
                 )}
 
-                {noShow.timeWindows?.map((window: any, index: number) => (
+                {noShow.map((window: any, index: number) => (
                     <div key={index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div className="flex items-center gap-2 mb-3">
                             <Clock className="w-4 h-4 text-gray-500" />
@@ -277,7 +298,7 @@ export default function ReturnFareRuleCard({
     };
 
     const renderSeatCharges = () => {
-        const seatCharges = fareRules?.seatCharges;
+        const seatCharges = fareRules?.SEAT_CHARGEABLE; // Note: uppercase SEAT_CHARGEABLE
         if (!seatCharges || seatCharges.length === 0) {
             return <p className="text-gray-500">No seat charge information available</p>;
         }

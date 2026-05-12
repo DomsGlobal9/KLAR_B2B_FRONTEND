@@ -489,3 +489,37 @@ export const searchFlightsWithFilters = async (params: any) => {
 
   return response.data;
 };
+
+/**
+ * Search one-way flights without pagination
+ */
+export const searchOneWayFlights = async (params: {
+  cabinClass: string;
+  paxInfo: {
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
+  };
+  routeInfos: Array<{
+    fromCityOrAirport: { code: string };
+    toCityOrAirport: { code: string };
+    travelDate: string;
+  }>;
+  searchModifiers: {
+    isDirectFlight: boolean;
+    isConnectingFlight: boolean;
+    pft: string;
+  };
+}) => {
+  try {
+    console.log("Search one-way flights payload:", params);
+    
+    const response = await flightsAPI.post('/api/search/oneway', params);
+    
+    console.log("One-way search response:", response);
+    return response.data;
+  } catch (error: any) {
+    console.error('Error searching one-way flights:', error);
+    throw error;
+  }
+};

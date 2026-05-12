@@ -67,12 +67,15 @@ export interface Flight {
   airlineCode?: string;
   flightNumber: string;
   departure: {
+    day: any;
     airport: string;
     time: string;
     date: string;
     terminal?: string;
   };
   arrival: {
+    city: any;
+    airportCode: any;
     airport: string;
     time: string;
     date: string;
@@ -108,6 +111,17 @@ export interface ReturnFlightProps {
     departureDate?: string;
     returnDate?: string;
     travelers: string;
+    cabinClass?: string;
+    travelerDetails?: { 
+      adults?: number;
+      children?: number;
+      infants?: number;
+    };
+    paxInfo?: { 
+      ADULT?: number;
+      CHILD?: number;
+      INFANT?: number;
+    };
   };
   onBack: () => void;
   onBookNow?: () => void;
