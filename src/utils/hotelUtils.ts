@@ -5,13 +5,35 @@
 export const formatRateComments = (comments: string | null | undefined): string[] => {
   if (!comments) return [];
   
-  // Split by common delimiters: semicolon, newline, or double spaces
-  const splitPattern = /[;;\n]|\s{2,}/;
+  // 1. Decode standard HTML entities
+  let clean = comments
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+  // 2. Replace structural tags with appropriate line breaks and bullets
+  clean = clean
+    .replace(/<\/?(ul|ol)[^>]*>/gi, '\n')
+    .replace(/<li>/gi, '\n• ')
+    .replace(/<\/li>/gi, '')
+    .replace(/<\/?p[^>]*>/gi, '\n\n')
+    .replace(/<br\s*\/?>/gi, '\n');
+
+  // 3. Strip any remaining HTML tags
+  clean = clean.replace(/<[^>]+>/g, '');
+
+  // 4. Split cleanly by newlines or multiple spaces
+  const splitPattern = /[\n]|\s{4,}/;
   
-  return comments
+  return clean
     .split(splitPattern)
-    .map(comment => comment.trim())
-    .filter(comment => comment.length > 0 && comment !== '-');
+    .map(comment => {
+      // Clean up leading/trailing semicolons or hyphens if any
+      return comment.trim().replace(/^;+|;+$/g, '').trim();
+    })
+    .filter(comment => comment.length > 1 && comment !== '-' && comment !== '•');
 };
 
 /**

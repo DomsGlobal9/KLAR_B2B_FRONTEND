@@ -322,11 +322,6 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 <span>{cancellationPolicy}</span>
               </div>
             )}
-            {isRefundable && (
-              <div className="flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-emerald-100 uppercase">
-                Free Cancellation
-              </div>
-            )}
           </div>
         </div>
 

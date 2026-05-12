@@ -158,7 +158,8 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         // Map Unified API fields to our frontend Hotel interface
         const hotels = hotelsData.map((hotel: any) => {
           // Robust field mapping to handle multiple backend formats
-          const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || '';
+          // hotelId is the primary key from our Unified API
+          const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || hotel.tjHotelId || '';
           const name = hotel.name || hotel.propertyName || hotel.PropertyName || '';
           const address = hotel.address || hotel.street || '';
           const rating = hotel.starRating || parseFloat(hotel.categoryCode) || 0;
@@ -181,7 +182,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             source: hotel.source,
             isRefundable: hotel.isRefundable,
             mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
-            cancellationPolicy: hotel.isRefundable ? "NOR - Free Cancellation" : "NFR - Non-Refundable",
+            cancellationPolicy: hotel.isRefundable ? "Free Cancellation" : "Non-Refundable",
             longitude: hotel.longitude,
             latitude: hotel.latitude,
             // Retain legacy fields if components blindly expect them
@@ -235,14 +236,33 @@ export const flattenFacilities = (hotelFacility?: any[]): string[] | null => {
   if (!hotelFacility || !Array.isArray(hotelFacility)) return null;
 
   const amenities: string[] = [];
+  const addAmenity = (val: any) => {
+    if (typeof val === 'string' && val.trim().startsWith('[')) {
+      try {
+        const parsed = JSON.parse(val);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(p => {
+            if (p && typeof p === 'string') amenities.push(p.trim());
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+    if (val && typeof val === 'string') {
+      amenities.push(val.trim());
+    }
+  };
+
   hotelFacility.forEach((group: any) => {
     if (group.facilityInfo && Array.isArray(group.facilityInfo)) {
       group.facilityInfo.forEach((info: any) => {
         const name = info.facilityName || info.name || info.description;
-        if (name) amenities.push(name);
+        addAmenity(name);
       });
     } else if (group.facilityName) {
-      amenities.push(group.facilityName);
+      addAmenity(group.facilityName);
+    } else if (typeof group === 'string') {
+      addAmenity(group);
     }
   });
 

@@ -924,6 +924,24 @@ const convertToINR = (amount: number, currency: string = 'INR'): number => {
 const DescriptionRenderer = ({ description }: { description: any }) => {
   if (!description) return <p className="text-gray-500 italic">data is not there</p>;
 
+  const cleanText = (str: string) => {
+    if (!str) return '';
+    return str
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/<\/?(ul|ol)[^>]*>/gi, '\n')
+      .replace(/<li>/gi, '\n• ')
+      .replace(/<\/li>/gi, '')
+      .replace(/<\/?p[^>]*>/gi, '\n\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  };
+
   let content = description;
   if (typeof description === 'string' && (description.trim().startsWith('{') || description.trim().startsWith('['))) {
     try {
@@ -948,8 +966,8 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
                 <div className="w-1.5 h-4 bg-blue-600/20 rounded-full group-hover:bg-blue-600 transition-colors"></div>
                 <h4 className="font-black text-gray-900 uppercase text-[11px] tracking-[0.1em]">{label}</h4>
               </div>
-              <p className="text-gray-600 text-[14px] leading-[1.8] font-medium pl-3.5 border-l border-gray-100 group-hover:border-blue-100 transition-colors">
-                {String(value)}
+              <p className="text-gray-600 text-[14px] leading-[1.8] font-medium pl-3.5 border-l border-gray-100 group-hover:border-blue-100 transition-colors whitespace-pre-line">
+                {cleanText(String(value))}
               </p>
             </div>
           );
@@ -958,7 +976,7 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
     );
   }
 
-  return <p className="text-gray-700 leading-relaxed text-sm">{String(description)}</p>;
+  return <p className="text-gray-700 leading-relaxed text-sm whitespace-pre-line">{cleanText(String(description))}</p>;
 };
 
 
@@ -999,6 +1017,29 @@ const HotelDetailPage = () => {
   const { isAuthenticated } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
 
+  const displayAmenities = React.useMemo(() => {
+    const list: string[] = [];
+    if (Array.isArray(hotelData?.amenities)) {
+      hotelData.amenities.forEach((item: any) => {
+        if (typeof item === 'string' && item.trim().startsWith('[')) {
+          try {
+            const parsed = JSON.parse(item);
+            if (Array.isArray(parsed)) {
+              parsed.forEach(p => {
+                if (p && typeof p === 'string') list.push(p.trim());
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        if (item && typeof item === 'string') {
+          list.push(item.trim());
+        }
+      });
+    }
+    return Array.from(new Set(list));
+  }, [hotelData?.amenities]);
+
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
   const totalSlots = searchParams?.rooms?.length || 1;
   const allSlotsSelected = Object.keys(selectedRooms).length === totalSlots;
@@ -1030,7 +1071,8 @@ const HotelDetailPage = () => {
         searchParams,
         selectedRoom: firstRoom,   // backward-compat for single-room
         selectedRooms: roomsArray,
-        totalBookingRate: Number(totalBookingRate.toFixed(2)),
+        onHoldAllowed: firstRoom?.onHoldAllowed ?? false,
+        holdConfirm: firstRoom?.holdConfirm ?? false,
       },
     });
   };
@@ -1191,6 +1233,12 @@ const HotelDetailPage = () => {
 
 
         const parseNames = (data: any): string[] => {
+          if (typeof data === 'string' && data.trim().startsWith('[')) {
+            try {
+              const parsed = JSON.parse(data);
+              if (Array.isArray(parsed)) return parsed.map((d: any) => d.name || d).filter(Boolean);
+            } catch (e) {}
+          }
           if (Array.isArray(data)) return data.map((d: any) => d.name || d).filter(Boolean);
           if (typeof data === 'string' && data.trim()) {
             return data.split(',').map(s => s.trim()).filter(Boolean);
@@ -1323,6 +1371,9 @@ const HotelDetailPage = () => {
               mealBasis: rate.mealBasis || room.mealBasis || '',
               compliance: rate.compliance || room.compliance || null,
               pricingBreakdown: rate.pricing || room.pricing || null,
+              isRefundable: rate.isRefundable ?? room.isRefundable ?? false,
+              onHoldAllowed: rate.onHoldAllowed ?? room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
+              holdConfirm: rate.holdConfirm ?? room.holdConfirm ?? response.body?.holdConfirm ?? false,
               // Attach amenities strictly from roomFacility
               amenities: roomAmenities,
               // Extraction of features for display
@@ -1349,6 +1400,9 @@ const HotelDetailPage = () => {
             correlationId: room.correlationId || room.CorrelationId || room._correlationId || response.body?.correlationId || '',
             hid: room.hid || room.tjHotelId || response.body?.hid || '',
             allocationDetails: room.allocationDetails || '',
+            isRefundable: room.isRefundable ?? false,
+            onHoldAllowed: room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
+            holdConfirm: room.holdConfirm ?? response.body?.holdConfirm ?? false,
             // Attach amenities strictly from roomFacility
             amenities: roomAmenities,
             features: extractFeatures({
@@ -1738,9 +1792,9 @@ const HotelDetailPage = () => {
               </button>
             </div>
 
-            {hotelData.amenities && hotelData.amenities.length > 0 ? (
+            {displayAmenities.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-6">
-                {hotelData.amenities.slice(0, 8).map((amenity: string, i: number) => (
+                {displayAmenities.slice(0, 8).map((amenity: string, i: number) => (
                   <div key={i} className="flex items-center gap-4 group">
                     <div className="w-10 h-10 flex items-center justify-center bg-[#F3F4F6] rounded-md text-gray-700 shadow-sm transition-transform group-hover:scale-105">
                       {getAmenityIcon(amenity)}
@@ -1783,7 +1837,7 @@ const HotelDetailPage = () => {
             <div className="flex flex-col lg:flex-row items-center justify-between gap-6 bg-[#ebf4fa] p-4 rounded-xl border border-blue-50/50 shadow-sm">
               {/* Left Side: Scrollable Segments/Amenities (White Pills) */}
               <div className="flex-1 w-full flex overflow-x-auto gap-3 items-center no-scrollbar">
-                {(hotelData.amenities && hotelData.amenities.length > 0 ? hotelData.amenities : []).slice(0, 15).map((amenity: string, idx: number) => (
+                {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
                   <div
                     key={idx}
                     className="whitespace-nowrap px-5 py-2.5 bg-white rounded-xl text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default"

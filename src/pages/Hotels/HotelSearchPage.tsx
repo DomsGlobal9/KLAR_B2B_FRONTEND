@@ -265,7 +265,11 @@ const HotelSearchPage = () => {
           // Deduplicate based on id (frontend-mapped property)
           const existingIds = new Set(prev.map(h => h.id));
           const newUniqueHotels = response.hotels.filter(h => !existingIds.has(h.id));
+          const skippedCount = response.hotels.length - newUniqueHotels.length;
 
+          if (skippedCount > 0) {
+            console.log(`[PAGINATION] ⚠️ Skipped ${skippedCount} hotels already in list (Duplicates).`);
+          }
           console.log(`[PAGINATION] ✅ UI Updated: Added ${newUniqueHotels.length} new hotels to the list.`);
           return [...prev, ...newUniqueHotels];
         });
@@ -320,6 +324,7 @@ const HotelSearchPage = () => {
 
   // ── Client-side filtering ────────────────────────────────────────────────────
   const hotelsWithMarkup = useMemo(() => {
+    console.log(`[DEBUG] allHotels: ${allHotels.length}, markup applied.`);
     return allHotels.map(hotel => ({
       ...hotel,
       apiPrice: hotel.price || 0,
@@ -331,6 +336,8 @@ const HotelSearchPage = () => {
 
   const filteredHotels = useMemo(() => {
     if (!hotelsWithMarkup.length) return [];
+
+    console.log(`[DEBUG] Filtering ${hotelsWithMarkup.length} hotels with active filters:`, activeFilters);
 
     const filtered = hotelsWithMarkup.filter((hotel) => {
       // 1. Text search (hotel name or city)
@@ -385,6 +392,8 @@ const HotelSearchPage = () => {
       return true;
     });
 
+    console.log(`[DEBUG] Final Filtered Hotels: ${filtered.length}`);
+    
     // Only sort if a specific sort option is selected.
     // This preserves the search/page order (appending new hotels at the end).
     if (!sortBy) return filtered;
