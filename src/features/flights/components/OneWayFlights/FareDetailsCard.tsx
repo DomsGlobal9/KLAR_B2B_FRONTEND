@@ -128,9 +128,9 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 flowType: flowType || 'SEARCH',
                 id: fareId
             });
-            
-            
-            
+
+
+
             // Check if the response is valid
             const isValidResponse = response?.fareRule &&
                 Object.keys(response.fareRule).length > 0;
@@ -155,7 +155,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     fareId: fareId
                 }
             });
-            
+
             onClose(); // Close the current modal
 
         } catch (error: any) {
@@ -170,6 +170,19 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
         } finally {
             setLoadingFareId(null);
         }
+    };
+
+    const calculateConnectionTime = (arrivalTime: string, departureTime: string) => {
+        const arrival = new Date(arrivalTime);
+        const departure = new Date(departureTime);
+        const diffMinutes = Math.floor((departure.getTime() - arrival.getTime()) / (1000 * 60));
+
+        if (diffMinutes < 60) {
+            return `${diffMinutes} min`;
+        }
+        const hours = Math.floor(diffMinutes / 60);
+        const mins = diffMinutes % 60;
+        return `${hours}h ${mins}m`;
     };
 
     if (!fare?.data) return null;
@@ -187,29 +200,55 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
 
     // ── Fare card ──────────────────────────────────────────────────────────
     const FareCard = ({ fareOption, index }: { fareOption: any; index: number }) => {
-
         const fd = fareOption?.FareDetails?.AdultFare;
+        // For GDS fares, FareDetails might be directly under passengerBreakup
+        const passengerFd = fareOption?.passengerBreakup?.AdultFare;
+        // Use either direct fd or passenger fd
+        const fareData = fd || passengerFd;
 
         const fC = {
-            TF: fd?.FareComponents?.TotalFare,
-            BF: fd?.FareComponents?.BaseFare,
-            TAF: fd?.FareComponents?.TotalAdditionalFare,
+            TF: fareData?.FareComponents?.TotalFare,
+            BF: fareData?.FareComponents?.BaseFare,
+            TAF: fareData?.FareComponents?.TotalAdditionalFare,
         };
 
         const bI = {
-            cB: fd?.BaggageInfo?.ClassCode,
-            iB: fd?.BaggageInfo?.CheckInBaggage,
+            cB: fareData?.BaggageInfo?.ClassCode || 'N/A',
+            iB: fareData?.BaggageInfo?.CheckInBaggage || 'N/A',
         };
 
         const isSelected = selectedFareId === fareOption.fareId;
         const isLoading = loadingFareId === fareOption.fareId;
 
-        const lowSeat = (fd?.SeatsRemaining || 0) <= 4;
+        // Fix: Use SeatsRemaining instead of sR
+        const lowSeat = (fareData?.SeatsRemaining || 0) <= 4;
         const { card, gradient, badge, body } = getFareCardClasses(index, isSelected);
 
         const totalFare = fareOption?.priceSummary?.AdultFare?.total || 0;
         const baseFare = fareOption?.priceSummary?.AdultFare?.baseFare || 0;
         const taxFare = fareOption?.priceSummary?.AdultFare?.tax || 0;
+
+        // Get refundable status
+        const isRefundable = fareData?.RefundableType === 1;
+
+        // Get meal included status (default to false if not present)
+        const isMealIncluded = fareData?.MealIncluded === true;
+
+        // Get cabin class
+        const cabinClass = fareData?.CabinClass || 'ECONOMY';
+        const classCode = fareData?.ClassCode || fareData?.cB || 'N/A';
+
+        // Format check-in baggage for display if it has units
+        const formatBaggage = (baggage: string) => {
+            if (!baggage || baggage === 'N/A') return 'N/A';
+            // If it already has units like "15 kg" or "15 Kilograms", return as is
+            if (baggage.toLowerCase().includes('kg') || baggage.toLowerCase().includes('kilogram')) {
+                return baggage;
+            }
+            return `${baggage} kg`;
+        };
+
+        const formattedCheckInBaggage = formatBaggage(bI.iB);
 
         return (
             <div
@@ -252,7 +291,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                             {fareOption.FareIdentifierType || 'STANDARD'}
                         </span>
                         <span className={`text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full border ${lowSeat ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
-                            {fd?.sR || 0} seats left
+                            {fareData?.SeatsRemaining || 0} seats left
                         </span>
                     </div>
                 </div>
@@ -260,18 +299,18 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 {/* Body */}
                 <div className={`${body} px-4 pb-3 pt-1`}>
                     <SectionLabel label="Baggage" />
-                    <FeatureRow ok label={`${bI?.cB || 'N/A'} Cabin Baggage`} />
-                    <FeatureRow ok label={`${bI?.iB || 'N/A'} Check-in Baggage`} />
+                    <FeatureRow ok={bI.cB !== 'N/A'} label={`${bI.cB} Cabin Baggage`} />
+                    <FeatureRow ok={formattedCheckInBaggage !== 'N/A'} label={`${formattedCheckInBaggage} Check-in Baggage`} />
 
                     <SectionLabel label="Flexibility" />
-                    <FeatureRow ok={fd?.RefundableType === 1} label={fd?.RefundableType === 1 ? 'Refundable' : 'Non-Refundable'} />
+                    <FeatureRow ok={isRefundable} label={isRefundable ? 'Refundable' : 'Non-Refundable'} />
 
                     <SectionLabel label="Seats, Meals & More" />
-                    <FeatureRow ok label={`${fd?.CabinClass || 'ECONOMY'} · Class ${fd?.cB || 'N/A'}`} />
-                    <FeatureRow ok={!!fd?.MealIncluded} label={fd?.MealIncluded ? 'Meal Included' : 'Meal Not Included'} />
+                    <FeatureRow ok label={`${cabinClass} · Class ${classCode}`} />
+                    <FeatureRow ok={isMealIncluded} label={isMealIncluded ? 'Meal Included' : 'Meal Not Included'} />
 
                     <div className="mt-2 pt-2 border-t border-gray-100 text-[10px] text-gray-400">
-                        Fare Basis: {fd?.FareBasis || 'N/A'}
+                        Fare Basis: {fareData?.FareBasis || 'N/A'}
                     </div>
                 </div>
             </div>
@@ -315,37 +354,72 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     </div>
 
                     {isSectionExpanded('flight-summary') && (
-                        <div className="mt-3 flex justify-between items-center">
-                            <div>
-                                <p className="text-lg font-bold text-gray-900">
-                                    {firstSegment?.DepartureAirport?.cityCode}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                    {firstSegment?.DepartureAirport?.city}
-                                </p>
-                                <p className="text-xs text-gray-400">
-                                    {firstSegment?.DepartureAirport?.terminal || 'N/A'}
-                                </p>
-                            </div>
-                            <div className="text-center">
-                                <Clock className="w-4 h-4 text-gray-400 mx-auto" />
-                                <p className="text-xs text-gray-500 mt-0.5">{formatDuration(
-                                    segments.reduce((sum: number, seg: any) => sum + (seg.Duration || 0), 0)
-                                )}</p>
-                                <p className="text-xs font-semibold text-gray-600">
-                                    {getStopText(totalStops)}
-                                </p>
-                            </div>
-                            <div className="text-right">
-                                <p className="text-lg font-bold text-gray-900">
-                                    {lastSegment?.ArrivalAirport?.cityCode}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                    {lastSegment?.ArrivalAirport?.city}
-                                </p>
-                                <p className="text-xs text-gray-400">
-                                    {lastSegment?.ArrivalAirport?.terminal || 'N/A'}
-                                </p>
+                        <div className="mt-3">
+                            {segments.map((segment: any, idx: number) => (
+                                <div key={idx}>
+                                    <div className="flex justify-between items-center">
+                                        <div className="flex-1">
+                                            <p className="text-lg font-bold text-gray-900">
+                                                {segment.DepartureAirport?.cityCode}
+                                            </p>
+                                            <p className="text-sm text-gray-600">
+                                                {segment.DepartureAirport?.city}
+                                            </p>
+                                            <p className="text-xs text-gray-400">
+                                                {segment.DepartureAirport?.terminal || 'N/A'}
+                                            </p>
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {new Date(segment.DepartureTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            </p>
+                                        </div>
+
+                                        <div className="text-center px-4">
+                                            <Plane className="w-4 h-4 text-gray-400 mx-auto" />
+                                            <p className="text-xs text-gray-500 mt-1">{formatDuration(segment.Duration)}</p>
+                                            <p className="text-[10px] text-gray-400">
+                                                {segment.FlightDetails?.AirlineInfo?.AirlineCode} {segment.FlightDetails?.FlightNumber}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex-1 text-right">
+                                            <p className="text-lg font-bold text-gray-900">
+                                                {segment.ArrivalAirport?.cityCode}
+                                            </p>
+                                            <p className="text-sm text-gray-600">
+                                                {segment.ArrivalAirport?.city}
+                                            </p>
+                                            <p className="text-xs text-gray-400">
+                                                {segment.ArrivalAirport?.terminal || 'N/A'}
+                                            </p>
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {new Date(segment.ArrivalTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Show connection info between segments */}
+                                    {idx < segments.length - 1 && (
+                                        <div className="my-3 flex items-center justify-center gap-2 border-t border-b border-blue-100 py-2">
+                                            <Clock className="w-3 h-3 text-gray-400" />
+                                            <span className="text-xs text-gray-500">
+                                                Connection time: {calculateConnectionTime(segment.ArrivalTime, segments[idx + 1].DepartureTime)}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+
+                            {/* Total journey summary */}
+                            <div className="mt-3 pt-2 border-t border-blue-100 flex justify-between items-center text-xs text-gray-500">
+                                <div className="flex items-center gap-1">
+                                    <Clock className="w-3 h-3" />
+                                    <span>Total Duration: {formatDuration(
+                                        segments.reduce((sum: number, seg: any) => sum + (seg.Duration || 0), 0)
+                                    )}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <span>🔄 {getStopText(totalStops)}</span>
+                                </div>
                             </div>
                         </div>
                     )}

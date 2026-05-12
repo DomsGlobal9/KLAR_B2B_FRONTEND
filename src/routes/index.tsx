@@ -23,7 +23,9 @@ const PageLoader = () => (
 );
 
 // Common Pages
-const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+// const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
+const ContactInfo = lazy(() => import('../pages/ContactUS/index'));
+const AboutUS = lazy(() => import('../pages/AboutUS/index'));
 
 // Lazy load pages for code splitting
 const HomePage = lazy(() => import('../pages/Home'));
@@ -125,7 +127,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
             <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
             <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
-            <Route path={ROUTES.ABOUT_US} element={<ContactInfo />} />
+            <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 

@@ -90,7 +90,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
     { name: 'Profile', path: '/settings', icon: Users, active: true },
     { name: 'Agent Dashboard', path: ROUTES.AGENT_DASHBOARD, icon: LayoutDashboard, active: true },
     { name: 'Bookings', path: ROUTES.MY_BOOKINGS, icon: BookOpen },
-    { name: 'Wallet', path: '/wallet', icon: Wallet },
+    { name: 'Wallet', path: '/b2b/wallet', icon: Wallet },
     // { name: 'Customers', path: '/customers', icon: Users },
     // { name: 'Leads', path: '/leads', icon: FileText },
     // { name: 'Masters', path: '/masters', icon: Database },

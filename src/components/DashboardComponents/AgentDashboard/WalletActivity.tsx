@@ -22,7 +22,7 @@ const WalletActivity: React.FC = () => {
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-xl font-bold text-gray-900">Wallet Activity</h2>
         <button 
-          onClick={() => navigate('/wallet')}
+          onClick={() => navigate('/b2b/wallet')}
           className="text-[#6B7280] text-sm font-bold hover:text-gray-900 transition-colors"
         >
           See all
