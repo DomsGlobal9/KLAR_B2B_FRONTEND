@@ -225,7 +225,15 @@ export default function FlightFilterSidebar({
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
             }
 
-            console.log('API Response:', response);
+            console.log('API Response:', JSON.stringify(response, null, 2));
+            const sessionId = response.data.sessionId;
+            if (flightType === 'return') {
+                sessionStorage.setItem('returnFlightSessionId', sessionId);
+            } else if (flightType === 'multicity') {
+                sessionStorage.setItem('multiCitySessionId', sessionId);
+            } else {
+                sessionStorage.setItem('onewayFlightSessionId', sessionId);
+            }
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
