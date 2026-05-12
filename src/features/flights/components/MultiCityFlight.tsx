@@ -1058,11 +1058,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               onSegmentClick={handleSegmentClick}
             />
 
-            <DateSelector
+            {/* <DateSelector
               dates={getDatesWithPrices()}
               selectedDate={selectedDate}
               onSelectDate={handleDateSelect}
-            />
+            /> */}
 
             {/* Main Content - Flight Results */}
             <FlightList

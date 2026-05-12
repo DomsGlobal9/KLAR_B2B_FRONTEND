@@ -577,7 +577,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       </div>
 
       {/* Date Selector */}
-      <div className="border-b border-gray-200 bg-white">
+      {/* <div className="border-b border-gray-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <DateSelector
             dates={getDatesWithPrices()}
@@ -585,7 +585,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             onSelectDate={handleDateSelect}
           />
         </div>
-      </div>
+      </div> */}
 
       {/* Main Content - Sidebar + Flight Lists in a Row */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">

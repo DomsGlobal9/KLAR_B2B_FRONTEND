@@ -601,11 +601,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       </div>
 
       {/* Date Selector */}
-      <DateSelector
+      {/* <DateSelector
         dates={getDatesWithPrices()}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
-      />
+      /> */}
 
       {/* Main Content - Fixed scrolling issue */}
       <div className="max-w-7xl mx-auto px-4 py-6">
