@@ -993,11 +993,110 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           {/* LEFT COLUMN - Filter Sidebar */}
           <div className="w-80 flex-shrink-0">
             <FlightFilterSidebar
-              searchQuery={searchPayload}
-              onFilterChange={(filteredFlights) => {
+              searchQuery={searchPayload?.searchQuery || searchPayload}
+              onFilterChange={(filteredResponse) => {
+                console.log('Filtered response received:', filteredResponse);
+
+                // Handle the response structure for multi-city
+                let flightsByLeg = new Map<number, FlightOption[]>();
+
+                // Check if response has the flights array structure
+                if (filteredResponse && filteredResponse.data && Array.isArray(filteredResponse.data.flights)) {
+                  filteredResponse.data.flights.forEach((leg: any) => {
+                    const legIndex = leg.legIndex;
+                    const mappedFlights = leg.flights.map((flight: any) => ({
+                      flightId: flight.flightKey,
+                      id: flight.flightKey,
+                      segmentId: flight.flightKey,
+                      flightKey: flight.flightKey,
+                      airline: {
+                        name: flight.airline,
+                        code: flight.airlineCode
+                      },
+                      flightNumber: flight.flightNumber,
+                      departure: {
+                        airportCode: flight.from?.airportCode,
+                        city: flight.from?.city,
+                        time: flight.from?.time,
+                        date: flight.from?.date,
+                        day: flight.from?.day
+                      },
+                      arrival: {
+                        airportCode: flight.to?.airportCode,
+                        city: flight.to?.city,
+                        time: flight.to?.time,
+                        date: flight.to?.date,
+                        day: flight.to?.day
+                      },
+                      duration: flight.duration,
+                      stops: flight.stops,
+                      price: flight.price,
+                      fareOptions: [{
+                        fareIdentifier: flight.cabinClass,
+                        totalFare: flight.price
+                      }],
+                      cabinClass: flight.cabinClass,
+                      legIndex: legIndex
+                    }));
+                    flightsByLeg.set(legIndex, mappedFlights);
+                  });
+                }
+                else if (filteredResponse && filteredResponse.flights && Array.isArray(filteredResponse.flights)) {
+                  filteredResponse.flights.forEach((leg: any) => {
+                    const legIndex = leg.legIndex;
+                    const mappedFlights = leg.flights.map((flight: any) => ({
+                      flightId: flight.flightKey,
+                      id: flight.flightKey,
+                      segmentId: flight.flightKey,
+                      flightKey: flight.flightKey,
+                      airline: {
+                        name: flight.airline,
+                        code: flight.airlineCode
+                      },
+                      flightNumber: flight.flightNumber,
+                      departure: {
+                        airportCode: flight.from?.airportCode,
+                        city: flight.from?.city,
+                        time: flight.from?.time,
+                        date: flight.from?.date,
+                        day: flight.from?.day
+                      },
+                      arrival: {
+                        airportCode: flight.to?.airportCode,
+                        city: flight.to?.city,
+                        time: flight.to?.time,
+                        date: flight.to?.date,
+                        day: flight.to?.day
+                      },
+                      duration: flight.duration,
+                      stops: flight.stops,
+                      price: flight.price,
+                      fareOptions: [{
+                        fareIdentifier: flight.cabinClass,
+                        totalFare: flight.price
+                      }],
+                      cabinClass: flight.cabinClass,
+                      legIndex: legIndex
+                    }));
+                    flightsByLeg.set(legIndex, mappedFlights);
+                  });
+                }
+
+                // Update the filteredFlightsPerSegment state
                 const newFilteredMap = new Map(filteredFlightsPerSegment);
-                newFilteredMap.set(currentSegment, filteredFlights);
+                for (const [legIndex, mappedFlights] of flightsByLeg) {
+                  newFilteredMap.set(legIndex, mappedFlights);
+                }
                 setFilteredFlightsPerSegment(newFilteredMap);
+
+                // Also update legFlights to display the filtered results immediately
+                const currentSegmentFlights = flightsByLeg.get(currentSegment) || [];
+                if (currentSegmentFlights.length > 0) {
+                  const newLegFlights = new Map(legFlights);
+                  newLegFlights.set(currentSegment, currentSegmentFlights);
+                  setLegFlights(newLegFlights);
+                  setTotalFlights(currentSegmentFlights.length);
+                }
               }}
               onLoadingChange={(isLoading) => {
                 setIsLoading(isLoading);
@@ -1005,6 +1104,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               onError={(error) => {
                 console.error('Filter error:', error);
               }}
+              flightType="multicity"
             />
           </div>
 
@@ -1020,11 +1120,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               onSegmentClick={handleSegmentClick}
             />
 
-            <DateSelector
+            {/* <DateSelector
               dates={getDatesWithPrices()}
               selectedDate={selectedDate}
               onSelectDate={handleDateSelect}
-            />
+            /> */}
 
             {/* Main Content - Flight Results */}
             <FlightList

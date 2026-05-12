@@ -80,7 +80,7 @@ export default function FlightList({
       <div className="space-y-3">
         {flights.map((flight, index) => (
           <FlightCard
-            key={flight.flightId || flight.id || index}
+            key={`${flight.airlineCode}-${flight.flightNumber}-${flight.departure?.time}-${index}`}
             flight={flight}
             isSelected={selectedFlight?.flightId === flight.flightId || selectedFlight?.id === flight.id}
             onSelect={() => onSelectFlight(flight)}

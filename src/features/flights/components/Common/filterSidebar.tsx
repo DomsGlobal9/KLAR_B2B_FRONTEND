@@ -1,33 +1,34 @@
 import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import { searchFlightsWithFilters } from '@/api/flights.api';
+import { searchOneWayFilterFlights, searchReturnFilterFlights, searchMultiCityFilterFlights } from '@/api/flightService.api';
 
 interface FlightFilterSidebarProps {
-    searchQuery: any; // The current search query payload
+    searchQuery: any;
     onFilterChange: (filteredFlights: any[]) => void;
     onLoadingChange?: (isLoading: boolean) => void;
     onError?: (error: string) => void;
+    flightType?: 'oneway' | 'return' | 'multicity';
 }
 
 export default function FlightFilterSidebar({
     searchQuery,
     onFilterChange,
     onLoadingChange,
-    onError
+    onError,
+    flightType = 'oneway'
 }: FlightFilterSidebarProps) {
     const [openSections, setOpenSections] = useState({
         sortBy: true,
         stops: true,
-        refundType: true,
         priceRange: true,
         arrivalTime: true,
     });
 
     // Filter states
-    const [primarySort, setPrimarySort] = useState('CHEAPEST');
-    const [secondarySort, setSecondarySort] = useState('NONE');
+    const [primarySort, setPrimarySort] = useState('PRICE');
+    const [secondarySort, setSecondarySort] = useState('LOW_TO_HIGH');
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
-    const [selectedRefundTypes, setSelectedRefundTypes] = useState<string[]>([]);
     const [minPrice, setMinPrice] = useState<number>(0);
     const [maxPrice, setMaxPrice] = useState<number>(100000);
     const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
@@ -39,16 +40,15 @@ export default function FlightFilterSidebar({
     useEffect(() => {
         // Check if any filter has non-default values
         const hasActiveFilters =
-            primarySort !== 'CHEAPEST' ||
-            secondarySort !== 'NONE' ||
+            primarySort !== 'PRICE' ||
+            secondarySort !== 'LOW_TO_HIGH' ||
             selectedStops.length > 0 ||
-            selectedRefundTypes.length > 0 ||
             minPrice > 0 ||
             maxPrice < 100000 ||
             selectedArrivalTimes.length > 0;
 
         setHasChanges(hasActiveFilters);
-    }, [primarySort, secondarySort, selectedStops, selectedRefundTypes, minPrice, maxPrice, selectedArrivalTimes]);
+    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes]);
 
     const toggleSection = (section: keyof typeof openSections) => {
         setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -62,14 +62,6 @@ export default function FlightFilterSidebar({
         );
     };
 
-    const handleRefundTypeChange = (type: string) => {
-        setSelectedRefundTypes(prev =>
-            prev.includes(type)
-                ? prev.filter(t => t !== type)
-                : [...prev, type]
-        );
-    };
-
     const handleArrivalTimeChange = (time: string) => {
         setSelectedArrivalTimes(prev =>
             prev.includes(time)
@@ -80,10 +72,9 @@ export default function FlightFilterSidebar({
 
     const resetAllFilters = async () => {
         // Reset all filter states to default
-        setPrimarySort('CHEAPEST');
-        setSecondarySort('NONE');
+        setPrimarySort('PRICE');
+        setSecondarySort('LOW_TO_HIGH');
         setSelectedStops([]);
-        setSelectedRefundTypes([]);
         setMinPrice(0);
         setMaxPrice(100000);
         setSelectedArrivalTimes([]);
@@ -98,14 +89,16 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            const filterParams = {
-                searchQuery: searchQuery,
-                page: 1,
-                limit: 10,
-                // Don't include any filter parameters - only the search query
-            };
+            // Remove filters object when resetting
+            const { filters, ...resetPayload } = searchQuery;
 
-            const response = await searchFlightsWithFilters(filterParams);
+            let response;
+            if (flightType === 'return') {
+                const { searchReturnFilterFlights } = await import('@/api/flightService.api');
+                response = await searchReturnFilterFlights(resetPayload);
+            } else {
+                response = await searchOneWayFilterFlights(resetPayload);
+            }
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
@@ -133,20 +126,106 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            const filterParams = {
-                searchQuery: searchQuery,
-                page: 1,
-                limit: 10,
-                primarySort: primarySort,
-                secondarySort: secondarySort,
-                stops: selectedStops,
-                refundType: selectedRefundTypes,
-                minPrice: minPrice,
-                maxPrice: maxPrice,
-                arrivalTime: selectedArrivalTimes,
+            // Map frontend sort options to API parameters
+            let sortBy: string | undefined;
+            let sortOrder: string | undefined;
+
+            // Handle Price sorting
+            if (primarySort === 'PRICE') {
+                sortBy = 'price';
+                sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
+            }
+            // Handle Stops (Minimum)
+            else if (primarySort === 'STOPS_MINIMUM') {
+                sortBy = 'stops';
+                sortOrder = 'asc';
+            }
+            // Handle Duration (Minimum)
+            else if (primarySort === 'DURATION_MINIMUM') {
+                sortBy = 'duration';
+                sortOrder = 'asc';
+            }
+            // Handle Arrival (Earliest)
+            else if (primarySort === 'ARRIVAL_EARLIEST') {
+                sortBy = 'arrivalTime';
+                sortOrder = 'asc';
+            }
+            // Handle Departure (Earliest)
+            else if (primarySort === 'DEPARTURE_EARLIEST') {
+                sortBy = 'departureTime';
+                sortOrder = 'asc';
+            }
+            // Handle Airline sorting
+            else if (primarySort === 'AIRLINE') {
+                sortBy = 'airline';
+                sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
+            }
+
+            // Build filters object as per API requirement
+            const filters: any = {};
+
+            // Add stops filter
+            if (selectedStops.length > 0) {
+                const stopValues = selectedStops.map(stop => {
+                    switch (stop) {
+                        case 'NON_STOP': return 0;
+                        case 'ONE_STOP': return 1;
+                        case 'TWO_PLUS_STOPS': return 2;
+                        default: return 0;
+                    }
+                });
+                filters.stops = stopValues;
+            }
+
+            // Add price range filter
+            if (minPrice > 0 || maxPrice < 100000) {
+                filters.priceRange = {
+                    min: minPrice,
+                    max: maxPrice
+                };
+            }
+
+            // Add arrival time filter (convert to time ranges)
+            if (selectedArrivalTimes.length > 0) {
+                const timeRanges = selectedArrivalTimes.map(time => {
+                    switch (time) {
+                        case 'BEFORE_6AM':
+                            return { start: "00:00", end: "06:00" };
+                        case '6AM_TO_12PM':
+                            return { start: "06:00", end: "12:00" };
+                        case '12PM_TO_6PM':
+                            return { start: "12:00", end: "18:00" };
+                        case 'AFTER_6PM':
+                            return { start: "18:00", end: "23:59" };
+                        default:
+                            return null;
+                    }
+                }).filter(range => range !== null);
+
+                if (timeRanges.length > 0) {
+                    filters.arrivalTimeRange = timeRanges[0];
+                }
+            }
+
+            // Construct the final payload
+            const filterPayload = {
+                ...searchQuery,
+                filters: Object.keys(filters).length > 0 ? filters : undefined
             };
 
-            const response = await searchFlightsWithFilters(filterParams);
+            console.log('Calling API with:', { filterPayload, sortBy, sortOrder, flightType });
+
+            // Call the appropriate API based on flight type
+            let response;
+            if (flightType === 'return') {
+                response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
+            } else if (flightType === 'multicity') {
+                response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
+            } else {
+                response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
+            }
+
+            console.log('API Response:', response);
 
             if (response.success === true) {
                 const filteredFlights = response.data.flights || [];
@@ -197,62 +276,152 @@ export default function FlightFilterSidebar({
 
                 {openSections.sortBy && (
                     <div className="space-y-3">
+                        {/* Price option */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between cursor-pointer" onClick={() => {
+                                if (primarySort === 'PRICE') {
+                                    // Toggle between low-to-high and high-to-low
+                                    setSecondarySort(prev => prev === 'LOW_TO_HIGH' ? 'HIGH_TO_LOW' : 'LOW_TO_HIGH');
+                                } else {
+                                    setPrimarySort('PRICE');
+                                    setSecondarySort('LOW_TO_HIGH');
+                                }
+                            }}>
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-4 h-4 rounded-full border ${primarySort === 'PRICE' ? 'border-blue-600 bg-blue-600' : 'border-gray-300'}`}>
+                                        {primarySort === 'PRICE' && <div className="w-2 h-2 rounded-full bg-white m-0.5"></div>}
+                                    </div>
+                                    <span className="text-gray-700">Price</span>
+                                </div>
+                                {primarySort === 'PRICE' && (
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('LOW_TO_HIGH');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'LOW_TO_HIGH' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            Low to High
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('HIGH_TO_LOW');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'HIGH_TO_LOW' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            High to Low
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Stops (Minimum) option */}
                         <label className="flex items-center gap-3 cursor-pointer">
                             <input
                                 type="radio"
                                 name="primarySort"
-                                value="CHEAPEST"
-                                checked={primarySort === 'CHEAPEST'}
-                                onChange={(e) => setPrimarySort(e.target.value)}
+                                value="STOPS_MINIMUM"
+                                checked={primarySort === 'STOPS_MINIMUM'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
                                 className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                             />
-                            <span className="text-gray-700">Cheapest</span>
+                            <span className="text-gray-700">Stops (Minimum)</span>
                         </label>
+
+                        {/* Duration (Minimum) option */}
                         <label className="flex items-center gap-3 cursor-pointer">
                             <input
                                 type="radio"
                                 name="primarySort"
-                                value="QUICKEST"
-                                checked={primarySort === 'QUICKEST'}
-                                onChange={(e) => setPrimarySort(e.target.value)}
+                                value="DURATION_MINIMUM"
+                                checked={primarySort === 'DURATION_MINIMUM'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
                                 className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                             />
-                            <span className="text-gray-700">Quickest</span>
+                            <span className="text-gray-700">Duration (Minimum)</span>
                         </label>
-                        <div className="space-y-2 pl-7">
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="secondarySort"
-                                    value="EARLY_DEPARTURE"
-                                    checked={secondarySort === 'EARLY_DEPARTURE'}
-                                    onChange={(e) => setSecondarySort(e.target.value)}
-                                    className="w-3.5 h-3.5 text-blue-600 border-gray-300"
-                                />
-                                <span className="text-sm text-gray-600">Early Departure</span>
-                            </label>
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="secondarySort"
-                                    value="EARLY_ARRIVAL"
-                                    checked={secondarySort === 'EARLY_ARRIVAL'}
-                                    onChange={(e) => setSecondarySort(e.target.value)}
-                                    className="w-3.5 h-3.5 text-blue-600 border-gray-300"
-                                />
-                                <span className="text-sm text-gray-600">Early Arrival</span>
-                            </label>
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="secondarySort"
-                                    value="NONE"
-                                    checked={secondarySort === 'NONE'}
-                                    onChange={(e) => setSecondarySort(e.target.value)}
-                                    className="w-3.5 h-3.5 text-blue-600 border-gray-300"
-                                />
-                                <span className="text-sm text-gray-600">No Secondary Sort</span>
-                            </label>
+
+                        {/* Arrival (Earliest) option */}
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="primarySort"
+                                value="ARRIVAL_EARLIEST"
+                                checked={primarySort === 'ARRIVAL_EARLIEST'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
+                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                            />
+                            <span className="text-gray-700">Arrival (Earliest)</span>
+                        </label>
+
+                        {/* Departure (Earliest) option */}
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="primarySort"
+                                value="DEPARTURE_EARLIEST"
+                                checked={primarySort === 'DEPARTURE_EARLIEST'}
+                                onChange={(e) => {
+                                    setPrimarySort(e.target.value);
+                                    setSecondarySort('NONE');
+                                }}
+                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                            />
+                            <span className="text-gray-700">Departure (Earliest)</span>
+                        </label>
+
+                        {/* Airline option */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between cursor-pointer" onClick={() => {
+                                if (primarySort === 'AIRLINE') {
+                                    // Toggle between A-Z and Z-A
+                                    setSecondarySort(prev => prev === 'A_TO_Z' ? 'Z_TO_A' : 'A_TO_Z');
+                                } else {
+                                    setPrimarySort('AIRLINE');
+                                    setSecondarySort('A_TO_Z');
+                                }
+                            }}>
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-4 h-4 rounded-full border ${primarySort === 'AIRLINE' ? 'border-blue-600 bg-blue-600' : 'border-gray-300'}`}>
+                                        {primarySort === 'AIRLINE' && <div className="w-2 h-2 rounded-full bg-white m-0.5"></div>}
+                                    </div>
+                                    <span className="text-gray-700">Airline</span>
+                                </div>
+                                {primarySort === 'AIRLINE' && (
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('A_TO_Z');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'A_TO_Z' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            A to Z
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSecondarySort('Z_TO_A');
+                                            }}
+                                            className={`px-2 py-1 text-xs rounded ${secondarySort === 'Z_TO_A' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}
+                                        >
+                                            Z to A
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}
@@ -300,53 +469,6 @@ export default function FlightFilterSidebar({
                                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                             />
                             <span className="text-gray-700">2+ Stops</span>
-                        </label>
-                    </div>
-                )}
-            </div>
-
-            {/* Refund Type Section */}
-            <div className="mb-6 border-b border-gray-100 pb-4">
-                <button
-                    onClick={() => toggleSection('refundType')}
-                    className="flex items-center justify-between w-full mb-3"
-                >
-                    <span className="font-medium text-gray-900">Refund Type</span>
-                    {openSections.refundType ? (
-                        <ChevronUp className="w-4 h-4 text-gray-500" />
-                    ) : (
-                        <ChevronDown className="w-4 h-4 text-gray-500" />
-                    )}
-                </button>
-
-                {openSections.refundType && (
-                    <div className="space-y-3">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={selectedRefundTypes.includes('REFUNDABLE')}
-                                onChange={() => handleRefundTypeChange('REFUNDABLE')}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-gray-700">Refundable</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={selectedRefundTypes.includes('NON_REFUNDABLE')}
-                                onChange={() => handleRefundTypeChange('NON_REFUNDABLE')}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-gray-700">Non-refundable</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={selectedRefundTypes.includes('HOLD_AVAILABLE')}
-                                onChange={() => handleRefundTypeChange('HOLD_AVAILABLE')}
-                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                            />
-                            <span className="text-gray-700">Hold Available</span>
                         </label>
                     </div>
                 )}

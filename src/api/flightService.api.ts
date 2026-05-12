@@ -66,10 +66,12 @@ export const getFareRule = async (payload: {
   id: string;
 }) => {
   try {
+    console.log('Calling fare rule API with payload:', payload);
     const response = await apiClient.post("/fare/rule", payload);
     return response.data;
   } catch (error: any) {
     console.error("Fare Rule API failed:", error?.response || error);
+    console.error("Request payload:", payload);
     throw error;
   }
 };
@@ -416,6 +418,76 @@ export const confirmBooking = async (payload: {
     return response.data;
   } catch (error: any) {
     console.error("Booking confirmation failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchOneWayFilterFlights = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/oneway";
+
+    // Add query parameters if sortBy and sortOrder are provided
+    if (sortBy && sortOrder) {
+      url += `?sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    console.log('Making API call to:', url); // Debug log
+    console.log('With payload:', payload); // Debug log
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("One-way search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchReturnFilterFlights = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/return";
+
+    if (sortBy && sortOrder) {
+      url += `?sortTarget=both&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    console.log('Making API call to:', url);
+    console.log('With payload:', payload);
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Return flight search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchMultiCityFilterFlights = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/multicity";
+
+    if (sortBy && sortOrder) {
+      url += `?sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    console.log('Making API call to:', url);
+    console.log('With payload:', payload);
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city flight search failed:", error?.response || error);
     throw error;
   }
 };

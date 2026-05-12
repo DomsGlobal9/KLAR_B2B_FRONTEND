@@ -148,9 +148,26 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         requestPayload.sortBy = getSortByField(sortBy);
         requestPayload.sortOrder = sortOrder;
       }
+
       SessionStorageService.set('onewaysearchpayload', requestPayload);
+
       const response = await searchOneWayFlights(requestPayload);
-      sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+
+      // Store sessionId correctly
+      if (response.data?.sessionId) {
+        sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+        console.log('Stored sessionId from response.data:', response.data.sessionId);
+      } else if (response.sessionId) {
+        sessionStorage.setItem('onewayFlightSessionId', response.sessionId);
+        console.log('Stored sessionId from response:', response.sessionId);
+      } else {
+        console.warn('No sessionId found in response:', response);
+      }
+
+      // Also store the sessionId from the API response if it's in a different location
+      if (response.data?.sessionId) {
+        sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+      }
 
       if (response.success === true) {
         const flightsData = response.data.flights || [];
@@ -584,53 +601,38 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       </div>
 
       {/* Date Selector */}
-      <DateSelector
+      {/* <DateSelector
         dates={getDatesWithPrices()}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
-      />
+      /> */}
 
       {/* Main Content - Fixed scrolling issue */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="flex gap-6 items-start">
 
           {/* Left Sidebar - Filters - Sticky and independent scroll */}
-          <div className="w-80 flex-shrink-0 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
-            <FlightFilterSidebar
-              searchQuery={lastSearchPayload?.searchQuery}
-              onFilterChange={handleFilteredFlights}
-              onLoadingChange={setIsFilterLoading}
-              onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-            />
-          </div>
+          {/* Only show filter sidebar when search has been performed */}
+          {lastSearchPayload && (
+            <div className="w-80 flex-shrink-0 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
+              <FlightFilterSidebar
+                searchQuery={lastSearchPayload}
+                onFilterChange={handleFilteredFlights}
+                onLoadingChange={setIsFilterLoading}
+                onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                flightType="oneway"
+              />
+            </div>
+          )}
 
           {/* Flight Results - Independent scroll area */}
-          <div className="flex-1 min-w-0">
+          <div className={`${lastSearchPayload ? 'flex-1' : 'w-full'} min-w-0`}>
             {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
               <>
-                {/* Show filter applied indicator - commented out */}
-                {/* {isFilterApplied && (
-                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <p className="text-sm text-blue-700">
-                      Showing filtered results • <button
-                        onClick={() => {
-                          setIsFilterApplied(false);
-                          if (lastSearchPayload) {
-                            fetchFlights(lastSearchPayload, false, null);
-                          }
-                        }}
-                        className="underline hover:text-blue-900"
-                      >
-                        Clear filters
-                      </button>
-                    </p>
-                  </div>
-                )} */}
-
                 <OneWayFlightList flights={filteredFlights} />
 
                 {/* Load More Button for Cursor-based Pagination */}
