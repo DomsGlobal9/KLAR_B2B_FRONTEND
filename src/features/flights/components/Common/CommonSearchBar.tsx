@@ -66,7 +66,7 @@ export default function CommonSearchBarEnhanced({
         date: seg.date || ''
       }));
       setSegments(validSegments);
-      
+
       // Initialize temp segments for editing
       if (isEditing) {
         setTempSegments(JSON.parse(JSON.stringify(validSegments)));
@@ -80,11 +80,11 @@ export default function CommonSearchBarEnhanced({
       // Check if segments have actually changed
       const currentSegmentsStr = JSON.stringify(segments);
       const newSegmentsStr = JSON.stringify(initialParams.segments);
-      
+
       if (currentSegmentsStr !== newSegmentsStr) {
         console.log('Syncing segments from initialParams:', initialParams.segments);
         setSegments(initialParams.segments);
-        
+
         // Also update tempSegments if in edit mode
         if (isEditing) {
           setTempSegments(JSON.parse(JSON.stringify(initialParams.segments)));
@@ -101,10 +101,12 @@ export default function CommonSearchBarEnhanced({
   }, [isEditing, segments]);
 
   const handleSwapLocations = () => {
-    if (!isEditing) {
-      setFrom(to);
-      setTo(from);
-    }
+    setFrom(to);
+    setTo(from);
+    // if (!isEditing) {
+    //   setFrom(to);
+    //   setTo(from);
+    // }
   };
 
   const handleAddSegment = () => {
@@ -154,15 +156,15 @@ export default function CommonSearchBarEnhanced({
     if (tripType === 'multicity') {
       // Use current segments (either from state or tempSegments if editing)
       const currentSegments = isEditing ? tempSegments : segments;
-      
+
       // Filter out incomplete segments
       const validSegments = currentSegments.filter(seg => seg.from && seg.to && seg.date);
-      
+
       if (validSegments.length === 0) {
         console.error('No valid segments to search');
         return;
       }
-      
+
       routeInfos = validSegments.map((seg) => ({
         fromCityOrAirport: { code: extractCode(seg.from) },
         toCityOrAirport: { code: extractCode(seg.to) },
@@ -250,16 +252,16 @@ export default function CommonSearchBarEnhanced({
   // Update handleSaveChanges to also save to sessionStorage
   const handleSaveChanges = () => {
     let updatedSegments;
-    
+
     if (tripType === 'multicity') {
       // Filter out incomplete segments before saving
       const validSegments = tempSegments.filter(seg => seg.from && seg.to && seg.date);
-      
+
       if (validSegments.length < 2) {
         alert('Please add at least 2 complete segments for multi-city trip');
         return;
       }
-      
+
       updatedSegments = validSegments;
       setSegments(updatedSegments);
     }
@@ -362,7 +364,7 @@ export default function CommonSearchBarEnhanced({
                   {(isEditing ? tempSegments : segments).map((seg, idx) => {
                     // Always show all segments in edit mode, even if incomplete
                     if (!isEditing && (!seg.from || !seg.to || !seg.date)) return null;
-                    
+
                     return (
                       <div key={idx} className="text-sm flex items-center gap-2 flex-wrap">
                         <span className="font-medium">{idx + 1}.</span>
@@ -439,7 +441,7 @@ export default function CommonSearchBarEnhanced({
                 </div>
 
                 <div
-                  className={`flex-shrink-0 p-2 rounded-full text-white cursor-pointer transition-colors ${isEditing ? 'bg-gray-400 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600'}`}
+                  className="flex-shrink-0 mt-6 p-2 rounded-full text-white cursor-pointer transition-colors bg-red-500 hover:bg-red-600 self-center"
                   onClick={handleSwapLocations}
                   aria-label="Swap origin and destination"
                 >

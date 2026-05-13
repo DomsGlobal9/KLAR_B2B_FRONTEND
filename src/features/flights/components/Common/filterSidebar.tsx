@@ -26,8 +26,8 @@ export default function FlightFilterSidebar({
     });
 
     // Filter states
-    const [primarySort, setPrimarySort] = useState('PRICE');
-    const [secondarySort, setSecondarySort] = useState('LOW_TO_HIGH');
+    const [primarySort, setPrimarySort] = useState();
+    const [secondarySort, setSecondarySort] = useState();
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
     const [minPrice, setMinPrice] = useState<number>(0);
     const [maxPrice, setMaxPrice] = useState<number>(100000);
@@ -40,8 +40,8 @@ export default function FlightFilterSidebar({
     useEffect(() => {
         // Check if any filter has non-default values
         const hasActiveFilters =
-            primarySort !== 'PRICE' ||
-            secondarySort !== 'LOW_TO_HIGH' ||
+            primarySort !== '' ||
+            secondarySort !== '' ||
             selectedStops.length > 0 ||
             minPrice > 0 ||
             maxPrice < 100000 ||
@@ -72,8 +72,8 @@ export default function FlightFilterSidebar({
 
     const resetAllFilters = async () => {
         // Reset all filter states to default
-        setPrimarySort('PRICE');
-        setSecondarySort('LOW_TO_HIGH');
+        setPrimarySort('');
+        setSecondarySort('');
         setSelectedStops([]);
         setMinPrice(0);
         setMaxPrice(100000);
@@ -126,45 +126,31 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            // Map frontend sort options to API parameters
             let sortBy: string | undefined;
             let sortOrder: string | undefined;
 
-            // Handle Price sorting
             if (primarySort === 'PRICE') {
                 sortBy = 'price';
                 sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
-            }
-            // Handle Stops (Minimum)
-            else if (primarySort === 'STOPS_MINIMUM') {
+            } else if (primarySort === 'STOPS_MINIMUM') {
                 sortBy = 'stops';
                 sortOrder = 'asc';
-            }
-            // Handle Duration (Minimum)
-            else if (primarySort === 'DURATION_MINIMUM') {
+            } else if (primarySort === 'DURATION_MINIMUM') {
                 sortBy = 'duration';
                 sortOrder = 'asc';
-            }
-            // Handle Arrival (Earliest)
-            else if (primarySort === 'ARRIVAL_EARLIEST') {
+            } else if (primarySort === 'ARRIVAL_EARLIEST') {
                 sortBy = 'arrivalTime';
                 sortOrder = 'asc';
-            }
-            // Handle Departure (Earliest)
-            else if (primarySort === 'DEPARTURE_EARLIEST') {
+            } else if (primarySort === 'DEPARTURE_EARLIEST') {
                 sortBy = 'departureTime';
                 sortOrder = 'asc';
-            }
-            // Handle Airline sorting
-            else if (primarySort === 'AIRLINE') {
+            } else if (primarySort === 'AIRLINE') {
                 sortBy = 'airline';
                 sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
             }
 
-            // Build filters object as per API requirement
             const filters: any = {};
 
-            // Add stops filter
             if (selectedStops.length > 0) {
                 const stopValues = selectedStops.map(stop => {
                     switch (stop) {
@@ -177,7 +163,6 @@ export default function FlightFilterSidebar({
                 filters.stops = stopValues;
             }
 
-            // Add price range filter
             if (minPrice > 0 || maxPrice < 100000) {
                 filters.priceRange = {
                     min: minPrice,
@@ -185,7 +170,6 @@ export default function FlightFilterSidebar({
                 };
             }
 
-            // Add arrival time filter (convert to time ranges)
             if (selectedArrivalTimes.length > 0) {
                 const timeRanges = selectedArrivalTimes.map(time => {
                     switch (time) {
@@ -207,15 +191,11 @@ export default function FlightFilterSidebar({
                 }
             }
 
-            // Construct the final payload
             const filterPayload = {
                 ...searchQuery,
                 filters: Object.keys(filters).length > 0 ? filters : undefined
             };
 
-            console.log('Calling API with:', { filterPayload, sortBy, sortOrder, flightType });
-
-            // Call the appropriate API based on flight type
             let response;
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
@@ -225,12 +205,12 @@ export default function FlightFilterSidebar({
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
             }
 
-            console.log('API Response:', response);
-
             if (response.success === true) {
-                const filteredFlights = response.data.flights || [];
-                onFilterChange(filteredFlights);
-                console.log(`Found ${filteredFlights.length} flights with applied filters`);
+                const result = {
+                    onwardFlights: response.data?.flights?.onward || [],
+                    returnFlights: response.data?.flights?.return || []
+                };
+                onFilterChange(result);
             } else {
                 onError?.(response.message || 'Failed to apply filters');
             }
@@ -288,9 +268,16 @@ export default function FlightFilterSidebar({
                                 }
                             }}>
                                 <div className="flex items-center gap-3">
-                                    <div className={`w-4 h-4 rounded-full border ${primarySort === 'PRICE' ? 'border-blue-600 bg-blue-600' : 'border-gray-300'}`}>
-                                        {primarySort === 'PRICE' && <div className="w-2 h-2 rounded-full bg-white m-0.5"></div>}
-                                    </div>
+                                    <input
+                                        type="radio"
+                                        name="primarySort"
+                                        checked={primarySort === 'PRICE'}
+                                        onChange={() => {
+                                            setPrimarySort('PRICE');
+                                            setSecondarySort('LOW_TO_HIGH');
+                                        }}
+                                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                                    />
                                     <span className="text-gray-700">Price</span>
                                 </div>
                                 {primarySort === 'PRICE' && (
@@ -394,9 +381,16 @@ export default function FlightFilterSidebar({
                                 }
                             }}>
                                 <div className="flex items-center gap-3">
-                                    <div className={`w-4 h-4 rounded-full border ${primarySort === 'AIRLINE' ? 'border-blue-600 bg-blue-600' : 'border-gray-300'}`}>
-                                        {primarySort === 'AIRLINE' && <div className="w-2 h-2 rounded-full bg-white m-0.5"></div>}
-                                    </div>
+                                    <input
+                                        type="radio"
+                                        name="primarySort"
+                                        checked={primarySort === 'AIRLINE'}
+                                        onChange={() => {
+                                            setPrimarySort('AIRLINE');
+                                            setSecondarySort('A_TO_Z');
+                                        }}
+                                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                                    />
                                     <span className="text-gray-700">Airline</span>
                                 </div>
                                 {primarySort === 'AIRLINE' && (
