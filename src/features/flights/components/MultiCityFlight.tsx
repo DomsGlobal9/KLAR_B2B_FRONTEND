@@ -4,11 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
-// import SegmentTabs from './MultiCity/SegmentTabs';
 import FlightList from './MultiCity/FlightList';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
-import DateSelector from './Common/DateSelector';
 import FlightFilterSidebar from '../components/Common/filterSidebar';
 import { searchMultiCityFlights } from '@/api/flightService.api';
 

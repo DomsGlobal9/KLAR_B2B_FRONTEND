@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plane, CheckCircle, X } from 'lucide-react';
 import { FlightOption, FlightSegment } from '../../types/types.multiCityFlight';
-import { checkPriceAvailability } from '../../../../api/flights.api';
 import { getReviewDetails } from '@/api/flightService.api';
 
 interface SelectedFlightsBottomBarProps {

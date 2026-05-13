@@ -1,16 +1,46 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { FlightData } from '../../types/types.oneWayFlight';
 import OneWayFlightCard from './OnewayFlightcard';
 
 interface OneWayFlightListProps {
-  flights: FlightData[];
+  flights?: FlightData[] | any;
 }
 
-export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
-  
+export default function OneWayFlightList({
+  flights = [],
+}: OneWayFlightListProps) {
+
   const [expandedFlightId, setExpandedFlightId] = useState<string | null>(null);
 
-  if (!flights || flights.length === 0) {
+  const safeFlights = useMemo(() => {
+    if (Array.isArray(flights)) {
+      return flights;
+    }
+
+    if (flights?.flights && Array.isArray(flights.flights)) {
+      return flights.flights;
+    }
+
+    if (flights?.data?.flights && Array.isArray(flights.data.flights)) {
+      return flights.data.flights;
+    }
+
+    if (flights?.onwardFlights && Array.isArray(flights.onwardFlights)) {
+      return flights.onwardFlights;
+    }
+
+    if (flights?.data?.flights?.onward && Array.isArray(flights.data.flights.onward)) {
+      return flights.data.flights.onward;
+    }
+
+    if (flights?.flights?.onward && Array.isArray(flights.flights.onward)) {
+      return flights.flights.onward;
+    }
+
+    return [];
+  }, [flights]);
+
+  if (safeFlights.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow-md p-8 text-center">
         <div className="text-gray-500 mb-4">
@@ -27,7 +57,9 @@ export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
               d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
             />
           </svg>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No flights found</h3>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            No flights found
+          </h3>
           <p className="text-gray-500">
             Try adjusting your search filters or try a different date.
           </p>
@@ -37,30 +69,34 @@ export default function OneWayFlightList({ flights }: OneWayFlightListProps) {
   }
 
   const toggleExpand = (flightId: string) => {
-    setExpandedFlightId(expandedFlightId === flightId ? null : flightId);
+    setExpandedFlightId(prev =>
+      prev === flightId ? null : flightId
+    );
   };
 
-  // Generate unique key for each flight
   const getUniqueKey = (flight: FlightData, index: number): string => {
-    // Use flightKey + index + flightNumber to ensure uniqueness
-    if (flight.flightKey) {
-      // Add flightNumber to make it unique since same flightKey can have different flight numbers
-      return `${flight.flightKey}-${flight.flightNumber}-${index}`;
+    if (flight?.flightKey) {
+      return `${flight.flightKey}-${index}`;
     }
-    // Fallback to index if no flightKey exists
+    if (flight?.flightNumber) {
+      return `${flight.flightNumber}-${index}`;
+    }
     return `flight-${index}`;
   };
 
   return (
     <div className="space-y-4">
-      {flights.map((flight, index) => (
-        <OneWayFlightCard
-          key={getUniqueKey(flight, index)}
-          flight={flight}
-          isExpanded={expandedFlightId === (flight.flightKey || `flight-${index}`)}
-          onToggleExpand={toggleExpand}
-        />
-      ))}
+      {safeFlights.map((flight: FlightData, index: number) => {
+        const flightId = flight?.flightKey || flight?.flightNumber || `flight-${index}`;
+        return (
+          <OneWayFlightCard
+            key={getUniqueKey(flight, index)}
+            flight={flight}
+            isExpanded={expandedFlightId === flightId}
+            onToggleExpand={() => toggleExpand(flightId)}
+          />
+        );
+      })}
     </div>
   );
 }

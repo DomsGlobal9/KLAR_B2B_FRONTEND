@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plane, ArrowLeft, ChevronLeft, ChevronRight, ArrowUpCircle } from 'lucide-react';
+import { Plane } from 'lucide-react';
 import { FlightOption } from '../../types/types.multiCityFlight';
 import FlightCard from './FlightCard';
 

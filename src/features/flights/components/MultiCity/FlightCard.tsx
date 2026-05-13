@@ -1,6 +1,5 @@
-import { Plane, ChevronDown, Loader2 } from 'lucide-react';
+import { Plane, Loader2 } from 'lucide-react';
 import { FlightOption } from '../../types/types.multiCityFlight';
-import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import MultiFlightDetailsModal from './MultiFlightDetailsModalProps';
 import MultiFareDetailsCard from './MultiFareDetailsCard';
@@ -31,13 +30,6 @@ export default function FlightCard({
   const [selectedFareDetails, setSelectedFareDetails] = useState<any>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string>('');
   const [isSelecting, setIsSelecting] = useState(false);
-  const [isViewingDetails, setIsViewingDetails] = useState(false);
-
-  const handleViewDetails = (fareRuleData: any) => {
-    console.log('Flight details data:', fareRuleData);
-    setSelectedFlightDetails(fareRuleData);
-    setShowFlightDetailsModal(true);
-  };
 
   /**
  * Get airline logo URL
@@ -230,88 +222,6 @@ export default function FlightCard({
         </div>
       </div>
 
-      {/* Bottom Row - Baggage & Flight Details */}
-      {/* <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
-        <div className="flex items-center gap-6 text-xs">
-          <div className="flex items-center gap-1.5">
-            <svg
-              className="w-4 h-4 text-green-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span className="text-green-600 font-medium">REFUNDABLE</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <svg
-              className="w-4 h-4 text-gray-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-              />
-            </svg>
-            <span className="text-gray-600 font-medium">15 KG / 7 KG</span>
-          </div>
-        </div>
-        <button
-          disabled={isViewingDetails}
-          onClick={async (e) => {
-            e.stopPropagation();
-
-            const segmentId = flight.segmentId;
-
-            if (!segmentId) {
-              console.error("No segment ID available for this flight");
-              return;
-            }
-
-            try {
-              setIsViewingDetails(true);
-              const filteredSegmentId = flight.segmentId?.split(',')[0] ?? '';
-
-
-              if (!filteredSegmentId) {
-                console.error("Segment ID not found");
-                return;
-              }
-
-              const specificFlightData = await getFlightDetailsBySegmentId(filteredSegmentId);
-              console.log("The specific flight details we get", specificFlightData);
-              handleViewDetails(specificFlightData);
-            } catch (error) {
-              console.error('Failed to fetch fare rules:', error);
-            } finally {
-              setIsViewingDetails(false);
-            }
-          }}
-          className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
-        >
-          {isViewingDetails ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Loading...
-            </>
-          ) : (
-            <>
-              Flight Details
-              <ChevronDown className="w-3.5 h-3.5" />
-            </>
-          )}
-        </button>
-      </div> */}
       {showFlightDetailsModal && selectedFlightDetails && (
         <MultiFlightDetailsModal
           isOpen={showFlightDetailsModal}
@@ -329,12 +239,6 @@ export default function FlightCard({
           }}
           flightDetails={selectedFareDetails}
           segmentId={selectedSegmentId}
-          // onConfirm={(selectedFareId, fareDetails) => {
-          //   console.log('Selected fare:', selectedFareId, fareDetails);
-
-          //   onSelect();
-          //   setShowFareDetailsModal(false);
-          // }}
           fromLocation={{
             code: flight.departure?.airportCode,
             city: flight.departure?.city || flight.departure?.airportCode

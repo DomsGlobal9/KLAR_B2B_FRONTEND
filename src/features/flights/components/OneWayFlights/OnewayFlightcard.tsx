@@ -51,11 +51,11 @@ const formatDate = (date: string, day: string) => {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     let monthName = month;
     
-    if (!isNaN(parseInt(month))) {
-      monthName = monthNames[parseInt(month) - 1];
+    if (!isNaN(parseInt(month as string))) {
+      monthName = monthNames[parseInt(month as string) - 1];
     }
     
-    return `${parseInt(dayNum)} ${monthName}`;
+    return `${parseInt(dayNum as string)} ${monthName}`;
   }
   
   return date;
