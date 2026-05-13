@@ -82,10 +82,14 @@ export default function FlightFilterSidebar({
 
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(resetPayload);
+                console.log("Return Response we get",JSON.stringify(response.data, null, 2));
             } else if (flightType === 'multicity') {
                 response = await searchMultiCityFilterFlights(resetPayload);
+                console.log("MultiCity Response we get",JSON.stringify(response.data, null, 2));
             } else {
                 response = await searchOneWayFilterFlights(resetPayload);
+                console.log("Oneway Response we get",JSON.stringify(response.data, null, 2));
+
             }
 
             if (response.success === true) {
@@ -185,10 +189,14 @@ export default function FlightFilterSidebar({
             let response;
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
+                sessionStorage.setItem("returnFlightSessionId", response.data.sessionId);
             } else if (flightType === 'multicity') {
                 response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
+                sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
             } else {
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
+                sessionStorage.setItem("onewayFlightSessionId", response.data.sessionId);
+
             }
 
             if (response.success === true) {
