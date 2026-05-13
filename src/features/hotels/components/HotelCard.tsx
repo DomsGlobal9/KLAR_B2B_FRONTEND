@@ -12,6 +12,7 @@ interface HotelCardProps {
   reviewScore: string;
   reviewLabel: string;
   price: number;
+  apiPrice?: number;
   originalPrice?: number | null;
   discount?: string | null;
   image: string;
@@ -36,7 +37,7 @@ interface HotelCardProps {
 
 const HotelCard: React.FC<HotelCardProps> = ({
   id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
-  price, originalPrice, discount, image, images = [], propertyCode, brandCode,
+  price, apiPrice, originalPrice, discount, image, images = [], propertyCode, brandCode,
   city, address, amenities, allotment, cancellationPolicy, description,
   checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = [],
   source, isRefundable, altDeal
@@ -60,6 +61,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
   const perNightPrice = React.useMemo(() => {
     return Math.round(price / nights);
   }, [price, nights]);
+
+  const perNightApiPrice = React.useMemo(() => {
+    return apiPrice ? Math.round(apiPrice / nights) : null;
+  }, [apiPrice, nights]);
 
   const perNightOriginalPrice = React.useMemo(() => {
     return originalPrice ? Math.round(originalPrice / nights) : null;
@@ -222,7 +227,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
               <svg className="w-12 h-12 mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
               </svg>
-              <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">No Image</span>
+              <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest"></span>
             </div>
           </div>
         )}
@@ -261,7 +266,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   className={i < Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'fill-gray-200 text-gray-200'}
                 />
               ))}
-              <span className="text-gray-400 text-[12px] ml-1">{rating}-star hotel</span>
+              <span className="text-gray-400 text-[12px] ml-1"></span>
             </div>
           )}
 
@@ -282,7 +287,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
           <div className="flex items-start gap-1.5 text-gray-500 text-[13px]">
             <MapPin size={13} className="flex-shrink-0 mt-0.5" />
             <span className="line-clamp-1">
-              {address?.split(',')[0] || city || location}
+              {address?.split(',')[0] || city || ''}
               {city ? `, ${city}` : ''}
               {distance ? ` · ${distance}` : ''}
             </span>
@@ -315,11 +320,6 @@ const HotelCard: React.FC<HotelCardProps> = ({
               <div className={`flex items-center gap-1.5 text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
                 <ShieldCheck size={13} className="flex-shrink-0" />
                 <span>{cancellationPolicy}</span>
-              </div>
-            )}
-            {isRefundable && (
-              <div className="flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-emerald-100 uppercase">
-                Free Cancellation
               </div>
             )}
           </div>
@@ -364,30 +364,47 @@ const HotelCard: React.FC<HotelCardProps> = ({
             )}
 
             {/* Main price */}
-            <div className="flex items-baseline gap-1">
-              <span className="text-[28px] font-black text-gray-900 leading-none">
-                ₹{perNightPrice.toLocaleString()}
-              </span>
-              <span className="text-gray-500 text-[12px] font-bold">/ night</span>
-            </div>
+            {perNightPrice > 0 ? (
+              <>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[28px] font-black text-gray-900 leading-none">
+                    ₹{perNightPrice.toLocaleString()}
+                  </span>
+                  <span className="text-gray-500 text-[12px] font-bold">/ night</span>
+                </div>
+                {perNightApiPrice && (
+                  <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-end">
+                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
+                    <span className="text-[12px] font-black text-gray-700">₹{perNightApiPrice.toLocaleString()}</span>
+                  </div>
+                )}
 
-            <div className="flex flex-col items-end">
-              {nights > 1 && (
-                <span className="text-blue-600 text-[12px] font-bold">
-                  Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
-                </span>
-              )}
-              <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
-                taxes & fees may apply
-                <br />
-              </span>
-            </div>
+                <div className="flex flex-col items-end">
+                  {nights > 1 && (
+                    <span className="text-blue-600 text-[12px] font-bold">
+                      Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
+                    taxes & fees may apply
+                    <br />
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col items-end justify-end h-full">
+                <span className="text-[16px] font-bold text-gray-400">Price Unavailable</span>
+              </div>
+            )}
 
             {/* Compare Deals Section */}
             {altDeal && (
-              <div className="mt-2 w-full bg-indigo-50/50 border border-indigo-100 rounded-xl p-2 flex items-center justify-between">
+              <div className="mt-2 w-full bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-tight">Other Deal</span>
+                  <div className="flex items-center gap-1 mb-0.5">
+                    <ShieldCheck size={10} className="text-indigo-600" />
+                    <span className="text-[10px] text-indigo-600 font-black uppercase tracking-wider">Alt Deal Found</span>
+                  </div>
                   <span className="text-[11px] text-gray-700 font-bold">{altDeal.source === 'RG' ? 'RateGain' : 'TripJack'}</span>
                 </div>
                 <div className="text-right">

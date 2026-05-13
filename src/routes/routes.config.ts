@@ -41,6 +41,10 @@ export const ROUTES = {
   PRIVACY_POLICY: '/privacy-policy',
   AGENT_DASHBOARD: '/agent-dashboard',
 
+  // Cab routes
+  CAB_SEARCH: '/cabs/search',
+  CAB_REVIEW: '/cabs/review',
+
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
