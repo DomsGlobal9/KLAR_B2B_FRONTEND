@@ -368,7 +368,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   );
 }
 
-// Add this CSS to your global styles or component
 const styles = `
   @keyframes fadeIn {
     from {
