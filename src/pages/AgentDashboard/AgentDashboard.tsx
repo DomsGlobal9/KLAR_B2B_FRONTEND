@@ -116,7 +116,7 @@ const AgentDashboard: React.FC = () => {
             value={`₹${walletBalance.toLocaleString('en-IN')}`}
             subtitle="Available"
             color="green"
-            onClick={() => navigate('/wallet')}
+            onClick={() => navigate('/b2b/wallet')}
           />
           <StatCard
             icon={<Calendar className="w-6 h-6" />}

@@ -1,14 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { parseLocation } from '../utils/utils';
 import { FlightOption, FlightSegment } from '../types/types.multiCityFlight';
-// import SegmentTabs from './MultiCity/SegmentTabs';
 import FlightList from './MultiCity/FlightList';
 import FareOptionsModal from './modals/FareOptionsModal';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
-import DateSelector from './Common/DateSelector';
 import FlightFilterSidebar from '../components/Common/filterSidebar';
 import { searchMultiCityFlights } from '@/api/flightService.api';
 
@@ -19,7 +17,7 @@ interface MultiCityFlightProps {
 
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
   const navigate = useNavigate();
-
+  const isEditingSearch = useRef(false);
   // Initialize segments from sessionStorage if available
   const getInitialSegments = () => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -108,6 +106,40 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       }
     }
   }, [currentSegment, filteredFlightsPerSegment]);
+
+  // Add this useEffect to handle segment updates from CommonSearchBar
+  useEffect(() => {
+    // If segments change and we're not in editing mode, update the search payload
+    if (searchPayload && !isEditingSearch.current) {
+      const extractCodeFromLocation = (locationString: string): string => {
+        if (!locationString) return '';
+        const match = locationString.match(/\(([^)]+)\)/);
+        return match && match[1] ? match[1] : locationString;
+      };
+
+      const updatedRouteInfos = searchPayload.searchQuery.routeInfos.map((route: any, index: number) => {
+        if (segments[index]) {
+          return {
+            ...route,
+            fromCityOrAirport: { code: extractCodeFromLocation(segments[index].from) },
+            toCityOrAirport: { code: extractCodeFromLocation(segments[index].to) },
+            travelDate: segments[index].date
+          };
+        }
+        return route;
+      });
+
+      const updatedPayload = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          routeInfos: updatedRouteInfos
+        }
+      };
+
+      setSearchPayload(updatedPayload);
+    }
+  }, [segments]);
 
   const getDatesWithPrices = () => {
     if (!selectedDate) return [];
@@ -339,6 +371,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   }, [currentSegment]);
 
   useEffect(() => {
+    // Skip if we're in the middle of an edit search
+    if (isEditingSearch.current) {
+      console.log('Skipping sessionStorage load during edit search');
+      return;
+    }
+
     const paramsString = sessionStorage.getItem('flightSearchParams');
 
     if (!paramsString) {
@@ -400,7 +438,15 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         console.error('No segments found in stored params');
         return;
       }
-      setSegments(segmentsData);
+
+      // Only update if segments have actually changed
+      const currentSegmentsStr = JSON.stringify(segments);
+      const newSegmentsStr = JSON.stringify(segmentsData);
+
+      if (currentSegmentsStr !== newSegmentsStr) {
+        console.log('Updating segments from sessionStorage:', segmentsData);
+        setSegments(segmentsData);
+      }
 
       // Build routeInfos for API
       const routeInfos = segmentsData.map((s: any) => ({
@@ -461,15 +507,19 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         limit: itemsPerPage,
       });
     }
-  }, [searchPayload]); // Remove currentPage and itemsPerPage dependencies to avoid re-triggering
+  }, [searchPayload, loadFlights]);
 
   const handleSearch = async (payload: any) => {
+    // Set flag to indicate we're doing an edit search
+    isEditingSearch.current = true;
+
     const sq = payload.searchQuery;
 
     if (!sq.routeInfos || sq.routeInfos.length === 0) {
       console.error('No route information in search payload');
       return;
     }
+
     const newSegments = sq.routeInfos.map((r: any) => ({
       from: r.fromCityOrAirport.code,
       to: r.toCityOrAirport.code,
@@ -485,6 +535,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       return;
     }
 
+    // Directly update segments without waiting for sessionStorage
     setSegments(newSegments);
     setCurrentSegment(0);
     setSelectedFlights(new Map());
@@ -509,19 +560,27 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       INFANT: infants,
     });
 
-    sessionStorage.setItem(
-      'multiCitySearchParams',
-      JSON.stringify({
-        segments: newSegments,
-        travelers: `${travelerDetails.total} Traveler${travelerDetails.total > 1 ? 's' : ''}, ${sq.cabinClass}`,
-        class: sq.cabinClass,
-        travelerDetails: travelerDetails,
-        paxInfo: { ADULT: adults, CHILD: children, INFANT: infants }
-      }),
-    );
+    // Update sessionStorage with new values
+    const updatedSearchParams = {
+      tripType: 'multicity',
+      segments: newSegments,
+      travelers: `${travelerDetails.total} Traveler${travelerDetails.total > 1 ? 's' : ''}, ${sq.cabinClass}`,
+      class: sq.cabinClass,
+      travelerDetails: travelerDetails,
+      paxInfo: { ADULT: adults, CHILD: children, INFANT: infants }
+    };
+
+    sessionStorage.setItem('flightSearchParams', JSON.stringify(updatedSearchParams));
+    sessionStorage.setItem('multiCitySearchParams', JSON.stringify(updatedSearchParams));
 
     setSearchPayload(payload);
+
+    // Reset flag after a short delay
+    setTimeout(() => {
+      isEditingSearch.current = false;
+    }, 500);
   };
+
 
   const handlePageChange = (newPage: number) => {
     const totalPages = Math.ceil((totalFlights || 0) / itemsPerPage);
@@ -907,6 +966,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             <h1 className="text-2xl font-bold text-black">Search Results</h1>
           </div>
           <CommonSearchBar
+            key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
             onSearch={handleSearch}
             isLoading={isLoading}
             initialParams={{
