@@ -75,7 +75,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
         if (isValid) {
             const searchParams = {
                 journeyType: cabMode === 'airport' ? 'airport_transfer' : cabMode.toLowerCase(),
-                tripType: (cabMode === 'outstation' && returnDateRaw) ? 'roundtrip' : 'oneway',
+                tripType: returnDateRaw ? 'roundtrip' : 'oneway',
                 pickupDate: pickupDateRaw.replace('T', ' '), // Format: 2025-05-24 10:00
                 origin: fromPoints ? {
                     type: "location",
@@ -101,7 +101,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 bags,
                 from,
                 to,
-                returnDate: (cabMode === 'outstation' && returnDateRaw) ? returnDateRaw.replace('T', ' ') : undefined
+                returnDate: returnDateRaw ? returnDateRaw.replace('T', ' ') : undefined
             };
             sessionStorage.setItem('cabSearchParams', JSON.stringify(searchParams));
             navigate('/cabs/search');
@@ -239,8 +239,8 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 </div>
 
                 <div 
-                    onClick={() => cabMode === 'outstation' && (returnInputRef.current as any)?.showPicker?.()}
-                    className={`${inputWrapperClass('returnDate')} ${cabMode !== 'outstation' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer group hover:bg-gray-50'}`}
+                    onClick={() => (returnInputRef.current as any)?.showPicker?.()}
+                    className={`${inputWrapperClass('returnDate')} cursor-pointer group hover:bg-gray-50`}
                 >
                     <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3 group-hover:text-orange-500 transition-colors" />
                     <div className="flex flex-col flex-1 relative">
@@ -248,18 +248,16 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                         <span className={`text-[13px] font-bold ${returnDateRaw ? 'text-gray-900' : 'text-gray-400'}`}>
                             {returnDateRaw ? formatDateDisplay(returnDateRaw) : "Select return date"}
                         </span>
-                        {cabMode === 'outstation' && (
-                            <input
-                                ref={returnInputRef}
-                                type="datetime-local"
-                                value={returnDateRaw}
-                                min={pickupDateRaw}
-                                onChange={(e) => setReturnDateRaw(e.target.value)}
-                                onFocus={() => setFocusedField('returnDate')}
-                                onBlur={() => setFocusedField(null)}
-                                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full pointer-events-none"
-                            />
-                        )}
+                        <input
+                            ref={returnInputRef}
+                            type="datetime-local"
+                            value={returnDateRaw}
+                            min={pickupDateRaw}
+                            onChange={(e) => setReturnDateRaw(e.target.value)}
+                            onFocus={() => setFocusedField('returnDate')}
+                            onBlur={() => setFocusedField(null)}
+                            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full pointer-events-none"
+                        />
                     </div>
                     {returnDateRaw && (
                         <button 

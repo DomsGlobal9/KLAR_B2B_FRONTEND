@@ -87,6 +87,9 @@ export interface Hotel {
   hotelSegment?: string;
   hotelSegments?: string[];
   hotelBoards?: string[];
+  accTypeDesc?: string;
+  accMultiDesc?: string;
+  accomodationType?: string;
   cancellationPolicy?: string | null;
   cancellationPolicies?: CancellationPolicy[];
   rateComments?: string;

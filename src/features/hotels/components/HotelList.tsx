@@ -159,7 +159,7 @@ const HotelList = ({
       ))}
 
       {/* Intersection Observer Target */}
-      {hotels.length < totalRecords && (
+      {(unfilteredCount ?? hotels.length) < totalRecords && (
         <div ref={lastHotelElementRef} className="flex justify-center mt-8 mb-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
         </div>

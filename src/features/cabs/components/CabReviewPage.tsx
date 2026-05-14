@@ -194,9 +194,17 @@ export default function CabReviewPage() {
                 formattedPickupDate = `${y}-${m}-${d} ${h_m}`;
             }
 
+            let formattedReturnDate = searchParams?.returnDate;
+            if (formattedReturnDate && formattedReturnDate.includes('-') && formattedReturnDate.split('-')[0].length === 2) {
+                const [d, m, y_h] = formattedReturnDate.split('-');
+                const [y, h_m] = y_h.split(' ');
+                formattedReturnDate = `${y}-${m}-${d} ${h_m}`;
+            }
+
             const bookingPayload = {
                 journeyInfo: {
                     pickupDateTime: formattedPickupDate.replace(' ', 'T') + ':00',
+                    ...(formattedReturnDate ? { returnDateTime: formattedReturnDate.replace(' ', 'T') + ':00' } : {}),
                     journeyType: (searchParams.journeyType || 'airport_transfer').toUpperCase(),
                     tripType: (searchParams.tripType || 'oneway').toUpperCase(),
                     passengers: Number(searchParams.passengers || 1),
@@ -221,7 +229,7 @@ export default function CabReviewPage() {
                     vehicleType: q.vehicleType,
                     vehicleCategory: q.vehicleCategory,
                     quoteId: q.quotationId,
-                    childQuoteId: q.quoteChildId || "",
+                    childQuoteId: q.quoteChildId || q.quotationId,
                     paxCount: q.paxCount || searchParams.passengers || 1,
                     luggageCount: q.luggageCount || searchParams.bags || 2,
                     vendorId: q.vendorId
@@ -244,6 +252,8 @@ export default function CabReviewPage() {
                     email: travellerForm.email,
                     phone: travellerForm.phone
                 },
+                agentEmail: user?.email || travellerForm.email || "agent@klar.com",
+                agentPhone: user?.phoneNumber || user?.phone || travellerForm.phone || "+919876543210",
                 userId: user?.userId || user?.id || user?._id || localStorage.getItem('userId'),
                 consent: "yes"
             };
@@ -251,6 +261,30 @@ export default function CabReviewPage() {
             console.log('Sending booking request:', bookingPayload);
             const response = await createCabBooking(bookingPayload);
             console.log('Booking API response:', response);
+
+            const resStatus = response?.data?.status || response?.data?.data?.status;
+            if (resStatus === "FAILED") {
+                // Refund wallet if it was deducted
+                if (selectedPayment === 'wallet') {
+                    try {
+                        const creditRes = await walletService.creditWallet({
+                            amount: Math.round(totalAmount),
+                            type: 'REFUND',
+                            paymentMethod: 'WALLET',
+                            referenceType: 'CAB_BOOKING_REFUND',
+                            description: 'Auto-refund for rejected cab booking'
+                        });
+                        if (creditRes?.data?.newBalance || creditRes?.newBalance) {
+                            setWalletBalance(creditRes.data?.newBalance || creditRes.newBalance);
+                        } else {
+                            fetchWalletInfo();
+                        }
+                    } catch (refundErr) {
+                        console.error('Auto-refund error:', refundErr);
+                    }
+                }
+                throw new Error('Booking was rejected by the cab vendor/supplier. Your wallet has been automatically refunded.');
+            }
 
             // Extract booking ID from various possible response shapes
             const bookingId =
@@ -275,6 +309,7 @@ export default function CabReviewPage() {
                 amount: Math.round(finalCabPrice),
                 passenger: `${travellerForm.firstName} ${travellerForm.lastName}`.trim(),
                 pickupDate: searchParams.pickupDate,
+                policies: response?.data?.additionalInfo?.policies || q.policies
             });
         } catch (error: any) {
             console.error('Booking failed:', error);
@@ -373,6 +408,25 @@ export default function CabReviewPage() {
                                             <span className="font-medium">{bookingSuccess.passenger}</span>
                                         </div>
                                     </section>
+
+                                    {bookingSuccess.policies?.cancellationPolicy && (
+                                        <section className="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+                                            <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                                                <Shield className="w-4 h-4 text-gray-400" />
+                                                Cancellation Policy
+                                            </h3>
+                                            <div className="space-y-2">
+                                                {bookingSuccess.policies.cancellationPolicy.map((rule: any, i: number) => (
+                                                    <div key={i} className="flex justify-between items-center text-sm">
+                                                        <span className="text-gray-600 font-medium">{rule.description}</span>
+                                                        <span className={`font-bold ${rule.refundPercentage > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                            {rule.refundPercentage}% Refund
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </section>
+                                    )}
                                 </div>
 
                                 {/* Right Side: Fare Summary & Actions */}
@@ -518,7 +572,7 @@ export default function CabReviewPage() {
                                     <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                                         {searchParams?.journeyType ? String(searchParams.journeyType).toUpperCase() : ''}
                                         <span className="text-gray-300 mx-2">|</span>
-                                        <span className="text-gray-500 text-lg font-semibold">{searchParams?.tripType === 'round_trip' ? 'Round Trip' : 'One Way'}</span>
+                                        <span className="text-gray-500 text-lg font-semibold">{(searchParams?.tripType === 'roundtrip' || searchParams?.tripType === 'round_trip' || searchParams?.returnDate) ? 'Round Trip' : 'One Way'}</span>
                                     </h1>
                                     <div className="flex items-center gap-2 text-sm text-blue-500 font-medium">
                                         <Info className="w-4 h-4" />
@@ -545,9 +599,17 @@ export default function CabReviewPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <div className="mt-6 flex items-center gap-2 text-xs font-bold text-gray-600 bg-gray-50 p-2 rounded-lg inline-flex">
-                                    <Clock className="w-3.5 h-3.5" />
-                                    <span>{searchParams.pickupDate}</span>
+                                <div className="mt-6 flex flex-wrap items-center gap-4">
+                                    <div className="flex items-center gap-2 text-xs font-bold text-gray-600 bg-gray-50 p-2 rounded-lg inline-flex">
+                                        <Clock className="w-3.5 h-3.5 text-orange-500" />
+                                        <span>Pickup: {searchParams.pickupDate}</span>
+                                    </div>
+                                    {searchParams?.returnDate && (
+                                        <div className="flex items-center gap-2 text-xs font-bold text-gray-600 bg-gray-50 p-2 rounded-lg inline-flex">
+                                            <Clock className="w-3.5 h-3.5 text-blue-500" />
+                                            <span>Return: {searchParams.returnDate}</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -586,7 +648,6 @@ export default function CabReviewPage() {
                                             {Array.isArray(selectedCab?.features) && selectedCab.features.length > 0 && <span>{selectedCab.features[0]}</span>}
                                         </div>
                                     </div>
-                                    <button className="text-blue-500 text-xs font-bold hover:underline underline-offset-4 transition-all">View policies</button>
                                 </div>
                                 <div className="mt-4 sm:mt-0 pt-4 sm:pt-0 sm:text-right">
                                     <div className="text-2xl font-black text-gray-900">₹{(finalCabPrice || 0).toLocaleString()}</div>
@@ -594,6 +655,120 @@ export default function CabReviewPage() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Fare Rules & Policies */}
+                        {selectedCab?.rawQuote?.policies && (
+                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="w-full px-8 py-5 border-b border-gray-50 flex items-center gap-3">
+                                    <FileText className="w-5 h-5 text-blue-500" />
+                                    <h2 className="text-lg font-bold text-gray-900 font-outfit">Fare Rules & Policies</h2>
+                                </div>
+                                <div className="px-8 py-6 space-y-8">
+                                    {/* Inclusions & Exclusions */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        {selectedCab.rawQuote.policies.inclusions?.length > 0 && (
+                                            <div>
+                                                <h3 className="text-[11px] font-black text-emerald-600 uppercase tracking-widest mb-3">Inclusions</h3>
+                                                <ul className="space-y-2">
+                                                    {selectedCab.rawQuote.policies.inclusions.map((item: string, i: number) => (
+                                                        <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
+                                                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                                            <span>{item}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                        {selectedCab.rawQuote.policies.exclusions?.length > 0 && (
+                                            <div>
+                                                <h3 className="text-[11px] font-black text-red-600 uppercase tracking-widest mb-3">Exclusions</h3>
+                                                <ul className="space-y-2">
+                                                    {selectedCab.rawQuote.policies.exclusions.map((item: string, i: number) => (
+                                                        <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
+                                                            <X className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                                                            <span>{item}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Cancellation Policy */}
+                                    {selectedCab.rawQuote.policies.cancellationPolicy?.length > 0 && (
+                                        <div className="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                                            <h3 className="text-xs font-bold text-gray-900 mb-3 flex items-center gap-2">
+                                                <Clock className="w-4 h-4 text-blue-500" />
+                                                Cancellation Policy
+                                            </h3>
+                                            <div className="space-y-3">
+                                                {selectedCab.rawQuote.policies.cancellationPolicy.map((rule: any, i: number) => (
+                                                    <div key={i} className="flex justify-between items-center text-sm">
+                                                        <span className="text-gray-600">{rule.description}</span>
+                                                        <span className={`font-bold ${rule.refundPercentage > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                            {rule.refundPercentage}% Refund
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Additional Rules */}
+                                    <div className="space-y-4 pt-2 border-t border-gray-100">
+                                        <h3 className="text-xs font-bold text-gray-900 mb-2">Important Information</h3>
+
+                                        {selectedCab.rawQuote.policies.meetAndGreet?.type === "Included" && (
+                                            <div className="flex items-start gap-3">
+                                                <User className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                                                <div>
+                                                    <p className="text-xs font-bold text-gray-700">Meet & Greet Included</p>
+                                                    <p className="text-xs text-gray-500">{selectedCab.rawQuote.policies.meetAndGreet.description}</p>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {selectedCab.rawQuote.policies.waitingTime && (
+                                            <div className="flex items-start gap-3">
+                                                <Clock className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                                                <div>
+                                                    <p className="text-xs font-bold text-gray-700">Waiting Time</p>
+                                                    <p className="text-xs text-gray-500">{selectedCab.rawQuote.policies.waitingTime}</p>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {selectedCab.rawQuote.policies.baggagePolicy?.length > 0 && (
+                                            <div className="flex items-start gap-3">
+                                                <Shield className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                                                <div>
+                                                    <p className="text-xs font-bold text-gray-700">Baggage Policy</p>
+                                                    <ul className="text-xs text-gray-500 list-disc pl-4 space-y-1">
+                                                        {selectedCab.rawQuote.policies.baggagePolicy.map((bp: string, i: number) => (
+                                                            <li key={i}>{bp}</li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {selectedCab.rawQuote.policies.termsAndPolicies?.length > 0 && (
+                                            <div className="flex items-start gap-3">
+                                                <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                                                <div>
+                                                    <p className="text-xs font-bold text-gray-700">Terms & Conditions</p>
+                                                    <ul className="text-xs text-gray-500 list-disc pl-4 space-y-1">
+                                                        {selectedCab.rawQuote.policies.termsAndPolicies.map((tp: string, i: number) => (
+                                                            <li key={i}>{tp}</li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Traveller Details */}
                         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -609,15 +784,8 @@ export default function CabReviewPage() {
                                 </div>
 
                                 <div className="relative">
-                                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                                        <Search className="w-4 h-4 text-gray-400" />
-                                    </div>
-                                    <input
-                                        type="text"
-                                        placeholder="Search for travellers list"
-                                        onFocus={() => setShowTravellerDropdown(true)}
-                                        className="w-full bg-white border border-gray-100 rounded-xl py-3 pl-12 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
-                                    />
+
+
 
                                     {showTravellerDropdown && (
                                         <>
