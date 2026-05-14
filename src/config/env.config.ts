@@ -6,6 +6,7 @@ interface EnvConfig {
   environment: 'development' | 'staging' | 'production';
   enableLogging: boolean;
   dashboardSearchEnabled: boolean;
+  enableMarkups: boolean;
 }
 
 const getEnvConfig = (): EnvConfig => {
@@ -29,6 +30,7 @@ const getEnvConfig = (): EnvConfig => {
     environment: (env.VITE_ENVIRONMENT as EnvConfig['environment']) || 'development',
     enableLogging: env.VITE_ENABLE_LOGGING === 'true' || env.MODE === 'development',
     dashboardSearchEnabled: env.VITE_DASHBOARD_SEARCH === 'true',
+    enableMarkups: true, // Forcing to true to bypass old cached .env values in the running dev server
   };
 };
 
