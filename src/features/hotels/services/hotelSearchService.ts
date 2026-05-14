@@ -10,7 +10,8 @@ import type {
 } from '../types/hotelTypes';
 
 const api = axios.create({
-  baseURL: SEARCH_API_BASE_URL,
+  // baseURL: SEARCH_API_BASE_URL,
+  baseURL: import.meta.env.VITE_SEARCH_API_URI,
   timeout: 120000, // 120 seconds for long hotel searches
   headers: {
     'Content-Type': 'application/json',
