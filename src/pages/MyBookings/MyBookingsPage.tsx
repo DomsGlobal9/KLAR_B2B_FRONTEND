@@ -1,21 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
-import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle } from 'react-icons/fa';
-import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import Footer from '@/components/layout/Footer';
-import Footer from '@/components/layout/Footer';
 import { getFlightBookings, getFlightBookingsByBookingId, validateBooking } from '../../api/flightService.api';
-import { getMyFlightBookings, getTripJackBooking, submitCancellation } from '../../api/flights.api';
 import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDetails } from '../../features/hotels/services/hotelBookingService';
 import BookingCard from './bookingComponent/BookingCard';
 import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
 import HoldConfirmationDetailsModal from './bookingComponent/HoldConfirmationDetailsModal';
 
 // ============================================
-// HOTEL TYPES & HELPER FUNCTIONS (from Part-2)
+// HOTEL TYPES & HELPER FUNCTIONS
 // ============================================
 interface HotelBooking {
   _id: string;
@@ -45,7 +41,7 @@ const formatDate = (dateString: string | number | Date) => {
 };
 
 // ============================================
-// HOTEL BOOKING CARD COMPONENT (from Part-2)
+// HOTEL BOOKING CARD COMPONENT
 // ============================================
 const hotelStatusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> = {
   CONFIRMED: { bg: 'bg-green-50', text: 'text-green-700', dot: 'bg-green-500', label: 'Confirmed' },
@@ -179,7 +175,7 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
 };
 
 // ============================================
-// HOTEL BOOKING DETAILS MODAL (from Part-2)
+// HOTEL BOOKING DETAILS MODAL
 // ============================================
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void }) => {
   const s = getEffectiveHotelStatus(booking);
@@ -193,7 +189,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
   const travelerInfo = booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] ||
     booking.rateGainRequest?.RoomSelection?.[0]?.Guest?.[0] ||
     booking.rateGainRequest?.Guest?.[0] ||
-    {};
+  {};
   const contactEmail = travelerInfo.Email || travelerInfo.email || 'N/A';
   const contactPhone = travelerInfo.Phone || travelerInfo.phone || 'N/A';
 
@@ -340,38 +336,27 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
 };
 
 // ============================================
-// MAIN PAGE COMPONENT (Part-1 Flight UI preserved)
+// MAIN PAGE COMPONENT
 // ============================================
 const MyBookingsPage = () => {
-  // State from Part-1 (flight)
-  // State from Part-1 (flight)
+  // State
   const [mainTab, setMainTab] = useState('flight');
   const [subTab, setSubTab] = useState('all');
-  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [pagination, setPagination] = useState(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState<any>(null);
   const [showConfirmationDetails, setShowConfirmationDetails] = useState(false);
-  const [confirmationData, setConfirmationData] = useState(null);
-
-  // Additional state for Hotel & Cab (from Part-2)
+  const [confirmationData, setConfirmationData] = useState<any>(null);
   const [hotelBookings, setHotelBookings] = useState<HotelBooking[]>([]);
   const [showHotelCancelDialog, setShowHotelCancelDialog] = useState(false);
   const [isHotelCancelling, setIsHotelCancelling] = useState(false);
 
-  // Main tabs (Flight + Hotel + Cab)
-  // Additional state for Hotel & Cab (from Part-2)
-  const [hotelBookings, setHotelBookings] = useState<HotelBooking[]>([]);
-  const [showHotelCancelDialog, setShowHotelCancelDialog] = useState(false);
-  const [isHotelCancelling, setIsHotelCancelling] = useState(false);
-
-  // Main tabs (Flight + Hotel + Cab)
+  // Main tabs
   const mainTabs = [
     { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
-    { id: 'flight', label: 'Flight Bookings', icon: '✈️' },
-    { id: 'cab', label: 'Cab Bookings', icon: '🚕' }
     { id: 'flight', label: 'Flight Bookings', icon: '✈️' },
     { id: 'cab', label: 'Cab Bookings', icon: '🚕' }
   ];
@@ -385,8 +370,7 @@ const MyBookingsPage = () => {
     { id: 'cancelled', label: 'Cancelled' },
   ];
 
-  // Fetch flight bookings (from Part-1 - EXACT same logic)
-  // Fetch flight bookings (from Part-1 - EXACT same logic)
+  // Fetch flight bookings
   useEffect(() => {
     const fetchFlightBookings = async () => {
       if (mainTab !== 'flight') return;
@@ -395,19 +379,6 @@ const MyBookingsPage = () => {
       setError(null);
 
       try {
-        const token = localStorage.getItem('authToken');
-        const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
-        let userId = '';
-
-        if (bookingDetailsResponse) {
-          try {
-            const parsedData = JSON.parse(bookingDetailsResponse);
-            userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
-          } catch (parseError) {
-            console.error('Error parsing bookingDetailsResponse:', parseError);
-          }
-        }
-
         const response = await getFlightBookings();
         console.log("The booking response", response);
 
@@ -452,51 +423,11 @@ const MyBookingsPage = () => {
     } else if (mainTab === 'hotel') {
       fetchHotelBookings();
     } else if (mainTab === 'cab') {
-      // Cab bookings - placeholder
-      setLoading(false);
-    }
-    // Fetch hotel bookings
-    const fetchHotelBookings = async () => {
-      if (mainTab !== 'hotel') return;
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        const response = await getBookings();
-        if (response && response.body && Array.isArray(response.body.bookings)) {
-          setHotelBookings(response.body.bookings);
-        } else if (Array.isArray(response)) {
-          setHotelBookings(response);
-        } else {
-          setHotelBookings([]);
-        }
-      } catch (err: any) {
-        console.error('Error fetching hotel bookings:', err);
-        setError(err.message || 'Failed to load hotel bookings');
-        setHotelBookings([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (mainTab === 'flight') {
-      fetchFlightBookings();
-    } else if (mainTab === 'hotel') {
-      fetchHotelBookings();
-    } else if (mainTab === 'cab') {
-      // Cab bookings - placeholder
       setLoading(false);
     }
   }, [mainTab]);
 
-  // Hotel bookings array (from Part-1 pattern)
-  const hotelBookingsList = hotelBookings;
-  // Hotel bookings array (from Part-1 pattern)
-  const hotelBookingsList = hotelBookings;
-
-  // Handlers from Part-1 (EXACT same)
-  // Handlers from Part-1 (EXACT same)
+  // Handlers
   const handleCancelSuccess = (cancelledBookingId: any) => {
     setBookings(prevBookings =>
       prevBookings.map(booking => {
@@ -513,7 +444,7 @@ const MyBookingsPage = () => {
     );
   };
 
-  const handleConfirmBooking = async (booking, validationResponse) => {
+  const handleConfirmBooking = async (booking: any, validationResponse: any) => {
     try {
       const bookingId = booking?.bookingId || booking?.order?.bookingId;
 
@@ -579,13 +510,66 @@ const MyBookingsPage = () => {
     }
   };
 
-  // Filter functions from Part-1 (adapted for multiple tabs)
-  // Filter functions from Part-1 (adapted for multiple tabs)
+  const handleViewDetails = async (booking: any) => {
+    setIsModalOpen(true);
+    setSelectedBooking(null);
+
+    if (mainTab === 'flight') {
+      try {
+        const bookingId = booking?.order?.bookingId || booking?.bookingId;
+        const detailedBooking = await getFlightBookingsByBookingId(bookingId);
+        setSelectedBooking(detailedBooking.data);
+      } catch (error) {
+        console.error('Error fetching booking details:', error);
+        setIsModalOpen(false);
+      }
+    } else if (mainTab === 'hotel') {
+      try {
+        const detailedBooking = await getHotelBookingDetails(booking._id);
+        setSelectedBooking(detailedBooking);
+      } catch (error) {
+        console.error('Error fetching hotel details:', error);
+        setIsModalOpen(false);
+      }
+    }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedBooking(null);
+  };
+
+  const handleHotelCancel = (booking: HotelBooking) => {
+    setSelectedBooking(booking);
+    setShowHotelCancelDialog(true);
+  };
+
+  const handleHotelCancelConfirm = async () => {
+    if (!selectedBooking) return;
+    setIsHotelCancelling(true);
+    try {
+      const cancelData = {
+        ConfirmationNumber: selectedBooking.confirmationNumber,
+        ReservationId: selectedBooking.reservationId
+      };
+      await cancelHotelBookingApi(cancelData);
+      setHotelBookings(prev => prev.map(b =>
+        b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
+      ));
+      alert("Hotel booking cancelled successfully!");
+    } catch (err: any) {
+      console.error('Error cancelling hotel:', err);
+      alert(err.message || 'Failed to cancel hotel booking');
+    } finally {
+      setIsHotelCancelling(false);
+      setShowHotelCancelDialog(false);
+    }
+  };
+
+  // Filter functions
   const getFilteredBookings = () => {
-    if (mainTab === 'hotel') return hotelBookingsList;
-    if (mainTab === 'cab') return []; // Cab placeholder
-    if (mainTab === 'hotel') return hotelBookingsList;
-    if (mainTab === 'cab') return []; // Cab placeholder
+    if (mainTab === 'hotel') return hotelBookings;
+    if (mainTab === 'cab') return [];
     if (!bookings.length) return [];
 
     const getStatus = (b: any) => {
@@ -614,23 +598,12 @@ const MyBookingsPage = () => {
   const getCounts = () => {
     if (mainTab === 'hotel') {
       return {
-        all: hotelBookingsList.length || 0,
+        all: hotelBookings.length || 0,
         initiated: 0,
         hold: 0,
-        upcoming: hotelBookingsList.filter(b => b.status === 'CONFIRMED').length || 0,
+        upcoming: hotelBookings.filter(b => b.status === 'CONFIRMED').length || 0,
         past: 0,
-        cancelled: hotelBookingsList.filter(b => b.status === 'CANCELLED').length || 0,
-      };
-    }
-    if (mainTab === 'cab') return { all: 0, initiated: 0, hold: 0, upcoming: 0, past: 0, cancelled: 0 };
-    if (mainTab === 'hotel') {
-      return {
-        all: hotelBookingsList.length || 0,
-        initiated: 0,
-        hold: 0,
-        upcoming: hotelBookingsList.filter(b => b.status === 'CONFIRMED').length || 0,
-        past: 0,
-        cancelled: hotelBookingsList.filter(b => b.status === 'CANCELLED').length || 0,
+        cancelled: hotelBookings.filter(b => b.status === 'CANCELLED').length || 0,
       };
     }
     if (mainTab === 'cab') return { all: 0, initiated: 0, hold: 0, upcoming: 0, past: 0, cancelled: 0 };
@@ -653,110 +626,6 @@ const MyBookingsPage = () => {
   const filteredBookings = getFilteredBookings();
   const counts = getCounts();
 
-  // View details handler (from Part-1 for flight, adapted for hotel)
-  // View details handler (from Part-1 for flight, adapted for hotel)
-  const handleViewDetails = async (booking: any) => {
-    setIsModalOpen(true);
-    setSelectedBooking(null);
-
-    if (mainTab === 'flight') {
-      try {
-        const bookingId = booking?.order?.bookingId || booking?.bookingId;
-        const detailedBooking = await getFlightBookingsByBookingId(bookingId);
-        setSelectedBooking(detailedBooking.data);
-      } catch (error) {
-        console.error('Error fetching booking details:', error);
-        setIsModalOpen(false);
-      }
-    } else if (mainTab === 'hotel') {
-      try {
-        const detailedBooking = await getHotelBookingDetails(booking._id);
-        setSelectedBooking(detailedBooking);
-      } catch (error) {
-        console.error('Error fetching hotel details:', error);
-        setIsModalOpen(false);
-      }
-    if (mainTab === 'flight') {
-      try {
-        const bookingId = booking?.order?.bookingId || booking?.bookingId;
-        const detailedBooking = await getFlightBookingsByBookingId(bookingId);
-        setSelectedBooking(detailedBooking.data);
-      } catch (error) {
-        console.error('Error fetching booking details:', error);
-        setIsModalOpen(false);
-      }
-    } else if (mainTab === 'hotel') {
-      try {
-        const detailedBooking = await getHotelBookingDetails(booking._id);
-        setSelectedBooking(detailedBooking);
-      } catch (error) {
-        console.error('Error fetching hotel details:', error);
-        setIsModalOpen(false);
-      }
-    }
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setSelectedBooking(null);
-  };
-
-  // Hotel cancel handler
-  const handleHotelCancel = (booking: HotelBooking) => {
-    setSelectedBooking(booking);
-    setShowHotelCancelDialog(true);
-  };
-
-  const handleHotelCancelConfirm = async () => {
-    if (!selectedBooking) return;
-    setIsHotelCancelling(true);
-    try {
-      const cancelData = {
-        ConfirmationNumber: selectedBooking.confirmationNumber,
-        ReservationId: selectedBooking.reservationId
-      };
-      await cancelHotelBookingApi(cancelData);
-      setHotelBookings(prev => prev.map(b =>
-        b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
-      ));
-      alert("Hotel booking cancelled successfully!");
-    } catch (err: any) {
-      console.error('Error cancelling hotel:', err);
-      alert(err.message || 'Failed to cancel hotel booking');
-    } finally {
-      setIsHotelCancelling(false);
-      setShowHotelCancelDialog(false);
-    }
-  };
-
-  // Hotel cancel handler
-  const handleHotelCancel = (booking: HotelBooking) => {
-    setSelectedBooking(booking);
-    setShowHotelCancelDialog(true);
-  };
-
-  const handleHotelCancelConfirm = async () => {
-    if (!selectedBooking) return;
-    setIsHotelCancelling(true);
-    try {
-      const cancelData = {
-        ConfirmationNumber: selectedBooking.confirmationNumber,
-        ReservationId: selectedBooking.reservationId
-      };
-      await cancelHotelBookingApi(cancelData);
-      setHotelBookings(prev => prev.map(b =>
-        b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
-      ));
-      alert("Hotel booking cancelled successfully!");
-    } catch (err: any) {
-      console.error('Error cancelling hotel:', err);
-      alert(err.message || 'Failed to cancel hotel booking');
-    } finally {
-      setIsHotelCancelling(false);
-      setShowHotelCancelDialog(false);
-    }
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <PackagesHeader activeService="flights" />
@@ -767,8 +636,7 @@ const MyBookingsPage = () => {
           <p className="text-sm text-gray-500 mt-1">Manage and track all your flight bookings</p>
         </div>
 
-        {/* Main Tabs - EXACT UI from Part-1 with Cab added */}
-        {/* Main Tabs - EXACT UI from Part-1 with Cab added */}
+        {/* Main Tabs */}
         <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
           {mainTabs.map((tab) => (
             <button
@@ -788,8 +656,7 @@ const MyBookingsPage = () => {
           ))}
         </div>
 
-        {/* Sub Tabs - EXACT UI from Part-1 */}
-        {/* Sub Tabs - EXACT UI from Part-1 */}
+        {/* Sub Tabs */}
         <div className="mb-6">
           <div className="border-b border-gray-200 flex-1">
             <nav className="flex space-x-6">
@@ -803,12 +670,12 @@ const MyBookingsPage = () => {
                     }`}
                 >
                   {tab.label}
-                  {counts[tab.id] > 0 && (
+                  {counts[tab.id as keyof typeof counts] > 0 && (
                     <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${subTab === tab.id
                       ? 'bg-blue-100 text-blue-600'
                       : 'bg-gray-100 text-gray-600'
                       }`}>
-                      {counts[tab.id]}
+                      {counts[tab.id as keyof typeof counts]}
                     </span>
                   )}
                 </button>
@@ -817,32 +684,16 @@ const MyBookingsPage = () => {
           </div>
         </div>
 
-        {/* Loading State - EXACT from Part-1 */}
-        {/* Loading State - EXACT from Part-1 */}
-        {loading && mainTab === 'flight' && (
+        {/* Loading States */}
+        {loading && (mainTab === 'flight' || mainTab === 'hotel') && (
           <div className="text-center py-12">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-            <p className="text-gray-600">Loading your flight bookings...</p>
+            <p className="text-gray-600">Loading your {mainTab === 'flight' ? 'flight' : 'hotel'} bookings...</p>
           </div>
         )}
 
-        {loading && mainTab === 'hotel' && (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-            <p className="text-gray-600">Loading your hotel bookings...</p>
-          </div>
-        )}
-
-        {/* Error State - EXACT from Part-1 */}
-        {loading && mainTab === 'hotel' && (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-            <p className="text-gray-600">Loading your hotel bookings...</p>
-          </div>
-        )}
-
-        {/* Error State - EXACT from Part-1 */}
-        {error && mainTab === 'flight' && (
+        {/* Error State */}
+        {error && (
           <div className="text-center py-12 bg-white rounded-lg">
             <div className="text-6xl mb-4">⚠️</div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
@@ -856,13 +707,11 @@ const MyBookingsPage = () => {
           </div>
         )}
 
-        {/* Bookings Display - Flight uses Part-1 components, Hotel uses Part-2 components */}
-        {/* Bookings Display - Flight uses Part-1 components, Hotel uses Part-2 components */}
+        {/* Bookings Display */}
         {!loading && !error && (
           <>
             {filteredBookings.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {mainTab === 'flight' && filteredBookings.map((booking) => (
                 {mainTab === 'flight' && filteredBookings.map((booking) => (
                   <BookingCard
                     key={booking._id || booking.bookingId}
@@ -872,21 +721,6 @@ const MyBookingsPage = () => {
                     onConfirmBooking={handleConfirmBooking}
                   />
                 ))}
-                {mainTab === 'hotel' && filteredBookings.map((booking) => (
-                  <HotelBookingCard
-                    key={booking._id}
-                    booking={booking}
-                    onViewDetails={handleViewDetails}
-                    onCancel={handleHotelCancel}
-                  />
-                ))}
-                {mainTab === 'cab' && (
-                  <div className="col-span-full text-center py-12 bg-white rounded-lg">
-                    <div className="text-6xl mb-4">🚕</div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">Cab Bookings Coming Soon</h3>
-                    <p className="text-gray-600">Cab booking management will be available shortly.</p>
-                  </div>
-                )}
                 {mainTab === 'hotel' && filteredBookings.map((booking) => (
                   <HotelBookingCard
                     key={booking._id}
@@ -912,20 +746,16 @@ const MyBookingsPage = () => {
                     ? "You don't have any hotel bookings yet."
                     : mainTab === 'cab'
                       ? "You don't have any cab bookings yet."
-                      : subTab === 'all' ? "You don't have any flight bookings yet. Start planning your next trip!" :
-                        subTab === 'upcoming' ? "You don't have any upcoming flight bookings." :
-                          subTab === 'past' ? "You don't have any past flight bookings." :
-                            "You don't have any cancelled flight bookings."
-                    : mainTab === 'cab'
-                      ? "You don't have any cab bookings yet."
-                      : subTab === 'all' ? "You don't have any flight bookings yet. Start planning your next trip!" :
-                        subTab === 'upcoming' ? "You don't have any upcoming flight bookings." :
-                          subTab === 'past' ? "You don't have any past flight bookings." :
-                            "You don't have any cancelled flight bookings."
+                      : subTab === 'all' 
+                        ? "You don't have any flight bookings yet. Start planning your next trip!" 
+                        : subTab === 'upcoming' 
+                          ? "You don't have any upcoming flight bookings." 
+                          : subTab === 'past' 
+                            ? "You don't have any past flight bookings." 
+                            : "You don't have any cancelled flight bookings."
                   }
                 </p>
                 <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                  Browse {mainTab === 'hotel' ? 'Hotels' : mainTab === 'cab' ? 'Cabs' : 'Flights'}
                   Browse {mainTab === 'hotel' ? 'Hotels' : mainTab === 'cab' ? 'Cabs' : 'Flights'}
                 </button>
               </div>
@@ -933,8 +763,7 @@ const MyBookingsPage = () => {
           </>
         )}
 
-        {/* Pagination - EXACT from Part-1 */}
-        {/* Pagination - EXACT from Part-1 */}
+        {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
           <div className="mt-8 flex justify-center">
             <nav className="flex items-center gap-2">
@@ -964,9 +793,7 @@ const MyBookingsPage = () => {
         )}
       </div>
 
-      {/* Modals - Flight uses Part-1 components */}
-
-      {/* Modals - Flight uses Part-1 components */}
+      {/* Modals */}
       {showConfirmationDetails && confirmationData && (
         <HoldConfirmationDetailsModal
           data={confirmationData}
@@ -975,7 +802,6 @@ const MyBookingsPage = () => {
         />
       )}
 
-      {isModalOpen && selectedBooking && mainTab === 'flight' && (
       {isModalOpen && selectedBooking && mainTab === 'flight' && (
         <BookingDetailsModal
           booking={selectedBooking}
@@ -1023,47 +849,7 @@ const MyBookingsPage = () => {
         </div>
       )}
 
-      {isModalOpen && selectedBooking && mainTab === 'hotel' && (
-        <HotelBookingDetailsModal
-          booking={selectedBooking}
-          onClose={handleCloseModal}
-          onCancel={handleHotelCancel}
-        />
-      )}
-
-      {/* Hotel Cancel Dialog */}
-      {showHotelCancelDialog && selectedBooking && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowHotelCancelDialog(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-                <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Cancel Hotel Booking?</h3>
-              <p className="text-gray-500 mb-1 text-sm">You are about to cancel your hotel booking</p>
-              <p className="text-xs text-red-500 mb-6 font-medium">⚠️ This action cannot be undone and may incur charges.</p>
-              <div className="flex gap-3 justify-center">
-                <button
-                  onClick={handleHotelCancelConfirm}
-                  disabled={isHotelCancelling}
-                  className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isHotelCancelling ? 'bg-red-300 text-white cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
-                >
-                  {isHotelCancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
-                </button>
-                <button onClick={() => setShowHotelCancelDialog(false)} className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-semibold text-sm hover:bg-gray-50">
-                  Keep Booking
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       <PackagesFooter />
-      <Footer />
       <Footer />
     </div>
   );
