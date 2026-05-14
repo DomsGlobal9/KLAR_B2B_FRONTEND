@@ -48,13 +48,6 @@ export default function InternationalReturnFlightComboList({
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between mb-2">
-                <h2 className="text-lg font-bold text-gray-900">Available Flight Combinations</h2>
-                <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1.5 rounded-lg">
-                    🛫 {combos.length} combinations found
-                </div>
-            </div>
-
             <div className="space-y-3">
                 {combos.map((combo, index) => (
                     <InternationalReturnFlightComboCard

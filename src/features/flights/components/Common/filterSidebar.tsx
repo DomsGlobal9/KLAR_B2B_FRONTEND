@@ -82,26 +82,40 @@ export default function FlightFilterSidebar({
 
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(resetPayload);
-                console.log("Return Response we get",JSON.stringify(response.data, null, 2));
+                console.log("Return Response we get", JSON.stringify(response.data, null, 2));
             } else if (flightType === 'multicity') {
                 response = await searchMultiCityFilterFlights(resetPayload);
-                console.log("MultiCity Response we get",JSON.stringify(response.data, null, 2));
+                console.log("MultiCity Response we get", JSON.stringify(response.data, null, 2));
             } else {
                 response = await searchOneWayFilterFlights(resetPayload);
-                console.log("Oneway Response we get",JSON.stringify(response.data, null, 2));
-
+                console.log("Oneway Response we get", JSON.stringify(response.data, null, 2));
             }
 
             if (response.success === true) {
-                if (flightType === 'return') {
+                // Check if response contains roundTrips (international combo)
+                if (response.data?.flights?.roundTrips) {
+                    // International combo flights
                     onFilterChange({
-                        onwardFlights: response.data?.flights?.onward || [],
-                        returnFlights: response.data?.flights?.return || []
+                        type: 'international',
+                        data: {
+                            roundTrips: response.data.flights.roundTrips,
+                            sessionId: response.data.sessionId
+                        }
                     });
+                    console.log(`Reset filters, found ${response.data.flights.roundTrips.length} international combinations`);
+                } else if (flightType === 'return') {
+                    // Domestic return flights
+                    onFilterChange({
+                        type: 'domestic',
+                        data: {
+                            onwardFlights: response.data?.flights?.onward || [],
+                            returnFlights: response.data?.flights?.return || []
+                        }
+                    });
+                    console.log(`Reset filters, found flights`);
                 } else {
                     onFilterChange(response.data?.flights || []);
                 }
-                console.log(`Reset filters, found flights`);
             } else {
                 onError?.(response.message || 'Failed to reset filters');
             }
@@ -196,19 +210,33 @@ export default function FlightFilterSidebar({
             } else {
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("onewayFlightSessionId", response.data.sessionId);
-
             }
 
             if (response.success === true) {
-                if (flightType === 'return') {
+                // Check if response contains roundTrips (international combo)
+                if (response.data?.flights?.roundTrips) {
+                    // International combo flights
                     onFilterChange({
-                        onwardFlights: response.data?.flights?.onward || [],
-                        returnFlights: response.data?.flights?.return || []
+                        type: 'international',
+                        data: {
+                            roundTrips: response.data.flights.roundTrips,
+                            sessionId: response.data.sessionId
+                        }
                     });
+                    console.log(`Applied filters, found ${response.data.flights.roundTrips.length} international combinations`);
+                } else if (flightType === 'return') {
+                    // Domestic return flights
+                    onFilterChange({
+                        type: 'domestic',
+                        data: {
+                            onwardFlights: response.data?.flights?.onward || [],
+                            returnFlights: response.data?.flights?.return || []
+                        }
+                    });
+                    console.log(`Applied filters, found flights`);
                 } else {
                     onFilterChange(response.data?.flights || []);
                 }
-                console.log(`Applied filters, found flights`);
             } else {
                 onError?.(response.message || 'Failed to apply filters');
             }

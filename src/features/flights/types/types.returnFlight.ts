@@ -89,14 +89,14 @@ export interface SearchParams {
 }
 
 export interface PairedFlight {
-  combinationId: string;
-  totalFare: number;
-  currency: string;
-  departure: Flight;
+  combinationId?: string;
+  totalFare?: number;
+  currency?: string;
+  departure?: Flight;
   return: Flight;
   onward: Flight;
   totalPrice: number;
-  isRefundable: boolean;
+  isRefundable?: boolean;
 }
 
 export interface ReturnFlightResponse {

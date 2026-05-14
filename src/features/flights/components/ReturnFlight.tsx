@@ -33,13 +33,17 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const fromLocation = useMemo(() => parseLocation(activeSearchParams.from), [activeSearchParams.from]);
   const toLocation = useMemo(() => parseLocation(activeSearchParams.to), [activeSearchParams.to]);
 
-  // Domestic flight states
+  /**
+   * Domestic flight states
+   */
   const [onwardFlights, setOnwardFlights] = useState<Flight[]>([]);
   const [returnFlights, setReturnFlights] = useState<Flight[]>([]);
   const [selectedOnwardFlight, setSelectedOnwardFlight] = useState<Flight | null>(null);
   const [selectedReturnFlight, setSelectedReturnFlight] = useState<Flight | null>(null);
 
-  // International flight states
+  /**
+   * International flight states
+   */
   const [roundTrips, setRoundTrips] = useState<PairedFlight[]>([]);
   const [selectedRoundTrip, setSelectedRoundTrip] = useState<PairedFlight | null>(null);
   const [flightType, setFlightType] = useState<'domestic' | 'international'>('domestic');
@@ -165,9 +169,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       console.log('API Response:', JSON.stringify(response, null, 2));
 
       if (response && response.success !== false) {
-        // Check if this is international combo response (has roundTrips)
+
         if (response?.data?.flights?.roundTrips && response.data.flights.roundTrips.length > 0) {
-          // International combo flights
+
           const roundTripsData = response.data.flights.roundTrips;
           const mappedRoundTrips: PairedFlight[] = roundTripsData.map((trip: any) => ({
             onward: mapFlightData(trip.onward),
@@ -183,7 +187,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             error('No flight combinations found for the selected route', 'Search Failed');
           }
         } else {
-          // Domestic separate flights
+
           let onwardFlightsList: Flight[] = [];
           let returnFlightsList: Flight[] = [];
 
@@ -249,13 +253,29 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }
   }, [error, success]);
 
+
   const handleFilteredFlights = (filteredFlightsData: any) => {
     console.log('Filtered flights data received:', filteredFlightsData);
 
-    // Check if filtered data is for international combos
-    if (filteredFlightsData?.data?.flights?.roundTrips) {
-      const roundTripsData = filteredFlightsData.data.flights.roundTrips;
-      const mappedRoundTrips = roundTripsData.map((trip: any) => ({
+    if (filteredFlightsData?.type === 'international' || filteredFlightsData?.data?.roundTrips) {
+      const roundTripsData = filteredFlightsData.data?.roundTrips || filteredFlightsData?.roundTrips;
+
+      if (roundTripsData && Array.isArray(roundTripsData)) {
+        const mappedRoundTrips = roundTripsData.map((trip: any) => ({
+          onward: mapFlightData(trip.onward),
+          return: mapFlightData(trip.return),
+          totalPrice: trip.totalPrice
+        }));
+        setRoundTrips(mappedRoundTrips);
+        setFlightType('international');
+        setIsFilterApplied(true);
+        success('Filters applied successfully', 'Success');
+        return;
+      }
+    }
+
+    if (filteredFlightsData?.roundTrips && Array.isArray(filteredFlightsData.roundTrips)) {
+      const mappedRoundTrips = filteredFlightsData.roundTrips.map((trip: any) => ({
         onward: mapFlightData(trip.onward),
         return: mapFlightData(trip.return),
         totalPrice: trip.totalPrice
@@ -267,11 +287,13 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       return;
     }
 
-    // Domestic flights filtering
     let onwardData = [];
     let returnData = [];
 
-    if (filteredFlightsData?.data?.flights) {
+    if (filteredFlightsData?.type === 'domestic') {
+      onwardData = filteredFlightsData.data?.onwardFlights || [];
+      returnData = filteredFlightsData.data?.returnFlights || [];
+    } else if (filteredFlightsData?.data?.flights) {
       onwardData = filteredFlightsData.data.flights.onward || [];
       returnData = filteredFlightsData.data.flights.return || [];
     } else if (filteredFlightsData?.flights) {
