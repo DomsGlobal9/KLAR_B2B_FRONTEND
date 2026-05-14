@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { FaSearch, FaMapMarkerAlt, FaStar } from 'react-icons/fa';
+import { useLocation } from 'react-router-dom';
 import type { Hotel } from '@/features/hotels/types/hotelTypes';
 import HotelMapModal from './HotelMapModal';
 
@@ -18,6 +19,7 @@ interface HotelFiltersProps {
   isLoading?: boolean;
   filteredHotels?: Hotel[];
   onFilterChange?: (filters: FilterState) => void;
+  activeFilters?: FilterState;
 }
 
 const SkeletonHotelFilters = () => (
@@ -60,53 +62,100 @@ const SkeletonHotelFilters = () => (
   </div>
 );
 
-// Known property type keywords for normalization
-const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
-  'resort': 'Resort',
-  'hotel': 'Hotel',
-  'apartment': 'Apartment',
-  'villa': 'Villa',
-  'hostel': 'Hostel',
-  'guesthouse': 'Guesthouse',
-  'b&b': 'B&B',
-  'motel': 'Motel',
-  'lodge': 'Lodge',
-  'camp': 'Camp',
-  'tent': 'Tent',
-  'palace': 'Hotel', // Often grouped with high-end hotels
+export const parseAmenities = (amenities: any[] | undefined | null): string[] => {
+  if (!amenities || !Array.isArray(amenities)) return [];
+  const flat: string[] = [];
+  for (const item of amenities) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(p => {
+              if (typeof p === 'string' && p.trim()) flat.push(p.trim());
+            });
+            continue;
+          }
+        } catch (e) {
+          const cleaned = trimmed.replace(/^\[|\]$/g, '');
+          cleaned.split(',').forEach(part => {
+            const cleanPart = part.replace(/^["'\s]+|["'\s]+$/g, '');
+            if (cleanPart) flat.push(cleanPart);
+          });
+          continue;
+        }
+      }
+      if (trimmed) flat.push(trimmed);
+    } else if (Array.isArray(item)) {
+      item.forEach(sub => {
+        if (typeof sub === 'string' && sub.trim()) flat.push(sub.trim());
+      });
+    }
+  }
+  return Array.from(new Set(flat));
 };
 
-/** Extracts the canonical property type label from hotel data */
-const getPropertyTypeLabel = (hotel: Hotel): string | null => {
-  // First priority: check hotelSegment (already mapped in service)
-  const segment = (hotel.hotelSegment || '').toLowerCase();
-  for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
-    if (segment.includes(key)) return label;
+// Known property type keywords for normalization
+const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
+  resort: 'Resort',
+  hotel: 'Hotel',
+  apartment: 'Apartment',
+  villa: 'Villa',
+  hostel: 'Hostel',
+  guesthouse: 'Guesthouse',
+  'b&b': 'B&B',
+  motel: 'Motel',
+  lodge: 'Lodge',
+  camp: 'Camp',
+  tent: 'Tent',
+  cabin: 'Cabin',
+  cottage: 'Cottage',
+  palace: 'Hotel',
+};
+
+export const getPropertyTypeLabel = (hotel: any): string => {
+  const explicit = hotel.accTypeDesc || hotel.accMultiDesc;
+  if (explicit && typeof explicit === 'string' && explicit.trim().length > 2) {
+    const clean = explicit.trim();
+    for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
+      if (clean.toLowerCase().includes(key)) return label;
+    }
+    return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
   }
 
-  // Second priority: name and amenities
-  const sources = [
+  // First scan specific sources (name, distinct descriptors) for non-hotel unique keywords
+  const specificSources = [
+    hotel.accTypeDesc,
+    hotel.accMultiDesc,
     hotel.name || '',
     ...(hotel.amenities || []),
     ...(hotel.features || []),
   ];
 
-  for (const src of sources) {
+  // Specific keywords to check before settling for generic 'Hotel'
+  const specificEntries = Object.entries(PROPERTY_TYPE_KEYWORDS).filter(([key]) => key !== 'hotel');
+
+  for (const src of specificSources) {
     const text = Array.isArray(src) ? src.join(' ') : String(src || '');
     const lower = text.toLowerCase();
-    for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
+    for (const [key, label] of specificEntries) {
       if (lower.includes(key)) return label;
     }
   }
 
-  // If we have a segment but no keyword match, use a cleaner version of the segment
-  if (hotel.hotelSegment) {
-    const cleanSegment = hotel.hotelSegment.split(' ').pop() || hotel.hotelSegment;
-    // Capitalize first letter
-    return cleanSegment.charAt(0).toUpperCase() + cleanSegment.slice(1).toLowerCase();
+  // Fallback to segment if it contains anything other than just 'Hotel'
+  if (hotel.hotelSegment && typeof hotel.hotelSegment === 'string') {
+    const cleanSeg = hotel.hotelSegment.trim();
+    if (cleanSeg.toLowerCase() !== 'hotel') {
+      for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
+        if (cleanSeg.toLowerCase().includes(key)) return label;
+      }
+      return cleanSeg;
+    }
   }
 
-  return 'Hotel'; // final default
+  return 'Hotel';
 };
 
 /** Scan all possible sources for meal types in a hotel */
@@ -128,18 +177,28 @@ const getHotelMealTypes = (hotel: Hotel): string[] => {
 
 const AMENITIES_SHOW_INITIAL = 5;
 
-const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilterChange }: HotelFiltersProps) => {
-  const [filters, setFilters] = useState<FilterState>({
+const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onFilterChange, activeFilters }: HotelFiltersProps) => {
+  const location = useLocation();
+  const [filters, setFilters] = useState<FilterState>(() => ({
     starRatings: [],
     priceRange: [0, 0], // will be initialised from data
     mealTypes: [],
-    propertyTypes: [],
+    propertyTypes: location.state?.propertyType ? [location.state.propertyType] : [],
     amenities: [],
     searchText: '',
     showOnlyAltDeals: false,
-  });
+  }));
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
+
+  useEffect(() => {
+    if (location.state?.propertyType) {
+      setFilters(prev => ({
+        ...prev,
+        propertyTypes: [location.state.propertyType]
+      }));
+    }
+  }, [location.state?.propertyType]);
 
   // ── Derived price range from real data ──────────────────────────────────────
   const { minPrice, maxPrice } = useMemo(() => {
@@ -149,9 +208,21 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
     return { minPrice: Math.min(...prices), maxPrice: Math.max(...prices) };
   }, [hotels]);
 
+  // Effective source of truth
+  const currentFilters = activeFilters || filters;
+  const safeFilters = {
+    starRatings: currentFilters.starRatings || [],
+    priceRange: currentFilters.priceRange || [0, 0],
+    mealTypes: currentFilters.mealTypes || [],
+    propertyTypes: currentFilters.propertyTypes || [],
+    amenities: currentFilters.amenities || [],
+    searchText: currentFilters.searchText || '',
+    showOnlyAltDeals: !!currentFilters.showOnlyAltDeals,
+  };
+
   // Initialise price range only once data arrives
-  const effectiveMax = filters.priceRange[1] === 0 ? maxPrice : filters.priceRange[1];
-  const effectiveMin = filters.priceRange[0] === 0 ? minPrice : filters.priceRange[0];
+  const effectiveMax = safeFilters.priceRange[1] === 0 ? maxPrice : safeFilters.priceRange[1];
+  const effectiveMin = safeFilters.priceRange[0] === 0 ? minPrice : safeFilters.priceRange[0];
 
   // ── Star counts ──────────────────────────────────────────────────────────────
   const starCounts = useMemo(() => {
@@ -198,13 +269,9 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
   const { amenityList, amenityCounts } = useMemo(() => {
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
-      const seen = new Set<string>();
-      (h.amenities || []).forEach((a) => {
-        const key = a.trim();
-        if (key && !seen.has(key)) {
-          seen.add(key);
-          counts[key] = (counts[key] || 0) + 1;
-        }
+      const flat = parseAmenities(h.amenities);
+      flat.forEach((key) => {
+        counts[key] = (counts[key] || 0) + 1;
       });
     });
     // Sort by frequency desc
@@ -220,11 +287,10 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
   // ── Filter update helpers ────────────────────────────────────────────────────
   const update = (partial: Partial<FilterState>) => {
     const next: FilterState = {
-      ...filters,
+      ...safeFilters,
       ...partial,
       priceRange: partial.priceRange ?? ([effectiveMin, effectiveMax] as [number, number]),
     };
-    // If caller provided priceRange, use it
     if (partial.priceRange) next.priceRange = partial.priceRange;
     setFilters(next);
     onFilterChange?.(next);
@@ -233,23 +299,21 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
   const toggle = <T,>(list: T[], item: T): T[] =>
     list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-  const handleStarChange = (star: number) => update({ starRatings: toggle(filters.starRatings, star) });
+  const handleStarChange = (star: number) => update({ starRatings: toggle(safeFilters.starRatings, star) });
 
   const handleMealTypeChange = (type: string) =>
-    update({ mealTypes: toggle(filters.mealTypes, type) });
+    update({ mealTypes: toggle(safeFilters.mealTypes, type) });
 
   const handlePropertyTypeChange = (type: string) =>
-    update({ propertyTypes: toggle(filters.propertyTypes, type) });
+    update({ propertyTypes: toggle(safeFilters.propertyTypes, type) });
 
   const handleAmenityChange = (amenity: string) =>
-    update({ amenities: toggle(filters.amenities, amenity) });
+    update({ amenities: toggle(safeFilters.amenities, amenity) });
 
   const handlePriceChange = (max: number) =>
     update({ priceRange: [effectiveMin, max] });
 
   const handleSearchChange = (text: string) => update({ searchText: text });
-
-
 
   const handleClearAll = () => {
     const cleared: FilterState = {
@@ -304,8 +368,8 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
           <div className="flex flex-wrap gap-2">
             {hotels.some(h => h.altDeal) && (
               <button
-                onClick={() => update({ showOnlyAltDeals: !filters.showOnlyAltDeals })}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.showOnlyAltDeals
+                onClick={() => update({ showOnlyAltDeals: !safeFilters.showOnlyAltDeals })}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.showOnlyAltDeals
                     ? 'bg-indigo-50 border-indigo-600 text-indigo-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -316,7 +380,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {availableStars.includes(5) && (
               <button
                 onClick={() => handleStarChange(5)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.starRatings.includes(5)
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.starRatings.includes(5)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -327,7 +391,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {availableStars.includes(4) && (
               <button
                 onClick={() => handleStarChange(4)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.starRatings.includes(4)
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.starRatings.includes(4)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -338,7 +402,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('breakfast')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!)
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('breakfast'))!)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -349,7 +413,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('pool')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!)
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('pool'))!)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -360,7 +424,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!)
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('wifi') || a.toLowerCase().includes('wi-fi'))!)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -371,7 +435,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
             {amenityList.find((a: string) => a.toLowerCase().includes('spa')) && (
               <button
                 onClick={() => handleAmenityChange(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${filters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!)
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all outline-none border ${safeFilters.amenities.includes(amenityList.find((a: string) => a.toLowerCase().includes('spa'))!)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -388,7 +452,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
         <FaSearch className="absolute left-3 top-3.5 text-gray-400 group-focus-within:text-blue-500 transition-colors" size={14} />
         <input
           type="text"
-          value={filters.searchText}
+          value={safeFilters.searchText}
           onChange={(e) => handleSearchChange(e.target.value)}
           placeholder="Search location or hotel name..."
           className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white transition-all font-medium"
@@ -404,13 +468,13 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={star}
                 onClick={() => handleStarChange(star)}
-                className={`flex-1 py-2 flex flex-col items-center justify-center rounded-xl border transition-all ${filters.starRatings.includes(star)
+                className={`flex-1 py-2 flex flex-col items-center justify-center rounded-xl border transition-all ${safeFilters.starRatings.includes(star)
                     ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
                   }`}
               >
                 <div className="flex items-center text-xs font-bold mb-0.5">
-                  {star} <FaStar className={filters.starRatings.includes(star) ? 'text-blue-600 ml-1' : 'text-gray-400 ml-1'} size={10} />
+                  {star} <FaStar className={safeFilters.starRatings.includes(star) ? 'text-blue-600 ml-1' : 'text-gray-400 ml-1'} size={10} />
                 </div>
               </button>
             ))}
@@ -427,7 +491,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={type}
                 onClick={() => handleMealTypeChange(type)}
-                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${filters.mealTypes.includes(type)
+                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${safeFilters.mealTypes.includes(type)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -451,7 +515,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={type}
                 onClick={() => handlePropertyTypeChange(type)}
-                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${filters.propertyTypes.includes(type)
+                className={`px-3 py-1.5 flex-grow text-left rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${safeFilters.propertyTypes.includes(type)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}
@@ -504,7 +568,7 @@ const HotelFilters = ({ hotels, isLoading = false, filteredHotels = [], onFilter
               <button
                 key={item}
                 onClick={() => handleAmenityChange(item)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${filters.amenities.includes(item)
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${safeFilters.amenities.includes(item)
                     ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm'
                     : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
                   }`}

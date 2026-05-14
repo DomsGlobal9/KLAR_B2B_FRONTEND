@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import HotelFilters from '@/features/hotels/components/HotelFilters';
+import HotelFilters, { getPropertyTypeLabel } from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
 import { FaChevronRight } from 'react-icons/fa';
@@ -213,7 +213,7 @@ const HotelSearchPage = () => {
     } else {
       setIsLoading(true);
     }
-    
+
     isFetchingRef.current = true;
     setCurrentPage(page);
 
@@ -260,7 +260,7 @@ const HotelSearchPage = () => {
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
       } else {
         console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
-        
+
         setAllHotels((prev) => {
           // Deduplicate based on id (frontend-mapped property)
           const existingIds = new Set(prev.map(h => h.id));
@@ -393,7 +393,7 @@ const HotelSearchPage = () => {
     });
 
     console.log(`[DEBUG] Final Filtered Hotels: ${filtered.length}`);
-    
+
     // Only sort if a specific sort option is selected.
     // This preserves the search/page order (appending new hotels at the end).
     if (!sortBy) return filtered;
@@ -421,8 +421,8 @@ const HotelSearchPage = () => {
   return (
     <>
       {isLoading && currentPage === 1 && (
-        <SearchLoader 
-          location={searchParams?.location || 'Selected Location'} 
+        <SearchLoader
+          location={searchParams?.location || 'Selected Location'}
         />
       )}
 
@@ -534,6 +534,7 @@ const HotelSearchPage = () => {
                 isLoading={isLoading}
                 filteredHotels={filteredHotels}
                 onFilterChange={setActiveFilters}
+                activeFilters={activeFilters}
               />
 
               <button
@@ -619,33 +620,6 @@ const getHotelMealTypes = (hotel: Hotel): string[] => {
   }
 
   return Array.from(types);
-};
-
-const PROPERTY_TYPE_KEYWORDS: Record<string, string> = {
-  hotel: 'Hotel',
-  apartment: 'Apartment',
-  villa: 'Villa',
-  resort: 'Resort',
-  hostel: 'Hostel',
-  guesthouse: 'Guesthouse',
-  motel: 'Motel',
-};
-
-const getPropertyTypeLabel = (hotel: Hotel): string | null => {
-  const sources = [
-    hotel.hotelSegment,
-    ...(hotel.amenities || []),
-    ...(hotel.features || []),
-    hotel.name || '',
-  ];
-  for (const src of sources) {
-    const text = Array.isArray(src) ? src.join(' ') : String(src || '');
-    const lower = text.toLowerCase();
-    for (const [key, label] of Object.entries(PROPERTY_TYPE_KEYWORDS)) {
-      if (lower.includes(key)) return label;
-    }
-  }
-  return 'Hotel';
 };
 
 export default HotelSearchPage;

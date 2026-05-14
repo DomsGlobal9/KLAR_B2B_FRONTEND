@@ -75,11 +75,11 @@ const getEffectiveHotelStatus = (booking: HotelBooking) => {
 const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
-  const roomType = booking.rateGainResponse?.body?.roomType || booking.rooms?.[0]?.roomType || 'Standard Room';
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
+  const roomType = (booking as any).roomType || booking.rateGainResponse?.body?.roomType || booking.rooms?.[0]?.roomType || 'Standard Room';
 
-  const rateGainImage = booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath;
-  const imageUrl = rateGainImage ? formatHotelImageUrl(rateGainImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
 
   const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
 
@@ -180,18 +180,47 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || `Property ${booking.propertyCode}`;
-  const rateGainImage = booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath;
-  const imageUrl = rateGainImage ? formatHotelImageUrl(rateGainImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
   const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
   const guestName = booking.guestName || "Primary Guest";
 
   const travelerInfo = booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] ||
     booking.rateGainRequest?.RoomSelection?.[0]?.Guest?.[0] ||
     booking.rateGainRequest?.Guest?.[0] ||
-  {};
-  const contactEmail = travelerInfo.Email || travelerInfo.email || 'N/A';
-  const contactPhone = travelerInfo.Phone || travelerInfo.phone || 'N/A';
+    (booking as any).tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0] ||
+    {};
+  const contactEmail = travelerInfo.Email || travelerInfo.email || (booking as any).tripJackRequest?.deliveryInfo?.emails?.[0] || 'N/A';
+  const contactPhone = travelerInfo.Phone || travelerInfo.phone || (booking as any).tripJackRequest?.deliveryInfo?.contacts?.[0] || 'N/A';
+
+  const cancelPolicies = React.useMemo(() => {
+    const tjPolicy = (booking as any).tripJackResponse?.cancellationPolicy || (booking as any).tripJackResponse?.body?.cancellationPolicy || (booking as any).tripJackResponse?.body?.status?.cancellationPolicy || (booking as any).tripJackRequest?.cancellationPolicy;
+    if (tjPolicy?.pd || tjPolicy?.cp) {
+      const list = tjPolicy.pd || tjPolicy.cp;
+      return list.map((item: any) => ({
+        from: item.fdt,
+        to: item.tdt,
+        amount: Number(item.am) || 0,
+        type: 'TJ'
+      }));
+    }
+
+    const rgPolicy = booking.rateGainResponse?.body?.cancellationPolicy || booking.rateGainResponse?.body?.cancellationPolicies || booking.rateGainRequest?.BookReservation?.cancellationPolicy;
+    if (Array.isArray(rgPolicy)) {
+      return rgPolicy.map((item: any) => ({
+        from: item.fromDate || item.FromDate || item.start || '',
+        to: item.toDate || item.ToDate || item.end || '',
+        amount: Number(item.amount || item.Amount || item.penalty || 0),
+        text: item.description || item.Description || item.policy || '',
+        type: 'RG'
+      }));
+    } else if (typeof rgPolicy === 'string') {
+      return [{ text: rgPolicy, type: 'TEXT' }];
+    }
+
+    return [];
+  }, [booking]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -320,6 +349,39 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
               ))}
             </div>
           </div>
+
+          {cancelPolicies.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
+                <span className="w-4 h-[1px] bg-red-300"></span> Cancellation & Amendment Policy
+              </h4>
+              <div className="grid gap-2.5">
+                {cancelPolicies.map((policy: any, idx: number) => {
+                  const amt = policy.amount || 0;
+                  const refundEst = Math.max((booking.totalAmount || 0) - amt, 0);
+                  return (
+                    <div key={idx} className="p-3.5 border border-red-100 rounded-xl bg-red-50/40 flex flex-col gap-1.5">
+                      {policy.from && policy.to ? (
+                        <p className="text-xs text-gray-700 font-medium">
+                          From <span className="font-bold text-gray-900">{new Date(policy.from).toLocaleString()}</span> to <span className="font-bold text-gray-900">{new Date(policy.to).toLocaleString()}</span>
+                        </p>
+                      ) : (
+                        policy.text && <p className="text-xs text-gray-700 font-medium">{policy.text}</p>
+                      )}
+                      <div className="flex items-center justify-between border-t border-red-100/60 pt-2 mt-0.5">
+                        <span className="text-xs font-bold text-red-700">
+                          Penalty Fee: {booking.currencyCode} {amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </span>
+                        <span className="text-xs font-bold text-green-700">
+                          Est. Refund: {booking.currencyCode} {refundEst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="p-5 border-t border-gray-100 bg-white flex gap-3">
@@ -552,11 +614,19 @@ const MyBookingsPage = () => {
         ConfirmationNumber: selectedBooking.confirmationNumber,
         ReservationId: selectedBooking.reservationId
       };
-      await cancelHotelBookingApi(cancelData);
-      setHotelBookings(prev => prev.map(b =>
-        b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
-      ));
-      alert("Hotel booking cancelled successfully!");
+      const res: any = await cancelHotelBookingApi(cancelData);
+
+      if (res && res.isFullyCancelled === false) {
+        alert(`Cancellation initiated successfully. Current status at supplier: ${res.tjStatus || 'Pending'}. Final status will update once confirmed by TripJack.`);
+        setHotelBookings(prev => prev.map(b =>
+          b._id === selectedBooking._id ? { ...b, status: 'PENDING' } : b
+        ));
+      } else {
+        setHotelBookings(prev => prev.map(b =>
+          b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
+        ));
+        alert("Hotel booking cancelled successfully!");
+      }
     } catch (err: any) {
       console.error('Error cancelling hotel:', err);
       alert(err.message || 'Failed to cancel hotel booking');
@@ -746,12 +816,12 @@ const MyBookingsPage = () => {
                     ? "You don't have any hotel bookings yet."
                     : mainTab === 'cab'
                       ? "You don't have any cab bookings yet."
-                      : subTab === 'all' 
-                        ? "You don't have any flight bookings yet. Start planning your next trip!" 
-                        : subTab === 'upcoming' 
-                          ? "You don't have any upcoming flight bookings." 
-                          : subTab === 'past' 
-                            ? "You don't have any past flight bookings." 
+                      : subTab === 'all'
+                        ? "You don't have any flight bookings yet. Start planning your next trip!"
+                        : subTab === 'upcoming'
+                          ? "You don't have any upcoming flight bookings."
+                          : subTab === 'past'
+                            ? "You don't have any past flight bookings."
                             : "You don't have any cancelled flight bookings."
                   }
                 </p>
