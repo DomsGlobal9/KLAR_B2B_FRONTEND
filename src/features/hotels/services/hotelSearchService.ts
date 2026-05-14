@@ -249,7 +249,7 @@ export const flattenFacilities = (hotelFacility?: any[]): string[] | null => {
           });
           return;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     if (val && typeof val === 'string') {
       amenities.push(val.trim());
