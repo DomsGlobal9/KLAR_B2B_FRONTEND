@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
+import { HOTEL_API_ENDPOINTS } from '@/config/api.config';
 // import { tokenStore } from '@/utils/tokenStore';
 import type {
   HotelSearchParams,
@@ -11,7 +11,7 @@ import type {
 
 const api = axios.create({
   // baseURL: SEARCH_API_BASE_URL,
-  baseURL: import.meta.env.VITE_SEARCH_API_URI,
+  baseURL: import.meta.env.VITE_SEARCH_API_URL,
   timeout: 120000, // 120 seconds for long hotel searches
   headers: {
     'Content-Type': 'application/json',
