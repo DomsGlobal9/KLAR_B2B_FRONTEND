@@ -4,12 +4,14 @@ import Toast, { ToastMessage } from './Toast';
 interface ToastContainerProps {
   toasts: ToastMessage[];
   onClose: (id: string) => void;
+  onRemove?: (id: string) => void;
   position?: 'top-right' | 'top-left' | 'top-center' | 'bottom-right' | 'bottom-left' | 'bottom-center';
 }
 
 const ToastContainer: React.FC<ToastContainerProps> = ({
   toasts,
   onClose,
+  onRemove,
   position = 'top-right',
 }) => {
   const getPositionStyles = () => {
@@ -31,6 +33,8 @@ const ToastContainer: React.FC<ToastContainerProps> = ({
     }
   };
 
+  const handleClose = onClose || onRemove || (() => { });
+
   if (toasts.length === 0) return null;
 
   return (
@@ -43,7 +47,7 @@ const ToastContainer: React.FC<ToastContainerProps> = ({
         style={{ pointerEvents: 'auto' }}
       >
         {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onClose={onClose} />
+          <Toast key={toast.id} toast={toast} onClose={handleClose} />
         ))}
       </div>
     </div>

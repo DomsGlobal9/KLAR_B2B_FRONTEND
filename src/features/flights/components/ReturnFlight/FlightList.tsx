@@ -11,7 +11,7 @@ interface FlightListProps {
   onViewDetails: (flight: Flight) => void;
   fromCode: string;
   toCode: string;
-  date: string;
+  date: string | undefined;
   isLoading?: boolean;
   onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
   isReturnFlight?: boolean;
@@ -30,7 +30,7 @@ export default function FlightList({
   date,
   isLoading = false,
   onFareRuleLoaded,
-  isReturnFlight = false // ✅ Default to false
+  isReturnFlight = false
 }: FlightListProps) {
 
   if (isLoading) {
@@ -58,7 +58,6 @@ export default function FlightList({
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div>
           <h2 className="text-lg font-bold text-gray-900">{title}</h2>
@@ -76,7 +75,6 @@ export default function FlightList({
         </div>
       </div>
 
-      {/* Flight Cards */}
       <div className="space-y-3">
         {flights.map((flight, index) => (
           <FlightCard
