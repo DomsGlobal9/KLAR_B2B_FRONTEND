@@ -52,12 +52,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [modalFlight, setModalFlight] = useState<Flight | null>(null);
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
-  const [totalOnwardFlights, setTotalOnwardFlights] = useState(0);
-  const [totalReturnFlights, setTotalReturnFlights] = useState(0);
   const [isBooking, setIsBooking] = useState(false);
   const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
+  const [totalOnwardFlights, setTotalOnwardFlights] = useState(0);
+  const [totalReturnFlights, setTotalReturnFlights] = useState(0);
   const [onwardNextCursor, setOnwardNextCursor] = useState<string | null>(null);
   const [returnNextCursor, setReturnNextCursor] = useState<string | null>(null);
   const [onwardHasMore, setOnwardHasMore] = useState(true);

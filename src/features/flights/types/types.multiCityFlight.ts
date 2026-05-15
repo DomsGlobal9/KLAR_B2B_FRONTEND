@@ -139,3 +139,43 @@ export interface MultiCityFlightResponse {
     };
   };
 }
+
+export interface InternationalFlightLeg {
+  legIndex: number;
+  flightKey: string;
+  airline: string;
+  airlineCode: string;
+  flightNumber: string;
+  cabinClass: string;
+  from: {
+    city: string;
+    airportCode: string;
+    time: string;
+    date: string;
+    day: string;
+  };
+  to: {
+    city: string;
+    airportCode: string;
+    time: string;
+    date: string;
+    day: string;
+  };
+  stops: number;
+  duration: string;
+  price: number;
+}
+
+export interface InternationalItinerary {
+  itineraryKey: string;
+  totalPrice: number;
+  legs: InternationalFlightLeg[];
+}
+
+export interface InternationalFlightsResponse {
+  success: boolean;
+  data: {
+    sessionId: string;
+    flights: InternationalItinerary[];
+  };
+}
