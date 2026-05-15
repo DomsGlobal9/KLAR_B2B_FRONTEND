@@ -99,13 +99,21 @@ export default function HotelSearchSection() {
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_1.2fr] gap-4">
                     <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full">
-                        {/* Always use HotelAutocomplete for DB-backed search as requested */}
-                        <HotelAutocomplete
-                            value={hotelLocation}
-                            onChange={handleAutocompleteChange}
-                            placeholder="e.g. Goa, Taj Palace"
-                            className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
-                        />
+                        {config.dashboardSearchEnabled ? (
+                            <HotelAutocomplete
+                                value={hotelLocation}
+                                onChange={handleAutocompleteChange}
+                                placeholder="e.g. Goa, Taj Palace"
+                                className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
+                            />
+                        ) : (
+                            <DestinationAutocomplete
+                                value={hotelLocation}
+                                onChange={handleAutocompleteChange}
+                                placeholder="e.g. Goa, Taj Palace"
+                                className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full pl-11 pr-4 rounded-xl"
+                            />
+                        )}
                     </div>
 
                     <div className={inputWrapperClass}>
