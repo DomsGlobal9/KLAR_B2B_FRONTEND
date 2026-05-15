@@ -92,9 +92,8 @@ export default function FlightFilterSidebar({
             }
 
             if (response.success === true) {
-                // Check if response contains roundTrips (international combo)
                 if (response.data?.flights?.roundTrips) {
-                    // International combo flights
+
                     onFilterChange({
                         type: 'international',
                         data: {

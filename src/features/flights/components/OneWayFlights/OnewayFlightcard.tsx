@@ -141,8 +141,6 @@ const handleDisplayFare = async () => {
     console.log('Calling fare API with payload:', payload);
 
     const response = await getOnewayFareDetails(payload);
-    
-    console.log('Fare API response:', response);
 
     if (response && response.success === false) {
       console.error('Fare API returned error:', response.message);

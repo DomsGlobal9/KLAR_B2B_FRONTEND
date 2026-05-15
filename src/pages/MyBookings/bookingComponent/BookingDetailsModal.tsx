@@ -164,11 +164,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                 cancellationRequestData.trips = trips;
             }
 
-            console.log('5. Final Request Data:', JSON.stringify(cancellationRequestData, null, 2));
-
-            const response = await confirmCancellation(bookingId, cancellationRequestData);
-            console.log('6. API Response:', response);
-
             setShowCancellationCharges(false);
             onCancelSuccess(booking?.bookingId);
             alert('Booking cancelled successfully!');

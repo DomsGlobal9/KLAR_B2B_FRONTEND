@@ -3,7 +3,7 @@ import { InternationalItinerary } from '../../types/types.multiCityFlight';
 import InternationalMultiFlightComboCard from './InternationalMultiFlightComboCard';
 
 
-interface InternationalComboListProps {
+interface InternationalMultiFLightComboListProps {
     itineraries: InternationalItinerary[];
     selectedItinerary: InternationalItinerary | null;
     onSelectItinerary: (itinerary: InternationalItinerary) => void;
@@ -13,7 +13,7 @@ interface InternationalComboListProps {
     isReturnFlightSearch?: boolean;
 }
 
-export default function InternationalComboList({
+export default function InternationalMultiFlightComboList({
     itineraries,
     selectedItinerary,
     onSelectItinerary,
@@ -21,7 +21,7 @@ export default function InternationalComboList({
     onFareRuleLoaded,
     isLoading = false,
     isReturnFlightSearch = false
-}: InternationalComboListProps) {
+}: InternationalMultiFLightComboListProps) {
     if (isLoading) {
         return (
             <div className="bg-white rounded-xl border border-gray-200 p-8">

@@ -225,8 +225,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       console.log("Sending cancel charge payload:", cancellationPayload);
 
       const response = await cancelCharge(cancellationPayload);
-      console.log("Cancel charge API response:", response);
-
       const responseData = response?.data || response;
 
       if (responseData?.success === false && responseData?.errors && responseData.errors.length > 0) {
@@ -241,7 +239,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
           remarks: remarks.trim(),
           selectedTravellers: selectedTravellers,
           bookingDetails: finalBookingDetails,
-          cancellationPayload: cancellationPayload // Pass the payload
+          cancellationPayload: cancellationPayload 
         });
         return;
       }
@@ -251,7 +249,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         remarks: remarks.trim(),
         selectedTravellers: selectedTravellers,
         bookingDetails: finalBookingDetails,
-        cancellationPayload: cancellationPayload // Pass the payload
+        cancellationPayload: cancellationPayload 
       });
 
     } catch (err: any) {

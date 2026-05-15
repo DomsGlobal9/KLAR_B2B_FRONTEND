@@ -166,8 +166,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       const response = await searchReturnFlights(payload);
       sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
 
-      console.log('API Response:', JSON.stringify(response, null, 2));
-
       if (response && response.success !== false) {
 
         if (response?.data?.flights?.roundTrips && response.data.flights.roundTrips.length > 0) {
@@ -215,8 +213,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             setOnwardFlights(onwardFlightsList);
             setReturnFlights(returnFlightsList);
             setFlightType('domestic');
-            console.log('Setting onward flights:', onwardFlightsList.length);
-            console.log('Setting return flights:', returnFlightsList.length);
           }
 
           setTotalOnwardFlights(onwardFlightsList.length);
