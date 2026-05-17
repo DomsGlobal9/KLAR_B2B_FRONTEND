@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, ReactNode, useCallback, useRef } 
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { RootState } from '../../../app/store';
+import { persistor } from '../../../app/store';
 import { logout as reduxLogout } from '../../../features/authentication/authSlice';
 import API from '../../../api/api';
 import { tokenStore } from '../../../utils/tokenStore';
@@ -41,17 +42,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     //     }
     // }, [isSuccess, user, token, navigate]);
 
+    const clearAllAuthState = () => {
+        // 1. Clear Redux state
+        dispatch(reduxLogout());
+        // 2. Purge redux-persist so the old user's token is not rehydrated on next load
+        persistor.purge();
+        // 3. Clear all possible token storage locations
+        localStorage.removeItem('token');
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('userId');
+        sessionStorage.removeItem('token');
+        sessionStorage.removeItem('authToken');
+        sessionStorage.removeItem('redirectPath');
+        // 4. Clear tokenStore in-memory
+        tokenStore.setToken(null);
+    };
+
     const logout = async () => {
         try {
             await API.post('/user/auth/logout');
-            localStorage.removeItem('token'); // Clear token for API interceptors
-            dispatch(reduxLogout());
-            navigate('/b2b'); // Redirect to login after logout
         } catch (error) {
-            console.error('Logout failed:', error);
-            localStorage.removeItem('token');
-            dispatch(reduxLogout());
-            navigate('/b2b');
+            console.error('Logout API call failed (continuing anyway):', error);
+        } finally {
+            clearAllAuthState();
+            // Hard redirect so no stale in-memory state remains
+            window.location.href = '/b2b';
         }
     };
 

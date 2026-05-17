@@ -11,6 +11,7 @@ import type {
 
 const api = axios.create({
   baseURL: SEARCH_API_BASE_URL,
+  timeout: 120000, // 120 seconds for long hotel searches
   headers: {
     'Content-Type': 'application/json',
   },
@@ -71,16 +72,49 @@ export const searchDestinations = async (): Promise<Destination[]> => {
   return destinationsPromise;
 };
 
+let popularDestinationsPromise: Promise<HotelSuggestion[]> | null = null;
+
+/**
+ * Get popular destinations from DB
+ */
+export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
+  if (popularDestinationsPromise) {
+    return popularDestinationsPromise;
+  }
+
+  popularDestinationsPromise = (async () => {
+    try {
+      const response = await api.get(HOTEL_API_ENDPOINTS.POPULAR_DESTINATIONS);
+      return response.data.body || [];
+    } catch (error) {
+      console.error('Error fetching popular destinations:', error);
+      popularDestinationsPromise = null;
+      return [];
+    }
+  })();
+
+  return popularDestinationsPromise;
+};
+
 /**
  * Search for hotel and destination suggestions
  */
-export const getHotelSuggestions = async (query: string): Promise<HotelSuggestion[]> => {
+export const getHotelSuggestions = async (query: string, signal?: AbortSignal): Promise<HotelSuggestion[]> => {
   if (!query || query.length < 2) return [];
 
   try {
-    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`);
-    return response.data.body || [];
+    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`, {
+      signal
+    });
+    const results = response.data.body || [];
+    return results.map((item: any) => ({
+      ...item,
+      name: item.name || item.label || '',
+    }));
   } catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     console.error('Error fetching hotel suggestions:', error);
     return [];
   }
@@ -97,6 +131,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       checkout: params.checkout,
       countryCode: params.countryCode || 'IN',
       currency: params.currency || 'INR',
+      pageNo: params.pageNo || 1,
       rooms: params.rooms.map((room: any) => ({
         adults: room.Adults || room.adults || 2,
         children: room.Children || room.children || 0,
@@ -107,7 +142,6 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     // Check if we already have an active search for these normalized parameters
     const paramKey = JSON.stringify(searchPayload);
     if (activeSearchPromise && activeSearchParams === paramKey) {
-      console.log('🏨 Returning active search promise (pre-fetched or concurrent)');
       return activeSearchPromise;
     }
 
@@ -124,8 +158,9 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         // Map Unified API fields to our frontend Hotel interface
         const hotels = hotelsData.map((hotel: any) => {
           // Robust field mapping to handle multiple backend formats
-          const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || '';
-          const name = hotel.name || hotel.propertyName || hotel.PropertyName || 'Hotel Name';
+          // hotelId is the primary key from our Unified API
+          const id = hotel.hotelId || hotel.propertyId || hotel.PropertyId || hotel.tjHotelId || '';
+          const name = hotel.name || hotel.propertyName || hotel.PropertyName || '';
           const address = hotel.address || hotel.street || '';
           const rating = hotel.starRating || parseFloat(hotel.categoryCode) || 0;
           const price = hotel.price || hotel.minPrice || 0;
@@ -147,7 +182,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             source: hotel.source,
             isRefundable: hotel.isRefundable,
             mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
-            cancellationPolicy: hotel.isRefundable ? "NOR - Free Cancellation" : "NFR - Non-Refundable",
+            cancellationPolicy: hotel.isRefundable ? "Free Cancellation" : "Non-Refundable",
             longitude: hotel.longitude,
             latitude: hotel.latitude,
             // Retain legacy fields if components blindly expect them
@@ -163,8 +198,11 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             badges: [],
             description: hotel.description || '',
             allotment: hotel.allotment,
-            hotelSegment: 'Hotel',
-            hotelSegments: ['Hotel'],
+            hotelSegment: hotel.hotelSegment || hotel.accTypeDesc || hotel.accMultiDesc || 'Hotel',
+            hotelSegments: [hotel.hotelSegment || hotel.accTypeDesc || 'Hotel'].filter(Boolean),
+            accTypeDesc: hotel.accTypeDesc,
+            accMultiDesc: hotel.accMultiDesc,
+            accomodationType: hotel.accomodationType,
             hotelBoards: hotel.hotelBoard || [hotel.mealBasis].filter(Boolean),
             rateComments: '',
             checkInTime: '',
@@ -177,7 +215,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
         const result = {
           hotels,
           meta: response.data.meta,
-          total: hotels.length,
+          total: response.data.total || hotels.length,
         };
 
         return result;
@@ -201,14 +239,33 @@ export const flattenFacilities = (hotelFacility?: any[]): string[] | null => {
   if (!hotelFacility || !Array.isArray(hotelFacility)) return null;
 
   const amenities: string[] = [];
+  const addAmenity = (val: any) => {
+    if (typeof val === 'string' && val.trim().startsWith('[')) {
+      try {
+        const parsed = JSON.parse(val);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(p => {
+            if (p && typeof p === 'string') amenities.push(p.trim());
+          });
+          return;
+        }
+      } catch (e) { }
+    }
+    if (val && typeof val === 'string') {
+      amenities.push(val.trim());
+    }
+  };
+
   hotelFacility.forEach((group: any) => {
     if (group.facilityInfo && Array.isArray(group.facilityInfo)) {
       group.facilityInfo.forEach((info: any) => {
         const name = info.facilityName || info.name || info.description;
-        if (name) amenities.push(name);
+        addAmenity(name);
       });
     } else if (group.facilityName) {
-      amenities.push(group.facilityName);
+      addAmenity(group.facilityName);
+    } else if (typeof group === 'string') {
+      addAmenity(group);
     }
   });
 
@@ -332,11 +389,13 @@ export const getHotelProducts = async (
       childrenAges?: number[];
     }>;
     destinationCode?: string;
+    correlationId?: string;
   },
 ): Promise<HotelProductResponse> => {
   const payload = {
     PropertyId: propertyId,
     destinationCode: params.destinationCode,
+    correlationId: params.correlationId,
     ...params,
     Rooms: params.Rooms.map((room) => ({
       NumberOfRoom: room.numberOfRoom || 1,

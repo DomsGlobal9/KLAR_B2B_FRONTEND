@@ -10,26 +10,30 @@ const __dirname = path.dirname(__filename);
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // esbuild: {
-  //   drop: ['console', 'debugger'],
-  // },
+  esbuild: {
+    drop: ['console', 'debugger'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
+  /*
   server: {
     proxy: {
       // Hotel search service — port 5012
-      '/api/search': {
+      '/destinations': {
         target: 'http://localhost:5012',
         changeOrigin: true,
+        proxyTimeout: 120000, // 120 seconds
+        timeout: 120000,
       },
       // Hotel booking service — port 5013
-      '/api/booking': {
+      '/hotels': {
         target: 'http://localhost:5013',
         changeOrigin: true,
       },
     },
   },
+  */
 });

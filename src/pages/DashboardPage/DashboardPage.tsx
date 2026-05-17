@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import FlightsContent from '../../features/flights/components/FlightsContent';
 import HotelsContent from '../../features/hotels/components/HotelsContent';
 import VisaContent from '../../features/visa/components/VisaContent';
+import CabsContent from '../../features/cabs/components/CabsContent';
 import DashboardSearchCard from '../../components/DashboardComponents/DashboardSearchCard/index';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User } from 'lucide-react';
@@ -157,6 +158,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
         {activeTab === 'flights' && <FlightsContent />}
         {activeTab === 'hotels' && <HotelsContent />}
         {activeTab === 'visa' && <VisaContent />}
+        {activeTab === 'cabs' && <CabsContent />}
       </div>
     </div>
 

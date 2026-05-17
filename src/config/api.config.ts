@@ -51,6 +51,7 @@ export const API_ENDPOINTS = {
 
 export const HOTEL_API_ENDPOINTS = {
   DESTINATIONS: '/api/search/destinations',
+  POPULAR_DESTINATIONS: '/api/search/destinations/popular',
   SEARCH: '/api/search/hotels/search',
   SUGGESTIONS: '/api/search/hotels/suggestions',
   PRODUCTS: (id: string) => `/api/search/hotels/${id}/products`,
@@ -60,6 +61,7 @@ export const BOOKING_API_ENDPOINTS = {
   SPECIAL_REQUESTS: '/api/booking/special-requests',
   PRECHECK: '/api/booking/precheck',
   COMMIT: '/api/booking/commit',
+  AMEND_POLICY: '/api/booking/amend/policy',
   CANCEL: '/api/booking/cancel',
   CREATE: '/api/booking/bookings',
   LIST: '/api/booking/bookings',
