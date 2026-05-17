@@ -303,7 +303,7 @@ export default function PriceInformation({
                 )}
 
                 {/* Hold Booking Checkbox */}
-                <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                {/* <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
                     <input
                         type="checkbox"
                         checked={holdBooking}
@@ -316,7 +316,7 @@ export default function PriceInformation({
                             Confirm booking without immediate payment. Payment can be completed later.
                         </p>
                     </div>
-                </label>
+                </label> */}
 
                 <button
                     onClick={handleContinue}
