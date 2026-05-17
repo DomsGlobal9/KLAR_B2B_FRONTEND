@@ -1,8 +1,8 @@
 import { Plane, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
 import { InternationalItinerary, InternationalFlightLeg } from '../../types/types.multiCityFlight';
 import { useState } from 'react';
-import { getReturnFareDetails } from '@/api/flightService.api';
-import ReturnFareDetailsCard from '../ReturnFlight/ReturnFareDetailsCard';
+import { getMultiCityFareDetails } from '@/api/flightService.api';
+import InternationalMultiFareDetailsCard from './InternationalMultiFareDetailsCard';
 
 interface InternationalMultiFlightComboCardProps {
     itinerary: InternationalItinerary;
@@ -18,8 +18,7 @@ export default function InternationalMultiFlightComboCard({
     isSelected,
     onSelect,
     onDeselect,
-    onFareRuleLoaded,
-    isReturnFlightSearch = false
+    onFareRuleLoaded
 }: InternationalMultiFlightComboCardProps) {
     const [showFareDetailsPopup, setShowFareDetailsPopup] = useState(false);
     const [flightDetailsData, setFlightDetailsData] = useState<any>(null);
@@ -42,7 +41,6 @@ export default function InternationalMultiFlightComboCard({
 
     const formatDate = (dateStr: string) => {
         if (!dateStr) return 'N/A';
-        // Handle format like "25-Oct-26"
         const parts = dateStr.split('-');
         if (parts.length === 3) {
             return `${parts[0]} ${parts[1]} ${parts[2]}`;
@@ -55,7 +53,6 @@ export default function InternationalMultiFlightComboCard({
         const airlineLogo = getAirlineLogo(leg.airlineCode);
         const duration = leg.duration;
         const stops = leg.stops;
-
         const hasMultipleSegments = leg.flightKey.split('-').length > 2;
 
         return (
@@ -119,7 +116,6 @@ export default function InternationalMultiFlightComboCard({
                     )}
                 </div>
 
-                {/* Expanded view for multi-segment flights */}
                 {isExpanded && hasMultipleSegments && (
                     <div className="bg-gray-50 p-4 border-t border-gray-100">
                         <p className="text-xs font-semibold text-gray-600 mb-2">Flight Segments:</p>
@@ -143,8 +139,6 @@ export default function InternationalMultiFlightComboCard({
             setFlightDetailsData(null);
             setFareSelectionError(null);
         } else {
-            // For international flights, we need to get fare details for the first leg
-            // In a real scenario, you might need to get fare details for all legs or a specific one
             await loadFareDetailsForLeg(0);
         }
     };
@@ -155,7 +149,7 @@ export default function InternationalMultiFlightComboCard({
         setSelectedLegIndex(legIndex);
 
         try {
-            const sessionId = sessionStorage.getItem('returnFlightSessionId');
+            const sessionId = sessionStorage.getItem('multiCitySessionId');
             const leg = legs[legIndex];
 
             if (!sessionId || !leg) {
@@ -164,31 +158,31 @@ export default function InternationalMultiFlightComboCard({
                 return;
             }
 
-            // Use the first part of flightKey as segmentId if it contains multiple segments
-            const flightKeyParts = leg.flightKey.split('-');
-            const segmentId = flightKeyParts[0] || leg.flightKey;
+            const legIndices = legs.map((_, idx) => idx);
 
-            const fareDetailsResponse = await getReturnFareDetails({
+            const fareDetailsResponse = await getMultiCityFareDetails({
                 sessionId,
-                flightKey: segmentId,
-                segment: 'ONWARD'
+                legIndex: legIndices,
+                flightKey: leg.flightKey
             });
 
             if (fareDetailsResponse?.success !== false && fareDetailsResponse?.data) {
                 setFlightDetailsData({
                     data: fareDetailsResponse.data,
-                    flightType: 'departure',
-                    flight: leg
+                    flightType: 'multiCity',
+                    flight: leg,
+                    itinerary: itinerary
                 });
                 setShowFareDetailsPopup(true);
-                onSelect();
+                // Don't call onSelect yet - wait for fare confirmation
             } else {
                 setFareSelectionError(
                     fareDetailsResponse?.message || 'Unable to load fare details. Please try again.'
                 );
                 onDeselect();
             }
-        } catch {
+        } catch (error: any) {
+            console.error('Error loading fare details:', error);
             setFareSelectionError('Flight not found, search another.');
             onDeselect();
         } finally {
@@ -203,10 +197,51 @@ export default function InternationalMultiFlightComboCard({
     };
 
     const handleConfirmFare = (selectedFareId: string, selectedFareDetails: any) => {
+        // Store the selected fare in sessionStorage
+        const fromCode = legs[0]?.from?.airportCode || '';
+        const toCode = legs[0]?.to?.airportCode || '';
+        const fromCity = legs[0]?.from?.city || '';
+        const toCity = legs[0]?.to?.city || '';
+
+        const selection = {
+            fromLocation: { code: fromCode, city: fromCity },
+            toLocation: { code: toCode, city: toCity },
+            selectedFareId: selectedFareId,
+            fareType: selectedFareDetails?.FareIdentifierType || 'STANDARD',
+            totalFare: selectedFareDetails?.FareDetails?.AdultFare?.FareComponents?.TotalFare || totalPrice,
+            currency: 'INR',
+            itinerary: itinerary,
+            selectedFareDetails: selectedFareDetails
+        };
+
+        // Get existing selections
+        const existingSelections = sessionStorage.getItem('selectedMultiCityFares');
+        let selections = existingSelections ? JSON.parse(existingSelections) : [];
+
+        // Remove any existing selection for this route
+        selections = selections.filter((s: any) =>
+            !(s.fromLocation?.code === fromCode && s.toLocation?.code === toCode)
+        );
+
+        selections.push(selection);
+
+        // Store back to sessionStorage
+        sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
+
+        // Store just the fare IDs
+        const fareIds = selections.map((s: any) => s.selectedFareId);
+        sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
+
+        // Dispatch event to notify other components
+        window.dispatchEvent(new Event('selectedFaresUpdated'));
+        window.dispatchEvent(new CustomEvent('fareIdsUpdated', { detail: fareIds }));
+
         if (onFareRuleLoaded) {
-            onFareRuleLoaded(selectedFareDetails, 'departure', selectedFareId);
-            sessionStorage.setItem('selectedDepartureFareId', selectedFareId);
+            onFareRuleLoaded(selectedFareDetails, 'multiCity', selectedFareId);
         }
+
+        // Now call onSelect to mark as selected
+        onSelect();
         setShowFareDetailsPopup(false);
         setFlightDetailsData(null);
     };
@@ -257,8 +292,8 @@ export default function InternationalMultiFlightComboCard({
                         onClick={handleSelectClick}
                         disabled={isLoadingFareOptions}
                         className={`w-full py-2.5 rounded-lg font-medium text-sm transition-all ${isSelected
-                                ? 'bg-gray-900 text-white hover:bg-gray-800'
-                                : 'bg-blue-600 text-white hover:bg-blue-700'
+                            ? 'bg-gray-900 text-white hover:bg-gray-800'
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
                             } ${isLoadingFareOptions ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                         {isLoadingFareOptions ? (
@@ -273,12 +308,20 @@ export default function InternationalMultiFlightComboCard({
                 </div>
             </div>
 
-            {showFareDetailsPopup && flightDetailsData && isReturnFlightSearch && (
-                <ReturnFareDetailsCard
-                    fare={flightDetailsData}
+            {showFareDetailsPopup && flightDetailsData && (
+                <InternationalMultiFareDetailsCard
+                    isOpen={showFareDetailsPopup}
                     onClose={handleClosePopup}
+                    flightDetails={flightDetailsData}
                     onConfirm={handleConfirmFare}
-                    flightType="departure"
+                    fromLocation={{
+                        code: legs[0]?.from?.airportCode || '',
+                        city: legs[0]?.from?.city || ''
+                    }}
+                    toLocation={{
+                        code: legs[0]?.to?.airportCode || '',
+                        city: legs[0]?.to?.city || ''
+                    }}
                 />
             )}
         </>

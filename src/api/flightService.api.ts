@@ -382,7 +382,6 @@ export const cancelCharge = async (payload: {
   }
 };
 
-
 export const cancelSubmit = async (payload: {
   bookingId: string;
   remarks: string;

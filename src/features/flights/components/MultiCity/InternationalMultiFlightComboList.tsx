@@ -1,4 +1,4 @@
-import { Plane, Loader2 } from 'lucide-react';
+import { Plane } from 'lucide-react';
 import { InternationalItinerary } from '../../types/types.multiCityFlight';
 import InternationalMultiFlightComboCard from './InternationalMultiFlightComboCard';
 
@@ -19,19 +19,8 @@ export default function InternationalMultiFlightComboList({
     onSelectItinerary,
     onDeselectItinerary,
     onFareRuleLoaded,
-    isLoading = false,
     isReturnFlightSearch = false
 }: InternationalMultiFLightComboListProps) {
-    if (isLoading) {
-        return (
-            <div className="bg-white rounded-xl border border-gray-200 p-8">
-                <div className="flex flex-col items-center justify-center">
-                    <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
-                    <p className="text-gray-500">Loading flight itineraries...</p>
-                </div>
-            </div>
-        );
-    }
 
     if (!itineraries || itineraries.length === 0) {
         return (

@@ -92,8 +92,16 @@ export default function FlightFilterSidebar({
             }
 
             if (response.success === true) {
-                if (response.data?.flights?.roundTrips) {
-
+                if (response.data?.flights && Array.isArray(response.data.flights) && response.data.flights[0]?.itineraryKey) {
+                    onFilterChange({
+                        type: 'international',
+                        data: {
+                            itineraries: response.data.flights,
+                            sessionId: response.data.sessionId
+                        }
+                    });
+                    console.log(`Reset filters, found ${response.data.flights.length} international itineraries`);
+                } else if (response.data?.flights?.roundTrips) {
                     onFilterChange({
                         type: 'international',
                         data: {
@@ -103,7 +111,6 @@ export default function FlightFilterSidebar({
                     });
                     console.log(`Reset filters, found ${response.data.flights.roundTrips.length} international combinations`);
                 } else if (flightType === 'return') {
-                    // Domestic return flights
                     onFilterChange({
                         type: 'domestic',
                         data: {
@@ -212,9 +219,16 @@ export default function FlightFilterSidebar({
             }
 
             if (response.success === true) {
-                // Check if response contains roundTrips (international combo)
-                if (response.data?.flights?.roundTrips) {
-                    // International combo flights
+                if (response.data?.flights && Array.isArray(response.data.flights) && response.data.flights[0]?.itineraryKey) {
+                    onFilterChange({
+                        type: 'international',
+                        data: {
+                            itineraries: response.data.flights,
+                            sessionId: response.data.sessionId
+                        }
+                    });
+                    console.log(`Applied filters, found ${response.data.flights.length} international itineraries`);
+                } else if (response.data?.flights?.roundTrips) {
                     onFilterChange({
                         type: 'international',
                         data: {
@@ -224,7 +238,6 @@ export default function FlightFilterSidebar({
                     });
                     console.log(`Applied filters, found ${response.data.flights.roundTrips.length} international combinations`);
                 } else if (flightType === 'return') {
-                    // Domestic return flights
                     onFilterChange({
                         type: 'domestic',
                         data: {
@@ -264,7 +277,6 @@ export default function FlightFilterSidebar({
                 </button>
             </div>
 
-            {/* Sort By Section */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('sortBy')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Sort By</span>
@@ -343,7 +355,6 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* Stops Section */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('stops')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Stops</span>
@@ -367,7 +378,6 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* Price Range Section */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('priceRange')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Price Range</span>
@@ -393,7 +403,6 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* Arrival Time Section */}
             <div className="mb-6">
                 <button onClick={() => toggleSection('arrivalTime')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Arrival Time</span>

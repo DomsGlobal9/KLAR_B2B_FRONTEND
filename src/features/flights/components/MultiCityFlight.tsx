@@ -52,9 +52,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [searchPayload, setSearchPayload] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  /**
-   * International flight states
-   */
   const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
   const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
   const [isInternationalFlight, setIsInternationalFlight] = useState(false);
@@ -917,13 +914,28 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full">
         <div className="flex gap-6">
-          {/* LEFT COLUMN - Filter Sidebar */}
           <div className="w-80 flex-shrink-0">
             <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
               <FlightFilterSidebar
                 searchQuery={searchPayload?.searchQuery || searchPayload}
-
                 onFilterChange={(filteredResponse) => {
+                  if (filteredResponse?.type === 'international') {
+                    if (filteredResponse.data?.itineraries) {
+                      setInternationalItineraries(filteredResponse.data.itineraries);
+                      setIsInternationalFlight(true);
+                      setSelectedInternationalItinerary(null);
+                      setSelectedFlights(new Map());
+                      return;
+                    }
+                    if (filteredResponse.data?.roundTrips) {
+                      setInternationalItineraries(filteredResponse.data.roundTrips);
+                      setIsInternationalFlight(true);
+                      setSelectedInternationalItinerary(null);
+                      setSelectedFlights(new Map());
+                      return;
+                    }
+                  }
+
                   if (isInternationalFlight) return;
 
                   let flightsByLeg = new Map<number, FlightOption[]>();
@@ -1076,21 +1088,17 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                     }
                   }
                 }}
-
                 onLoadingChange={(isLoading) => {
                   setIsLoading(isLoading);
                 }}
-
                 onError={(error) => {
                   console.error('Filter error:', error);
                 }}
-
                 flightType="multicity"
               />
             </div>
           </div>
 
-          {/* RIGHT COLUMN - Content */}
           <div className="flex-1 min-w-0">
             <div className="max-h-[calc(100vh-8rem)] overflow-y-auto pr-2 scrollbar-hide">
               {!isInternationalFlight && segments.length > 0 && (
@@ -1155,7 +1163,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         </div>
       </div>
 
-      {shouldShowBookingButton && (
+      {/* {shouldShowBookingButton && (
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div>
@@ -1173,7 +1181,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             </button>
           </div>
         </div>
-      )}
+      )} */}
 
       {showFareOptionsModal && modalFlight && !isInternationalFlight && (
         <FareOptionsModal
