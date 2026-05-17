@@ -14,6 +14,21 @@ interface InternationalReturnFlightComboCardProps {
     isReturnFlightSearch?: boolean;
 }
 
+interface DisplayFlightData {
+    airlineCode: string;
+    airlineName: string;
+    flightNumber: string;
+    departureTime: string;
+    departureAirportCode: string;
+    departureCity: string;
+    arrivalTime: string;
+    arrivalAirportCode: string;
+    arrivalCity: string;
+    duration: string;
+    stops: number;
+    stopsText: string;
+}
+
 export default function InternationalReturnFlightComboCard({
     comboFlight,
     isSelected,
@@ -32,8 +47,40 @@ export default function InternationalReturnFlightComboCard({
     const onward = comboFlight.onward;
     const returnFlight = comboFlight.return;
 
+    // Create display data object for onward flight
+    const onwardDisplayData: DisplayFlightData = {
+        airlineCode: onward.airlineCode || 'Unknown',
+        airlineName: onward.airline || 'Unknown Airline',
+        flightNumber: onward.flightNumber || 'Unknown',
+        departureTime: onward.departure?.time || '--:--',
+        departureAirportCode: onward.departure?.airportCode || 'Unknown',
+        departureCity: onward.departure?.city || onward.departure?.airport || 'Unknown',
+        arrivalTime: onward.arrival?.time || '--:--',
+        arrivalAirportCode: onward.arrival?.airportCode || 'Unknown',
+        arrivalCity: onward.arrival?.city || onward.arrival?.airport || 'Unknown',
+        duration: onward.duration || 'Unknown',
+        stops: onward.stops ?? 0,
+        stopsText: onward.stops === 0 ? 'Non-stop' : `${onward.stops} Stop${onward.stops > 1 ? 's' : ''}`
+    };
+
+    // Create display data object for return flight
+    const returnDisplayData: DisplayFlightData = {
+        airlineCode: returnFlight.airlineCode || 'Unknown',
+        airlineName: returnFlight.airline || 'Unknown Airline',
+        flightNumber: returnFlight.flightNumber || 'Unknown',
+        departureTime: returnFlight.departure?.time || '--:--',
+        departureAirportCode: returnFlight.departure?.airportCode || 'Unknown',
+        departureCity: returnFlight.departure?.city || returnFlight.departure?.airport || 'Unknown',
+        arrivalTime: returnFlight.arrival?.time || '--:--',
+        arrivalAirportCode: returnFlight.arrival?.airportCode || 'Unknown',
+        arrivalCity: returnFlight.arrival?.city || returnFlight.arrival?.airport || 'Unknown',
+        duration: returnFlight.duration || 'Unknown',
+        stops: returnFlight.stops ?? 0,
+        stopsText: returnFlight.stops === 0 ? 'Non-stop' : `${returnFlight.stops} Stop${returnFlight.stops > 1 ? 's' : ''}`
+    };
+
     const getAirlineLogo = (airlineCode: string) => {
-        if (!airlineCode) return null;
+        if (!airlineCode || airlineCode === 'Unknown') return null;
         return `/airline-logos/${airlineCode}.png`;
     };
 
@@ -113,11 +160,8 @@ export default function InternationalReturnFlightComboCard({
         setFlightDetails(null);
     };
 
-    const onwardAirlineCode = onward.airlineCode || '';
-    const onwardAirlineLogo = getAirlineLogo(onwardAirlineCode);
-    const returnAirlineCode = returnFlight.airlineCode || '';
-    const returnAirlineLogo = getAirlineLogo(returnAirlineCode);
-
+    const onwardAirlineLogo = getAirlineLogo(onwardDisplayData.airlineCode);
+    const returnAirlineLogo = getAirlineLogo(returnDisplayData.airlineCode);
     const isFareSelected = !!selectedFareId;
 
     return (
@@ -143,27 +187,29 @@ export default function InternationalReturnFlightComboCard({
                     </div>
 
                     <div className="space-y-4">
+                        {/* Onward Flight */}
                         <div className="flex items-center gap-3">
                             <div className="flex-shrink-0 text-center w-12">
                                 <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center mx-auto">
                                     {onwardAirlineLogo ? (
-                                        <img src={onwardAirlineLogo} alt={onward.airline} className="w-5 h-5 object-contain" />
+                                        <img src={onwardAirlineLogo} alt={onwardDisplayData.airlineName} className="w-5 h-5 object-contain" />
                                     ) : (
                                         <Plane className="w-4 h-4 text-blue-600" />
                                     )}
                                 </div>
-                                <p className="text-xs font-semibold text-blue-600 mt-0.5">{onward.airlineCode}</p>
+                                <p className="text-xs font-semibold text-blue-600 mt-0.5">{onwardDisplayData.airlineCode}</p>
+                                <p className="text-xs text-gray-500 mt-0.5">{onwardDisplayData.flightNumber}</p>
                             </div>
 
                             <div className="flex-1">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-lg font-bold text-gray-900">{onward.departure?.time || '--:--'}</p>
-                                        <p className="text-sm font-medium text-gray-900">{onward.departure?.airportCode || 'N/A'}</p>
-                                        <p className="text-xs text-gray-500">{onward.departure?.city || 'N/A'}</p>
+                                        <p className="text-lg font-bold text-gray-900">{onwardDisplayData.departureTime}</p>
+                                        <p className="text-sm font-medium text-gray-900">{onwardDisplayData.departureAirportCode}</p>
+                                        <p className="text-xs text-gray-500">{onwardDisplayData.departureCity}</p>
                                     </div>
                                     <div className="flex flex-col items-center px-3">
-                                        <p className="text-xs text-gray-500">{onward.duration}</p>
+                                        <p className="text-xs text-gray-500">{onwardDisplayData.duration}</p>
                                         <div className="relative w-16 my-1">
                                             <div className="w-full h-px bg-gray-300" />
                                             <div className="absolute -top-1.5 left-1/2 transform -translate-x-1/2">
@@ -171,45 +217,48 @@ export default function InternationalReturnFlightComboCard({
                                             </div>
                                         </div>
                                         <p className="text-xs text-blue-600 font-medium">
-                                            {onward.stops === 0 ? 'Non-stop' : `${onward.stops} Stop${onward.stops > 1 ? 's' : ''}`}
+                                            {onwardDisplayData.stopsText}
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-lg font-bold text-gray-900">{onward.arrival?.time || '--:--'}</p>
-                                        <p className="text-sm font-medium text-gray-900">{onward.arrival?.airportCode || 'N/A'}</p>
-                                        <p className="text-xs text-gray-500">{onward.arrival?.city || 'N/A'}</p>
+                                        <p className="text-lg font-bold text-gray-900">{onwardDisplayData.arrivalTime}</p>
+                                        <p className="text-sm font-medium text-gray-900">{onwardDisplayData.arrivalAirportCode}</p>
+                                        <p className="text-xs text-gray-500">{onwardDisplayData.arrivalCity}</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
+                        {/* Return Divider */}
                         <div className="flex items-center justify-center">
                             <div className="w-full border-t border-gray-200" />
                             <span className="px-3 text-xs text-gray-400 bg-white">Return</span>
                             <div className="w-full border-t border-gray-200" />
                         </div>
 
+                        {/* Return Flight */}
                         <div className="flex items-center gap-3">
                             <div className="flex-shrink-0 text-center w-12">
                                 <div className="w-8 h-8 bg-green-50 rounded-full flex items-center justify-center mx-auto">
                                     {returnAirlineLogo ? (
-                                        <img src={returnAirlineLogo} alt={returnFlight.airline} className="w-5 h-5 object-contain" />
+                                        <img src={returnAirlineLogo} alt={returnDisplayData.airlineName} className="w-5 h-5 object-contain" />
                                     ) : (
                                         <Plane className="w-4 h-4 text-green-600" />
                                     )}
                                 </div>
-                                <p className="text-xs font-semibold text-green-600 mt-0.5">{returnFlight.airlineCode}</p>
+                                <p className="text-xs font-semibold text-green-600 mt-0.5">{returnDisplayData.airlineCode}</p>
+                                <p className="text-xs text-gray-500 mt-0.5">{returnDisplayData.flightNumber}</p>
                             </div>
 
                             <div className="flex-1">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-lg font-bold text-gray-900">{returnFlight.departure?.time || '--:--'}</p>
-                                        <p className="text-sm font-medium text-gray-900">{returnFlight.departure?.airportCode || 'N/A'}</p>
-                                        <p className="text-xs text-gray-500">{returnFlight.departure?.city || 'N/A'}</p>
+                                        <p className="text-lg font-bold text-gray-900">{returnDisplayData.departureTime}</p>
+                                        <p className="text-sm font-medium text-gray-900">{returnDisplayData.departureAirportCode}</p>
+                                        <p className="text-xs text-gray-500">{returnDisplayData.departureCity}</p>
                                     </div>
                                     <div className="flex flex-col items-center px-3">
-                                        <p className="text-xs text-gray-500">{returnFlight.duration}</p>
+                                        <p className="text-xs text-gray-500">{returnDisplayData.duration}</p>
                                         <div className="relative w-16 my-1">
                                             <div className="w-full h-px bg-gray-300" />
                                             <div className="absolute -top-1.5 left-1/2 transform -translate-x-1/2">
@@ -217,13 +266,13 @@ export default function InternationalReturnFlightComboCard({
                                             </div>
                                         </div>
                                         <p className="text-xs text-blue-600 font-medium">
-                                            {returnFlight.stops === 0 ? 'Non-stop' : `${returnFlight.stops} Stop${returnFlight.stops > 1 ? 's' : ''}`}
+                                            {returnDisplayData.stopsText}
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-lg font-bold text-gray-900">{returnFlight.arrival?.time || '--:--'}</p>
-                                        <p className="text-sm font-medium text-gray-900">{returnFlight.arrival?.airportCode || 'N/A'}</p>
-                                        <p className="text-xs text-gray-500">{returnFlight.arrival?.city || 'N/A'}</p>
+                                        <p className="text-lg font-bold text-gray-900">{returnDisplayData.arrivalTime}</p>
+                                        <p className="text-sm font-medium text-gray-900">{returnDisplayData.arrivalAirportCode}</p>
+                                        <p className="text-xs text-gray-500">{returnDisplayData.arrivalCity}</p>
                                     </div>
                                 </div>
                             </div>
@@ -265,8 +314,14 @@ export default function InternationalReturnFlightComboCard({
                     onClose={handleCloseFareDetails}
                     fareData={flightDetails}
                     flightType="roundtrip"
-                    fromLocation={{ code: onward.departure?.airportCode || '', city: onward.departure?.city || '' }}
-                    toLocation={{ code: onward.arrival?.airportCode || '', city: onward.arrival?.city || '' }}
+                    fromLocation={{
+                        code: onwardDisplayData.departureAirportCode,
+                        city: onwardDisplayData.departureCity
+                    }}
+                    toLocation={{
+                        code: onwardDisplayData.arrivalAirportCode,
+                        city: onwardDisplayData.arrivalCity
+                    }}
                     travelDate={onward.departure?.date}
                     onConfirm={handleFareConfirm}
                 />

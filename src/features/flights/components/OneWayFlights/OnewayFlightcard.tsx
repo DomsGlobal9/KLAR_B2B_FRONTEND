@@ -39,27 +39,27 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
   /**
  * Format date from "22-May-26" to "22 May"
  */
-const formatDate = (date: string, day: string) => {
-  if (!date) return 'N/A';
-  
-  const parts = date.split('-');
-  if (parts.length === 3) {
-    const dayNum = parts[0]; 
-    const month = parts[1]; 
-    const year = parts[2]; 
-    
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    let monthName = month;
-    
-    if (!isNaN(parseInt(month as string))) {
-      monthName = monthNames[parseInt(month as string) - 1];
+  const formatDate = (date: string, day: string) => {
+    if (!date) return 'N/A';
+
+    const parts = date.split('-');
+    if (parts.length === 3) {
+      const dayNum = parts[0];
+      const month = parts[1];
+      const year = parts[2];
+
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      let monthName = month;
+
+      if (!isNaN(parseInt(month as string))) {
+        monthName = monthNames[parseInt(month as string) - 1];
+      }
+
+      return `${parseInt(dayNum as string)} ${monthName}`;
     }
-    
-    return `${parseInt(dayNum as string)} ${monthName}`;
-  }
-  
-  return date;
-};
+
+    return date;
+  };
 
   /**
    * Get stop text
@@ -79,88 +79,67 @@ const formatDate = (date: string, day: string) => {
     return `/airline-logos/${airlineCode}.png`;
   };
 
-  /**
-  * Handle view details click
+  /*
+  * Handle select button click
   */
-  const handleViewDetails = async () => {
+  const handleDisplayFare = async () => {
     try {
       setIsLoading(true);
-      const segmentId = flight.flightKey;
-      if (!segmentId) {
-        console.error("Segment ID not found");
+
+      // Get the sessionId from session storage
+      const sessionId = sessionStorage.getItem("onewayFlightSessionId");
+
+      // Get the flightKey - check multiple possible fields
+      const flightKey = flight.flightKey || flight.segmentId || flight.id;
+
+      console.log('=== Fare Details Request ===');
+      console.log('Session ID:', sessionId);
+      console.log('Flight Key:', flightKey);
+      console.log('Full flight object:', flight);
+
+      if (!flightKey) {
+        console.error("Missing flightKey - flight object:", flight);
+        // Try to show fallback fare data
+        setSelectedFare(flight);
+        setShowFareCard(true);
         return;
       }
-      const details = await getFlightDetailsBySegmentId(segmentId);
-      setFlightDetails(details);
-      setShowDetailsModal(true);
+
+      if (!sessionId) {
+        console.error("Missing sessionId - please search for flights again");
+        // Show error to user
+        alert("Session expired. Please search for flights again.");
+        return;
+      }
+
+      const payload = {
+        sessionId: sessionId,
+        flightKey: flightKey,
+      };
+
+      console.log('Calling fare API with payload:', payload);
+
+      const response = await getOnewayFareDetails(payload);
+
+      if (response && response.success === false) {
+        console.error('Fare API returned error:', response.message);
+        // Fallback to flight data
+        setSelectedFare(flight);
+        setShowFareCard(true);
+      } else {
+        setSelectedFare(response);
+        setShowFareCard(true);
+      }
+
     } catch (error) {
-      console.error('Error fetching flight details:', error);
+      console.error('Error fetching fare details:', error);
+      // Fallback to flight data instead of showing error
+      setSelectedFare(flight);
+      setShowFareCard(true);
     } finally {
       setIsLoading(false);
     }
   };
-
-  /*
-* Handle select button click
-*/
-const handleDisplayFare = async () => {
-  try {
-    setIsLoading(true);
-
-    // Get the sessionId from session storage
-    const sessionId = sessionStorage.getItem("onewayFlightSessionId");
-    
-    // Get the flightKey - check multiple possible fields
-    const flightKey = flight.flightKey || flight.segmentId || flight.id;
-    
-    console.log('=== Fare Details Request ===');
-    console.log('Session ID:', sessionId);
-    console.log('Flight Key:', flightKey);
-    console.log('Full flight object:', flight);
-    
-    if (!flightKey) {
-      console.error("Missing flightKey - flight object:", flight);
-      // Try to show fallback fare data
-      setSelectedFare(flight);
-      setShowFareCard(true);
-      return;
-    }
-    
-    if (!sessionId) {
-      console.error("Missing sessionId - please search for flights again");
-      // Show error to user
-      alert("Session expired. Please search for flights again.");
-      return;
-    }
-
-    const payload = {
-      sessionId: sessionId,
-      flightKey: flightKey,
-    };
-
-    console.log('Calling fare API with payload:', payload);
-
-    const response = await getOnewayFareDetails(payload);
-
-    if (response && response.success === false) {
-      console.error('Fare API returned error:', response.message);
-      // Fallback to flight data
-      setSelectedFare(flight);
-      setShowFareCard(true);
-    } else {
-      setSelectedFare(response);
-      setShowFareCard(true);
-    }
-
-  } catch (error) {
-    console.error('Error fetching fare details:', error);
-    // Fallback to flight data instead of showing error
-    setSelectedFare(flight);
-    setShowFareCard(true);
-  } finally {
-    setIsLoading(false);
-  }
-};
 
   // Get airline code (from API response)
   const airlineCode = flight.airlineCode || '';
