@@ -389,95 +389,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   const handleBookNow = async (): Promise<void> => {
-    // Handle international combo booking
-    if (flightType === 'international' && selectedRoundTrip) {
-      let departurePriceId: string | null = sessionStorage.getItem('selectedDepartureFareId');
-      let returnPriceId: string | null = sessionStorage.getItem('selectedReturnFareId');
-
-      if (!departurePriceId && selectedRoundTrip.onward.fareOptions && selectedRoundTrip.onward.fareOptions.length > 0) {
-        const firstFareOption = selectedRoundTrip.onward.fareOptions[0];
-        departurePriceId = firstFareOption?.priceId || firstFareOption?.id || firstFareOption?.fareId || null;
-      }
-
-      if (!returnPriceId && selectedRoundTrip.return.fareOptions && selectedRoundTrip.return.fareOptions.length > 0) {
-        const firstFareOption = selectedRoundTrip.return.fareOptions[0];
-        returnPriceId = firstFareOption?.priceId || firstFareOption?.id || firstFareOption?.fareId || null;
-      }
-
-      if (!departurePriceId || !returnPriceId) {
-        alert('Missing fare information. Please select the flights again.');
-        return;
-      }
-
-      setIsBooking(true);
-
-      try {
-        const reviewResponse = await getReviewDetails({ priceIds: [departurePriceId, returnPriceId] });
-
-        if (reviewResponse.data.mappedData.status.success === false) {
-          console.log("ERROR: Not get review data");
-          alert("ERROR: Not get review data");
-          setIsBooking(false);
-          return;
-        }
-
-        const bookingId = reviewResponse.data?.mappedData?.bookingId;
-        const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
-        keysToCheck.forEach(key => {
-          if (sessionStorage.getItem(key)) {
-            console.log(`Clearing existing ${key} from session storage`);
-            sessionStorage.removeItem(key);
-          }
-        });
-        sessionStorage.setItem('bookingId', bookingId);
-        sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
-        sessionStorage.setItem("ancillarySessionId", reviewResponse.sessionId);
-
-        const isSuccess = reviewResponse?.success === true || reviewResponse?.status === 'success' || reviewResponse?.data?.success === true;
-
-        if (isSuccess) {
-          if (reviewResponse?.data) {
-            sessionStorage.setItem('reviewDetails', JSON.stringify(reviewResponse.data));
-          }
-
-          const flightData = {
-            tripType: 'return',
-            totalFare: selectedRoundTrip.totalPrice,
-            currency: selectedRoundTrip.onward.currency || '₹',
-            onwardFlight: selectedRoundTrip.onward,
-            returnFlight: selectedRoundTrip.return,
-            from: fromLocation.code,
-            to: toLocation.code,
-            departureDate: activeSearchParams.departure,
-            returnDate: activeSearchParams.returnDate,
-            departurePriceId: departurePriceId,
-            returnPriceId: returnPriceId,
-            reviewData: reviewResponse.data,
-            flightType: 'international'
-          };
-
-          sessionStorage.setItem('selectedFlight', JSON.stringify(flightData));
-          alert('Flight details confirmed! Proceeding to traveler information');
-
-          setTimeout(() => {
-            onBookNow?.();
-          }, 500);
-        } else {
-          let errorMessage = 'Unable to get flight review details. Please try again.';
-          if (reviewResponse?.message) errorMessage = reviewResponse.message;
-          else if (reviewResponse?.error) errorMessage = reviewResponse.error;
-          alert(errorMessage);
-          setSelectedRoundTrip(null);
-        }
-      } catch (err: unknown) {
-        console.error('Error getting review details:', err);
-        alert('Unable to confirm flight details. Please try again.');
-      } finally {
-        setIsBooking(false);
-      }
-    }
-    // Handle domestic booking
-    else if (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) {
+    
+    if (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) {
       let departurePriceId: string | null = sessionStorage.getItem('selectedDepartureFareId');
       let returnPriceId: string | null = sessionStorage.getItem('selectedReturnFareId');
 
@@ -511,7 +424,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           return;
         }
 
-        const bookingId = reviewResponse.data?.mappedData?.bookingId;
         const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
         keysToCheck.forEach(key => {
           if (sessionStorage.getItem(key)) {
@@ -519,9 +431,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             sessionStorage.removeItem(key);
           }
         });
-        sessionStorage.setItem('bookingId', bookingId);
-        sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
-        sessionStorage.setItem("ancillarySessionId", reviewResponse.sessionId);
+        
+        sessionStorage.setItem('bookingId', reviewResponse.data?.mappedData?.bookingId);
+        sessionStorage.setItem("ancillarySessionId", reviewResponse.data?.sessionId);
 
         const isSuccess = reviewResponse?.success === true || reviewResponse?.status === 'success' || reviewResponse?.data?.success === true;
 

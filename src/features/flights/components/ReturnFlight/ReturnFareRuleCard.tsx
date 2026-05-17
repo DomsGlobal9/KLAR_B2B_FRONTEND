@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
-    X, Clock, AlertCircle, Check, XCircle, CalendarX, Clock4,
-    Ban, RefreshCw, Armchair, Luggage
+    X, Clock, AlertCircle, Check, 
+    XCircle, CalendarX, Clock4,
+    Ban, RefreshCw, Armchair,
 } from 'lucide-react';
 
 interface ReturnFareRuleCardProps {
