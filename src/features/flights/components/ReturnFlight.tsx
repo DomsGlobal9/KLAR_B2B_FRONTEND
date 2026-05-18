@@ -432,6 +432,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           }
         });
         
+        sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
         sessionStorage.setItem('bookingId', reviewResponse.data?.mappedData?.bookingId);
         sessionStorage.setItem("ancillarySessionId", reviewResponse.data?.sessionId);
 

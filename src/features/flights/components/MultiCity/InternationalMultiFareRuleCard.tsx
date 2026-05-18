@@ -231,6 +231,7 @@ export default function InternationalMultiFareRuleCard({
             const reviewResponse = await getReviewDetails(payload);
 
             console.log('*************** Review API response:', JSON.stringify(reviewResponse.data.sessionId, null, 2));
+            sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
 
             sessionStorage.setItem('ancillarySessionId', reviewResponse?.data?.sessionId);
             sessionStorage.setItem('bookingId', reviewResponse?.data?.mappedData?.bookingId);

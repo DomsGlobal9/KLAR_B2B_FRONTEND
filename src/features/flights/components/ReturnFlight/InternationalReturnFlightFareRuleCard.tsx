@@ -138,6 +138,7 @@ export default function InternationalReturnFlightFareRuleCard({
                 return;
             }
 
+            sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
 
             sessionStorage.setItem('ancillarySessionId', reviewResponse?.data?.sessionId);
             sessionStorage.setItem('bookingId', reviewResponse?.data?.mappedData?.bookingId);
