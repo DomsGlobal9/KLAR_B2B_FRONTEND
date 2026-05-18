@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 const cabsAPI = axios.create({
-  baseURL: 'http://localhost:5016',
+  // baseURL: 'http://localhost:5016',
+  baseURL: 'https://klartravels.com',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
