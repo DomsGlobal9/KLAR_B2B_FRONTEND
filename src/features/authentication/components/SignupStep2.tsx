@@ -53,7 +53,7 @@ export default function SignupStep2({ step1Data, onSuccess }: SignupStep2Props) 
         country: formData.country,
       });
 
-      onSuccess(); // navigate to "Verification Pending" screen
+      onSuccess(); 
     } catch (err: any) {
       setError(err.response?.data?.message || 'Signup failed');
     } finally {
