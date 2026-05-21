@@ -35,6 +35,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
 
   const [loginMethod, setLoginMethod] = useState<LoginMethod>('google');
   const [emailMode, setEmailMode] = useState<EmailMode>('login');
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   // Email Login/Signup fields
   const [fullName, setFullName] = useState('');
@@ -56,12 +57,25 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   const [error, setError] = useState('');
   const [redirectTimer, setRedirectTimer] = useState<NodeJS.Timeout | null>(null);
 
+  // Forgot password states
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetMobile, setResetMobile] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetOtpLoading, setResetOtpLoading] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [resetCountdown, setResetCountdown] = useState(0);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+
   // Clear messages when component mounts
   useEffect(() => {
     dispatch(clearMessages());
     dispatch(clearLoginResult());
 
-    // Cleanup timer on unmount
     return () => {
       if (redirectTimer) {
         clearTimeout(redirectTimer);
@@ -74,17 +88,13 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     if (isSuccess && user && token) {
       console.log('Login successful - User:', user);
       console.log('Login successful - Token:', token);
-      // Sync token to localStorage for hotel/flight API interceptors
       localStorage.setItem('token', token);
-      // First, handle user status for any specific flows
       handleUserStatus(user);
 
-      // Then redirect to dashboard after a short delay (for better UX)
       if (!disableRedirect) {
         const timer = setTimeout(() => {
           navigate('/dashboard', { replace: true });
         }, 1500);
-
         setRedirectTimer(timer);
       }
     }
@@ -97,7 +107,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     }
   }, [isError, message]);
 
-  // Countdown timer for OTP resend
+  // Countdown timers
   useEffect(() => {
     if (countdown > 0) {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
@@ -105,10 +115,16 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     }
   }, [countdown]);
 
+  useEffect(() => {
+    if (resetCountdown > 0) {
+      const timer = setTimeout(() => setResetCountdown(resetCountdown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [resetCountdown]);
+
   const handleUserStatus = (user: any) => {
     console.log(user, 'user details');
 
-    // Check if user needs to go through any specific flow before dashboard
     switch (user.status) {
       case 'VERIFICATION_PENDING':
         onLoginResult({
@@ -141,17 +157,152 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
 
       case 'ACTIVE':
         if (user.verificationStatus === 'APPROVED') {
-          // This will go to dashboard via the useEffect above
           onLoginResult({ type: 'DASHBOARD', user });
         } else {
-          // Handle case where active but not approved
           onLoginResult({ type: 'VERIFICATION_PENDING', email: user.email });
         }
         break;
 
       default:
-        // Fallback to dashboard
         onLoginResult({ type: 'DASHBOARD', user });
+    }
+  };
+
+  const handleForgotPassword = () => {
+    setShowForgotPassword(true);
+    setError('');
+    setSuccessMessage('');
+    setResetEmail('');
+    setResetMobile('');
+    setResetOtp('');
+    setResetOtpSent(false);
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setOtpVerified(false);
+  };
+
+  const handleBackToLogin = () => {
+    setShowForgotPassword(false);
+    setError('');
+    setSuccessMessage('');
+    setResetOtpSent(false);
+    setOtpVerified(false);
+  };
+
+  const handleSendResetOTP = async () => {
+    // Validate email
+    if (!resetEmail.trim()) {
+      setError('Email is required');
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(resetEmail)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    // Validate mobile number
+    if (!resetMobile.trim()) {
+      setError('Mobile number is required');
+      return;
+    }
+
+    if (!/^\d{10}$/.test(resetMobile.trim())) {
+      setError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+
+    setResetOtpLoading(true);
+    setError('');
+    setSuccessMessage('');
+
+    try {
+      // TODO: Replace with your actual API endpoint for sending reset OTP
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      setResetOtpSent(true);
+      setResetCountdown(60);
+      setSuccessMessage(`OTP has been sent to your registered email: ${resetEmail}`);
+      console.log('Reset OTP sent to email:', resetEmail);
+      console.log('Mobile number verified:', resetMobile);
+    } catch (err: any) {
+      setError(err.message || 'Failed to send OTP. Please try again.');
+    } finally {
+      setResetOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!resetOtp.trim()) {
+      setError('OTP is required');
+      return;
+    }
+
+    if (!/^\d{6}$/.test(resetOtp.trim())) {
+      setError('Please enter a valid 6-digit OTP');
+      return;
+    }
+
+    setError('');
+
+    try {
+      // TODO: Replace with your actual API endpoint for verifying OTP
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      setOtpVerified(true);
+      setSuccessMessage('OTP verified successfully! You can now reset your password.');
+      console.log('OTP verified successfully');
+    } catch (err: any) {
+      setError(err.message || 'Invalid OTP. Please try again.');
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMessage('');
+
+    if (!otpVerified) {
+      setError('Please verify your OTP first');
+      return;
+    }
+
+    if (!newPassword.trim()) {
+      setError('New password is required');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setError('Password must be at least 6 characters');
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    try {
+      // TODO: Replace with your actual API endpoint for resetting password
+      console.log('Password reset for:', { email: resetEmail, mobile: resetMobile });
+
+      setSuccessMessage('Password reset successful! Redirecting to login...');
+
+      setTimeout(() => {
+        setShowForgotPassword(false);
+        setError('');
+        setSuccessMessage('');
+        setResetEmail('');
+        setResetMobile('');
+        setResetOtp('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+        setResetOtpSent(false);
+        setOtpVerified(false);
+      }, 2000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to reset password. Please try again.');
     }
   };
 
@@ -170,16 +321,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     setError('');
 
     try {
-      // TODO: Replace with your actual API endpoint for sending OTP
-      // const response = await api.post('/auth/send-otp', { mobileNumber });
-
-      // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1500));
-
       setOtpSent(true);
       setCountdown(60);
       setError('');
-
       console.log('OTP sent to:', mobileNumber);
     } catch (err: any) {
       setError(err.message || 'Failed to send OTP. Please try again.');
@@ -202,12 +347,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
-    // Clear any existing timer
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
 
-    // ✅ CRITICAL FIX: Purge all stale auth state before new login
     dispatch(reduxLogout());
     persistor.purge();
     localStorage.removeItem('token');
@@ -216,11 +359,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('authToken');
 
-    // TODO: Replace with your actual API endpoint for mobile OTP verification
-    // dispatch(loginWithMobileOTP({ mobileNumber, otp }));
     console.log('Mobile login with OTP:', { mobileNumber, otp });
-
-    // For now, using existing login dispatch (you'll need to create a new action)
     dispatch(login({ email: `${mobileNumber}@temp.com`, password: otp }));
   };
 
@@ -228,7 +367,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     e.preventDefault();
     setError('');
 
-    // Validate inputs
     if (!fullName.trim()) {
       setError('Full name is required');
       return;
@@ -250,6 +388,11 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
+    if (!/^\d{10}$/.test(mobileNumberSignup.trim())) {
+      setError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+
     if (!password.trim()) {
       setError('Password is required');
       return;
@@ -265,12 +408,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
-    // Clear any existing timer
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
 
-    // ✅ CRITICAL FIX: Purge all stale auth state before new signup
     dispatch(reduxLogout());
     persistor.purge();
     localStorage.removeItem('token');
@@ -279,16 +420,11 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('authToken');
 
-    // TODO: Replace with your actual API endpoint for email signup
-    // dispatch(signup({ fullName, email, password }));
-    console.log('Email signup:', { fullName, email, password });
+    console.log('Email signup:', { fullName, email, mobileNumber: mobileNumberSignup, password });
 
-    // After successful signup, switch to login mode
-    // For now, just show success and switch to login
     setTimeout(() => {
       setEmailMode('login');
       setError('');
-      // Optionally clear form
       setFullName('');
       setEmail('');
       setMobileNumberSignup('');
@@ -301,7 +437,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     e.preventDefault();
     setError('');
 
-    // Validate inputs
     if (!email.trim()) {
       setError('Email is required');
       return;
@@ -312,18 +447,16 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
-    // Handle remember me - could store email in localStorage
     if (rememberMe) {
       localStorage.setItem('rememberedEmail', email);
     } else {
       localStorage.removeItem('rememberedEmail');
     }
 
-    // Clear any existing timer
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
-    // ✅ CRITICAL FIX: Purge all stale auth state before new login
+
     dispatch(reduxLogout());
     persistor.purge();
     localStorage.removeItem('token');
@@ -332,7 +465,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('authToken');
 
-    // Dispatch login action
     dispatch(login({ email, password }));
     console.log('Email login dispatched');
   };
@@ -340,12 +472,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   const handleGoogleLogin = async () => {
     setError('');
 
-    // Clear any existing timer
     if (redirectTimer) {
       clearTimeout(redirectTimer);
     }
 
-    // ✅ CRITICAL FIX: Purge all stale auth state before new login
     dispatch(reduxLogout());
     persistor.purge();
     localStorage.removeItem('token');
@@ -355,7 +485,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     sessionStorage.removeItem('authToken');
 
     try {
-      // TODO: Implement Google OAuth login
       console.log('Google login initiated');
     } catch (err: any) {
       setError(err.message || 'Google login failed. Please try again.');
@@ -384,7 +513,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         <div className="absolute bottom-0 left-0 p-12 text-white">
           <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
           <p className="text-lg opacity-90">
-            Access your B2B travel portal and manage your business efficiently.
+            Access your travel account and manage your trips effortlessly.
           </p>
         </div>
       </div>
@@ -395,567 +524,676 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to KLAR World</h1>
-            <p className="text-gray-600">Access your business travel dashboard</p>
+            <p className="text-gray-600">Your gateway to seamless travel bookings</p>
           </div>
 
-          {/* Login Method Selector - Only show when in email login mode or other methods */}
-          {(loginMethod !== 'email' || (loginMethod === 'email' && emailMode === 'login')) && (
-            <div className="mb-6">
-              <div className="grid grid-cols-3 gap-2">
-                {/* Google - First */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMethod('google');
-                    setError('');
-                  }}
-                  className={`py-2 px-4 rounded-lg font-medium transition-all duration-200 ${loginMethod === 'google'
-                    ? 'bg-blue-900 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  <svg className="w-4 h-4 inline mr-2" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
-                  </svg>
-                  Google
-                </button>
-
-                {/* Mobile - Second */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMethod('mobile');
-                    setError('');
-                    setOtpSent(false);
-                    setOtp('');
-                  }}
-                  className={`py-2 px-4 rounded-lg font-medium transition-all duration-200 ${loginMethod === 'mobile'
-                    ? 'bg-blue-900 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  <Smartphone className="w-4 h-4 inline mr-2" />
-                  Mobile
-                </button>
-
-                {/* Email - Third */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMethod('email');
-                    setEmailMode('login');
-                    setError('');
-                    setOtpSent(false);
-                    setOtp('');
-                  }}
-                  className={`py-2 px-4 rounded-lg font-medium transition-all duration-200 ${loginMethod === 'email'
-                    ? 'bg-blue-900 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  <Mail className="w-4 h-4 inline mr-2" />
-                  Email
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Google Login - First */}
-          {loginMethod === 'google' && (
-            <div className="space-y-6">
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={isLoading}
-                className="w-full bg-white border-2 border-gray-300 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center gap-3"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
-                  <path
-                    fill="#4285F4"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  />
-                </svg>
-                Continue with Google
-              </button>
-
-              <div className="text-center text-sm text-gray-500">
-                <p>You'll be redirected to Google to complete your sign in</p>
-              </div>
-            </div>
-          )}
-
-          {/* Mobile OTP Login Form - Second */}
-          {loginMethod === 'mobile' && (
-            <form onSubmit={handleMobileLogin} className="space-y-6">
-              {/* Mobile Number Field */}
-              <div>
-                <label className="block text-sm font-medium text-gray-900 mb-2">
-                  Mobile Number <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
-                    type="tel"
-                    value={mobileNumber}
-                    onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="Enter 10-digit mobile number"
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                    required
-                    disabled={isLoading || otpSent}
-                    autoComplete="tel"
-                  />
-                </div>
-              </div>
-
-              {/* Send OTP Button (shown before OTP is sent) */}
-              {!otpSent && (
-                <button
-                  type="button"
-                  onClick={handleSendOTP}
-                  disabled={otpLoading || !mobileNumber || mobileNumber.length !== 10}
-                  className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  {otpLoading ? (
-                    <span className="flex items-center justify-center">
-                      <svg
-                        className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      Sending OTP...
-                    </span>
-                  ) : (
-                    'Send OTP'
-                  )}
-                </button>
-              )}
-
-              {/* OTP Field (shown after OTP is sent) */}
-              {otpSent && (
-                <>
-                  <div className="animate-fadeIn">
-                    <label className="block text-sm font-medium text-gray-900 mb-2">
-                      Enter OTP <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <CheckCircle className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500 w-5 h-5" />
-                      <input
-                        type="text"
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="Enter 6-digit OTP"
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                        required
-                        disabled={isLoading}
-                        autoComplete="one-time-code"
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      OTP sent to {mobileNumber}
-                    </p>
-                  </div>
-
-                  {/* Resend OTP Button */}
-                  <div className="text-center">
-                    <button
-                      type="button"
-                      onClick={handleSendOTP}
-                      disabled={countdown > 0 || otpLoading}
-                      className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {countdown > 0 ? `Resend OTP in ${countdown}s` : 'Resend OTP'}
-                    </button>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isLoading || !otp || otp.length !== 6}
-                    className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  >
-                    {isLoading ? (
-                      <span className="flex items-center justify-center">
-                        <svg
-                          className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Verifying...
-                      </span>
-                    ) : (
-                      'Verify & Login'
-                    )}
-                  </button>
-                </>
-              )}
-            </form>
-          )}
-
-          {/* Email Login Form - Third */}
-          {loginMethod === 'email' && emailMode === 'login' && (
-            <>
-              <form onSubmit={handleEmailLogin} className="space-y-6">
-                {/* Email Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Email Address <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email address"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="email"
-                    />
-                  </div>
-                </div>
-
-                {/* Password Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Password <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="current-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
-                      disabled={isLoading}
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Remember Me & Forgot Password */}
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
-                      disabled={isLoading}
-                    />
-                    <span className="ml-2 text-sm text-gray-700">Remember me</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
-                    disabled={isLoading}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  {isLoading ? (
-                    <span className="flex items-center justify-center">
-                      <svg
-                        className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      Logging in...
-                    </span>
-                  ) : (
-                    'Login with Email'
-                  )}
-                </button>
-              </form>
-
-              {/* Switch to Signup */}
-              <div className="mt-4 text-center">
-                <p className="text-sm text-gray-600">
-                  Don't have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailMode('signup');
-                      setError('');
-                      setFullName('');
-                      setEmail('');
-                      setMobileNumberSignup('');
-                      setPassword('');
-                      setConfirmPassword('');
-                    }}
-                    className="text-blue-700 font-medium hover:text-blue-800 hover:underline focus:outline-none"
-                  >
-                    Create New Account
-                  </button>
-                </p>
-              </div>
-            </>
-          )}
-
-          {/* Email Signup Form */}
-          {loginMethod === 'email' && emailMode === 'signup' && (
+          {/* Forgot Password Form - Inline */}
+          {showForgotPassword ? (
             <>
               <button
                 type="button"
-                onClick={() => setEmailMode('login')}
+                onClick={handleBackToLogin}
                 className="mb-4 flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span className="text-sm">Back to Login</span>
               </button>
 
-              <form onSubmit={handleEmailSignup} className="space-y-4">
-                {/* Full Name Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Full Name <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Enter your full name"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="name"
-                    />
-                  </div>
-                </div>
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">Reset Password</h2>
+                <p className="text-sm text-gray-600">
+                  Enter your registered email and mobile number to reset your password.
+                </p>
+              </div>
 
-                {/* Email Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Email Address <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email address"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="email"
-                    />
+              {!resetOtpSent ? (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                      Registered Email Address <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type="email"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        placeholder="Enter your registered email"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                        required
+                        autoComplete="email"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                {/* Mobile Number Field - NEW */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Mobile Number <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type="tel"
-                      value={mobileNumberSignup}
-                      onChange={(e) => setMobileNumberSignup(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      placeholder="Enter 10-digit mobile number"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="tel"
-                    />
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                      Registered Mobile Number <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type="tel"
+                        value={resetMobile}
+                        onChange={(e) => setResetMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="Enter 10-digit mobile number"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                        required
+                        autoComplete="tel"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                {/* Password Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Password <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Create a password (min. 6 characters)"
-                      className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="new-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
-                      disabled={isLoading}
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
+                  <button
+                    type="button"
+                    onClick={handleSendResetOTP}
+                    disabled={resetOtpLoading || !resetEmail || !resetMobile || resetMobile.length !== 10}
+                    className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  >
+                    {resetOtpLoading ? (
+                      <span className="flex items-center justify-center">
+                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Sending OTP...
+                      </span>
+                    ) : (
+                      'Send Reset OTP'
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-sm text-blue-700">
+                      ✓ OTP has been sent to your email: <strong>{resetEmail}</strong>
+                    </p>
                   </div>
-                </div>
 
-                {/* Confirm Password Field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Confirm Password <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Confirm your password"
-                      className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
-                      required
-                      disabled={isLoading}
-                      autoComplete="new-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
-                      disabled={isLoading}
-                    >
-                      {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                      Enter OTP <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <CheckCircle className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-500 w-5 h-5" />
+                      <input
+                        type="text"
+                        value={resetOtp}
+                        onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="Enter 6-digit OTP"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                        required
+                        disabled={otpVerified}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  {isLoading ? (
-                    <span className="flex items-center justify-center">
-                      <svg
-                        className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
+                  {!otpVerified ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleVerifyOtp}
+                        disabled={!resetOtp || resetOtp.length !== 6}
+                        className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
                       >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      Creating Account...
-                    </span>
+                        Verify OTP
+                      </button>
+
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          onClick={handleSendResetOTP}
+                          disabled={resetCountdown > 0 || resetOtpLoading}
+                          className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none disabled:opacity-50"
+                        >
+                          {resetCountdown > 0 ? `Resend OTP in ${resetCountdown}s` : 'Resend OTP'}
+                        </button>
+                      </div>
+                    </>
                   ) : (
-                    'Create Account'
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                      <p className="text-sm text-green-700">✓ OTP verified successfully! You can now reset your password.</p>
+                    </div>
                   )}
-                </button>
-              </form>
+                </div>
+              )}
+
+              {/* Password Reset Form - Only show after OTP verification */}
+              {otpVerified && (
+                <form onSubmit={handleResetPassword} className="space-y-4 mt-6 border-t pt-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                      New Password <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Enter new password (min. 6 characters)"
+                        className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                      >
+                        {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                      Confirm New Password <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type={showConfirmNewPassword ? 'text' : 'password'}
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        placeholder="Confirm your new password"
+                        className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                      >
+                        {showConfirmNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  >
+                    Reset Password
+                  </button>
+                </form>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Login Method Selector */}
+              {(loginMethod !== 'email' || (loginMethod === 'email' && emailMode === 'login')) && (
+                <div className="mb-6">
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMethod('google');
+                        setError('');
+                      }}
+                      className={`py-2 px-4 rounded-lg font-medium transition-all duration-200 ${loginMethod === 'google'
+                        ? 'bg-blue-900 text-white shadow-md'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                    >
+                      <svg className="w-4 h-4 inline mr-2" viewBox="0 0 24 24">
+                        <path
+                          fill="currentColor"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="currentColor"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="currentColor"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        />
+                        <path
+                          fill="currentColor"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
+                      </svg>
+                      Google
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMethod('mobile');
+                        setError('');
+                        setOtpSent(false);
+                        setOtp('');
+                      }}
+                      className={`py-2 px-4 rounded-lg font-medium transition-all duration-200 ${loginMethod === 'mobile'
+                        ? 'bg-blue-900 text-white shadow-md'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                    >
+                      <Smartphone className="w-4 h-4 inline mr-2" />
+                      Mobile
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMethod('email');
+                        setEmailMode('login');
+                        setError('');
+                        setOtpSent(false);
+                        setOtp('');
+                      }}
+                      className={`py-2 px-4 rounded-lg font-medium transition-all duration-200 ${loginMethod === 'email'
+                        ? 'bg-blue-900 text-white shadow-md'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                    >
+                      <Mail className="w-4 h-4 inline mr-2" />
+                      Email
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Google Login */}
+              {loginMethod === 'google' && (
+                <div className="space-y-6">
+                  <button
+                    type="button"
+                    onClick={handleGoogleLogin}
+                    disabled={isLoading}
+                    className="w-full bg-white border-2 border-gray-300 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center gap-3"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 24 24">
+                      <path
+                        fill="#4285F4"
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                      />
+                    </svg>
+                    Continue with Google
+                  </button>
+                  <div className="text-center text-sm text-gray-500">
+                    <p>You'll be redirected to Google to complete your sign in</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Mobile OTP Login Form */}
+              {loginMethod === 'mobile' && (
+                <form onSubmit={handleMobileLogin} className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                      Mobile Number <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type="tel"
+                        value={mobileNumber}
+                        onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="Enter 10-digit mobile number"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                        required
+                        disabled={isLoading || otpSent}
+                        autoComplete="tel"
+                      />
+                    </div>
+                  </div>
+
+                  {!otpSent && (
+                    <button
+                      type="button"
+                      onClick={handleSendOTP}
+                      disabled={otpLoading || !mobileNumber || mobileNumber.length !== 10}
+                      className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                      {otpLoading ? (
+                        <span className="flex items-center justify-center">
+                          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Sending OTP...
+                        </span>
+                      ) : (
+                        'Send OTP'
+                      )}
+                    </button>
+                  )}
+
+                  {otpSent && (
+                    <>
+                      <div className="animate-fadeIn">
+                        <label className="block text-sm font-medium text-gray-900 mb-2">
+                          Enter OTP <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <CheckCircle className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500 w-5 h-5" />
+                          <input
+                            type="text"
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="Enter 6-digit OTP"
+                            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                            required
+                            disabled={isLoading}
+                            autoComplete="one-time-code"
+                          />
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">OTP sent to {mobileNumber}</p>
+                      </div>
+
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          onClick={handleSendOTP}
+                          disabled={countdown > 0 || otpLoading}
+                          className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {countdown > 0 ? `Resend OTP in ${countdown}s` : 'Resend OTP'}
+                        </button>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isLoading || !otp || otp.length !== 6}
+                        className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                      >
+                        {isLoading ? (
+                          <span className="flex items-center justify-center">
+                            <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Verifying...
+                          </span>
+                        ) : (
+                          'Verify & Login'
+                        )}
+                      </button>
+                    </>
+                  )}
+                </form>
+              )}
+
+              {/* Email Login Form */}
+              {loginMethod === 'email' && emailMode === 'login' && (
+                <>
+                  <form onSubmit={handleEmailLogin} className="space-y-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Email Address <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Enter your email address"
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="email"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Password <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Enter your password"
+                          className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="current-password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                          disabled={isLoading}
+                        >
+                          {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                          disabled={isLoading}
+                        />
+                        <span className="ml-2 text-sm text-gray-700">Remember me</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleForgotPassword}
+                        className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
+                        disabled={isLoading}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                      {isLoading ? (
+                        <span className="flex items-center justify-center">
+                          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Logging in...
+                        </span>
+                      ) : (
+                        'Login with Email'
+                      )}
+                    </button>
+                  </form>
+
+                  <div className="mt-4 text-center">
+                    <p className="text-sm text-gray-600">
+                      Don't have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmailMode('signup');
+                          setError('');
+                          setFullName('');
+                          setEmail('');
+                          setMobileNumberSignup('');
+                          setPassword('');
+                          setConfirmPassword('');
+                        }}
+                        className="text-blue-700 font-medium hover:text-blue-800 hover:underline focus:outline-none"
+                      >
+                        Create New Account
+                      </button>
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {/* Email Signup Form */}
+              {loginMethod === 'email' && emailMode === 'signup' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setEmailMode('login')}
+                    className="mb-4 flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span className="text-sm">Back to Login</span>
+                  </button>
+
+                  <form onSubmit={handleEmailSignup} className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Full Name <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="name"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Email Address <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Enter your email address"
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="email"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Mobile Number <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type="tel"
+                          value={mobileNumberSignup}
+                          onChange={(e) => setMobileNumberSignup(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="Enter 10-digit mobile number"
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="tel"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Password <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Create a password (min. 6 characters)"
+                          className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="new-password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                          disabled={isLoading}
+                        >
+                          {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-900 mb-2">
+                        Confirm Password <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Confirm your password"
+                          className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                          required
+                          disabled={isLoading}
+                          autoComplete="new-password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                          disabled={isLoading}
+                        >
+                          {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                      {isLoading ? (
+                        <span className="flex items-center justify-center">
+                          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Creating Account...
+                        </span>
+                      ) : (
+                        'Create Account'
+                      )}
+                    </button>
+                  </form>
+                </>
+              )}
             </>
           )}
 
-          {/* Security Notice */}
-          <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <p className="text-sm text-gray-700">
-              <span className="font-semibold">Security Notice:</span> For admin-level access,
-              enhanced security measures are in place. Contact support if you experience any login
-              issues.
-            </p>
-          </div>
+          {/* Success Message */}
+          {successMessage && (
+            <div className="mt-4 bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
+              <p className="text-sm text-green-700">{successMessage}</p>
+            </div>
+          )}
 
           {/* Error Message */}
           {(error || (isError && message)) && (
@@ -964,11 +1202,18 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
             </div>
           )}
 
-          {/* Success Message with Redirect */}
-          {isSuccess && user && token && (
+          {/* Login Success Message */}
+          {isSuccess && user && token && !showForgotPassword && (
             <div className="mt-4 bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
-              <p className="text-sm text-green-700">
-                Login successful! Redirecting to dashboard...
+              <p className="text-sm text-green-700">Login successful! Redirecting to dashboard...</p>
+            </div>
+          )}
+
+          {/* Security Notice - Only show when not in forgot password mode */}
+          {!showForgotPassword && (
+            <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold">Security Notice:</span> Your account security is our priority. Please contact support for any sign-in assistance.
               </p>
             </div>
           )}
