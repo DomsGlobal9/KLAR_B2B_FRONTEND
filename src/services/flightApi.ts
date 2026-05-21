@@ -214,5 +214,3 @@ export function getAirportByCode(code: string): Airport | undefined {
 export function clearCache(): void {
   cache.clear();
 }
-
-

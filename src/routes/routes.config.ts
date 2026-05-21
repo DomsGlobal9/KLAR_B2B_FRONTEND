@@ -34,6 +34,7 @@ export const ROUTES = {
   // Profile routes
   PROFILE: '/profile',
   MY_BOOKINGS: '/my-bookings',
+  INSURANCE_BOOKINGS: '/insurance/bookings',
   SETTINGS: '/settings',
   CONTACT_US: '/contact-us',
   ABOUT_US: '/about-us',

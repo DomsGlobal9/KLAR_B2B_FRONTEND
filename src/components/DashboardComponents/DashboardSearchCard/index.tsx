@@ -2,6 +2,7 @@ import { Plane, Building2, Palmtree, FileText, Shield, Car } from 'lucide-react'
 import FlightSearchSection from './FlightSearchSection';
 import HotelSearchSection from './HotelSearchSection';
 import VisaSearchSection from './VisaSearchSection';
+import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
 
 interface DashboardSearchCardProps {

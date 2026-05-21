@@ -4,6 +4,10 @@ import { AuthProvider } from '../features/authentication/hooks/useAuth';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { ROUTES } from './routes.config';
+import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
+import KlarTravellerDossier from '@/components/Insurance/KlarTravellerDossier';
+import InsurancePaymentVault from '@/components/Insurance/InsurancePaymentVault';
+import InsuranceBookingConfirmationDossier from '@/components/Insurance/InsuranceBookingConfirmationDossier';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -35,6 +39,7 @@ const PaymentPage = lazy(() => import('../pages/Payment'));
 const ProfilePage = lazy(() => import('../pages/Profile'));
 const SettingsPage = lazy(() => import('../pages/Profile/SettingsPage'));
 const MyBookingsPage = lazy(() => import('../pages/MyBookings'));
+const InsuranceBookingsPage = lazy(() => import('../pages/Insurance/InsuranceBookingsPage'));
 const NotFoundPage = lazy(() => import('../pages/Error'));
 const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
@@ -113,6 +118,7 @@ export const AppRouter = () => {
               {/* Profile & Bookings */}
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+              <Route path={ROUTES.INSURANCE_BOOKINGS} element={<InsuranceBookingsPage />} />
               <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
               <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
               <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
@@ -138,6 +144,12 @@ export const AppRouter = () => {
             <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
+
+            {/* Insurance Search Route */}
+            <Route path="/insurance/search" element={<InsuranceSearchPage />} />
+            <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
+            <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
+            <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} /> 
 
             <Route path="/fare-rules" element={<FareRulesPage />} />
 

@@ -9,7 +9,7 @@ import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDet
 import BookingCard from './bookingComponent/BookingCard';
 import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
 import HoldConfirmationDetailsModal from './bookingComponent/HoldConfirmationDetailsModal';
-import InsuranceBookingsPage from '../Insurance/InsuranceBookingsPage';
+import InsuranceBookingsPage from '../Insurance/InsuranceBookingsPage'; // Added insurance import
 
 // ============================================
 // HOTEL TYPES & HELPER FUNCTIONS
@@ -191,7 +191,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
     booking.rateGainRequest?.RoomSelection?.[0]?.Guest?.[0] ||
     booking.rateGainRequest?.Guest?.[0] ||
     (booking as any).tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0] ||
-  {};
+    {};
   const contactEmail = travelerInfo.Email || travelerInfo.email || (booking as any).tripJackRequest?.deliveryInfo?.emails?.[0] || 'N/A';
   const contactPhone = travelerInfo.Phone || travelerInfo.phone || (booking as any).tripJackRequest?.deliveryInfo?.contacts?.[0] || 'N/A';
 
