@@ -43,7 +43,7 @@ export default function DashboardSearchCard({
       }}
     >
       {/* Tab bar */}
-      <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-3 overflow-x-auto no-scrollbar thin-scrollbar">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           const Icon = tab.icon;
@@ -67,7 +67,8 @@ export default function DashboardSearchCard({
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
-        {['visa', 'tours', 'insurance'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
     </div>
   );
