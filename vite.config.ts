@@ -33,6 +33,11 @@ export default defineConfig({
         target: 'http://localhost:5013',
         changeOrigin: true,
       },
+      // Insurance service — port 5014
+      '/api/insurance': {
+        target: 'http://localhost:5014',
+        changeOrigin: true,
+      },
     },
   },
   */
