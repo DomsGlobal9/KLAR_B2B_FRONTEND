@@ -5,7 +5,7 @@ import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { login, clearMessages, clearLoginResult, logout as reduxLogout } from '../authSlice';
 import { RootState, persistor } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
-import { b2cSignupRequestOTP, b2cRegister } from "@/api/auth.api";
+import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP } from "@/api/auth.api";
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -77,6 +77,12 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   const [signupOtpLoading, setSignupOtpLoading] = useState(false);
   const [signupCountdown, setSignupCountdown] = useState(0);
 
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtp, setEmailOtp] = useState('');
+  const [emailOtpCountdown, setEmailOtpCountdown] = useState(0);
+  const [emailOtpLoading, setEmailOtpLoading] = useState(false);
+
+
   // Clear messages when component mounts
   useEffect(() => {
     dispatch(clearMessages());
@@ -88,6 +94,13 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       }
     };
   }, [dispatch]);
+
+  useEffect(() => {
+    if (emailOtpCountdown > 0) {
+      const timer = setTimeout(() => setEmailOtpCountdown(emailOtpCountdown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [emailOtpCountdown]);
 
   useEffect(() => {
     if (signupCountdown > 0) {
@@ -530,17 +543,64 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     }
   };
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
+  const handleSendEmailLoginOTP = async () => {
     if (!email.trim()) {
       setError('Email is required');
       return;
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
     if (!password.trim()) {
       setError('Password is required');
+      return;
+    }
+
+    setEmailOtpLoading(true);
+    setError('');
+
+    try {
+      const response = await b2cLoginRequestOTP({
+        email,
+        password
+      });
+
+      if (response.data.success) {
+        setEmailOtpSent(true);
+        setEmailOtpCountdown(60);
+        setSuccessMessage(`OTP has been sent to your email: ${email}`);
+      } else {
+        setError(response.data.message || 'Failed to send OTP. Please try again.');
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to send OTP. Please try again.');
+    } finally {
+      setEmailOtpLoading(false);
+    }
+  };
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    // If OTP is not sent yet, send OTP instead of logging in
+    if (!emailOtpSent) {
+      await handleSendEmailLoginOTP();
+      return;
+    }
+
+    // If OTP is sent, verify OTP and login
+    if (!emailOtp.trim()) {
+      setError('OTP is required');
+      return;
+    }
+
+    if (!/^\d{6}$/.test(emailOtp.trim())) {
+      setError('Please enter a valid 6-digit OTP');
       return;
     }
 
@@ -562,8 +622,17 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('authToken');
 
-    dispatch(login({ email, password }));
-    console.log('Email login dispatched');
+    // Use OTP as password for login
+    dispatch(login({ email, password: emailOtp }));
+    console.log('Email login with OTP dispatched');
+  };
+
+  // Add this function to reset email OTP state
+  const handleResetEmailLogin = () => {
+    setEmailOtpSent(false);
+    setEmailOtp('');
+    setEmailOtpCountdown(0);
+    setError('');
   };
 
   const handleGoogleLogin = async () => {
@@ -1025,7 +1094,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                 </form>
               )}
 
-              {/* Email Login Form */}
               {loginMethod === 'email' && emailMode === 'login' && (
                 <>
                   <form onSubmit={handleEmailLogin} className="space-y-6">
@@ -1038,7 +1106,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                         <input
                           type="email"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (emailOtpSent) handleResetEmailLogin();
+                          }}
                           placeholder="Enter your email address"
                           className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
                           required
@@ -1061,58 +1132,118 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                           placeholder="Enter your password"
                           className="w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
                           required
-                          disabled={isLoading}
+                          disabled={isLoading || emailOtpSent}
                           autoComplete="current-password"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
-                          disabled={isLoading}
+                          disabled={isLoading || emailOtpSent}
                         >
                           {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
-                          disabled={isLoading}
-                        />
-                        <span className="ml-2 text-sm text-gray-700">Remember me</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={handleForgotPassword}
-                        className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
-                        disabled={isLoading}
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
+                    {!emailOtpSent ? (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <label className="flex items-center cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={rememberMe}
+                              onChange={(e) => setRememberMe(e.target.checked)}
+                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                              disabled={isLoading}
+                            />
+                            <span className="ml-2 text-sm text-gray-700">Remember me</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={handleForgotPassword}
+                            className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
+                            disabled={isLoading}
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
 
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                    >
-                      {isLoading ? (
-                        <span className="flex items-center justify-center">
-                          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Logging in...
-                        </span>
-                      ) : (
-                        'Login with Email'
-                      )}
-                    </button>
+                        <button
+                          type="submit"
+                          disabled={isLoading || !email || !password}
+                          className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                        >
+                          {emailOtpLoading ? (
+                            <span className="flex items-center justify-center">
+                              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              Sending OTP...
+                            </span>
+                          ) : (
+                            'Send OTP'
+                          )}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                          <p className="text-sm text-blue-700">
+                            ✓ OTP has been sent to your email: <strong>{email}</strong>
+                          </p>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-900 mb-2">
+                            Enter OTP <span className="text-red-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <CheckCircle className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500 w-5 h-5" />
+                            <input
+                              type="text"
+                              value={emailOtp}
+                              onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                              placeholder="Enter 6-digit OTP"
+                              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
+                              required
+                              disabled={isLoading}
+                              autoComplete="one-time-code"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="text-center">
+                          <button
+                            type="button"
+                            onClick={handleSendEmailLoginOTP}
+                            disabled={emailOtpCountdown > 0 || emailOtpLoading}
+                            className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {emailOtpCountdown > 0 ? `Resend OTP in ${emailOtpCountdown}s` : 'Resend OTP'}
+                          </button>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={isLoading || !emailOtp || emailOtp.length !== 6}
+                          className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                        >
+                          {isLoading ? (
+                            <span className="flex items-center justify-center">
+                              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              Verifying...
+                            </span>
+                          ) : (
+                            'Verify & Login'
+                          )}
+                        </button>
+                      </>
+                    )}
                   </form>
 
                   <div className="mt-4 text-center">
@@ -1123,11 +1254,14 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                         onClick={() => {
                           setEmailMode('signup');
                           setError('');
+                          setSuccessMessage('');
                           setFullName('');
                           setEmail('');
                           setMobileNumberSignup('');
                           setPassword('');
                           setConfirmPassword('');
+                          setEmailOtpSent(false);
+                          setEmailOtp('');
                         }}
                         className="text-blue-700 font-medium hover:text-blue-800 hover:underline focus:outline-none"
                       >
