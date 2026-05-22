@@ -5,7 +5,7 @@ import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { login, clearMessages, clearLoginResult, logout as reduxLogout } from '../authSlice';
 import { RootState, persistor } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
-import { b2cSignupRequestOTP } from "@/api/auth.api";
+import { b2cSignupRequestOTP, b2cRegister } from "@/api/auth.api";
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -498,27 +498,35 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     sessionStorage.removeItem('authToken');
 
     try {
-      // TODO: Replace with your actual API endpoint for verifying OTP and creating account
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const response = await b2cRegister({
+        fullName,
+        email,
+        password,
+        mobileNumber: mobileNumberSignup,
+        otp: signupOtp
+      });
 
-      console.log('Email signup completed:', { fullName, email, mobileNumber: mobileNumberSignup, password });
+      if (response.data.success) {
+        setSuccessMessage('Account created successfully! Redirecting to login...');
 
-      setSuccessMessage('Account created successfully! Redirecting to login...');
-
-      setTimeout(() => {
-        setEmailMode('login');
-        setError('');
-        setSuccessMessage('');
-        setFullName('');
-        setEmail('');
-        setMobileNumberSignup('');
-        setPassword('');
-        setConfirmPassword('');
-        setSignupOtp('');
-        setSignupOtpSent(false);
-      }, 2000);
+        setTimeout(() => {
+          setEmailMode('login');
+          setError('');
+          setSuccessMessage('');
+          setFullName('');
+          setEmail('');
+          setMobileNumberSignup('');
+          setPassword('');
+          setConfirmPassword('');
+          setSignupOtp('');
+          setSignupOtpSent(false);
+          setSignupCountdown(0);
+        }, 2000);
+      } else {
+        setError(response.data.message || 'Registration failed. Please try again.');
+      }
     } catch (err: any) {
-      setError(err.message || 'OTP verification failed. Please try again.');
+      setError(err.response?.data?.message || 'OTP verification failed. Please try again.');
     }
   };
 
