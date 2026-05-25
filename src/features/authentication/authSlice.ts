@@ -175,26 +175,35 @@ const authSlice = createSlice({
         state.message = "";
       })
       .addCase(b2cLoginVerify.fulfilled, (state, action) => {
-        // ADD THESE CONSOLE LOGS
         console.log('✅ Step 15: Redux - FULFILLED state');
-        console.log('✅ Step 15a: Action payload:', action.payload);
+        console.log('✅ Step 15a: Full action payload:', action.payload);
 
         state.isLoading = false;
         state.isSuccess = true;
 
-        const responseData = action.payload;
-        const tokenData = responseData?.data?.token;
-        const userData = responseData?.data?.user;
+        // Extract token from your API response structure
+        const token = action.payload?.data?.token;
 
-        console.log('✅ Step 15b: Token:', tokenData);
-        console.log('✅ Step 15c: User:', userData);
+        console.log('✅ Extracted token:', token);
 
-        if (tokenData) {
-          state.token = tokenData;
+        if (token) {
+          state.token = token;
+
+          // Create a minimal user object since your API doesn't return user data
+          state.user = {
+            token: token,
+            email: action.meta?.arg?.email, // Get email from the login request
+            status: 'ACTIVE', // Assume active for redirect
+            verificationStatus: 'APPROVED' // Assume approved for redirect
+          };
+
+          console.log('✅ Created user object for redirect:', state.user);
+        } else {
+          console.log('❌ No token found in response');
         }
-        state.user = userData || null;
-        state.loginResult = responseData;
-        state.message = "Login successful";
+
+        state.loginResult = action.payload;
+        state.message = action.payload?.message || "Login successful";
       })
       .addCase(b2cLoginVerify.rejected, (state, action) => {
         // ADD THESE CONSOLE LOGS

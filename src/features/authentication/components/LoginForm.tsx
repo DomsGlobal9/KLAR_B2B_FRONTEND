@@ -111,18 +111,36 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
 
   // Handle successful login and redirect to dashboard
   useEffect(() => {
+    console.log('🔍 useEffect triggered - Checking login success:', {
+      isSuccess,
+      hasUser: !!user,
+      hasToken: !!token
+    });
+
     if (isSuccess && user && token) {
-      console.log('Login successful - User:', user);
-      console.log('Login successful - Token:', token);
+      console.log('✅ Login successful - User:', user);
+      console.log('✅ Login successful - Token:', token);
+      console.log('✅ disableRedirect flag:', disableRedirect);
+
       localStorage.setItem('token', token);
       handleUserStatus(user);
 
       if (!disableRedirect) {
+        console.log('🚀 Preparing to redirect to dashboard in 1.5 seconds');
         const timer = setTimeout(() => {
+          console.log('🚀 Executing navigation to /dashboard');
           navigate('/dashboard', { replace: true });
         }, 1500);
         setRedirectTimer(timer);
+      } else {
+        console.log('⏭️ Redirect disabled, skipping navigation');
       }
+    } else {
+      console.log('❌ Not redirecting - conditions not met:', {
+        isSuccess,
+        userExists: !!user,
+        tokenExists: !!token
+      });
     }
   }, [isSuccess, user, token, navigate, disableRedirect]);
 
@@ -149,10 +167,17 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   }, [resetCountdown]);
 
   const handleUserStatus = (user: any) => {
-    console.log(user, 'user details');
+    console.log('🔄 handleUserStatus called with user:', user);
+    console.log('🔄 User status:', user?.status);
+
+    if (!user) {
+      console.log('❌ No user data provided');
+      return;
+    }
 
     switch (user.status) {
       case 'VERIFICATION_PENDING':
+        console.log('📧 User is VERIFICATION_PENDING');
         onLoginResult({
           type: 'VERIFICATION_PENDING',
           email: user.email,
@@ -161,6 +186,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         break;
 
       case 'BLOCKED':
+        console.log('🚫 User is BLOCKED');
         onLoginResult({
           type: 'BLOCKED',
           reason: user.blockReason,
@@ -168,6 +194,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         break;
 
       case 'TOO_MANY_ATTEMPTS':
+        console.log('⚠️ User has TOO_MANY_ATTEMPTS');
         onLoginResult({
           type: 'TOO_MANY_ATTEMPTS',
           reason: user.blockReason,
@@ -175,6 +202,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         break;
 
       case 'REJECTED':
+        console.log('❌ User is REJECTED');
         onLoginResult({
           type: 'REJECTED',
           reason: user.rejectedReason,
@@ -182,14 +210,18 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         break;
 
       case 'ACTIVE':
+        console.log('✅ User is ACTIVE');
         if (user.verificationStatus === 'APPROVED') {
+          console.log('✅ User verification APPROVED, navigating to dashboard');
           onLoginResult({ type: 'DASHBOARD', user });
         } else {
+          console.log('📧 User verification pending');
           onLoginResult({ type: 'VERIFICATION_PENDING', email: user.email });
         }
         break;
 
       default:
+        console.log('🏠 Unknown status, defaulting to DASHBOARD');
         onLoginResult({ type: 'DASHBOARD', user });
     }
   };
@@ -587,7 +619,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     e.preventDefault();
     setError('');
 
-    // ADD THIS CONSOLE LOG HERE
     console.log('🔵 Step 1: handleEmailLogin called', { emailOtpSent, emailOtp, email });
 
     // Send OTP first if not sent
@@ -610,13 +641,12 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
-    // ADD THIS CONSOLE LOG HERE
     console.log('✅ Step 5: About to call b2cLoginVerify with:', { email, otp: emailOtp });
 
     try {
-      // ADD THIS CONSOLE LOG HERE
       console.log('🔄 Step 6: Dispatching b2cLoginVerify...');
 
+      // Store the result of the dispatch
       const resultAction = await dispatch(
         b2cLoginVerify({
           email,
@@ -625,22 +655,57 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         })
       );
 
-      // ADD THIS CONSOLE LOG HERE
       console.log('📦 Step 7: Response received:', resultAction);
       console.log('📦 Step 7a: Response type:', resultAction.type);
       console.log('📦 Step 7b: Is successful?', b2cLoginVerify.fulfilled.match(resultAction));
 
       if (b2cLoginVerify.fulfilled.match(resultAction)) {
         console.log('✅ Step 8: OTP verification SUCCESS');
-        console.log('✅ Step 8a: User data:', resultAction.payload);
+        console.log('✅ Step 8a: Response data:', resultAction.payload);
+
+        // Get token from the response (your API returns token in data.token)
+        const tokenData = resultAction.payload?.data?.token;
+
+        console.log('✅ Step 8b: Token:', tokenData);
+
+        if (tokenData) {
+          // Store token in localStorage
+          localStorage.setItem('token', tokenData);
+          console.log('✅ Step 8c: Token stored in localStorage');
+
+          // Since your API doesn't return user data, create a minimal user object
+          const userData = {
+            token: tokenData,
+            email: email,
+            status: 'ACTIVE',
+            verificationStatus: 'APPROVED'
+          };
+
+          console.log('✅ Step 8d: Created user object:', userData);
+
+          // Call handleUserStatus with the user data
+          handleUserStatus(userData);
+
+          // Force navigation
+          if (!disableRedirect) {
+            console.log('✅ Step 8e: Redirecting to dashboard');
+            setTimeout(() => {
+              navigate('/dashboard', { replace: true });
+            }, 1500);
+          }
+        } else {
+          console.log('❌ No token received from API');
+          setError('No token received from server');
+        }
       } else {
         console.log('❌ Step 8: OTP verification FAILED');
         console.log('❌ Step 8a: Error:', resultAction.payload);
-        setError(resultAction.payload as string);
+        setError(typeof resultAction.payload === 'string' ? resultAction.payload : 'OTP verification failed');
       }
     } catch (err: any) {
       console.log('🔥 Step 9: Exception caught:', err);
-      setError('OTP verification failed');
+      console.log('🔥 Step 9a: Error details:', err.message);
+      setError(err.response?.data?.message || 'OTP verification failed');
     }
   };
 
