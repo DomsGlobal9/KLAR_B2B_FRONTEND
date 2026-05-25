@@ -5,8 +5,8 @@ import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { login, clearMessages, clearLoginResult, logout as reduxLogout, b2cLoginVerify } from '../authSlice';
 import { RootState, persistor } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
-import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP } from "@/api/auth.api";
-import { GoogleLogin } from '@react-oauth/google';
+import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP, b2cGoogleAuth } from "@/api/auth.api";
+import { GoogleLogin, useGoogleLogin } from '@react-oauth/google';
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -703,17 +703,21 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   };
 
   // REPLACE the old handleGoogleLogin function with these TWO functions:
-
+  // Google Login Success Handler - Calls your backend API
   const handleGoogleSuccess = async (credentialResponse: any) => {
-    console.log('🔵 Google login credential received');
+    console.log('═══════════════════════════════════════');
+    console.log('🔵 GOOGLE LOGIN - SUCCESS CALLBACK TRIGGERED');
+    console.log('═══════════════════════════════════════');
 
     setError('');
+    setSuccessMessage('');
 
     if (redirectTimer) {
+      console.log('⏰ Clearing existing redirect timer');
       clearTimeout(redirectTimer);
     }
 
-    // Clear any existing sessions
+    console.log('🗑️ Clearing existing sessions...');
     dispatch(reduxLogout());
     persistor.purge();
     localStorage.removeItem('token');
@@ -721,54 +725,70 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     localStorage.removeItem('userId');
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('authToken');
+    console.log('✅ Sessions cleared');
 
     try {
-      console.log('✅ Google ID Token received:', credentialResponse.credential);
+      console.log('🌐 Sending ID token to backend...');
 
-      // TEMPORARY: For frontend testing without backend
-      setSuccessMessage('Google login successful! Redirecting to dashboard...');
-
-      // TODO: When backend is ready, uncomment this code:
-      /*
-      const response = await fetch('/api/b2c/auth/google', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ idToken: credentialResponse.credential }),
+      // ✅ CALL YOUR API HERE
+      const response = await b2cGoogleAuth({
+        idToken: credentialResponse.credential
       });
-      
-      const data = await response.json();
-      
-      if (data.success) {
-        localStorage.setItem('token', data.data.token);
-        handleUserStatus(data.data.user);
-        
-        if (!disableRedirect) {
-          setTimeout(() => {
-            navigate('/dashboard', { replace: true });
-          }, 1500);
+
+      console.log('📥 Backend response:', response.data);
+
+      if (response.data.success) {
+        console.log('✅ Backend authentication successful');
+
+        const tokenData = response.data.data?.token;
+        const userData = response.data.data?.user;
+
+        if (tokenData) {
+          localStorage.setItem('token', tokenData);
+
+          const userForStatus = {
+            ...userData,
+            status: 'ACTIVE',
+            verificationStatus: 'APPROVED'
+          };
+
+          handleUserStatus(userForStatus);
+          setSuccessMessage('Google login successful! Redirecting...');
+
+          if (!disableRedirect) {
+            setTimeout(() => {
+              navigate('/dashboard', { replace: true });
+            }, 1500);
+          }
+        } else {
+          setError('No token received from server');
         }
       } else {
-        setError(data.message || 'Google login failed');
-      }
-      */
-
-      // TEMPORARY: Simulate redirect (remove when backend is ready)
-      if (!disableRedirect) {
-        setTimeout(() => {
-          navigate('/dashboard', { replace: true });
-        }, 2000);
+        console.error('❌ Backend error:', response.data.message);
+        setError(response.data.message || 'Google login failed');
       }
 
     } catch (err: any) {
-      console.error('Google login error:', err);
-      setError(err.message || 'Failed to authenticate with Google. Please try again.');
+      console.error('❌ Google login error:', err);
+      console.error('Error details:', err.response?.data);
+      setError(err.response?.data?.message || 'Failed to authenticate with Google. Please try again.');
     }
+
+    console.log('═══════════════════════════════════════');
   };
 
   const handleGoogleError = () => {
-    console.error('❌ Google login failed');
+    console.error('═══════════════════════════════════════');
+    console.error('❌ GOOGLE LOGIN - ERROR CALLBACK TRIGGERED');
+    console.error('═══════════════════════════════════════');
+    console.error('Google login failed - User closed popup or there was an error');
+    console.error('Common causes:');
+    console.error('1. Popup was closed by user');
+    console.error('2. Client ID is incorrect');
+    console.error('3. Origin not allowed in Google Cloud Console');
+    console.error('4. Internet connection issue');
+    console.error('5. Popup blocked by browser');
+    console.error('═══════════════════════════════════════');
     setError('Google login failed. Please try again.');
   };
 
@@ -1079,7 +1099,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
               {/* Google Login */}
               {loginMethod === 'google' && (
                 <div className="space-y-6">
-                  {/* Info message */}
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                     <p className="text-sm text-blue-700 flex items-center gap-2">
                       <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
@@ -1089,7 +1108,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                     </p>
                   </div>
 
-                  {/* Google Login Button - This will show account selector popup */}
+                  {/* ✅ USE GoogleLogin COMPONENT (not custom button) */}
                   <GoogleLogin
                     onSuccess={handleGoogleSuccess}
                     onError={handleGoogleError}
@@ -1099,7 +1118,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                     text="continue_with"
                     shape="rectangular"
                     logo_alignment="center"
-                    width="100%"
                   />
 
                   <div className="text-center text-sm text-gray-500">

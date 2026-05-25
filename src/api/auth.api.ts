@@ -90,6 +90,10 @@ export interface B2CAuthResponse {
   };
 }
 
+export interface B2CGoogleAuthPayload {
+  idToken: string;
+}
+
 // B2B Signup API
 export const b2bSignup = (payload: B2BSignupPayload) => {
   return API.post<B2BAuthResponse>('/user/auth/signup', payload);
@@ -121,4 +125,8 @@ export const b2cLoginRequestOTP = (payload: B2CLoginRequestOTPPayload) => {
 // B2C Login Verify OTP API
 export const b2cLoginVerifyOTP = (payload: B2CLoginVerifyOTPPayload) => {
   return API.post<B2CAuthResponse>('/user/auth/b2c/login/verify-otp', payload);
+};
+
+export const b2cGoogleAuth = (payload: B2CGoogleAuthPayload) => {
+  return API.post<B2CAuthResponse>('/user/auth/b2c/google', payload);
 };
