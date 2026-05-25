@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { b2bLoginUser, b2cRegisterUser, b2cLoginVerifyOTP } from './authService';
+import { b2cGoogleAuth } from "@/api/auth.api";
 
 interface AuthState {
   user: any;
@@ -27,6 +28,9 @@ interface B2CLoginVerifyData {
   otp: string;
 }
 
+interface B2CGoogleAuthData {
+  idToken: string;
+}
 
 const initialState: AuthState = {
   user: null,
@@ -43,7 +47,6 @@ export const login = createAsyncThunk(
   async (data: { email: string; password: string }, thunkAPI) => {
     try {
       const response = await b2bLoginUser(data);
-
 
       return response.data;
     } catch (error: any) {
@@ -89,6 +92,25 @@ export const b2cLoginVerify = createAsyncThunk(
   }
 );
 
+// B2C Google Login async thunk
+export const b2cGoogleLogin = createAsyncThunk(
+  "auth/b2cGoogleLogin",
+  async (data: B2CGoogleAuthData, thunkAPI) => {
+    console.log('🟣 Step 1: b2cGoogleLogin THUNK called');
+    
+    try {
+      console.log('🟣 Step 2: Calling API b2cGoogleAuth...');
+      const response = await b2cGoogleAuth(data);
+      console.log('🟣 Step 3: API Response:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.log('🔴 Step 4: API Error:', error);
+      const message = error.response?.data?.message || "Google login failed";
+      return thunkAPI.rejectWithValue(message);
+    }
+  }
+);
+
 const authSlice = createSlice({
   name: "auth",
   initialState,
@@ -123,12 +145,10 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.isSuccess = true;
 
-
         const responseData = action.payload;
 
         const userData = responseData?.user;
         const tokenData = responseData?.user?.token;
-
 
         if (tokenData) {
           state.token = tokenData;
@@ -210,6 +230,57 @@ const authSlice = createSlice({
         console.log('❌ Step 16: Redux - REJECTED state');
         console.log('❌ Step 16a: Error payload:', action.payload);
 
+        state.isLoading = false;
+        state.isError = true;
+        state.isSuccess = false;
+        state.message = action.payload as string;
+        state.loginResult = null;
+        state.user = null;
+        state.token = null;
+      })
+      // B2C Google Login cases
+      .addCase(b2cGoogleLogin.pending, (state) => {
+        console.log('⏳ Google login PENDING');
+        state.isLoading = true;
+        state.isError = false;
+        state.isSuccess = false;
+        state.message = "";
+      })
+      .addCase(b2cGoogleLogin.fulfilled, (state, action) => {
+        console.log('✅ Google login FULFILLED');
+        console.log('✅ Full action payload:', action.payload);
+        
+        state.isLoading = false;
+        state.isSuccess = true;
+        
+        // Extract token and user from your API response structure
+        const token = action.payload?.data?.token;
+        const user = action.payload?.data?.user;
+        
+        console.log('✅ Extracted token:', token);
+        console.log('✅ Extracted user:', user);
+        
+        if (token) {
+          state.token = token;
+          state.user = user || {
+            token: token,
+            email: user?.email,
+            fullName: user?.fullName,
+            mobileNumber: user?.mobileNumber,
+            status: user?.status || 'ACTIVE',
+            verificationStatus: user?.verificationStatus || 'APPROVED'
+          };
+          
+          console.log('✅ State updated with user:', state.user);
+        } else {
+          console.log('❌ No token found in response');
+        }
+        
+        state.loginResult = action.payload;
+        state.message = action.payload?.message || "Google login successful";
+      })
+      .addCase(b2cGoogleLogin.rejected, (state, action) => {
+        console.log('❌ Google login REJECTED');
         state.isLoading = false;
         state.isError = true;
         state.isSuccess = false;

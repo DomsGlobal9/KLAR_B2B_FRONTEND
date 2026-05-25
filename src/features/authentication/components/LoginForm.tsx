@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff, Phone, Smartphone, CheckCircle, User, ArrowLeft } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
-import { login, clearMessages, clearLoginResult, logout as reduxLogout, b2cLoginVerify } from '../authSlice';
+import { login, clearMessages, clearLoginResult, logout as reduxLogout, b2cLoginVerify, b2cGoogleLogin } from '../authSlice';
 import { RootState, persistor } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
 import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP, b2cGoogleAuth } from "@/api/auth.api";
@@ -115,7 +115,9 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     console.log('🔍 useEffect triggered - Checking login success:', {
       isSuccess,
       hasUser: !!user,
-      hasToken: !!token
+      hasToken: !!token,
+      userStatus: user?.status,
+      verificationStatus: user?.verificationStatus
     });
 
     if (isSuccess && user && token) {
@@ -702,8 +704,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     setError('');
   };
 
-  // REPLACE the old handleGoogleLogin function with these TWO functions:
-  // Google Login Success Handler - Calls your backend API
+  // Google Login Success Handler - Uses Redux
   const handleGoogleSuccess = async (credentialResponse: any) => {
     console.log('═══════════════════════════════════════');
     console.log('🔵 GOOGLE LOGIN - SUCCESS CALLBACK TRIGGERED');
@@ -728,49 +729,57 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     console.log('✅ Sessions cleared');
 
     try {
-      console.log('🌐 Sending ID token to backend...');
+      console.log('🌐 Dispatching b2cGoogleLogin action...');
 
-      // ✅ CALL YOUR API HERE
-      const response = await b2cGoogleAuth({
-        idToken: credentialResponse.credential
-      });
+      // Dispatch the Redux action instead of calling API directly
+      const resultAction = await dispatch(
+        b2cGoogleLogin({
+          idToken: credentialResponse.credential
+        })
+      );
 
-      console.log('📥 Backend response:', response.data);
+      console.log('📥 Dispatch result:', resultAction);
 
-      if (response.data.success) {
-        console.log('✅ Backend authentication successful');
+      if (b2cGoogleLogin.fulfilled.match(resultAction)) {
+        console.log('✅ Google login successful via Redux');
 
-        const tokenData = response.data.data?.token;
-        const userData = response.data.data?.user;
+        const tokenData = resultAction.payload?.data?.token;
+        const userData = resultAction.payload?.data?.user;
+
+        console.log('📦 Token from response:', tokenData);
+        console.log('👤 User from response:', userData);
 
         if (tokenData) {
+          // Store token in localStorage for API interceptors
           localStorage.setItem('token', tokenData);
-
-          const userForStatus = {
-            ...userData,
-            status: 'ACTIVE',
-            verificationStatus: 'APPROVED'
-          };
-
-          handleUserStatus(userForStatus);
           setSuccessMessage('Google login successful! Redirecting...');
 
-          if (!disableRedirect) {
-            setTimeout(() => {
-              navigate('/dashboard', { replace: true });
-            }, 1500);
+          // Call handleUserStatus to process the user state
+          if (userData) {
+            handleUserStatus(userData);
+          } else {
+            // If no user data, create minimal user object
+            handleUserStatus({
+              ...userData,
+              status: 'ACTIVE',
+              verificationStatus: 'APPROVED'
+            });
           }
+
+          // The useEffect will handle navigation when isSuccess becomes true
+          // No need to navigate here - let Redux state trigger the redirect
         } else {
           setError('No token received from server');
         }
       } else {
-        console.error('❌ Backend error:', response.data.message);
-        setError(response.data.message || 'Google login failed');
+        const errorMsg = typeof resultAction.payload === 'string'
+          ? resultAction.payload
+          : 'Google login failed';
+        setError(errorMsg);
       }
 
     } catch (err: any) {
       console.error('❌ Google login error:', err);
-      console.error('Error details:', err.response?.data);
       setError(err.response?.data?.message || 'Failed to authenticate with Google. Please try again.');
     }
 
