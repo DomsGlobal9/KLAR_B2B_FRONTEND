@@ -655,23 +655,15 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         })
       );
 
-      console.log('📦 Step 7: Response received:', resultAction);
-      console.log('📦 Step 7a: Response type:', resultAction.type);
-      console.log('📦 Step 7b: Is successful?', b2cLoginVerify.fulfilled.match(resultAction));
 
       if (b2cLoginVerify.fulfilled.match(resultAction)) {
-        console.log('✅ Step 8: OTP verification SUCCESS');
-        console.log('✅ Step 8a: Response data:', resultAction.payload);
 
         // Get token from the response (your API returns token in data.token)
         const tokenData = resultAction.payload?.data?.token;
 
-        console.log('✅ Step 8b: Token:', tokenData);
-
         if (tokenData) {
           // Store token in localStorage
           localStorage.setItem('token', tokenData);
-          console.log('✅ Step 8c: Token stored in localStorage');
 
           // Since your API doesn't return user data, create a minimal user object
           const userData = {
@@ -681,30 +673,22 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
             verificationStatus: 'APPROVED'
           };
 
-          console.log('✅ Step 8d: Created user object:', userData);
-
           // Call handleUserStatus with the user data
           handleUserStatus(userData);
 
           // Force navigation
           if (!disableRedirect) {
-            console.log('✅ Step 8e: Redirecting to dashboard');
             setTimeout(() => {
               navigate('/dashboard', { replace: true });
             }, 1500);
           }
         } else {
-          console.log('❌ No token received from API');
           setError('No token received from server');
         }
       } else {
-        console.log('❌ Step 8: OTP verification FAILED');
-        console.log('❌ Step 8a: Error:', resultAction.payload);
         setError(typeof resultAction.payload === 'string' ? resultAction.payload : 'OTP verification failed');
       }
     } catch (err: any) {
-      console.log('🔥 Step 9: Exception caught:', err);
-      console.log('🔥 Step 9a: Error details:', err.message);
       setError(err.response?.data?.message || 'OTP verification failed');
     }
   };
