@@ -2,7 +2,7 @@
 import axios from 'axios';
 import { b2bLogin, B2BLoginPayload, B2BAuthResponse, b2cRegister } from '../../api/auth.api';
 
-const AUTH_API_URL = `${import.meta.env.VITE_BACKEND_AUTH_URL}/api/auth/`;
+const AUTH_API_URL = `${import.meta.env.VITE_BACKEND_AUTH_URL}`;
 
 export const loginUser = async (data: { email: string; password: string }) => {
   const response = await axios.post(AUTH_API_URL + 'login', data);
@@ -39,15 +39,11 @@ export const b2cRegisterUser = async (data: {
 };
 
 // B2C Login Verify OTP service
-export const b2cLoginVerifyOTP = async (data: {
-  email: string;
-  password: string;
-  otp: string;
-}): Promise<any> => {
+export const b2cLoginVerifyOTP = async (data: any) => {
   try {
-    const response = await b2cLoginVerifyOTP(data);
+    const response = await axios.post(`http://localhost:5039/user/auth/b2c/login/verify-otp`, data);
     return response.data;
-  } catch (error: any) {
+  } catch (error) {
     throw error;
   }
 };

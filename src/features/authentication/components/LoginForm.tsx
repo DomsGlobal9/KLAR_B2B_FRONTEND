@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff, Phone, Smartphone, CheckCircle, User, ArrowLeft } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
-import { login, clearMessages, clearLoginResult, logout as reduxLogout } from '../authSlice';
+import { login, clearMessages, clearLoginResult, logout as reduxLogout, b2cLoginVerify } from '../authSlice';
 import { RootState, persistor } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
 import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP } from "@/api/auth.api";
@@ -587,44 +587,61 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     e.preventDefault();
     setError('');
 
-    // If OTP is not sent yet, send OTP instead of logging in
+    // ADD THIS CONSOLE LOG HERE
+    console.log('🔵 Step 1: handleEmailLogin called', { emailOtpSent, emailOtp, email });
+
+    // Send OTP first if not sent
     if (!emailOtpSent) {
+      console.log('📧 Step 2: OTP not sent yet, sending OTP now');
       await handleSendEmailLoginOTP();
       return;
     }
 
-    // If OTP is sent, verify OTP and login
+    // Validate OTP
     if (!emailOtp.trim()) {
+      console.log('❌ Step 3: OTP is empty');
       setError('OTP is required');
       return;
     }
 
     if (!/^\d{6}$/.test(emailOtp.trim())) {
+      console.log('❌ Step 4: Invalid OTP format');
       setError('Please enter a valid 6-digit OTP');
       return;
     }
 
-    if (rememberMe) {
-      localStorage.setItem('rememberedEmail', email);
-    } else {
-      localStorage.removeItem('rememberedEmail');
+    // ADD THIS CONSOLE LOG HERE
+    console.log('✅ Step 5: About to call b2cLoginVerify with:', { email, otp: emailOtp });
+
+    try {
+      // ADD THIS CONSOLE LOG HERE
+      console.log('🔄 Step 6: Dispatching b2cLoginVerify...');
+
+      const resultAction = await dispatch(
+        b2cLoginVerify({
+          email,
+          password,
+          otp: emailOtp,
+        })
+      );
+
+      // ADD THIS CONSOLE LOG HERE
+      console.log('📦 Step 7: Response received:', resultAction);
+      console.log('📦 Step 7a: Response type:', resultAction.type);
+      console.log('📦 Step 7b: Is successful?', b2cLoginVerify.fulfilled.match(resultAction));
+
+      if (b2cLoginVerify.fulfilled.match(resultAction)) {
+        console.log('✅ Step 8: OTP verification SUCCESS');
+        console.log('✅ Step 8a: User data:', resultAction.payload);
+      } else {
+        console.log('❌ Step 8: OTP verification FAILED');
+        console.log('❌ Step 8a: Error:', resultAction.payload);
+        setError(resultAction.payload as string);
+      }
+    } catch (err: any) {
+      console.log('🔥 Step 9: Exception caught:', err);
+      setError('OTP verification failed');
     }
-
-    if (redirectTimer) {
-      clearTimeout(redirectTimer);
-    }
-
-    dispatch(reduxLogout());
-    persistor.purge();
-    localStorage.removeItem('token');
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('userId');
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('authToken');
-
-    // Use OTP as password for login
-    dispatch(login({ email, password: emailOtp }));
-    console.log('Email login with OTP dispatched');
   };
 
   // Add this function to reset email OTP state

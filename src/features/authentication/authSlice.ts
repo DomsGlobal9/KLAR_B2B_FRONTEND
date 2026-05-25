@@ -9,7 +9,7 @@ interface AuthState {
   isSuccess: boolean;
   message: string;
   loginResult: any;
-  _persist?: any; 
+  _persist?: any;
 }
 
 // Add these interfaces
@@ -30,7 +30,7 @@ interface B2CLoginVerifyData {
 
 const initialState: AuthState = {
   user: null,
-  token: null, 
+  token: null,
   isLoading: false,
   isError: false,
   isSuccess: false,
@@ -43,8 +43,8 @@ export const login = createAsyncThunk(
   async (data: { email: string; password: string }, thunkAPI) => {
     try {
       const response = await b2bLoginUser(data);
-      
-      
+
+
       return response.data;
     } catch (error: any) {
       const message = error.response?.data?.message || "Login failed";
@@ -67,15 +67,23 @@ export const b2cRegister = createAsyncThunk(
   }
 );
 
-// Add B2C Login Verify OTP async thunk
 export const b2cLoginVerify = createAsyncThunk(
   "auth/b2cLoginVerify",
   async (data: B2CLoginVerifyData, thunkAPI) => {
+    // ADD THESE CONSOLE LOGS
+    console.log('🟣 Step 10: b2cLoginVerify THUNK called');
+    console.log('🟣 Step 10a: Data received:', { email: data.email, otp: data.otp });
+
     try {
+      console.log('🟣 Step 11: Calling API b2cLoginVerifyOTP...');
       const response = await b2cLoginVerifyOTP(data);
+      console.log('🟣 Step 12: API Response:', response);
       return response;
     } catch (error: any) {
+      console.log('🔴 Step 13: API Error:', error);
+      console.log('🔴 Step 13a: Error response:', error.response);
       const message = error.response?.data?.message || "OTP verification failed";
+      console.log('🔴 Step 13b: Error message:', message);
       return thunkAPI.rejectWithValue(message);
     }
   }
@@ -86,7 +94,7 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     logout: (state) => {
-      
+
       state.user = null;
       state.token = null;
       state.loginResult = null;
@@ -114,14 +122,14 @@ const authSlice = createSlice({
       .addCase(login.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
-        
-        
+
+
         const responseData = action.payload;
-        
+
         const userData = responseData?.user;
         const tokenData = responseData?.user?.token;
-        
-        
+
+
         if (tokenData) {
           state.token = tokenData;
         }
@@ -159,19 +167,28 @@ const authSlice = createSlice({
       })
       // B2C Login Verify OTP cases
       .addCase(b2cLoginVerify.pending, (state) => {
+        // ADD THIS CONSOLE LOG
+        console.log('⏳ Step 14: Redux - PENDING state');
         state.isLoading = true;
         state.isError = false;
         state.isSuccess = false;
         state.message = "";
       })
       .addCase(b2cLoginVerify.fulfilled, (state, action) => {
+        // ADD THESE CONSOLE LOGS
+        console.log('✅ Step 15: Redux - FULFILLED state');
+        console.log('✅ Step 15a: Action payload:', action.payload);
+
         state.isLoading = false;
         state.isSuccess = true;
-        
+
         const responseData = action.payload;
         const tokenData = responseData?.data?.token;
         const userData = responseData?.data?.user;
-        
+
+        console.log('✅ Step 15b: Token:', tokenData);
+        console.log('✅ Step 15c: User:', userData);
+
         if (tokenData) {
           state.token = tokenData;
         }
@@ -180,6 +197,10 @@ const authSlice = createSlice({
         state.message = "Login successful";
       })
       .addCase(b2cLoginVerify.rejected, (state, action) => {
+        // ADD THESE CONSOLE LOGS
+        console.log('❌ Step 16: Redux - REJECTED state');
+        console.log('❌ Step 16a: Error payload:', action.payload);
+
         state.isLoading = false;
         state.isError = true;
         state.isSuccess = false;
