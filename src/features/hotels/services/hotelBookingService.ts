@@ -223,6 +223,66 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
 };
 
 /**
+ * Finalize the booking commitment using the unified agnostic payload (MMT-Style)
+ */
+export const commitUnifiedBooking = async (payload: { bookingFormData: any, providerContext: any, meta: any }, retries = 2): Promise<CommitResponse> => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] 📝 UNIFIED COMMIT - Sending payload:`, JSON.stringify(payload, null, 2));
+
+    const response = await api.post(BOOKING_API_ENDPOINTS.COMMIT, payload, {
+      timeout: 60000, // 60 seconds for commit
+    });
+
+    console.log(`[${requestId}] ✅ UNIFIED COMMIT SUCCESS:`, JSON.stringify(response.data, null, 2));
+
+    return {
+      status: response.data.status || 'success',
+      statusCode: response.data.statusCode || response.status,
+      body: response.data.body,
+      message: response.data.message,
+    };
+  } catch (error) {
+    console.error(`[${requestId}] ❌ UNIFIED COMMIT FAILED:`, error);
+
+    if (retries > 0 && axios.isAxiosError(error) && error.code === 'ERR_NETWORK') {
+      console.log(`[${requestId}] Retrying unified commit... (${retries} attempts left)`);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return commitUnifiedBooking(payload, retries - 1);
+    }
+
+    const errorMessage = extractErrorMessage(error);
+    console.error(`[${requestId}] Unified commit error message:`, errorMessage);
+
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Confirm a held booking
+ */
+export const confirmBooking = async (payload: { bookingId: string, paymentInfos?: any[] }) => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] 💳 CONFIRM - Sending payload:`, JSON.stringify(payload, null, 2));
+
+    const response = await api.post(BOOKING_API_ENDPOINTS.CONFIRM, payload, {
+      timeout: 120000, // 120s — TripJack confirm-book can be slow (payment processing)
+    });
+
+    console.log(`[${requestId}] ✅ CONFIRM SUCCESS:`, JSON.stringify(response.data, null, 2));
+
+    return response.data;
+  } catch (error) {
+    console.error(`[${requestId}] ❌ CONFIRM FAILED:`, error);
+    const errorMessage = extractErrorMessage(error);
+    throw new Error(errorMessage);
+  }
+};
+
+/**
  * Fetch bookings list from the backend
  */
 export const getBookings = async (status?: string) => {
@@ -260,6 +320,27 @@ export const cancelBooking = async (cancelData: any) => {
     return response.data;
   } catch (error) {
     console.error(`[${requestId}] Error canceling booking:`, error);
+    const errorMessage = extractErrorMessage(error);
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Get cancellation charges for a booking
+ */
+export const getCancelCharges = async (bookingId: string) => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] Fetching cancellation charges for:`, bookingId);
+    const response = await api.get(BOOKING_API_ENDPOINTS.CANCEL_CHARGES, {
+      params: { bookingId }
+    });
+
+    console.log(`[${requestId}] Cancellation charges fetched successfully:`, response.data);
+    return response.data;
+  } catch (error) {
+    console.error(`[${requestId}] Error fetching cancellation charges:`, error);
     const errorMessage = extractErrorMessage(error);
     throw new Error(errorMessage);
   }

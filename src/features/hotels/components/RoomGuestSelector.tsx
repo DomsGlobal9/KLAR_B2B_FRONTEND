@@ -13,7 +13,7 @@ const RoomGuestSelector = ({
   rooms,
   onChange,
   className = '',
-  maxRooms = 5,
+  maxRooms = 9,
 }: RoomGuestSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);

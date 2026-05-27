@@ -17,6 +17,7 @@ import {
   getSpecialRequests,
   precheckBooking,
   commitBooking,
+  commitUnifiedBooking
 } from '@/features/hotels/services/hotelBookingService';
 import {
   precheckTJ,
@@ -190,6 +191,8 @@ const HotelReviewBooking = () => {
   const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [expandedRoomIdx, setExpandedRoomIdx] = useState<number>(0);
+  const [useCompanyPanForLead, setUseCompanyPanForLead] = useState<boolean>(false);
   const [gstDetails, setGstDetails] = useState({
     gstNumber: '',
     companyName: '',
@@ -898,13 +901,11 @@ const HotelReviewBooking = () => {
           setFreshPricingBreakdown(tjPricing);
         }
 
-
         const freshSellingRate = preCheckData?.sellingRate ||
           preCheckData?.SellingRate ||
           preCheckData?.sellingrate ||
           preCheckData?.option?.pricing?.totalPrice;
 
-        const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
         const freshComments = preCheckData?.rateComments ||
           preCheckData?.RateComments ||
           preCheckData?.option?.rateComments ||
@@ -915,173 +916,96 @@ const HotelReviewBooking = () => {
           setDynamicRateComments(freshComments);
         }
 
-        // Use the updated rateKey from precheck if available
-        let commitPayload = {
-          ...bookingPayload,
-          // Mandatory: BookingRate must exactly match the totalNet from precheck for Commit
-          ...(freshNet && { BookingRate: Number(Number(freshNet).toFixed(2)) }),
-          // v1.5.3: Sync sellingRate if returned by precheck (ensures rate parity)
-          ...(freshSellingRate && {
-            sellingRate: Number(Number(freshSellingRate).toFixed(2)),
-            SellingRate: Number(Number(freshSellingRate).toFixed(2))
-          }),
-          ...(precheckBookingId && { bookingId: precheckBookingId }), // TripJack requirement
+        // --- UNIFIED PAYLOAD MAPPING ---
+        const finalNetPrice = Number((freshNet || providerTotal).toFixed(2));
+        const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
+
+        const bookingFormData = {
+          hotelId: hotelData.id,
           hotelName: hotelData.name,
+          hotelAddress: hotelData.address || '',
           hotelImage: hotelData.images?.[0] || selectedRoom?.images?.[0] || selectedRoom?.image || (hotelData as any).imageUrl || '',
-          roomName: roomsToBook[0]?.title || 'Standard Room',
+          starRating: hotelData.starRating || hotelData.rating || 0,
+          city: hotelData.city || '',
+          currency: hotelData.currency || 'INR',
+          isHoldBooking: isHoldBooking,
+          isCorporate: showGSTForm,
+          gstNumber: showGSTForm ? gstDetails.gstNumber : undefined,
+          companyName: showGSTForm ? gstDetails.companyName : undefined,
+          companyAddress: showGSTForm ? gstDetails.companyAddress : undefined,
+          checkIn: searchParams?.checkIn || '',
+          checkOut: searchParams?.checkOut || '',
+          precheckBookingId: precheckBookingId,
+          precheckResponse: precheckResponse,
+          totalNet: finalNetPrice,
+          totalPrice: totalAmount,
           additionalMarkup: additionalMarkup,
-          couponCode: couponCode
+          couponCode: couponCode || '',
+          roomName: roomsToBook[0]?.title || 'Standard Room',
+          rooms: roomsToBook.map((_: any, roomIdx: number) => {
+            const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
+            const adults = searchRoom?.Adults || 1;
+            const children = searchRoom?.Children || 0;
+            const guests = [];
+
+            for (let i = 0; i < adults; i++) {
+              const isPrimary = (roomIdx === 0 && i === 0);
+              const key = `${roomIdx}-${i}`;
+              
+              const guestFN = (isPrimary || useSameDetailsForAll) ? firstName : (extraPaxDetails[key]?.fN || `${firstName}${i + 1}Adult`);
+              const guestLN = (isPrimary || useSameDetailsForAll) ? lastName : (extraPaxDetails[key]?.lN || lastName);
+              
+              let guestPan = (isPrimary || useSameDetailsForAll) ? panNumber : extraPaxDetails[key]?.pan;
+              if ((isPrimary || useSameDetailsForAll) && showGSTForm && useCompanyPanForLead && gstDetails.gstNumber) {
+                 guestPan = gstDetails.gstNumber;
+              }
+              
+              const guestPNum = (isPrimary || useSameDetailsForAll) ? passportNumber : extraPaxDetails[key]?.pNum;
+
+              guests.push({
+                title: isPrimary ? title.replace(/\./g, '') : "Mr",
+                firstName: guestFN.replace(/[^a-zA-Z]/g, '').toUpperCase(),
+                lastName: guestLN.replace(/[^a-zA-Z]/g, '').toUpperCase(),
+                isAdult: true,
+                pan: guestPan?.trim().toUpperCase(),
+                passport: guestPNum?.trim().toUpperCase(),
+                email: isPrimary ? email : undefined,
+                mobile: isPrimary ? mobile : undefined
+              });
+            }
+
+            for (let i = 0; i < children; i++) {
+              guests.push({
+                title: "Master",
+                firstName: `${firstName}Child${i + 1}`.replace(/[^a-zA-Z]/g, '').toUpperCase(),
+                lastName: (lastName + `C${i + 1}`).replace(/[^a-zA-Z]/g, '').toUpperCase(),
+                isAdult: false
+              });
+            }
+
+            return {
+              roomIdx,
+              roomName: roomsToBook[roomIdx]?.title || 'Standard Room',
+              guests
+            };
+          })
         };
 
-        commitPayload.RoomSelection = commitPayload.RoomSelection.map((roomParams: any, idx: number) => {
-          const preCheckRoom = preCheckData?.rooms?.[idx] || preCheckData?.RoomSelection?.[idx];
+        const providerContext = {
+           provider: hotelData?.id?.startsWith('TJ:') ? 'TripJack' : 'RateGain',
+           ipr: needsPanLocal,
+           ipm: needsPassportLocal
+        };
 
-          const newRateKey =
-            preCheckRoom?.rates?.[0]?.rateKey ||
-            preCheckRoom?.RoomSelectionKey ||
-            preCheckData?.rooms?.[0]?.rates?.[0]?.rateKey ||
-            preCheckData?.RoomSelection?.[0]?.RoomSelectionKey;
-
-          const allocationDetails =
-            preCheckRoom?.rates?.[0]?.allocationDetails ||
-            preCheckRoom?.allocationDetails ||
-            preCheckData?.rooms?.[0]?.rates?.[0]?.allocationDetails ||
-            preCheckData?.RoomSelection?.[0]?.allocationDetails;
-
-          const precheckRoomRate =
-            preCheckRoom?.rates?.[0]?.net ||
-            preCheckRoom?.RoomRate;
-
-          return {
-            ...roomParams,
-            ...(newRateKey && { RoomSelectionKey: newRateKey }),
-            ...(allocationDetails && { allocationDetails }),
-            ...(precheckRoomRate && { RoomRate: Number(Number(precheckRoomRate).toFixed(2)) }),
-          };
+        console.log('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
+        
+        let commitResponse = await commitUnifiedBooking({
+           bookingFormData,
+           providerContext,
+           bookingPayload, // Pass the original RateGain raw payload so the backend doesn't lose fields
+           searchParams,
+           hotelData
         });
-
-        // Sync RoomRate with confirmed TotalNet if single room
-        // This ensures the RoomRate is the markup-free API price
-        if (commitPayload.RoomSelection.length === 1 && freshNet) {
-          commitPayload.RoomSelection[0].RoomRate = Number(Number(freshNet).toFixed(2));
-        }
-
-        // Log removed to avoid confusion with provider-specific logic
-
-
-        let commitResponse: any;
-        if (hotelData?.id?.startsWith('TJ:')) {
-          // --- TRIPJACK V3 COMMIT ---
-          // Use the exact bookingId and Net Price from Phase 1 Precheck
-          const tjBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
-          const finalNetPrice = Number((freshNet || providerTotal).toFixed(2));
-
-          const tjCommitPayload = {
-            bookingId: tjBookingId,
-            type: "HOTEL",
-            roomTravellerInfo: roomsToBook.map((_, roomIdx) => {
-              const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
-              const adults = searchRoom?.Adults || 1;
-              const children = searchRoom?.Children || 0;
-
-              const travellerInfo = [];
-
-              // 1. Add Adults
-              for (let i = 0; i < adults; i++) {
-                const isPrimary = (roomIdx === 0 && i === 0);
-                const key = `${roomIdx}-${i}`;
-                const cleanFN = isPrimary ? firstName : `${firstName}${i + 1}Adult`;
-                const cleanLN = (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `Pax${i + 1}` : '');
-
-                // Determine compliance data for this guest
-                // BUG FIX: Identity docs (PAN/Passport/Aadhar) MUST be unique for adults.
-                // Even if useSameDetailsForAll is true, we should NOT copy identity docs to different people.
-                const guestFN = (isPrimary || useSameDetailsForAll)
-                  ? firstName.replace(/[^a-zA-Z]/g, '').toUpperCase()
-                  : (extraPaxDetails[key]?.fN || `${firstName}${i + 1}Adult`).replace(/[^a-zA-Z]/g, '').toUpperCase();
-
-                const guestLN = (isPrimary || useSameDetailsForAll)
-                  ? (lastName + (i > 0 || roomIdx > 0 ? `${i + 1}` : '')).replace(/[^a-zA-Z]/g, '').toUpperCase()
-                  : (extraPaxDetails[key]?.lN || (lastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : '')) + (i > 0 ? `Pax${i + 1}` : '')).replace(/[^a-zA-Z]/g, '').toUpperCase();
-
-                const guestPan = (isPrimary || useSameDetailsForAll) ? panNumber : extraPaxDetails[key]?.pan;
-                const guestPNum = (isPrimary || useSameDetailsForAll) ? passportNumber : extraPaxDetails[key]?.pNum;
-
-                console.log(`[TJ-COMMIT-DEBUG] Room ${roomIdx + 1} Guest ${i + 1}:`, { isPrimary, guestFN, guestLN, guestPan });
-
-                travellerInfo.push({
-                  fN: guestFN,
-                  lN: guestLN,
-                  ti: isPrimary ? title.replace(/\./g, '') : "Mr",
-                  pt: "ADULT",
-                  ...(needsPanLocal && guestPan && { pan: guestPan.trim().toUpperCase() }),
-                  ...(needsPassportLocal && guestPNum && { pNum: guestPNum.trim().toUpperCase() })
-                });
-              }
-
-              // 2. Add Children
-              for (let i = 0; i < children; i++) {
-                const pIdx = adults + i;
-                const key = `${roomIdx}-${pIdx}`;
-
-                travellerInfo.push({
-                  fN: `${firstName}Child${i + 1}`.replace(/[^a-zA-Z]/g, '').toUpperCase(),
-                  lN: (lastName + `C${i + 1}`).replace(/[^a-zA-Z]/g, '').toUpperCase(),
-                  ti: "Master",
-                  pt: "CHILD"
-                });
-              }
-
-              return { travellerInfo };
-            }),
-            deliveryInfo: {
-              emails: [email],
-              contacts: [mobile],
-              code: ["+91"]
-            },
-            propertyId: hotelData.id,
-            // Pass extra info for DB storage
-            hotelName: hotelData.name,
-            hotelAddress: hotelData.address,
-            city: hotelData.city,
-            hotelImage: hotelData.images?.[0] || hotelData.hotelImage,
-            starRating: hotelData.starRating || hotelData.rating,
-            checkIn: searchParams?.checkIn,
-            checkOut: searchParams?.checkOut,
-            amenities: hotelData.amenities,
-            images: hotelData.images,
-            roomName: roomsToBook[0]?.title || roomsToBook[0]?.roomName,
-            totalPrice: totalAmount,
-            additionalMarkup: additionalMarkup,
-            couponCode: couponCode,
-            currency: hotelData.currency || 'INR',
-            // Instant booking: include paymentInfos. Hold: omit.
-            ...(!isHoldBooking && { paymentInfos: [{ amount: finalNetPrice }] })
-          };
-
-          // CRITICAL: Ensure the RoomSelection.RoomRate is also the markup-free price
-          if (tjCommitPayload.roomTravellerInfo.length === 1) {
-            // For single room, the room rate is the total net
-            // @ts-ignore
-            commitPayload.RoomSelection[0].RoomRate = finalNetPrice;
-          }
-
-          console.log('Phase 2 (TJ): Commit Request Payload (bookingId:', tjBookingId, '):', JSON.stringify(tjCommitPayload, null, 2));
-          commitResponse = await commitTJ(tjCommitPayload);
-        } else {
-          // --- RATEGAIN COMMIT ---
-          // Initialize dummy card only for RateGain
-          formattedCreditCard = {
-            Number: "1111222233334444",
-            IssuedName: `${firstName} ${lastName}`,
-            ExpirationDate: "2030-12",
-            TypeIdentifier: "VISA",
-          };
-          commitPayload.CreditCard = formattedCreditCard;
-
-          console.log('[RateGain] Sending Final Commit Payload:', JSON.stringify(commitPayload, null, 2));
-          commitResponse = await commitBooking(commitPayload);
-        }
 
 
         const isSuccessful = (commitResponse.status === 'success' || commitResponse.statusCode === 200) &&

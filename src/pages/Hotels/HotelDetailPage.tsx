@@ -28,11 +28,10 @@ import {
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
-import { useMarkup } from '../../features/hotels/hooks/useMarkup';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import LoginForm from '../../features/authentication/components/LoginForm';
 import Footer from '../../components/layout/Footer';
-import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl } from '../../utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl, encodeRoomsToUrl } from '../../utils/hotelUtils';
 import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 interface RoomCardProps {
   title: string;
@@ -60,6 +59,7 @@ interface RoomCardProps {
   isSelected?: boolean;
   onSelect?: (roomData: any) => void;
   onRequireLogin?: () => void;
+  buttonLabel?: string;
   roomIndex?: number;
   variant?: 'featured' | 'grid';
   mealBasis?: string;
@@ -70,7 +70,44 @@ interface RoomCardProps {
   };
   pricingBreakdown?: any;
   onHoldAllowed?: boolean;
+  optionType?: string;
+  roomInfo?: any[];
+  bookingNotes?: string | null;
 }
+
+interface ValidationPanelProps {
+  products: any[];
+  isMultiRoom: boolean;
+  isLoading: boolean;
+}
+
+const HotelValidationPanel: React.FC<ValidationPanelProps> = ({ products, isMultiRoom, isLoading }) => {
+  if (isLoading) return null;
+
+  if (!products || products.length === 0) {
+    return (
+      <div className="mx-4 my-6 p-6 bg-amber-50 border border-amber-200 rounded-xl flex flex-col items-center text-center">
+        <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 text-xl font-bold mb-3">
+          ⚠️
+        </div>
+        <h3 className="text-lg font-bold text-amber-900">Rooms Unavailable for Selected Criteria</h3>
+        <p className="text-amber-700 text-sm mt-1 max-w-md">
+          {isMultiRoom 
+            ? "The requested multi-room bundle configuration is sold out at this property for your dates. Try reducing the room count or altering your guest distribution."
+            : "This property has no individual rooms matching your room occupancy rules left for these dates."}
+        </p>
+        <button 
+          onClick={() => window.history.back()}
+          className="mt-4 px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg transition shadow-sm"
+        >
+          Modify Search Parameters
+        </button>
+      </div>
+    );
+  }
+
+  return null;
+};
 
 const RoomCard: React.FC<RoomCardProps> = ({
   title,
@@ -96,6 +133,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   isSelected = false,
   onSelect,
   onRequireLogin,
+  buttonLabel,
   roomIndex = 0,
   variant = 'grid',
   // TripJack Support
@@ -106,6 +144,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
   compliance,
   pricingBreakdown,
   onHoldAllowed,
+  optionType,
+  roomInfo,
+  bookingNotes,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -129,7 +170,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }, [isHovered, maxImages]);
 
   const nights = React.useMemo(() => {
-    return calculateNights(searchParams?.checkIn, searchParams?.checkOut);
+    const urlParams = new URLSearchParams(window.location.search);
+    const inDate = searchParams?.checkIn || searchParams?.checkin || urlParams.get('checkin') || urlParams.get('checkIn');
+    const outDate = searchParams?.checkOut || searchParams?.checkout || urlParams.get('checkout') || urlParams.get('checkOut');
+    return calculateNights(inDate, outDate);
   }, [searchParams]);
 
   const perNightNetPrice = React.useMemo(() => {
@@ -186,7 +230,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     price,
     image,
     rateKey,
-    boardName,
+    boardName: boardName || mealBasis || '',
+    mealBasis: mealBasis || boardName || '',
     adults,
     children,
     roomTypeCode,
@@ -208,6 +253,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
     hid: hid || '',
     pricing: pricingBreakdown || null,
     onHoldAllowed: onHoldAllowed,
+    optionType,
+    roomInfo,
+    optionId: rateKey,
   });
 
   const handleSelect = () => {
@@ -241,8 +289,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
       searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
       searchParamsUrl.set('optionId', rateKey || roomData.rateKey || '');
-      searchParamsUrl.set('adults', (searchParams?.rooms?.[0]?.Adults || 2).toString());
-      searchParamsUrl.set('children', (searchParams?.rooms?.[0]?.Children || 0).toString());
+      searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
       if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
 
       // Inject TJ metadata into URL for session recovery/hydration
@@ -275,7 +322,24 @@ const RoomCard: React.FC<RoomCardProps> = ({
       <div className={`flex flex-col h-full bg-[#F8F9FB] rounded-xl border border-gray-200 overflow-hidden transition-all ${isSelected ? 'ring-2 ring-blue-500' : ''}`}>
         <div className="p-6 flex flex-col h-full">
           <div className="mb-4">
-            <h3 className="text-xl font-medium text-gray-800 mb-2">{title}</h3>
+            <h3 className="text-xl font-medium text-gray-800 mb-2">
+              {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
+            </h3>
+            {optionType && optionType !== 'SRSM' && roomInfo && roomInfo.length > 0 && (
+              <div className="mb-2 space-y-1">
+                {roomInfo.map((ri, idx) => (
+                  <div key={idx} className="text-xs text-gray-600 bg-gray-50 px-2 py-1.5 rounded border border-gray-100 flex flex-col">
+                    <span className="font-semibold text-gray-800">Room {idx + 1}: {optionType === 'SRCM' ? title : (ri.name || title)}</span>
+                    {(optionType === 'SRCM' || optionType === 'CRCM') && (
+                      <span className="text-green-700 text-[10px] mt-0.5 font-medium flex items-center gap-1">
+                        <Utensils size={10} className="shrink-0" />
+                        {ri.mealBasis || 'Room Only'}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
           </div>
 
@@ -335,22 +399,54 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <span className="text-[12px] font-black text-gray-700">INR {perNightNetPrice.toLocaleString()}</span>
                 </div>
               )}
-              {nights > 1 && (
+              {nights >= 1 && (
                 <span className="text-blue-600 text-[12px] font-bold">
-                  Total INR {Number(price).toLocaleString()} for {nights} nights
+                  Total INR {Number(price).toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
                 </span>
               )}
-              {taxesAmountInINR > 0 ? (
-                <div className="flex flex-col">
-                  <span className="text-xs text-blue-600 font-bold">
-                    + INR {Math.round(taxesAmountInINR).toLocaleString()} Taxes & Fees
-                  </span>
-                  <p className="text-[10px] text-gray-400 italic mt-1 leading-tight">
-                    * Taxes/fees are securely collected.
-                  </p>
+              {taxesAmountInINR > 0 || pricingBreakdown ? (
+                <div className="flex flex-col mt-2 bg-gray-50 p-2 rounded border border-gray-100">
+                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 border-b border-gray-200 pb-1">Price Breakdown</span>
+                  {pricingBreakdown ? (
+                    <div className="space-y-0.5 text-xs">
+                      <div className="flex justify-between text-gray-600">
+                        <span>Base Price:</span>
+                        <span className="font-medium">INR {Math.round(pricingBreakdown.basePrice || 0).toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-gray-600">
+                        <span>Taxes:</span>
+                        <span className="font-medium">INR {Math.round(pricingBreakdown.taxes || 0).toLocaleString()}</span>
+                      </div>
+                      {pricingBreakdown.mf > 0 && (
+                        <div className="flex justify-between text-blue-700">
+                          <span>Management Fee:</span>
+                          <span className="font-medium">INR {Math.round(pricingBreakdown.mf).toLocaleString()}</span>
+                        </div>
+                      )}
+                      {pricingBreakdown.mft > 0 && (
+                        <div className="flex justify-between text-blue-700">
+                          <span>Management Fee Tax:</span>
+                          <span className="font-medium">INR {Math.round(pricingBreakdown.mft).toLocaleString()}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-gray-900 font-bold border-t border-gray-200 mt-1 pt-1">
+                        <span>Total:</span>
+                        <span>INR {Math.round(pricingBreakdown.totalPrice || 0).toLocaleString()}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="text-xs text-blue-600 font-bold">
+                        + INR {Math.round(taxesAmountInINR).toLocaleString()} Taxes & Fees
+                      </span>
+                      <p className="text-[10px] text-gray-400 italic mt-1 leading-tight">
+                        * Taxes/fees are securely collected.
+                      </p>
+                    </>
+                  )}
                 </div>
               ) : (
-                <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest">
+                <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
                   Inclusive of all taxes
                 </span>
               )}
@@ -450,8 +546,29 @@ const RoomCard: React.FC<RoomCardProps> = ({
       <div className="p-5 flex flex-col flex-grow">
         <div className="mb-4">
           <h3 className="text-lg font-bold text-gray-900 leading-tight group-hover:text-blue-700 transition-colors line-clamp-2 min-h-[3rem]">
-            {title}
+            {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
           </h3>
+          {optionType && optionType !== 'SRSM' && roomInfo && roomInfo.length > 0 && (
+            <div className="mt-2 space-y-1.5">
+              {roomInfo.map((ri, idx) => (
+                <div key={idx} className="text-xs text-gray-600 bg-gray-50 px-2 py-1.5 rounded border border-gray-100 flex flex-col">
+                  <span className="font-semibold text-gray-800 line-clamp-1">Room {idx + 1}: {optionType === 'SRCM' ? title : (ri?.name || title)}</span>
+                  {(optionType === 'SRCM' || optionType === 'CRCM') && (
+                    <span className="text-green-700 text-[10px] mt-0.5 font-medium flex items-center gap-1">
+                      <Utensils size={10} className="shrink-0" />
+                      {ri?.mealBasis || 'Room Only'}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {bookingNotes && (
+            <div className="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-800 italic flex items-start gap-1.5">
+              <FaInfoCircle className="mt-0.5 shrink-0" />
+              <span className="whitespace-pre-line">{bookingNotes}</span>
+            </div>
+          )}
         </div>
 
         {/* Compliance Badges */}
@@ -544,9 +661,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <span className="text-[12px] font-black text-gray-700">INR {perNightNetPrice.toLocaleString()}</span>
                 </div>
               )}
-              {nights > 1 && (
+              {nights >= 1 && (
                 <span className="text-blue-600 text-[10px] font-bold mt-1">
-                  Total INR {Number(price).toLocaleString()} ({nights} nights)
+                  Total INR {Number(price).toLocaleString()} ({nights} night{nights > 1 ? 's' : ''})
                 </span>
               )}
             </div>
@@ -556,14 +673,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   Incl. INR {Math.round(includedTaxesAmount).toLocaleString()} Taxes
                 </p>
               )}
-              {taxesAmountInINR > 0 ? (
-                <div className="flex flex-col items-end mt-1">
-                  <span className="block text-[10px] text-blue-600 font-black text-right">
-                    + INR {Math.round(taxesAmountInINR).toLocaleString()} TAXES
-                  </span>
-                  {pricingBreakdown && (Number(pricingBreakdown.mf || 0) > 0) && (
-                    <span className="block text-[8px] text-gray-400 font-medium text-right uppercase">
-                      Incl. {Math.round(Number(pricingBreakdown.mf || 0) + Number(pricingBreakdown.mft || 0))} Fees
+              {taxesAmountInINR > 0 || pricingBreakdown ? (
+                <div className="flex flex-col items-end mt-1 text-right">
+                  {pricingBreakdown ? (
+                    <div className="relative group/tooltip inline-block">
+                      <span className="block text-[10px] text-blue-600 font-black cursor-pointer border-b border-dashed border-blue-600">
+                        + INR {Math.round(taxesAmountInINR).toLocaleString()} TAXES & FEES
+                      </span>
+                      <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
+                        <div className="font-bold border-b border-gray-700 pb-1 mb-1">Price Breakdown</div>
+                        <div className="flex justify-between"><span>Base:</span><span>{Math.round(pricingBreakdown.basePrice || 0).toLocaleString()}</span></div>
+                        <div className="flex justify-between"><span>Taxes:</span><span>{Math.round(pricingBreakdown.taxes || 0).toLocaleString()}</span></div>
+                        {pricingBreakdown.mf > 0 && <div className="flex justify-between text-blue-300"><span>Mgmt Fee:</span><span>{Math.round(pricingBreakdown.mf).toLocaleString()}</span></div>}
+                        {pricingBreakdown.mft > 0 && <div className="flex justify-between text-blue-300"><span>Mgmt Fee Tax:</span><span>{Math.round(pricingBreakdown.mft).toLocaleString()}</span></div>}
+                        <div className="flex justify-between font-bold border-t border-gray-700 mt-1 pt-1 text-green-400"><span>Total:</span><span>{Math.round(pricingBreakdown.totalPrice || 0).toLocaleString()}</span></div>
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="block text-[10px] text-blue-600 font-black">
+                      + INR {Math.round(taxesAmountInINR).toLocaleString()} TAXES
                     </span>
                   )}
                 </div>
@@ -586,7 +714,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
               <span className="flex items-center justify-center gap-2 text-white">
                 <FaCheckCircle size={14} /> Selected
               </span>
-            ) : 'Select This Room'}
+            ) : (buttonLabel || 'Select This Room')}
           </button>
         </div>
       </div>
@@ -985,7 +1113,6 @@ const HotelDetailPage = () => {
   const { id } = useParams();
   const location = useLocation();
   const [urlSearchParams] = useSearchParams();
-  const { applyMarkup } = useMarkup('HOTELS');
 
   const [hotelData, setHotelData] = useState<any>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
@@ -996,6 +1123,8 @@ const HotelDetailPage = () => {
   const [isFacilitiesModalOpen, setIsFacilitiesModalOpen] = useState(false);
   // Multi-room selection: one selected room per search-room slot
   const [selectedRooms, setSelectedRooms] = useState<Record<number, any>>({});
+  // Raw TripJack options (each option = one bookable combination with roomInfo[] array)
+  const [allTjOptions, setAllTjOptions] = useState<any[]>([]);
   const [selectedRoomType, setSelectedRoomType] = useState('All');
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -1015,6 +1144,7 @@ const HotelDetailPage = () => {
   const hasFetchedRef = useRef(false);
 
   // const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const displayAmenities = React.useMemo(() => {
@@ -1041,38 +1171,116 @@ const HotelDetailPage = () => {
   }, [hotelData?.amenities]);
 
   const isMultiRoom = (searchParams?.rooms?.length || 1) > 1;
+  const isTJ = hotelData?.id?.startsWith('TJ:') || searchParams?.provider === 'tripjack';
   const totalSlots = searchParams?.rooms?.length || 1;
   const allSlotsSelected = Object.keys(selectedRooms).length === totalSlots;
+
+  // Removed matchedTjCombo logic per package-based selection requirement
+
+  // Console Logging for Selection Debugging
+  useEffect(() => {
+    const selectedCount = Object.keys(selectedRooms).length;
+    if (selectedCount === 0) return;
+
+    console.log(`%c[Hotel Room Selection Update - ${selectedCount}/${totalSlots} Rooms Chosen]`, "color: #1565D8; font-weight: bold; font-size: 13px;");
+
+    let combinedTotal = 0;
+    const urlParams = new URLSearchParams(window.location.search);
+    const inDate = searchParams?.checkIn || searchParams?.checkin || urlParams.get('checkin');
+    const outDate = searchParams?.checkOut || searchParams?.checkout || urlParams.get('checkout');
+    const roomNights = calculateNights(inDate, outDate) || 1;
+
+    Object.entries(selectedRooms).forEach(([slotIdx, room]: [string, any]) => {
+      const roomTotal = Number(room.price || 0);
+      const perNightPrice = Math.round(roomTotal / roomNights);
+      combinedTotal += roomTotal;
+
+      console.log(
+        `%c  Room Slot ${Number(slotIdx) + 1}:%c\n` +
+        `     - Name:         ${room.title || room.roomTypeName || 'Room'}\n` +
+        `     - Board/Meal:   ${room.boardName || room.mealBasis || 'Room Only'}\n` +
+        `     - Price/Night:  INR ${perNightPrice.toLocaleString('en-IN')}\n` +
+        `     - Total Stay:   INR ${roomTotal.toLocaleString('en-IN')} (${roomNights} night${roomNights > 1 ? 's' : ''})`,
+        "color: #bebed6ff; font-weight: bold;",
+        "color: #f0e7e7ff;"
+      );
+    });
+
+    if (selectedCount === totalSlots) {
+      console.log(`%c  >> Combined Total Stay Cost (All Rooms): INR ${combinedTotal.toLocaleString('en-IN')} <<`, "color: #10B981; font-weight: bold; font-size: 12px;");
+    }
+  }, [selectedRooms, searchParams, totalSlots]);
 
   const handleRoomSelect = (roomData: any, slotIndex: number) => {
     setSelectedRooms(prev => ({ ...prev, [slotIndex]: { ...roomData, roomIndex: slotIndex } }));
   };
 
   const navigateToBooking = (overrideFirstRoom?: any) => {
+    // Determine the array of rooms to pass to the review page.
+    // For TripJack multi-room, the overrideFirstRoom is the entire pre-bundled package option.
+    // We split it into totalSlots number of room objects so HotelReviewBooking can map travelers correctly.
     const roomsArray = overrideFirstRoom
-      ? [overrideFirstRoom]
+      ? (isTJ && isMultiRoom && overrideFirstRoom.roomInfo
+          ? overrideFirstRoom.roomInfo.map((ri: any, idx: number) => ({
+              ...overrideFirstRoom,
+              title: ri.name,
+              roomTypeName: ri.name,
+              boardName: ri.mealBasis || overrideFirstRoom.boardName || overrideFirstRoom.mealBasis,
+              roomIndex: idx,
+              price: overrideFirstRoom.price
+            }))
+          : [overrideFirstRoom])
       : Array.from({ length: totalSlots }, (_, i) => selectedRooms[i]).filter(Boolean);
 
-    const totalBookingRate = roomsArray.reduce((sum, r) => sum + Number(r.price || 0), 0);
-
     const firstRoom = roomsArray[0];
+
     const searchParamsUrl = new URLSearchParams();
     searchParamsUrl.set('hotelId', hotelData.id);
     searchParamsUrl.set('checkIn', searchParams.checkIn || '');
     searchParamsUrl.set('checkOut', searchParams.checkOut || '');
-    searchParamsUrl.set('optionId', firstRoom?.optionId || firstRoom?.rateKey || firstRoom?.RoomSelectionKey || '');
-    searchParamsUrl.set('adults', (searchParams.rooms?.[0]?.Adults || 2).toString());
-    searchParamsUrl.set('children', (searchParams.rooms?.[0]?.Children || 0).toString());
+    searchParamsUrl.set('optionId', overrideFirstRoom?.optionId || firstRoom?.optionId || firstRoom?.rateKey || firstRoom?.RoomSelectionKey || '');
+    searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
     if (searchParams.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
+    
+    // Pass TripJack specific compliance and correlation fields for the whole package
+    const reviewHash = overrideFirstRoom?.reviewHash || firstRoom?.reviewHash;
+    const correlationId = overrideFirstRoom?.correlationId || firstRoom?.correlationId;
+    const hid = overrideFirstRoom?.hid || firstRoom?.hid;
+    if (reviewHash) searchParamsUrl.set('reviewHash', reviewHash);
+    if (correlationId) searchParamsUrl.set('correlationId', correlationId);
+    if (hid) searchParamsUrl.set('hid', hid);
+
+    // Polymorphic Provider Context Mapper
+    const totalAggregatePrice = isTJ ? (overrideFirstRoom?.price || 0) : roomsArray.reduce((acc, r) => acc + (r.price || 0), 0);
+    
+    const providerContext = {
+      hotelId: hotelData.id,
+      totalAggregatePrice,
+      currency: hotelData.currency || 'INR',
+      ...(isTJ ? {
+        tjContext: {
+          optionId: overrideFirstRoom?.optionId || firstRoom?.optionId || '',
+          reviewHash: reviewHash || '',
+          correlationId: correlationId || '',
+          bookingId: '' 
+        }
+      } : {
+        rgContext: {
+          roomSelectionKeys: roomsArray.map(r => r.rateKey || r.RoomSelectionKey),
+          allocationDetails: firstRoom?.allocationDetails || ''
+        }
+      })
+    };
 
     navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
       state: {
         hotelData,
         searchParams,
-        selectedRoom: firstRoom,   // backward-compat for single-room
+        selectedRoom: firstRoom,
         selectedRooms: roomsArray,
-        onHoldAllowed: firstRoom?.onHoldAllowed ?? false,
-        holdConfirm: firstRoom?.holdConfirm ?? false,
+        onHoldAllowed: overrideFirstRoom?.onHoldAllowed ?? firstRoom?.onHoldAllowed ?? false,
+        holdConfirm: overrideFirstRoom?.holdConfirm ?? firstRoom?.holdConfirm ?? false,
+        providerContext,
       },
     });
   };
@@ -1081,6 +1289,7 @@ const HotelDetailPage = () => {
     // Reset fetch guard on every hotel ID change (not every location change)
     hasFetchedRef.current = false;
     setSelectedRooms({});
+    setAllTjOptions([]);
     setRoomProducts([]);
 
     if (location.state?.hotel) {
@@ -1289,6 +1498,12 @@ const HotelDetailPage = () => {
         });
       }
 
+      // Save raw TripJack options for combo matching
+      if (response.body?.options && Array.isArray(response.body.options) && response.body.options.length > 0) {
+        setAllTjOptions(response.body.options);
+        console.log('[TJ Combos] Saved', response.body.options.length, 'raw options for combo matching');
+      }
+
       // RateGain Product API returns { body: { products: [ { rate: [ ... ] } ] } }
       let rawRooms =
         response.body?.products || response.products || response.body || response.rooms || [];
@@ -1369,6 +1584,9 @@ const HotelDetailPage = () => {
               hid: rate.hid || rate.tjHotelId || response.body?.hid || '',
               allocationDetails: rate.allocationDetails || room.allocationDetails || '',
               mealBasis: rate.mealBasis || room.mealBasis || '',
+              optionType: rate.optionType || null,
+              roomInfo: rate.roomInfo || [],
+              bookingNotes: rate.bookingNotes || room.bookingNotes || null,
               compliance: rate.compliance || room.compliance || null,
               pricingBreakdown: rate.pricing || room.pricing || null,
               isRefundable: rate.isRefundable ?? room.isRefundable ?? false,
@@ -1400,6 +1618,7 @@ const HotelDetailPage = () => {
             correlationId: room.correlationId || room.CorrelationId || room._correlationId || response.body?.correlationId || '',
             hid: room.hid || room.tjHotelId || response.body?.hid || '',
             allocationDetails: room.allocationDetails || '',
+            bookingNotes: room.bookingNotes || null,
             isRefundable: room.isRefundable ?? false,
             onHoldAllowed: room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
             holdConfirm: room.holdConfirm ?? response.body?.holdConfirm ?? false,
@@ -1717,9 +1936,8 @@ const HotelDetailPage = () => {
                   const rawFeatured = availableRooms[0];
                   const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
 
-                  // Same consistent math as the grid
-                  const perNightNet = apiTotal / nights;
-                  const perNightRetail = applyMarkup(perNightNet);
+                  // Use backend pricing directly
+                  const perNightRetail = apiTotal / nights;
                   const roundedPerNightRetail = Math.round(perNightRetail);
                   const retailTotal = roundedPerNightRetail * nights;
 
@@ -1935,12 +2153,14 @@ const HotelDetailPage = () => {
             {(() => {
               const markedUpRoomProducts = roomProducts.map((room: any) => {
                 const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
-                const apiTotal = room.totalPriceInclusive || room.price || 0;
+                let apiTotal = room.price || room.totalPriceInclusive || 0;
 
-                // Calculate per-night net
-                const perNightNet = apiTotal / nights;
-                // Apply markup to per-night
-                const perNightRetail = applyMarkup(perNightNet);
+                // For TripJack multi-room, we no longer divide the price by slots. 
+                // The price represents the atomic package total cost.
+                // We leave apiTotal as the root aggregate total.
+
+                // Calculate per-night retail directly from API total
+                const perNightRetail = apiTotal / nights;
                 // Round per-night retail to ensure clean multiplication
                 const roundedPerNightRetail = Math.round(perNightRetail);
                 // Calculate total from rounded per-night to match UI expectation
@@ -1982,16 +2202,28 @@ const HotelDetailPage = () => {
                       </button>
                     </div>
                   )}
+
+                  {!roomsError && (
+                    <HotelValidationPanel
+                      products={roomProducts}
+                      isMultiRoom={isMultiRoom}
+                      isLoading={isLoadingRooms}
+                    />
+                  )}
+
                   {!isLoadingRooms && !roomsError && roomProducts.length > 0 && (
                     <>
-                      {isMultiRoom ? (
-                        /* Multi-room mode: group cards by slot */
+                      {isMultiRoom && !isTJ ? (
+                        /* RateGain Multi-room mode: group cards by slot */
                         <div className="space-y-10">
                           {Array.from({ length: totalSlots }, (_, slotIdx) => {
                             const slotConfig = searchParams.rooms[slotIdx];
                             const slotAdults = slotConfig?.Adults || 1;
                             const slotChildren = slotConfig?.Children || 0;
                             const selected = selectedRooms[slotIdx];
+                            const otherSelected = Object.values(selectedRooms).find((r: any) => r && r.roomIndex !== slotIdx) as any;
+                            const otherBoard = otherSelected ? (otherSelected.boardName || otherSelected.mealBasis || '').trim().toLowerCase() : null;
+
                             return (
                               <div key={slotIdx}>
                                 {/* Slot header */}
@@ -2011,85 +2243,114 @@ const HotelDetailPage = () => {
                                       {selected.title || 'Room selected'}
                                     </div>
                                   )}
-                                  {!selected && (
-                                    <span className="text-blue-600 text-sm font-semibold">← Choose a room</span>
-                                  )}
+                                  {!selected && (() => {
+                                    if (otherSelected && isTJ) {
+                                      return (
+                                        <span className="text-amber-700 text-[10px] uppercase tracking-wider font-extrabold bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg animate-pulse flex items-center gap-1.5 shadow-sm">
+                                          ⚠️ Must match board: "{otherSelected.boardName || otherSelected.mealBasis || 'Room Only'}"
+                                        </span>
+                                      );
+                                    }
+                                    return <span className="text-blue-600 text-sm font-semibold">← Choose a room</span>;
+                                  })()}
                                 </div>
                                 {/* Cards for this slot */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                  {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
-                                    <RoomCard
-                                      onRequireLogin={() => setShowLoginModal(true)}
-                                      key={index}
-                                      title={room.roomTypeName || 'Room'}
-                                      price={room.totalPriceInclusive || room.price || 0}
-                                      netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
-                                      image={room.images?.[0] || room.image || ''}
-                                      images={room.images || []}
-                                      features={extractFeatures({
-                                        hotelBoard: room.boardName,
-                                        cancellationPolicies: room.cancellationPolicies,
-                                        allotment: room.allotment,
-                                        amenities: room.amenities,
-                                        ...room
-                                      })}
-                                      rateKey={room.rateKey}
-                                      boardName={room.boardName}
-                                      adults={slotAdults}
-                                      children={slotChildren}
-                                      roomTypeCode={room.roomTypeCode}
-                                      numberOfRooms={room.numberOfRooms}
-                                      allotment={room.allotment}
-                                      hotelData={hotelData}
-                                      searchParams={searchParams}
-                                      rateComments={room.rateComments}
-                                      cancellationPolicies={room.cancellationPolicies || []}
-                                      offers={room.offers || []}
-                                      taxesInfo={room.taxesInfo || null}
-                                      isMandatory={room.isMandatory || false}
-                                      isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
-                                      onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
-                                      roomIndex={slotIdx}
-                                      variant="grid"
-                                      reviewHash={room.reviewHash}
-                                      correlationId={room.correlationId}
-                                      hid={room.hid}
-                                      mealBasis={room.mealBasis}
-                                      compliance={room.compliance}
-                                      pricingBreakdown={room.pricing || room.pricingBreakdown}
-                                      onHoldAllowed={room.onHoldAllowed}
-                                    />
-                                  ))}
+                                  {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => {
+                                    const currentBoard = (room.boardName || room.mealBasis || '').trim().toLowerCase();
+                                    const isSelectable = isTJ && isMultiRoom && otherBoard ? (otherBoard === currentBoard) : true;
+
+                                    return (
+                                      <div key={index} className={`transition-all duration-300 ${isSelectable ? '' : 'opacity-30 filter grayscale-[40%] pointer-events-none'}`}>
+                                        <RoomCard
+                                          onRequireLogin={() => setShowLoginModal(true)}
+                                          title={room.roomTypeName || 'Room'}
+                                          price={room.totalPriceInclusive || room.price || 0}
+                                          netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
+                                          image={room.images?.[0] || room.image || ''}
+                                          images={room.images || []}
+                                          features={extractFeatures({
+                                            hotelBoard: room.boardName,
+                                            cancellationPolicies: room.cancellationPolicies,
+                                            allotment: room.allotment,
+                                            amenities: room.amenities,
+                                            ...room
+                                          })}
+                                          rateKey={room.rateKey}
+                                          boardName={room.boardName}
+                                          adults={slotAdults}
+                                          children={slotChildren}
+                                          roomTypeCode={room.roomTypeCode}
+                                          numberOfRooms={room.numberOfRooms}
+                                          allotment={room.allotment}
+                                          hotelData={hotelData}
+                                          searchParams={searchParams}
+                                          rateComments={room.rateComments}
+                                          cancellationPolicies={room.cancellationPolicies || []}
+                                          offers={room.offers || []}
+                                          taxesInfo={room.taxesInfo || null}
+                                          isMandatory={room.isMandatory || false}
+                                          isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
+                                          onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
+                                          roomIndex={slotIdx}
+                                          variant="grid"
+                                          reviewHash={room.reviewHash}
+                                          correlationId={room.correlationId}
+                                          hid={room.hid}
+                                          mealBasis={room.mealBasis}
+                                          compliance={room.compliance}
+                                          pricingBreakdown={room.pricing || room.pricingBreakdown}
+                                          onHoldAllowed={room.onHoldAllowed}
+                                          bookingNotes={room.bookingNotes}
+                                        />
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               </div>
                             );
                           })}
 
                           {/* Sticky CTA when all slots selected */}
-                          {allSlotsSelected && (
-                            <div className="sticky bottom-4 z-20 animate-in slide-in-from-bottom-4 duration-300">
-                              <div className="bg-green-600 text-white rounded-2xl shadow-2xl p-4 flex items-center justify-between">
-                                <div>
-                                  <p className="font-bold text-base">All {totalSlots} rooms selected!</p>
-                                  <p className="text-green-100 text-sm">
-                                    Total: ₹{Object.values(selectedRooms).reduce((s: number, r: any) => s + Number(r.netPriceInINR || r.price || 0), 0).toLocaleString()}
-                                  </p>
+                          {allSlotsSelected && (() => {
+                            // For TripJack: find matched combo and show its real price
+                            const isComboUnavailable = isTJ && isMultiRoom && !matchedTjCombo;
+                            let comboPrice = Object.values(selectedRooms).reduce((s: number, r: any) => s + Number(r.price || 0), 0);
+                            return (
+                              <div className="sticky bottom-4 z-20 animate-in slide-in-from-bottom-4 duration-300">
+                                <div className={`${isComboUnavailable ? 'bg-red-600' : 'bg-green-600'} text-white rounded-2xl shadow-2xl p-4 flex items-center justify-between`}>
+                                  <div>
+                                    <p className="font-bold text-base">All {totalSlots} rooms selected!</p>
+                                    {isComboUnavailable ? (
+                                      <p className="text-red-100 text-sm">⚠️ This combination is unavailable — please change a room</p>
+                                    ) : (
+                                      <>
+                                        <p className="text-green-100 text-sm font-semibold">
+                                          Total: ₹{comboPrice.toLocaleString('en-IN')}
+                                        </p>
+                                        {isTJ && isMultiRoom && (
+                                          <p className="text-green-200 text-[10px]">Live price from TripJack API ✓</p>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
+                                  <button
+                                    disabled={isComboUnavailable}
+                                    onClick={() => {
+                                      if (!isAuthenticated) {
+                                        setShowLoginModal(true);
+                                        return;
+                                      }
+                                      navigateToBooking();
+                                    }}
+                                    className={`${isComboUnavailable ? 'bg-red-200 text-red-800 cursor-not-allowed' : 'bg-white text-green-700 hover:bg-green-50'} font-bold px-6 py-2.5 rounded-xl transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide`}
+                                  >
+                                    {isComboUnavailable ? 'Combo Unavailable' : 'Book Selected Rooms →'}
+                                  </button>
                                 </div>
-                                <button
-                                  onClick={() => {
-                                    if (!isAuthenticated) {
-                                      setShowLoginModal(true);
-                                      return;
-                                    }
-                                    navigateToBooking();
-                                  }}
-                                  className="bg-white text-green-700 font-bold px-6 py-2.5 rounded-xl hover:bg-green-50 transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide"
-                                >
-                                  Book Selected Rooms →
-                                </button>
                               </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                         </div>
                       ) : (
                         /* Single-room mode: flat grid (original behaviour) */
@@ -2124,6 +2385,8 @@ const HotelDetailPage = () => {
                               taxesInfo={room.taxesInfo || null}
                               isMandatory={room.isMandatory || false}
                               isSelected={false} // Always false in single-room grid to allow re-selection
+                              onSelect={() => navigateToBooking(room)}
+                              buttonLabel={isTJ && isMultiRoom ? 'Select Package' : 'Select This Room'}
                               variant="grid"
                               reviewHash={room.reviewHash}
                               correlationId={room.correlationId}
@@ -2132,6 +2395,9 @@ const HotelDetailPage = () => {
                               compliance={room.compliance}
                               pricingBreakdown={room.pricing || room.pricingBreakdown}
                               onHoldAllowed={room.onHoldAllowed}
+                              optionType={room.optionType}
+                              roomInfo={room.roomInfo}
+                              bookingNotes={room.bookingNotes}
                             />
                           ))}
                         </div>
