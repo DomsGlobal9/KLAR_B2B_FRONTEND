@@ -1067,7 +1067,7 @@ export default function SeatSelection({
 
   const handleContinue = async () => {
     if (activeSubTab === 'seat') {
-      // Your existing seat validation code remains here (commented out for now)
+      // Your existing seat validation code remains here
     }
 
     setIsProcessing(true);
@@ -1077,7 +1077,6 @@ export default function SeatSelection({
       const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
       const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
       const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-      const travellerIds = JSON.parse(sessionStorage.getItem('travellerIds') || '[]');
 
       const bookingId = sessionStorage.getItem('bookingId') || seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
 
@@ -1085,53 +1084,16 @@ export default function SeatSelection({
       const seatTotal = calculateSeatTotal(selectedSeatPrices);
       const mealResult = calculateMealTotal(selectedMealsPerTravelerPerSegment, priceData);
       const baggageResult = calculateBaggageTotal(selectedBaggagePerTravelerPerSegment, priceData);
-
-      const mealsBySegmentFromStorage = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
-      const baggageBySegmentFromStorage = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
-      console.log('=== MEALS BY SEGMENT STORED ===');
-      console.log(JSON.stringify(mealsBySegmentFromStorage, null, 2));
-      console.log('=== BAGGAGE BY SEGMENT STORED ===');
-      console.log(JSON.stringify(baggageBySegmentFromStorage, null, 2));
-
       const addonsTotal = seatTotal + mealResult.total + baggageResult.total;
 
-      // DEBUG LOGS - Keep these but remove the duplicate calculation
-      console.log('🔍 DETAILED ADDONS BREAKDOWN:');
-      console.log('Seat Prices Array:', selectedSeatPrices);
-      // Just log, don't recalculate
-      selectedSeatPrices.forEach((item) => {
-        console.log(`Seat ${item.seatId}: ${item.price}`);
-      });
-
-      console.log('Meals Per Traveler Per Segment:', selectedMealsPerTravelerPerSegment);
-      // Log each meal price
-      Object.entries(selectedMealsPerTravelerPerSegment).forEach(([tIdx, segments]) => {
-        Object.entries(segments).forEach(([segId, meals]) => {
-          Object.entries(meals).forEach(([mealId, qty]) => {
-            if (qty > 0) {
-              console.log(`Traveler ${tIdx}, Segment ${segId}, Meal ${mealId}: Qty ${qty}`);
-            }
-          });
-        });
-      });
-
-      console.log('Baggage Per Traveler Per Segment:', selectedBaggagePerTravelerPerSegment);
-
-      console.log("=== ADD-ONS TOTAL ===");
-      console.log("Seat Total:", seatTotal);
-      console.log("Meal Total:", mealResult.total, `(${mealResult.itemCount} items)`);
-      console.log("Baggage Total:", baggageResult.total, `(${baggageResult.itemCount} items)`);
-      console.log("Total Add-ons:", addonsTotal);
-
-      // Get the ORIGINAL tripjack price from booking data (without addons)
+      // Get original price
       let originalTripjackPrice = 0;
 
-      // Try to get the original price from various sources
       if (priceData?.data?.totalPrice?.totalFare) {
         originalTripjackPrice = priceData.data.totalPrice.totalFare;
       } else if (priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare) {
         originalTripjackPrice = priceData.data.totalPrice.totalFareDetail.FareComponents.TotalFare;
-      } else if (priceData?.data?.flights) {
+      } else if (priceData?.data?.flights && Array.isArray(priceData.data.flights)) {
         originalTripjackPrice = priceData.data.flights.reduce((sum: number, flight: any) => {
           return sum + (flight.totalFare || flight.price || flight.fare || 0);
         }, 0);
@@ -1139,61 +1101,29 @@ export default function SeatSelection({
         originalTripjackPrice = reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
       }
 
-      // Ensure we have a valid number
       originalTripjackPrice = Number(originalTripjackPrice) || 0;
-
-      // NEW tripjackPrice should include addons
       const tripjackPriceWithAddons = originalTripjackPrice + addonsTotal;
 
-      console.log('🔍 DEBUGGING ORIGINAL PRICE SOURCES:');
-      console.log('priceData?.data?.totalPrice?.totalFare:', priceData?.data?.totalPrice?.totalFare);
-      console.log('priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare:', priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare);
-      console.log('reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare:', reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare);
-      console.log('Selected originalTripjackPrice:', originalTripjackPrice);
+      // Check if amount is valid
+      if (tripjackPriceWithAddons === 0) {
+        setBookingError('Unable to calculate booking amount. Please try again.');
+        setIsProcessing(false);
+        return;
+      }
 
-      console.log('Original Tripjack Price (without addons):', originalTripjackPrice);
-      console.log('Tripjack Price WITH addons:', tripjackPriceWithAddons);
-
-      // Calculate markup amount
+      // Calculate markup
       let markupAmount = 0;
       if (makedPrice && makedPrice?.services?.length) {
-        const flightService = makedPrice.services.find(
-          (s: any) => s.serviceType === "FLIGHTS"
-        );
+        const flightService = makedPrice.services.find((s: any) => s.serviceType === "FLIGHTS");
         if (flightService) {
           const percentage = flightService.percentageMarkup || 0;
           const fixed = flightService.fixedMarkup || 0;
-
-          if (percentage > 0) {
-            markupAmount = (tripjackPriceWithAddons * percentage) / 100;
-          } else if (fixed > 0) {
-            markupAmount = fixed;
-          }
+          markupAmount = percentage > 0 ? (tripjackPriceWithAddons * percentage) / 100 : fixed;
         }
       }
 
       const roundedMarkup = Math.round(markupAmount * 100) / 100;
       const totalPriceValue = Math.round((tripjackPriceWithAddons + roundedMarkup) * 100) / 100;
-
-      console.log('=== AMOUNTS FOR BOOKING API ===');
-      console.log('Original Tripjack Price (no addons):', originalTripjackPrice);
-      console.log('Addons Total:', addonsTotal);
-      console.log('Tripjack Price (with addons):', tripjackPriceWithAddons);
-      console.log('Markup Amount:', roundedMarkup);
-      console.log('Final Total Price:', totalPriceValue);
-
-      // Build travelers array with SSR info for update API
-      const travellersForUpdate = buildTravelersForUpdate(
-        travelerInfo,
-        travellerIds,
-        travelerCount,
-        selectedSeatsPerTravelerPerSegment,
-        selectedMealsPerTravelerPerSegment,
-        selectedBaggagePerTravelerPerSegment
-      );
-
-      // COMMENTED OUT: updateAndBook API call
-      // const updateResponse = await updateAndBook(updatePayload);
 
       // Store selection data
       sessionStorage.setItem('seatSelection', JSON.stringify({
@@ -1209,39 +1139,122 @@ export default function SeatSelection({
         holdBooking: holdBooking
       }));
 
-      if (onContinue) {
-        onContinue();
-      } else {
-        navigate('/booking-confirmation', {
-          state: {
-            // bookingData: updateResponse,  // COMMENTED OUT
-            bookingId,
-            totalAmount: totalPriceValue,
-            selectedSeats,
-            selectedMeals,
-            selectedBaggage,
-            selectedSeatPrices,
-            markupPrice: roundedMarkup,
-            selectedSeatsPerTravelerPerSegment,
-            selectedMealsPerTravelerPerSegment,
-            selectedBaggagePerTravelerPerSegment,
-            holdBooking: holdBooking
+      // Get user data for payment
+      const token = localStorage.getItem('token');
+      const backendUrl = import.meta.env.VITE_BACKEND_AUTH_URL || 'http://localhost:5010';
+
+      const userResponse = await fetch(`${backendUrl}/user/auth/me`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const userDataResponse = await userResponse.json();
+      const userData = userDataResponse.data?.user || userDataResponse;
+      const userId = userData.id || userData._id || userData.userId;
+      const userEmail = userData.email || '';
+      const mobile = userData.mobile || userData.phone || '';
+      const clientType = userData.clientType || 'B2C';
+
+      // Create Razorpay order with EXACT payload structure expected by controller
+      const orderPayload = {
+        userId: userId,
+        userEmail: userEmail,
+        mobile: mobile,
+        clientType: clientType.toUpperCase(), // 'B2B' or 'B2C'
+        amount: totalPriceValue,
+        currency: 'INR'
+      };
+
+      console.log('Sending payload to createRazorpayOrder:', orderPayload);
+
+      const { createRazorpayOrder, verifyRazorpayPayment } = await import('@/api/razorpay.api');
+      const orderResponse = await createRazorpayOrder(orderPayload);
+
+      if (orderResponse?.success && orderResponse?.data) {
+        const { razorpayOrderId, razorpayKeyId, order } = orderResponse.data;
+
+        // Load Razorpay SDK
+        if (!(window as any).Razorpay) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.body.appendChild(script);
+          });
+        }
+
+        const options = {
+          key: razorpayKeyId,
+          amount: Math.round(totalPriceValue * 100),
+          currency: 'INR',
+          name: 'Klar',
+          description: `Booking Payment`,
+          order_id: razorpayOrderId,
+          handler: async (response: any) => {
+            try {
+              const verifyResult = await verifyRazorpayPayment({
+                orderId: order.orderId,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature
+              });
+
+              if (verifyResult?.success) {
+                if (onContinue) {
+                  onContinue();
+                } else {
+                  navigate('/booking-confirmation', {
+                    state: {
+                      bookingId,
+                      totalAmount: totalPriceValue,
+                      selectedSeats,
+                      selectedMeals,
+                      selectedBaggage,
+                      selectedSeatPrices,
+                      markupPrice: roundedMarkup,
+                      selectedSeatsPerTravelerPerSegment,
+                      selectedMealsPerTravelerPerSegment,
+                      selectedBaggagePerTravelerPerSegment,
+                      holdBooking: holdBooking
+                    }
+                  });
+                }
+              } else {
+                setBookingError('Payment verification failed');
+              }
+            } catch (error) {
+              console.error('Verification error:', error);
+              setBookingError('Payment verification failed');
+            } finally {
+              setIsProcessing(false);
+            }
+          },
+          prefill: {
+            name: userData.name || userId,
+            email: userEmail,
+            contact: mobile
+          },
+          theme: { color: '#FF5A5F' },
+          modal: {
+            ondismiss: () => {
+              setBookingError('Payment was cancelled');
+              setIsProcessing(false);
+            }
           }
-        });
+        };
+
+        const razorpay = new (window as any).Razorpay(options);
+        razorpay.open();
+      } else {
+        throw new Error(orderResponse?.message || 'Failed to create payment order');
       }
 
     } catch (error: any) {
-      console.error('Booking failed:', error);
-      let errorMessage = 'Unable to complete your booking. Please try again.';
-      if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        errorMessage = 'Network connection issue. Please check your internet and try again.';
-      } else if (error.message?.includes('timeout')) {
-        errorMessage = 'Request timed out. Please try again.';
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
-      setBookingError(errorMessage);
-    } finally {
+      console.error('Payment failed:', error);
+      setBookingError(error.message || 'Unable to process payment');
       setIsProcessing(false);
     }
   };
