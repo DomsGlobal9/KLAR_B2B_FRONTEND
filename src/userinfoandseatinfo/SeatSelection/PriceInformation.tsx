@@ -283,7 +283,7 @@ export default function PriceInformation({
                     </span>
                 </div>
 
-                {walletData && (
+                {/* {walletData && (
                     <div className="mt-3 mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
                         <div className="flex justify-between items-center">
                             <span className="text-sm text-gray-700 font-medium">
@@ -294,7 +294,7 @@ export default function PriceInformation({
                             </span>
                         </div>
                     </div>
-                )}
+                )} */}
 
                 {bookingError && (
                     <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
