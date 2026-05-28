@@ -73,6 +73,7 @@ interface RoomCardProps {
   optionType?: string;
   roomInfo?: any[];
   bookingNotes?: string | null;
+  ris?: any[];
 }
 
 interface ValidationPanelProps {
@@ -147,11 +148,56 @@ const RoomCard: React.FC<RoomCardProps> = ({
   optionType,
   roomInfo,
   bookingNotes,
+  ris,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+
+  const totalAdults = roomInfo?.reduce((sum, room) => sum + (room.adt || room.adults || 0), 0) || adults || 0;
+  const totalChildren = roomInfo?.reduce((sum, room) => sum + (room.chd || room.children || 0), 0) || children || 0;
+  const totalRooms = roomInfo?.length || 1;
+
+  // Enforce capacity limits (mga, maa, mca) from radi object
+  const capacityErrors = React.useMemo(() => {
+    if (!roomInfo || !Array.isArray(roomInfo) || !searchParams?.rooms || !Array.isArray(searchParams.rooms)) {
+      return null;
+    }
+    
+    const errorsList: string[] = [];
+    
+    roomInfo.forEach((ri: any, idx: number) => {
+      const searchRoom = searchParams.rooms[idx] || searchParams.rooms[0];
+      if (!searchRoom) return;
+
+      const adultsCount = Number(searchRoom.Adults || searchRoom.adults || 0);
+      const childrenCount = Number(searchRoom.Children || searchRoom.children || 0);
+      const guestsCount = adultsCount + childrenCount;
+
+      const radi = ri.radi;
+      if (radi) {
+        const mga = radi.mga !== undefined && radi.mga !== null ? Number(radi.mga) : Infinity;
+        const maa = radi.maa !== undefined && radi.maa !== null ? Number(radi.maa) : Infinity;
+        const mca = radi.mca !== undefined && radi.mca !== null ? Number(radi.mca) : Infinity;
+
+        if (guestsCount > mga) {
+          errorsList.push(`Room ${idx + 1}: Max ${mga} guests allowed (searched ${guestsCount})`);
+        } else {
+          if (adultsCount > maa) {
+            errorsList.push(`Room ${idx + 1}: Max ${maa} adults allowed (searched ${adultsCount})`);
+          }
+          if (childrenCount > mca) {
+            errorsList.push(`Room ${idx + 1}: Max ${mca} children allowed (searched ${childrenCount})`);
+          }
+        }
+      }
+    });
+
+    return errorsList.length > 0 ? errorsList : null;
+  }, [roomInfo, searchParams?.rooms]);
+
+  const isCapacityExceeded = !!capacityErrors;
 
   const allImages = React.useMemo(() => {
     if (images && images.length > 0) return images;
@@ -340,7 +386,13 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 ))}
               </div>
             )}
-            <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
+            {roomInfo && roomInfo.length > 1 ? (
+              <p className="text-xs text-gray-500 mt-1">
+                <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+              </p>
+            ) : (
+              <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
+            )}
           </div>
 
           {/* Compliance Badges */}
@@ -356,6 +408,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   Passport Required
                 </span>
               )}
+            </div>
+          )}
+
+          {isCapacityExceeded && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-semibold space-y-1">
+              <div className="flex items-center gap-1.5 text-red-800 font-bold uppercase text-[10px] tracking-wider mb-1">
+                ⚠️ Capacity Exceeded
+              </div>
+              {capacityErrors.map((err, i) => (
+                <div key={i}>• {err}</div>
+              ))}
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-6">
@@ -388,7 +451,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
 
           <div className="mt-auto">
-            <p className="text-[11px] text-gray-400 mb-1">Per Room / Night :</p>
+            <p className="text-[11px] text-gray-400 mb-1">
+              {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
+            </p>
             <div className="flex flex-col gap-1 mb-4">
               <span className="text-xl font-bold text-gray-900">
                 INR {perNightTotalPrice.toLocaleString()}
@@ -467,9 +532,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <div className="flex items-center justify-between gap-4">
               <button
                 onClick={handleSelect}
-                className="flex-1 bg-[#2C599D] hover:bg-blue-800 text-white font-bold py-3 rounded text-sm uppercase transition-colors"
+                disabled={isCapacityExceeded}
+                className={`flex-1 font-bold py-3 rounded text-sm uppercase transition-colors ${isCapacityExceeded ? 'bg-gray-400 text-white cursor-not-allowed' : 'bg-[#2C599D] hover:bg-blue-800 text-white'}`}
               >
-                BOOK NOW
+                {isCapacityExceeded ? 'Capacity Exceeded' : 'BOOK NOW'}
               </button>
               {/* <button className="text-[#2C599D] text-sm font-medium hover:underline">
                 1 More Options
@@ -584,6 +650,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 Passport Required
               </span>
             )}
+          </div>
+        )}
+
+        {isCapacityExceeded && (
+          <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold space-y-1">
+            <div className="flex items-center gap-1.5 text-red-800 font-bold uppercase text-[10px] tracking-wider mb-1">
+              ⚠️ Capacity Exceeded
+            </div>
+            {capacityErrors.map((err, i) => (
+              <div key={i}>• {err}</div>
+            ))}
           </div>
         )}
 
@@ -705,12 +782,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
           <button
             onClick={handleSelect}
-            className={`w-full py-3.5 rounded-xl font-black text-[12px] uppercase tracking-widest transition-all shadow-md active:scale-95 ${isSelected
-              ? 'bg-green-600 text-white shadow-green-100'
-              : 'bg-[#2C599D] hover:bg-blue-800 text-white shadow-blue-50'
+            disabled={isCapacityExceeded}
+            className={`w-full py-3.5 rounded-xl font-black text-[12px] uppercase tracking-widest transition-all shadow-md active:scale-95 ${isCapacityExceeded
+              ? 'bg-gray-400 text-white cursor-not-allowed shadow-none'
+              : isSelected
+                ? 'bg-green-600 text-white shadow-green-100'
+                : 'bg-[#2C599D] hover:bg-blue-800 text-white shadow-blue-50'
               }`}
           >
-            {isSelected ? (
+            {isCapacityExceeded ? (
+              'Capacity Exceeded'
+            ) : isSelected ? (
               <span className="flex items-center justify-center gap-2 text-white">
                 <FaCheckCircle size={14} /> Selected
               </span>
@@ -1974,6 +2056,7 @@ const HotelDetailPage = () => {
                       taxesInfo={featuredRoom.taxesInfo}
                       cancellationPolicies={featuredRoom.cancellationPolicies}
                       offers={featuredRoom.offers || []}
+                      roomInfo={featuredRoom.roomInfo}
                       variant="featured"
                       reviewHash={featuredRoom.reviewHash}
                       correlationId={featuredRoom.correlationId}
@@ -2288,6 +2371,7 @@ const HotelDetailPage = () => {
                                           rateComments={room.rateComments}
                                           cancellationPolicies={room.cancellationPolicies || []}
                                           offers={room.offers || []}
+                                          roomInfo={room.roomInfo}
                                           taxesInfo={room.taxesInfo || null}
                                           isMandatory={room.isMandatory || false}
                                           isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
@@ -2382,6 +2466,7 @@ const HotelDetailPage = () => {
                               rateComments={room.rateComments}
                               cancellationPolicies={room.cancellationPolicies || []}
                               offers={room.offers || []}
+                              roomInfo={room.roomInfo}
                               taxesInfo={room.taxesInfo || null}
                               isMandatory={room.isMandatory || false}
                               isSelected={false} // Always false in single-room grid to allow re-selection

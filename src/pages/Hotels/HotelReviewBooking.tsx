@@ -474,12 +474,23 @@ const HotelReviewBooking = () => {
     if (!city) newErrors.city = "City is required";
     if (!postalCode.trim()) newErrors.postalCode = "Postal code is required";
 
-    // PAN, Aadhar, and Passport are mandatory for the lead passenger (Hotels Only - TJ v3 compliance)
+    // PAN and Passport compliance validation
     const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-    if (!panNumber.trim()) {
-      newErrors.panNumber = "PAN Number is required";
-    } else if (!panRegex.test(panNumber.trim().toUpperCase())) {
-      newErrors.panNumber = "Invalid PAN format (e.g., ABCDE1234F)";
+    if (hotelData?.id?.startsWith('TJ:')) {
+      const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
+      if (dynamicPanRequired && !isGstPanUsed) {
+        if (!panNumber.trim()) {
+          newErrors.panNumber = "PAN Number is required";
+        } else if (!panRegex.test(panNumber.trim().toUpperCase())) {
+          newErrors.panNumber = "Invalid PAN format (e.g., ABCDE1234F)";
+        }
+      } else if (panNumber.trim() && !panRegex.test(panNumber.trim().toUpperCase())) {
+        newErrors.panNumber = "Invalid PAN format (e.g., ABCDE1234F)";
+      }
+
+      if (dynamicPassportRequired && !passportNumber.trim()) {
+        newErrors.passportNumber = "Passport Number is required";
+      }
     }
 
     // Aadhar is OPTIONAL (validate only if provided)
@@ -487,9 +498,41 @@ const HotelReviewBooking = () => {
       newErrors.aadharNumber = "Valid 12-digit Aadhar number required";
     }
 
-    // Passport is mandatory ONLY if strictly required by provider compliance
-    if (dynamicPassportRequired && !passportNumber.trim()) {
-      newErrors.passportNumber = "Passport Number is required";
+    // Validate additional guest details if not using same details for all
+    if (!useSameDetailsForAll) {
+      roomsToBook.forEach((room: any, rIdx: number) => {
+        const adults = room.adults || 1;
+        const children = room.children || 0;
+        for (let i = 0; i < adults + children; i++) {
+          if (rIdx === 0 && i === 0) continue; // Skip lead
+          const key = `${rIdx}-${i}`;
+          const gDetails = extraPaxDetails[key];
+          
+          if (!gDetails?.fN?.trim()) {
+            newErrors[`extra-${key}-fN`] = "First name is required";
+          }
+          if (!gDetails?.lN?.trim()) {
+            newErrors[`extra-${key}-lN`] = "Last name is required";
+          }
+          
+          if (i < adults) { // Adult compliance check
+            const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
+            if (dynamicPanRequired && !isGstPanUsed) {
+              if (!gDetails?.pan?.trim()) {
+                newErrors[`extra-${key}-pan`] = "PAN is required";
+              } else if (!panRegex.test(gDetails.pan.trim().toUpperCase())) {
+                newErrors[`extra-${key}-pan`] = "Invalid PAN format";
+              }
+            } else if (gDetails?.pan?.trim() && !panRegex.test(gDetails.pan.trim().toUpperCase())) {
+              newErrors[`extra-${key}-pan`] = "Invalid PAN format";
+            }
+
+            if (dynamicPassportRequired && !gDetails?.pNum?.trim()) {
+              newErrors[`extra-${key}-pNum`] = "Passport is required";
+            }
+          }
+        }
+      });
     }
 
     if (showGSTForm) {
@@ -575,11 +618,15 @@ const HotelReviewBooking = () => {
     // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
     if (freshTotalNet) return Number(freshTotalNet);
 
+    if (hotelData?.id?.startsWith('TJ:')) {
+      return Number(roomsToBook[0]?.price || 0);
+    }
+
     const rawNet = roomsToBook.reduce((sum, room) => {
       return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
     }, 0);
     return rawNet - (totalDiscount || 0);
-  }, [roomsToBook, totalDiscount, freshTotalNet]);
+  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
 
   const totalAmount = useMemo(() => {
     if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
@@ -680,8 +727,10 @@ const HotelReviewBooking = () => {
           if (!roomRateKey) {
             throw new Error(`Room ${roomIdx + 1} has an expired or invalid rate. Please go back and re-select.`);
           }
-          const childCount = searchRoom?.Children || room.children || 0;
-          const childAges = searchRoom?.childrenAges || [];
+          // Use ?? not || so that Children:0 (no children) is never overridden by the
+          // TripJack option's roomInfo child count — 0 is a valid, meaningful value.
+          const childCount = searchRoom?.Children ?? 0;
+          const childAges = searchRoom?.childrenAges ?? [];
           const childrenArray: ChildInfo[] = Array.from({ length: childCount }, (_, i) => ({
             type: 'child',
             age: childAges[i] || 5,
@@ -769,53 +818,6 @@ const HotelReviewBooking = () => {
           reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
           correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
           hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
-          // Add traveler info for early PAN validation
-          roomTravellerInfo: roomsToBook.map((_, roomIdx) => {
-            const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
-            const adults = searchRoom?.Adults || 1;
-            const children = searchRoom?.Children || 0;
-            const travellerInfo = [];
-
-            // Adults
-            for (let i = 0; i < adults; i++) {
-              const isPrimary = (roomIdx === 0 && i === 0);
-              const key = `${roomIdx}-${i}`;
-              const guestFN = (isPrimary || useSameDetailsForAll)
-                ? firstName.replace(/[^a-zA-Z]/g, '').toUpperCase()
-                : (extraPaxDetails[key]?.fN || `${firstName}${i + 1}Adult`).replace(/[^a-zA-Z]/g, '').toUpperCase();
-
-              const guestLN = (isPrimary || useSameDetailsForAll)
-                ? (lastName + (i > 0 || roomIdx > 0 ? `${i + 1}` : '')).replace(/[^a-zA-Z]/g, '').toUpperCase()
-                : (extraPaxDetails[key]?.lN || (lastName + (i > 0 ? `Pax${i + 1}` : ''))).replace(/[^a-zA-Z]/g, '').toUpperCase();
-
-              const guestPan = (isPrimary || useSameDetailsForAll) ? panNumber : extraPaxDetails[key]?.pan;
-              const guestPNum = (isPrimary || useSameDetailsForAll) ? passportNumber : extraPaxDetails[key]?.pNum;
-
-              travellerInfo.push({
-                fN: guestFN,
-                lN: guestLN,
-                ti: isPrimary ? title.replace(/\./g, '') : "Mr",
-                pt: "ADULT",
-                ...(guestPan && { pan: guestPan.trim().toUpperCase() }),
-                ...(guestPNum && { pNum: guestPNum.trim().toUpperCase() })
-              });
-            }
-
-            // Children
-            for (let i = 0; i < children; i++) {
-              const pIdx = adults + i;
-              const key = `${roomIdx}-${pIdx}`;
-
-              travellerInfo.push({
-                fN: `${firstName}Child${i + 1}`.replace(/[^a-zA-Z]/g, '').toUpperCase(),
-                lN: (lastName + `C${i + 1}`).replace(/[^a-zA-Z]/g, '').toUpperCase(),
-                ti: "Master",
-                pt: "CHILD"
-              });
-            }
-
-            return { travellerInfo };
-          })
         };
 
         console.log('Phase 1 (TJ): Precheck Request Payload:', JSON.stringify(tjPrecheckPayload, null, 2));
@@ -823,28 +825,24 @@ const HotelReviewBooking = () => {
           precheckResponse = await precheckTJ(tjPrecheckPayload);
           console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
 
-          // DYNAMIC COMPLIANCE CHECK - Check multiple possible locations in TJ v3 response
-          const compliance = precheckResponse.body?.compliance || precheckResponse.body?.status?.compliance;
+           // DYNAMIC COMPLIANCE CHECK - Read ipr (PAN required) and ipm (Passport mandatory) from Review response
+          const tjOption = precheckResponse.body?.option || precheckResponse.body?.hInfo?.ops?.[0] || precheckResponse.body?.hotel?.ops?.[0];
 
-          if (compliance) {
-            console.log('[TJ-COMPLIANCE] Requirements found:', compliance);
-            const needsPan = compliance.panRequired === true;
-            const needsPassport = compliance.passportRequired === true;
+          if (tjOption) {
+            console.log('[TJ-COMPLIANCE] Option details found:', tjOption);
+            const needsPan = tjOption.compliance?.panRequired === true || tjOption.ipr === true || tjOption.compliance?.ipr === true;
+            const needsPassport = tjOption.compliance?.passportRequired === true || tjOption.ipm === true || tjOption.compliance?.ipm === true;
 
             needsPanLocal = needsPan;
             needsPassportLocal = needsPassport;
             setDynamicPanRequired(needsPan);
             setDynamicPassportRequired(needsPassport);
-          } else if (hotelData?.id?.startsWith('TJ:')) {
-            // FALLBACK: For TripJack domestic (INR), PAN is almost always mandatory.
-            // If the provider doesn't explicitly send compliance info, we default to including it if available.
-            console.log('[TJ-COMPLIANCE] No compliance info in precheck. Defaulting to including available PAN/Passport.');
-            needsPanLocal = true;
-            needsPassportLocal = (hotelData?.currency !== 'INR'); // Passport usually for international
           }
 
           // If required but missing, STOP and show fields
-          if (hotelData?.id?.startsWith('TJ:') && ((needsPanLocal && !panNumber) || (needsPassportLocal && !passportNumber))) {
+          const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
+          const isPanMissing = needsPanLocal && !panNumber && !isGstPanUsed;
+          if (hotelData?.id?.startsWith('TJ:') && (isPanMissing || (needsPassportLocal && !passportNumber))) {
             console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
             setIsBooking(false);
             setShowTravelerForm(true);
@@ -944,8 +942,8 @@ const HotelReviewBooking = () => {
           roomName: roomsToBook[0]?.title || 'Standard Room',
           rooms: roomsToBook.map((_: any, roomIdx: number) => {
             const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
-            const adults = searchRoom?.Adults || 1;
-            const children = searchRoom?.Children || 0;
+            const adults = searchRoom?.Adults ?? 1;
+            const children = searchRoom?.Children ?? 0; // ?? preserves explicit 0
             const guests = [];
 
             for (let i = 0; i < adults; i++) {
@@ -955,10 +953,21 @@ const HotelReviewBooking = () => {
               const guestFN = (isPrimary || useSameDetailsForAll) ? firstName : (extraPaxDetails[key]?.fN || `${firstName}${i + 1}Adult`);
               const guestLN = (isPrimary || useSameDetailsForAll) ? lastName : (extraPaxDetails[key]?.lN || lastName);
               
-              let guestPan = (isPrimary || useSameDetailsForAll) ? panNumber : extraPaxDetails[key]?.pan;
-              if ((isPrimary || useSameDetailsForAll) && showGSTForm && useCompanyPanForLead && gstDetails.gstNumber) {
-                 guestPan = gstDetails.gstNumber;
+              // Extract the 10-character PAN from the 15-character GST Number if used.
+              // Indian GSTIN format: State Code (2 digits) + PAN (10 chars) + checksum/entity digits (3 chars).
+              let gstPanExtracted = '';
+              if (showGSTForm && gstDetails.gstNumber?.trim().length === 15) {
+                gstPanExtracted = gstDetails.gstNumber.trim().toUpperCase().substring(2, 12);
               }
+
+              const leadGuestPan = gstPanExtracted || panNumber;
+
+              // When PAN is required, all adult guests must carry a PAN.
+              // Fall back to the primary guest's PAN for any adult who doesn't have
+              // one entered individually (handles the non-primary rooms case).
+              let guestPan = (isPrimary || useSameDetailsForAll)
+                ? leadGuestPan
+                : (extraPaxDetails[key]?.pan || (dynamicPanRequired ? leadGuestPan : undefined));
               
               const guestPNum = (isPrimary || useSameDetailsForAll) ? passportNumber : extraPaxDetails[key]?.pNum;
 
@@ -1321,7 +1330,12 @@ const HotelReviewBooking = () => {
 
                 {/* Per-room breakdown */}
                 <div className="mt-4 space-y-4">
-                  {roomsToBook.map((room: any, idx: number) => (
+                  {roomsToBook.map((room: any, idx: number) => {
+                    const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
+                    const displayAdults = searchRoom.Adults || room.adults || 1;
+                    const displayChildren = searchRoom.Children ?? room.children ?? 0;
+                    
+                    return (
                     <div key={idx} className={`${isMultiRoom ? 'border border-gray-100 rounded-lg p-3' : ''}`}>
                       {isMultiRoom && (
                         <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">
@@ -1330,7 +1344,7 @@ const HotelReviewBooking = () => {
                       )}
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <p className="text-sm font-semibold text-gray-900">1x {room.title}</p>
+                          <p className="text-sm font-semibold text-gray-900">1x {room.title || room.roomName || 'Standard Room'}</p>
                           <div className="flex flex-wrap gap-2 mt-2">
                             {(room.boardName) && (
                               <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
@@ -1362,18 +1376,21 @@ const HotelReviewBooking = () => {
                         </div>
                         <div className="text-right ml-2">
                           <p className="font-bold text-sm">
-                            {room.adults || 1} Adult{room.adults > 1 ? 's' : ''}
-                            {room.children ? `, ${room.children} Child` : ''}
+                            {displayAdults} Adult{displayAdults > 1 ? 's' : ''}
+                            {displayChildren ? `, ${displayChildren} Child` : ''}
                           </p>
-                          {isMultiRoom && (
+                          {isMultiRoom && !hotelData?.id?.startsWith('TJ:') && (
                             <p className="text-xs text-[#E81919] font-semibold mt-1">
-                              ₹{convertToINR(Number(room.price || 0), hotelData?.currency || 'INR').toLocaleString()}
+                              ₹{convertToINR(
+                                Number(room.price || 0), 
+                                hotelData?.currency || 'INR'
+                              ).toLocaleString()}
                             </p>
                           )}
                         </div>
                       </div>
                     </div>
-                  ))}
+                  )})}
                 </div>
 
 
@@ -1642,9 +1659,11 @@ const HotelReviewBooking = () => {
                       <p className="text-xs text-gray-500 ml-6 mt-1">
                         {email} | {mobile}
                       </p>
-                      {panNumber && (
+                      {(panNumber || (showGSTForm && gstDetails.gstNumber?.trim().length === 15)) && (
                         <p className="text-xs text-blue-600 ml-6 mt-1 font-semibold uppercase tracking-wider">
-                          PAN: {panNumber}
+                          PAN: {showGSTForm && gstDetails.gstNumber?.trim().length === 15
+                            ? `${gstDetails.gstNumber.trim().toUpperCase().substring(2, 12)} (GST: ${gstDetails.gstNumber.trim()})`
+                            : panNumber}
                         </p>
                       )}
                       {passportNumber && (
@@ -1880,8 +1899,9 @@ const HotelReviewBooking = () => {
                                           [key]: { ...prev[key], fN: e.target.value.toUpperCase() }
                                         }))}
                                         placeholder="First Name"
-                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-200 outline-none bg-white uppercase focus:ring-2 focus:ring-blue-100"
+                                        className={`w-full px-3 py-2 text-sm text-gray-900 rounded border outline-none bg-white uppercase focus:ring-2 ${errors[`extra-${key}-fN`] ? 'border-red-500 focus:ring-red-100' : 'border-gray-200 focus:ring-blue-100'}`}
                                       />
+                                      {errors[`extra-${key}-fN`] && <p className="text-red-400 text-[10px] mt-1">{errors[`extra-${key}-fN`]}</p>}
                                     </div>
                                     <div>
                                       <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">Last Name</label>
@@ -1893,12 +1913,13 @@ const HotelReviewBooking = () => {
                                           [key]: { ...prev[key], lN: e.target.value.toUpperCase() }
                                         }))}
                                         placeholder="Last Name"
-                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-200 outline-none bg-white uppercase focus:ring-2 focus:ring-blue-100"
+                                        className={`w-full px-3 py-2 text-sm text-gray-900 rounded border outline-none bg-white uppercase focus:ring-2 ${errors[`extra-${key}-lN`] ? 'border-red-500 focus:ring-red-100' : 'border-gray-200 focus:ring-blue-100'}`}
                                       />
+                                      {errors[`extra-${key}-lN`] && <p className="text-red-400 text-[10px] mt-1">{errors[`extra-${key}-lN`]}</p>}
                                     </div>
                                     <div>
                                       <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                                        PAN Number <span className="text-red-500">*</span>
+                                        PAN Number {dynamicPanRequired ? <span className="text-red-500">*</span> : <span className="font-normal lowercase opacity-70">(optional)</span>}
                                       </label>
                                       <input
                                         type="text"
@@ -1912,12 +1933,13 @@ const HotelReviewBooking = () => {
                                           [key]: { ...prev[key], pan: (prev[key]?.pan || '').trim().toUpperCase() }
                                         }))}
                                         placeholder="10-digit PAN"
-                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-200 outline-none bg-white uppercase focus:ring-2 focus:ring-blue-100"
+                                        className={`w-full px-3 py-2 text-sm text-gray-900 rounded border outline-none bg-white uppercase focus:ring-2 ${errors[`extra-${key}-pan`] ? 'border-red-500 focus:ring-red-100' : 'border-gray-200 focus:ring-blue-100'}`}
                                       />
+                                      {errors[`extra-${key}-pan`] && <p className="text-red-400 text-[10px] mt-1">{errors[`extra-${key}-pan`]}</p>}
                                     </div>
                                     <div>
                                       <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                                        Passport Number <span className="font-normal lowercase">(Optional)</span>
+                                        Passport Number {dynamicPassportRequired ? <span className="text-red-500">*</span> : <span className="font-normal lowercase opacity-70">(optional)</span>}
                                       </label>
                                       <input
                                         type="text"
@@ -1931,8 +1953,9 @@ const HotelReviewBooking = () => {
                                           [key]: { ...prev[key], pNum: (prev[key]?.pNum || '').trim().toUpperCase() }
                                         }))}
                                         placeholder="Passport No."
-                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-200 outline-none bg-white uppercase focus:ring-2 focus:ring-blue-100"
+                                        className={`w-full px-3 py-2 text-sm text-gray-900 rounded border outline-none bg-white uppercase focus:ring-2 ${errors[`extra-${key}-pNum`] ? 'border-red-500 focus:ring-red-100' : 'border-gray-200 focus:ring-blue-100'}`}
                                       />
+                                      {errors[`extra-${key}-pNum`] && <p className="text-red-400 text-[10px] mt-1">{errors[`extra-${key}-pNum`]}</p>}
                                     </div>
                                     <div>
                                       <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
@@ -1950,8 +1973,9 @@ const HotelReviewBooking = () => {
                                           [key]: { ...prev[key], aadhar: (prev[key]?.aadhar || '').trim() }
                                         }))}
                                         placeholder="12-digit UID"
-                                        className="w-full px-3 py-2 text-sm text-gray-900 rounded border border-gray-200 outline-none bg-white focus:ring-2 focus:ring-blue-100"
+                                        className={`w-full px-3 py-2 text-sm text-gray-900 rounded border outline-none bg-white focus:ring-2 ${errors[`extra-${key}-aadhar`] ? 'border-red-500 focus:ring-red-100' : 'border-gray-200 focus:ring-blue-100'}`}
                                       />
+                                      {errors[`extra-${key}-aadhar`] && <p className="text-red-400 text-[10px] mt-1">{errors[`extra-${key}-aadhar`]}</p>}
                                     </div>
                                   </div>
                                 </div>

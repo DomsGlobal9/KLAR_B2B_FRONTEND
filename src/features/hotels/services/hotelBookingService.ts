@@ -12,7 +12,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000, // 30 seconds default timeout
+  timeout: 120000, // Increased to 120s for slow TripJack operations (e.g. cancellations/holds)
 });
 
 console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.baseURL);
