@@ -36,17 +36,16 @@ export default function SelectedFlightsBottomBar({
     const [isExpanded, setIsExpanded] = useState(false);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-    // Function to load stored selections from sessionStorage and filter for current segments
+    /**
+     * Function to load stored selections from sessionStorage and filter for current segments
+     */
     const loadStoredSelections = () => {
         const stored = sessionStorage.getItem('selectedMultiCityFares');
         if (stored) {
             try {
                 const parsed = JSON.parse(stored);
-                console.log("All stored fares from session:", parsed);
-
-                // Filter stored selections to only match current segments
+                
                 const filteredSelections = parsed.filter((selection: StoredFareData) => {
-                    // Check if this stored selection matches any current segment
                     return segments.some(segment => {
                         const fromCode = extractCodeFromLocation(segment.from || '');
                         const toCode = extractCodeFromLocation(segment.to || '');
@@ -55,7 +54,6 @@ export default function SelectedFlightsBottomBar({
                     });
                 });
 
-                console.log("Filtered selections for current segments:", filteredSelections);
                 setStoredSelections(Array.isArray(filteredSelections) ? filteredSelections : []);
             } catch (error) {
                 console.error('Error parsing stored fare data:', error);
@@ -86,7 +84,7 @@ export default function SelectedFlightsBottomBar({
             window.removeEventListener('storage', handleStorageChange);
             window.removeEventListener('selectedFaresUpdated', handleCustomStorage);
         };
-    }, [segments]); // Add segments as dependency to re-filter when segments change
+    }, [segments]); 
 
     useEffect(() => {
         loadStoredSelections();
@@ -234,7 +232,6 @@ export default function SelectedFlightsBottomBar({
             sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
             sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
             
-            console.log('Review API response:', JSON.stringify(reviewResponse, null, 2));
             // Check if response is successful
             if (reviewResponse && reviewResponse.success === true) {
                 // Store the response if successful
@@ -258,7 +255,7 @@ export default function SelectedFlightsBottomBar({
                     totalSegments: segments.length,
                     segments: segments,
                     totalPrice: calculateTotalPrice(),
-                    reviewDetails: reviewResponse.data // Store review details if available
+                    reviewDetails: reviewResponse.data
                 };
 
                 sessionStorage.setItem('multiCityBookingData', JSON.stringify(bookingData));
@@ -274,7 +271,6 @@ export default function SelectedFlightsBottomBar({
                 };
                 sessionStorage.setItem('selectedFlight', JSON.stringify(selectedFlightData));
 
-                // Only proceed to next page if API call was successful
                 setIsBooking(false);
                 onBookNow();
             } else {

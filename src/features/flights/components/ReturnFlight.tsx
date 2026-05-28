@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { Flight, ReturnFlightProps } from '../types/types.returnFlight';
+import { Flight, ReturnFlightProps, PairedFlight } from '../types/types.returnFlight';
 import { parseLocation } from '../utils/utils';
 import CommonSearchBar from './Common/CommonSearchBar';
 import FlightDetailsModal from './modals/FlightDetailsModal';
@@ -9,6 +9,7 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
 import FlightList from './ReturnFlight/FlightList';
+import InternationalReturnFlightComboList from './ReturnFlight/InternationalReturnFlightComboList';
 import { getReviewDetails, searchReturnFlights } from '../../../api/flightService.api';
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
@@ -32,24 +33,31 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const fromLocation = useMemo(() => parseLocation(activeSearchParams.from), [activeSearchParams.from]);
   const toLocation = useMemo(() => parseLocation(activeSearchParams.to), [activeSearchParams.to]);
 
+  /**
+   * Domestic flight states
+   */
   const [onwardFlights, setOnwardFlights] = useState<Flight[]>([]);
   const [returnFlights, setReturnFlights] = useState<Flight[]>([]);
   const [selectedOnwardFlight, setSelectedOnwardFlight] = useState<Flight | null>(null);
   const [selectedReturnFlight, setSelectedReturnFlight] = useState<Flight | null>(null);
-  const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
-  const [selectedFareClass, setSelectedFareClass] = useState('');
+
+  /**
+   * International flight states
+   */
+  const [roundTrips, setRoundTrips] = useState<PairedFlight[]>([]);
+  const [selectedRoundTrip, setSelectedRoundTrip] = useState<PairedFlight | null>(null);
+  const [flightType, setFlightType] = useState<'domestic' | 'international'>('domestic');
+
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<Flight | null>(null);
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [totalOnwardFlights, setTotalOnwardFlights] = useState(0);
-  const [totalReturnFlights, setTotalReturnFlights] = useState(0);
   const [isBooking, setIsBooking] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(activeSearchParams.departure);
   const [lastSearchPayload, setLastSearchPayload] = useState<any>(null);
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
+  const [totalOnwardFlights, setTotalOnwardFlights] = useState(0);
+  const [totalReturnFlights, setTotalReturnFlights] = useState(0);
   const [onwardNextCursor, setOnwardNextCursor] = useState<string | null>(null);
   const [returnNextCursor, setReturnNextCursor] = useState<string | null>(null);
   const [onwardHasMore, setOnwardHasMore] = useState(true);
@@ -59,11 +67,17 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
   const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
 
-  const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId: string) => {
+  const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId?: string) => {
     if (flightType === 'departure') {
       setDepartureFareRuleData(fareRuleData);
-    } else {
+      if (fareId) {
+        sessionStorage.setItem('selectedDepartureFareId', fareId);
+      }
+    } else if (flightType === 'return') {
       setReturnFareRuleData(fareRuleData);
+      if (fareId) {
+        sessionStorage.setItem('selectedReturnFareId', fareId);
+      }
     }
     success('Fare details loaded successfully', 'Success');
   };
@@ -139,6 +153,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         setIsFetching(true);
         setOnwardFlights([]);
         setReturnFlights([]);
+        setRoundTrips([]);
         setOnwardNextCursor(null);
         setReturnNextCursor(null);
         setOnwardHasMore(true);
@@ -151,54 +166,73 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       const response = await searchReturnFlights(payload);
       sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
 
-      console.log('API Response:', JSON.stringify(response, null, 2));
-
       if (response && response.success !== false) {
-        let onwardFlightsList: Flight[] = [];
-        let returnFlightsList: Flight[] = [];
 
-        const onwardData = response?.data?.flights?.onward || [];
-        const returnData = response?.data?.flights?.return || [];
+        if (response?.data?.flights?.roundTrips && response.data.flights.roundTrips.length > 0) {
 
-        if (Array.isArray(onwardData) && onwardData.length > 0) {
-          onwardFlightsList = onwardData.map(mapFlightData);
-        }
+          const roundTripsData = response.data.flights.roundTrips;
+          const mappedRoundTrips: PairedFlight[] = roundTripsData.map((trip: any) => ({
+            onward: mapFlightData(trip.onward),
+            return: mapFlightData(trip.return),
+            totalPrice: trip.totalPrice
+          }));
 
-        if (Array.isArray(returnData) && returnData.length > 0) {
-          returnFlightsList = returnData.map(mapFlightData);
-        }
+          setRoundTrips(mappedRoundTrips);
+          setFlightType('international');
 
-        console.log('Mapped Onward Flights:', onwardFlightsList.length);
-        console.log('Mapped Return Flights:', returnFlightsList.length);
-
-        if (isLoadMore) {
-          setOnwardFlights(prev => [...prev, ...onwardFlightsList]);
-          setReturnFlights(prev => [...prev, ...returnFlightsList]);
-          if (onwardFlightsList.length > 0 || returnFlightsList.length > 0) {
-            success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+          if (!isLoadMore && mappedRoundTrips.length === 0) {
+            setFetchError('No flight combinations found for the selected route');
+            error('No flight combinations found for the selected route', 'Search Failed');
           }
         } else {
-          setOnwardFlights(onwardFlightsList);
-          setReturnFlights(returnFlightsList);
-          console.log('Setting onward flights:', onwardFlightsList.length);
-          console.log('Setting return flights:', returnFlightsList.length);
+
+          let onwardFlightsList: Flight[] = [];
+          let returnFlightsList: Flight[] = [];
+
+          const onwardData = response?.data?.flights?.onward || [];
+          const returnData = response?.data?.flights?.return || [];
+
+          if (Array.isArray(onwardData) && onwardData.length > 0) {
+            onwardFlightsList = onwardData.map(mapFlightData);
+          }
+
+          if (Array.isArray(returnData) && returnData.length > 0) {
+            returnFlightsList = returnData.map(mapFlightData);
+          }
+
+          console.log('Mapped Onward Flights:', onwardFlightsList.length);
+          console.log('Mapped Return Flights:', returnFlightsList.length);
+
+          if (isLoadMore) {
+            setOnwardFlights(prev => [...prev, ...onwardFlightsList]);
+            setReturnFlights(prev => [...prev, ...returnFlightsList]);
+            if (onwardFlightsList.length > 0 || returnFlightsList.length > 0) {
+              success(`Loaded ${onwardFlightsList.length} onward and ${returnFlightsList.length} return flights`, 'Success');
+            }
+          } else {
+            setOnwardFlights(onwardFlightsList);
+            setReturnFlights(returnFlightsList);
+            setFlightType('domestic');
+          }
+
+          setTotalOnwardFlights(onwardFlightsList.length);
+          setTotalReturnFlights(returnFlightsList.length);
+
+          if (!isLoadMore && onwardFlightsList.length === 0 && returnFlightsList.length === 0) {
+            setFetchError('No flights found for the selected route');
+            error('No flights found for the selected route', 'Search Failed');
+          }
         }
 
         setOnwardNextCursor(response.data?.onwardNextCursor || null);
         setReturnNextCursor(response.data?.returnNextCursor || null);
         setOnwardHasMore(response.data?.onwardHasMore || false);
         setReturnHasMore(response.data?.returnHasMore || false);
-        setTotalOnwardFlights(onwardFlightsList.length);
-        setTotalReturnFlights(returnFlightsList.length);
 
         if (!isLoadMore) {
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
-        }
-
-        if (!isLoadMore && onwardFlightsList.length === 0 && returnFlightsList.length === 0) {
-          setFetchError('No flights found for the selected route');
-          error('No flights found for the selected route', 'Search Failed');
+          setSelectedRoundTrip(null);
         }
       } else {
         setFetchError(response?.message || 'No flights found for the selected route');
@@ -215,13 +249,47 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     }
   }, [error, success]);
 
+
   const handleFilteredFlights = (filteredFlightsData: any) => {
     console.log('Filtered flights data received:', filteredFlightsData);
+
+    if (filteredFlightsData?.type === 'international' || filteredFlightsData?.data?.roundTrips) {
+      const roundTripsData = filteredFlightsData.data?.roundTrips || filteredFlightsData?.roundTrips;
+
+      if (roundTripsData && Array.isArray(roundTripsData)) {
+        const mappedRoundTrips = roundTripsData.map((trip: any) => ({
+          onward: mapFlightData(trip.onward),
+          return: mapFlightData(trip.return),
+          totalPrice: trip.totalPrice
+        }));
+        setRoundTrips(mappedRoundTrips);
+        setFlightType('international');
+        setIsFilterApplied(true);
+        success('Filters applied successfully', 'Success');
+        return;
+      }
+    }
+
+    if (filteredFlightsData?.roundTrips && Array.isArray(filteredFlightsData.roundTrips)) {
+      const mappedRoundTrips = filteredFlightsData.roundTrips.map((trip: any) => ({
+        onward: mapFlightData(trip.onward),
+        return: mapFlightData(trip.return),
+        totalPrice: trip.totalPrice
+      }));
+      setRoundTrips(mappedRoundTrips);
+      setFlightType('international');
+      setIsFilterApplied(true);
+      success('Filters applied successfully', 'Success');
+      return;
+    }
 
     let onwardData = [];
     let returnData = [];
 
-    if (filteredFlightsData?.data?.flights) {
+    if (filteredFlightsData?.type === 'domestic') {
+      onwardData = filteredFlightsData.data?.onwardFlights || [];
+      returnData = filteredFlightsData.data?.returnFlights || [];
+    } else if (filteredFlightsData?.data?.flights) {
       onwardData = filteredFlightsData.data.flights.onward || [];
       returnData = filteredFlightsData.data.flights.return || [];
     } else if (filteredFlightsData?.flights) {
@@ -240,6 +308,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
     setOnwardFlights(mappedOnward);
     setReturnFlights(mappedReturn);
+    setFlightType('domestic');
     setIsFilterApplied(true);
     setOnwardHasMore(false);
     setReturnHasMore(false);
@@ -291,7 +360,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       },
     };
 
-    console.log("✅ FINAL PAYLOAD:", payload);
+    console.log("FINAL PAYLOAD:", payload);
     setLastSearchPayload(payload);
     fetchFlights(payload);
   }, []);
@@ -313,25 +382,29 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
     setSelectedOnwardFlight(null);
     setSelectedReturnFlight(null);
+    setSelectedRoundTrip(null);
     setIsFilterApplied(false);
     setLastSearchPayload(searchQuery);
     await fetchFlights(searchQuery);
   };
 
-  const handleBookNow = async () => {
-    if (selectedOnwardFlight && selectedReturnFlight) {
-      let departurePriceId = sessionStorage.getItem('selectedDepartureFareId');
-      let returnPriceId = sessionStorage.getItem('selectedReturnFareId');
+  const handleBookNow = async (): Promise<void> => {
+    
+    if (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) {
+      let departurePriceId: string | null = sessionStorage.getItem('selectedDepartureFareId');
+      let returnPriceId: string | null = sessionStorage.getItem('selectedReturnFareId');
 
       console.log('Retrieved departure fare ID:', departurePriceId);
       console.log('Retrieved return fare ID:', returnPriceId);
 
       if (!departurePriceId && selectedOnwardFlight.fareOptions && selectedOnwardFlight.fareOptions.length > 0) {
-        departurePriceId = selectedOnwardFlight.fareOptions[0].priceId || selectedOnwardFlight.fareOptions[0].id || selectedOnwardFlight.fareOptions[0].fareId;
+        const firstFareOption = selectedOnwardFlight.fareOptions[0];
+        departurePriceId = firstFareOption?.priceId || firstFareOption?.id || firstFareOption?.fareId || null;
       }
 
       if (!returnPriceId && selectedReturnFlight.fareOptions && selectedReturnFlight.fareOptions.length > 0) {
-        returnPriceId = selectedReturnFlight.fareOptions[0].priceId || selectedReturnFlight.fareOptions[0].id || selectedReturnFlight.fareOptions[0].fareId;
+        const firstFareOption = selectedReturnFlight.fareOptions[0];
+        returnPriceId = firstFareOption?.priceId || firstFareOption?.id || firstFareOption?.fareId || null;
       }
 
       if (!departurePriceId || !returnPriceId) {
@@ -351,7 +424,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           return;
         }
 
-        const bookingId = reviewResponse.data?.mappedData?.bookingId;
         const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
         keysToCheck.forEach(key => {
           if (sessionStorage.getItem(key)) {
@@ -359,9 +431,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             sessionStorage.removeItem(key);
           }
         });
-        sessionStorage.setItem('bookingId', bookingId);
+        
         sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
-        sessionStorage.setItem("ancillarySessionId", reviewResponse.data.sessionId);
+        sessionStorage.setItem('bookingId', reviewResponse.data?.mappedData?.bookingId);
+        sessionStorage.setItem("ancillarySessionId", reviewResponse.data?.sessionId);
 
         const isSuccess = reviewResponse?.success === true || reviewResponse?.status === 'success' || reviewResponse?.data?.success === true;
 
@@ -386,7 +459,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             returnDate: activeSearchParams.returnDate,
             departurePriceId: departurePriceId,
             returnPriceId: returnPriceId,
-            reviewData: reviewResponse.data
+            reviewData: reviewResponse.data,
+            flightType: 'domestic'
           };
 
           sessionStorage.setItem('selectedFlight', JSON.stringify(flightData));
@@ -403,7 +477,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           setSelectedOnwardFlight(null);
           setSelectedReturnFlight(null);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error getting review details:', err);
         alert('Unable to confirm flight details. Please try again.');
       } finally {
@@ -420,6 +494,27 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     } else {
       setSelectedReturnFlight(flight);
     }
+  };
+
+  const handleSelectRoundTrip = (combo: PairedFlight) => {
+    setSelectedRoundTrip(combo);
+    setSelectedOnwardFlight(null);
+    setSelectedReturnFlight(null);
+  };
+
+  // Calculate if booking button should be shown
+  const shouldShowBookingButton =
+    (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) ||
+    (flightType === 'international' && selectedRoundTrip);
+
+  // Calculate total price for booking bar
+  const getTotalPrice = () => {
+    if (flightType === 'international' && selectedRoundTrip) {
+      return selectedRoundTrip.totalPrice;
+    } else if (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) {
+      return selectedOnwardFlight.price + selectedReturnFlight.price;
+    }
+    return 0;
   };
 
   return (
@@ -515,61 +610,78 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {!isFetching && !isFilterLoading && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 6rem)' }}>
-                <div className="overflow-y-auto pr-2 scrollbar-hide">
-                  <FlightList
-                    title="Departure Flights"
-                    flights={onwardFlights}
-                    selectedFlight={selectedOnwardFlight}
-                    onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
-                    onDeselectFlight={() => setSelectedOnwardFlight(null)}
-                    onViewDetails={async (flight) => {
-                      try {
-                        const segmentId = flight.segmentId?.split(',')[0];
-                        if (!segmentId) return;
-                        const response = await getFlightDetailsBySegmentId(segmentId);
-                        setModalFlight(response);
-                        setShowFlightDetailsModal(true);
-                      } catch (error) {
-                        console.error('Error fetching flight details:', error);
-                      }
-                    }}
-                    fromCode={fromLocation.code}
-                    toCode={toLocation.code}
-                    date={activeSearchParams.departure}
-                    isLoading={false}
-                    onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true}
+              <>
+                {flightType === 'international' ? (
+                  // International combo flights display
+                  <InternationalReturnFlightComboList
+                    combos={roundTrips}
+                    selectedCombo={selectedRoundTrip}
+                    onSelectCombo={handleSelectRoundTrip}
+                    onDeselectCombo={() => setSelectedRoundTrip(null)}
+                    onOnwardFareRuleLoaded={handleFareRuleLoaded}
+                    onReturnFareRuleLoaded={handleFareRuleLoaded}
+                    isLoading={isFetching}
+                    isReturnFlightSearch={true}
                   />
-                </div>
+                ) : (
+                  // Domestic flights display
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 6rem)' }}>
+                    <div className="overflow-y-auto pr-2 scrollbar-hide">
+                      <FlightList
+                        title="Departure Flights"
+                        flights={onwardFlights}
+                        selectedFlight={selectedOnwardFlight}
+                        onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
+                        onDeselectFlight={() => setSelectedOnwardFlight(null)}
+                        onViewDetails={async (flight) => {
+                          try {
+                            const segmentId = flight.segmentId?.split(',')[0];
+                            if (!segmentId) return;
+                            const response = await getFlightDetailsBySegmentId(segmentId);
+                            setModalFlight(response);
+                            setShowFlightDetailsModal(true);
+                          } catch (error) {
+                            console.error('Error fetching flight details:', error);
+                          }
+                        }}
+                        fromCode={fromLocation.code}
+                        toCode={toLocation.code}
+                        date={activeSearchParams.departure}
+                        isLoading={false}
+                        onFareRuleLoaded={handleFareRuleLoaded}
+                        isReturnFlight={true}
+                      />
+                    </div>
 
-                <div className="overflow-y-auto pr-2 scrollbar-hide">
-                  <FlightList
-                    title="Return Flights"
-                    flights={returnFlights}
-                    selectedFlight={selectedReturnFlight}
-                    onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
-                    onDeselectFlight={() => setSelectedReturnFlight(null)}
-                    onViewDetails={async (flight) => {
-                      try {
-                        const segmentId = flight.segmentId?.split(',')[0];
-                        if (!segmentId) return;
-                        const response = await getFlightDetailsBySegmentId(segmentId);
-                        setModalFlight(response);
-                        setShowFlightDetailsModal(true);
-                      } catch (error) {
-                        console.error('Error fetching flight details:', error);
-                      }
-                    }}
-                    fromCode={toLocation.code}
-                    toCode={fromLocation.code}
-                    date={activeSearchParams.returnDate}
-                    isLoading={false}
-                    onFareRuleLoaded={handleFareRuleLoaded}
-                    isReturnFlight={true}
-                  />
-                </div>
-              </div>
+                    <div className="overflow-y-auto pr-2 scrollbar-hide">
+                      <FlightList
+                        title="Return Flights"
+                        flights={returnFlights}
+                        selectedFlight={selectedReturnFlight}
+                        onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
+                        onDeselectFlight={() => setSelectedReturnFlight(null)}
+                        onViewDetails={async (flight) => {
+                          try {
+                            const segmentId = flight.segmentId?.split(',')[0];
+                            if (!segmentId) return;
+                            const response = await getFlightDetailsBySegmentId(segmentId);
+                            setModalFlight(response);
+                            setShowFlightDetailsModal(true);
+                          } catch (error) {
+                            console.error('Error fetching flight details:', error);
+                          }
+                        }}
+                        fromCode={toLocation.code}
+                        toCode={fromLocation.code}
+                        date={activeSearchParams.returnDate}
+                        isLoading={false}
+                        onFareRuleLoaded={handleFareRuleLoaded}
+                        isReturnFlight={true}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {fetchError && !isFetching && !isFilterLoading && (
@@ -580,13 +692,13 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           </div>
         </div>
 
-        {selectedOnwardFlight && selectedReturnFlight && (
+        {shouldShowBookingButton && (
           <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
             <div className="max-w-7xl mx-auto flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Total Price</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  ₹ {(selectedOnwardFlight.price + selectedReturnFlight.price).toLocaleString()}
+                  ₹ {getTotalPrice().toLocaleString()}
                 </p>
                 <p className="text-xs text-gray-500">Includes taxes and fees</p>
               </div>
@@ -627,7 +739,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         />
       )}
 
-      <ToastContainer toasts={[]} onRemove={() => { }} />
+      <ToastContainer toasts={[]} onClose={() => { }} />
     </div>
   );
 }

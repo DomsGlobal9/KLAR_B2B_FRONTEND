@@ -338,7 +338,6 @@ export default function SeatSelection({
 
         console.log('Calling seat map API for bookingId:', bookingId);
         const response = await getSeatDetails({ bookingId: bookingId });
-        console.log('Seat map API response:', response);
 
         if (response && response.success === true && response.data?.tripSeatMap) {
           // Process the data directly

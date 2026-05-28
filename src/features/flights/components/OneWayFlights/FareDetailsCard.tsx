@@ -86,7 +86,8 @@ const SectionLabel = ({ label }: { label: string }) => (
 );
 
 export default function FareDetailsCard({ fare, onClose, onConfirm, onError, flightType, flowType = 'SEARCH' }: FareDetailsCardProps) {
-    const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
+    // Initialize with empty array - all sections collapsed by default
+    const [expandedSections, setExpandedSections] = useState<string[]>([]);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -337,7 +338,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     </button>
                 </div>
 
-                {/* ── Flight Summary ────────────────────────────────────── */}
+                {/* ── Flight Summary (Collapsed by default) ────────────────────── */}
                 <div
                     className="mx-6 mt-4 mb-0 bg-blue-50 border border-blue-100 rounded-xl p-3 cursor-pointer"
                     onClick={() => toggleSection('flight-summary')}
@@ -349,10 +350,12 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                         </div>
                         <div className="flex items-center gap-3 text-xs text-gray-500">
                             <span>{data.airlines?.[0]?.name} · {data.flightNumbers?.join(', ')}</span>
+                            {/* Show down arrow when collapsed, up arrow when expanded */}
                             {isSectionExpanded('flight-summary') ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </div>
                     </div>
 
+                    {/* Only show flight details when expanded */}
                     {isSectionExpanded('flight-summary') && (
                         <div className="mt-3">
                             {segments.map((segment: any, idx: number) => (

@@ -48,20 +48,13 @@ export default function InternationalReturnFlightComboList({
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between mb-2">
-                <h2 className="text-lg font-bold text-gray-900">Available Flight Combinations</h2>
-                <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1.5 rounded-lg">
-                    🛫 {combos.length} combinations found
-                </div>
-            </div>
-
             <div className="space-y-3">
                 {combos.map((combo, index) => (
                     <InternationalReturnFlightComboCard
                         key={`${combo.onward.flightId}-${combo.return.flightId}-${index}`}
                         comboFlight={combo}
-                        isSelected={selectedCombo?.onward.flightId === combo.onward.flightId &&
-                            selectedCombo?.return.flightId === combo.return.flightId}
+                        isSelected={selectedCombo?.onward.flightId === combo.onward.flightId && 
+                                    selectedCombo?.return.flightId === combo.return.flightId}
                         onSelect={() => onSelectCombo(combo)}
                         onDeselect={onDeselectCombo}
                         onwardFareRuleLoaded={onOnwardFareRuleLoaded}

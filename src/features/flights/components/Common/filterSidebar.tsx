@@ -82,26 +82,46 @@ export default function FlightFilterSidebar({
 
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(resetPayload);
-                console.log("Return Response we get",JSON.stringify(response.data, null, 2));
+                console.log("Return Response we get", JSON.stringify(response.data, null, 2));
             } else if (flightType === 'multicity') {
                 response = await searchMultiCityFilterFlights(resetPayload);
-                console.log("MultiCity Response we get",JSON.stringify(response.data, null, 2));
+                console.log("MultiCity Response we get", JSON.stringify(response.data, null, 2));
             } else {
                 response = await searchOneWayFilterFlights(resetPayload);
-                console.log("Oneway Response we get",JSON.stringify(response.data, null, 2));
-
+                console.log("Oneway Response we get", JSON.stringify(response.data, null, 2));
             }
 
             if (response.success === true) {
-                if (flightType === 'return') {
+                if (response.data?.flights && Array.isArray(response.data.flights) && response.data.flights[0]?.itineraryKey) {
                     onFilterChange({
-                        onwardFlights: response.data?.flights?.onward || [],
-                        returnFlights: response.data?.flights?.return || []
+                        type: 'international',
+                        data: {
+                            itineraries: response.data.flights,
+                            sessionId: response.data.sessionId
+                        }
                     });
+                    console.log(`Reset filters, found ${response.data.flights.length} international itineraries`);
+                } else if (response.data?.flights?.roundTrips) {
+                    onFilterChange({
+                        type: 'international',
+                        data: {
+                            roundTrips: response.data.flights.roundTrips,
+                            sessionId: response.data.sessionId
+                        }
+                    });
+                    console.log(`Reset filters, found ${response.data.flights.roundTrips.length} international combinations`);
+                } else if (flightType === 'return') {
+                    onFilterChange({
+                        type: 'domestic',
+                        data: {
+                            onwardFlights: response.data?.flights?.onward || [],
+                            returnFlights: response.data?.flights?.return || []
+                        }
+                    });
+                    console.log(`Reset filters, found flights`);
                 } else {
                     onFilterChange(response.data?.flights || []);
                 }
-                console.log(`Reset filters, found flights`);
             } else {
                 onError?.(response.message || 'Failed to reset filters');
             }
@@ -196,19 +216,39 @@ export default function FlightFilterSidebar({
             } else {
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("onewayFlightSessionId", response.data.sessionId);
-
             }
 
             if (response.success === true) {
-                if (flightType === 'return') {
+                if (response.data?.flights && Array.isArray(response.data.flights) && response.data.flights[0]?.itineraryKey) {
                     onFilterChange({
-                        onwardFlights: response.data?.flights?.onward || [],
-                        returnFlights: response.data?.flights?.return || []
+                        type: 'international',
+                        data: {
+                            itineraries: response.data.flights,
+                            sessionId: response.data.sessionId
+                        }
                     });
+                    console.log(`Applied filters, found ${response.data.flights.length} international itineraries`);
+                } else if (response.data?.flights?.roundTrips) {
+                    onFilterChange({
+                        type: 'international',
+                        data: {
+                            roundTrips: response.data.flights.roundTrips,
+                            sessionId: response.data.sessionId
+                        }
+                    });
+                    console.log(`Applied filters, found ${response.data.flights.roundTrips.length} international combinations`);
+                } else if (flightType === 'return') {
+                    onFilterChange({
+                        type: 'domestic',
+                        data: {
+                            onwardFlights: response.data?.flights?.onward || [],
+                            returnFlights: response.data?.flights?.return || []
+                        }
+                    });
+                    console.log(`Applied filters, found flights`);
                 } else {
                     onFilterChange(response.data?.flights || []);
                 }
-                console.log(`Applied filters, found flights`);
             } else {
                 onError?.(response.message || 'Failed to apply filters');
             }
@@ -237,7 +277,6 @@ export default function FlightFilterSidebar({
                 </button>
             </div>
 
-            {/* Sort By Section */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('sortBy')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Sort By</span>
@@ -316,7 +355,6 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* Stops Section */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('stops')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Stops</span>
@@ -340,7 +378,6 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* Price Range Section */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('priceRange')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Price Range</span>
@@ -366,7 +403,6 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* Arrival Time Section */}
             <div className="mb-6">
                 <button onClick={() => toggleSection('arrivalTime')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Arrival Time</span>

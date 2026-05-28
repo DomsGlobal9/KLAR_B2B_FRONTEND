@@ -1,6 +1,5 @@
-import { Plane, ChevronDown, Luggage, AlertCircle } from 'lucide-react';
+import { Plane, AlertCircle } from 'lucide-react';
 import { Flight } from '../../types/types.returnFlight';
-// import { getFlightDetailsBySegmentId } from '@/api/flights.api';
 import { useState } from 'react';
 import ReturnFareDetailsCard from './ReturnFareDetailsCard';
 import { getReturnFareDetails } from '@/api/flightService.api';
@@ -12,15 +11,15 @@ interface FlightCardProps {
   onDeselect: () => void;
   onViewDetails: () => void;
   type: 'departure' | 'return';
-  onFareRuleLoaded?: (fareRuleData: any, flightType: string, fareId: string) => void;
+  onFareRuleLoaded?: ((fareRuleData: any, flightType: string, fareId: string) => void) | undefined;
   isReturnFlightSearch?: boolean;
 }
+
 export default function FlightCard({
   flight,
   isSelected,
   onSelect,
   onDeselect,
-  onViewDetails,
   type,
   onFareRuleLoaded,
   isReturnFlightSearch = false
@@ -61,16 +60,16 @@ export default function FlightCard({
     try {
       const parts = dateStr.split('-');
       if (parts.length === 3) {
-        const day = parseInt(parts[0]);
+        const day = parseInt(parts[0] as string);
         const month = parts[1];
-        const year = parseInt(parts[2]);
+        const year = parseInt(parts[2] as string);
 
         const fullYear = 2000 + year;
         const months: { [key: string]: number } = {
           'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
           'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
         };
-        const monthNumber = months[month] || 0;
+        const monthNumber = months[month as string] || 0;
         const date = new Date(fullYear, monthNumber, day);
 
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -91,6 +90,8 @@ export default function FlightCard({
     return { formattedDate: dateStr, day: '' };
   };
 
+
+
   const formatDateDisplay = (dateStr: string, dayStr: string) => {
     if (!dateStr) return 'N/A';
 
@@ -101,7 +102,7 @@ export default function FlightCard({
         const month = parts[1];
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const monthIndex = monthNames.findIndex(m => m === month);
-        return `${parseInt(dayNum)} ${monthNames[monthIndex]}`;
+        return `${parseInt(dayNum as string)} ${monthNames[monthIndex]}`;
       }
       return dateStr;
     }
@@ -110,31 +111,25 @@ export default function FlightCard({
     return formattedDate;
   };
 
+
   const getStopsText = (stops: number) => {
     if (stops === 0) return 'Non-stop';
     if (stops === 1) return '1 Stop';
     return `${stops} Stops`;
   };
 
-  const formatDate = (date: string, day: string) => {
-    if (!date) return 'N/A';
-    const parts = date.split('-');
-    if (parts.length === 3) {
-      const dayNum = parts[2];
-      const month = parts[1];
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${parseInt(dayNum)} ${monthNames[parseInt(month) - 1]}`;
-    }
-    return date;
-  };
 
   const getAirlineLogo = (airlineCode: string) => {
     if (!airlineCode) return null;
-    // Logo files are named like "6E.png", "AI.png", "IX.png" in public/airline-logos/
     return `/airline-logos/${airlineCode}.png`;
   };
 
-  const airlineCode = flight.airlineCode || flight.airline?.code || '';
+  const airlineCode =
+    flight.airlineCode ||
+    (typeof flight.airline === 'object'
+      ? flight.airline?.code
+      : '') ||
+    '';
   const airlineLogo = getAirlineLogo(airlineCode);
 
 
@@ -146,19 +141,6 @@ export default function FlightCard({
     return flight.price || 0;
   };
 
-  const getBaggageInfo = () => {
-    if (flight.fareOptions && flight.fareOptions.length > 0) {
-      return flight.fareOptions[0]?.baggage;
-    }
-    return flight.baggage;
-  };
-
-  const getRefundableStatus = () => {
-    if (flight.fareOptions && flight.fareOptions.length > 0) {
-      return flight.fareOptions[0]?.refundable;
-    }
-    return flight.isRefundable || false;
-  };
 
   const getCabinClass = () => {
     if (flight.fareOptions && flight.fareOptions.length > 0) {
@@ -222,14 +204,13 @@ export default function FlightCard({
     setFareSelectionError(null);
   };
 
+
   const handleConfirmFare = (selectedFareId: string, selectedFareDetails: any) => {
     if (onFareRuleLoaded) {
       onFareRuleLoaded(selectedFareDetails, type, selectedFareId);
     }
 
-    // Store fare ID based on flight type - THIS IS THE KEY FIX
     if (type === 'departure') {
-      // This is an onward/departure flight
       sessionStorage.setItem('selectedDepartureFareId', selectedFareId);
       sessionStorage.setItem('selectedDepartureFareData', JSON.stringify({
         fareId: selectedFareId,
@@ -238,9 +219,7 @@ export default function FlightCard({
         flightId: flight.flightId,
         timestamp: new Date().toISOString()
       }));
-      console.log('✅ DEPARTURE/ONWARD fare ID stored:', selectedFareId);
     } else if (type === 'return') {
-      // This is a return flight
       sessionStorage.setItem('selectedReturnFareId', selectedFareId);
       sessionStorage.setItem('selectedReturnFareData', JSON.stringify({
         fareId: selectedFareId,
@@ -249,18 +228,13 @@ export default function FlightCard({
         flightId: flight.flightId,
         timestamp: new Date().toISOString()
       }));
-      console.log('✅ RETURN fare ID stored:', selectedFareId);
     }
 
     setShowFareDetailsPopup(false);
     setFlightDetailsData(null);
   };
 
-  // const departure = formatDateTime(flight.departure?.datetime || flight.departure?.time);
-  // const arrival = formatDateTime(flight.arrival?.datetime || flight.arrival?.time);
   const cheapestFare = getCheapestFare();
-  const baggage = getBaggageInfo();
-  const isRefundable = getRefundableStatus();
   const cabinClass = getCabinClass();
 
   return (
@@ -277,10 +251,13 @@ export default function FlightCard({
                   {airlineLogo ? (
                     <img
                       src={airlineLogo}
-                      alt={flight.airline?.name || flight.airline || 'Airline'}
+                      alt={
+                        typeof flight.airline === 'string'
+                          ? flight.airline
+                          : flight.airline?.name || 'Airline'
+                      }
                       className="w-6 h-6 object-contain"
                       onError={(e) => {
-                        // Fallback to Plane icon if image fails to load
                         e.currentTarget.style.display = 'none';
                         e.currentTarget.parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-blue-600"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>';
                       }}
@@ -295,7 +272,9 @@ export default function FlightCard({
               </div>
               <div>
                 <p className="font-semibold text-gray-900 text-sm">
-                  {flight.airline?.name || flight.airline || 'Unknown Airline'}
+                  {typeof flight.airline === 'string'
+                    ? flight.airline
+                    : flight.airline?.name || 'Unknown Airline'}
                 </p>
                 <p className="text-xs text-gray-500">
                   {flight.flightNumber || 'N/A'} • {cabinClass}
@@ -317,7 +296,7 @@ export default function FlightCard({
                 {departureCity} ({departureAirportCode})
               </p>
               <p className="text-xs text-gray-500">
-                {formatDateDisplay(departureDate, departureDay)}
+                {formatDateDisplay(departureDate, departureDay as string)}
                 {departureDay && ` • ${departureDay}`}
               </p>
             </div>
@@ -337,45 +316,11 @@ export default function FlightCard({
                 {arrivalCity} ({arrivalAirportCode})
               </p>
               <p className="text-xs text-gray-500">
-                {formatDateDisplay(arrivalDate, arrivalDay)}
+                {formatDateDisplay(arrivalDate, arrivalDay as string)}
                 {arrivalDay && ` • ${arrivalDay}`}
               </p>
             </div>
           </div>
-
-          {/* <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-            <div className="flex items-center gap-3 text-xs">
-              <span
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${isRefundable ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
-                  }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${isRefundable ? 'bg-green-500' : 'bg-red-500'
-                    }`}
-                />
-                {isRefundable ? 'REFUNDABLE' : 'NON-REFUNDABLE'}
-              </span>
-              {baggage?.checked && (
-                <span className="flex items-center gap-1 text-gray-600">
-                  <Luggage className="w-3 h-3" />
-                  {baggage.checked}
-                </span>
-              )}
-              {baggage?.cabin && (
-                <span className="flex items-center gap-1 text-gray-600">
-                  <span className="text-gray-400">✈</span>
-                  {baggage.cabin}
-                </span>
-              )}
-            </div>
-            <button
-              onClick={onViewDetails}
-              className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-            >
-              Flight Details
-              <ChevronDown className="w-3 h-3" />
-            </button>
-          </div> */}
         </div>
 
         {fareSelectionError && (
@@ -408,7 +353,6 @@ export default function FlightCard({
         </div>
       </div>
 
-      {/* Only show ReturnFareDetailsCard if this is a return flight search AND we have data */}
       {showFareDetailsPopup && flightDetailsData && isReturnFlightSearch && (
         <ReturnFareDetailsCard
           fare={flightDetailsData}

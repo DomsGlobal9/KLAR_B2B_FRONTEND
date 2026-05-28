@@ -38,11 +38,6 @@ export const logRequest = (reqConfig: InternalAxiosRequestConfig) => {
  */
 export const logResponse = (response: AxiosResponse) => {
   if (config.enableLogging) {
-    console.log('✅ API Response:', {
-      status: response.status,
-      url: response.config.url,
-      data: response.data,
-    });
   }
   return response;
 };

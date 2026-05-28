@@ -1,128 +1,75 @@
-// export interface Flight {
-//   id: string;
-//   searchId: string;
-//   flightId?: string;
-//   selectedFareId?: string;
-//   airline: string;
-//   airlineCode: string;
-//   flightNumber: string;
-//   totalPriceList?: any[];
-//   isLcc: boolean;
-//   departure: {
-//     airport: string; // e.g. "DEL"
-//     airportName?: string;
-//     city?: string;
-//     terminal?: string;
-//     time: string; // "04:15 PM" (pre-formatted)
-//     date: string; // "10/19/2026"
-//   };
-//   arrival: {
-//     airport: string;
-//     airportName?: string;
-//     city?: string;
-//     terminal?: string;
-//     time: string;
-//     date: string;
-//   };
-//   duration: string; // e.g. "4h 5m" (format in component)
-//   totalDurationMinutes?: number;
-//   stops: number; // totalStops
-//   stopInfo?: string; // "1 stop via Pune" or detailed
-//   price: number; // adult total fare (or total trip price)
-//   pricePerAdult: number;
-//   pricePerChild?: number;
-//   baggage: {
-//     checkIn: string; // "15 Kg"
-//     cabin: string; // "7 Kg"
-//     // optional: perPaxType if differs
-//   };
-//   class: string; // "ECONOMY"
-//   fareBasis?: string; // "UOWSAVER"
-//   refundable: boolean; // derive from rT === 0 → usually non-refundable
-//   segments?: Array<{
-//     flightNumber: string;
-//     airline: string;
-//     departureAirport: string;
-//     departureTime: string;
-//     arrivalAirport: string;
-//     arrivalTime: string;
-//     durationMinutes: number;
-//     layoverMinutes?: number;
-//     aircraft?: string; // "737"
-//   }>;
-//   fareOptions?: Array<{
-//     id: string;
-//     totalFare: number;
-//     fareIdentifier?: string;
-//     cabinClass?: string;
-//     refundable?: boolean;
-//     baggage?: any;
-//     [key: string]: any;
-//   }>;
-// }
+export interface FlightDepartureArrival {
+  airportCode: string;
+  airport: string;
+  time: string;
+  date: string;
+  day?: string | number;
+  datetime?: string;
+  terminal?: string;
+}
+
+export interface FlightFareOption {
+  id: string;
+  fareId: string;
+  totalFare: number;
+  cabinClass: string;
+  priceId?: string;
+}
+
+export interface FlightBaggage {
+  cabin?: string;
+  checkin?: string;
+}
 
 export interface Flight {
+  flightId: string;
   id: string;
-  airline: string;
-  airlineCode?: string;
+  airline: {
+    code: string;
+    name: string;
+  }
   flightNumber: string;
-  departure: {
-    day: any;
-    airport: string;
-    time: string;
-    date: string;
-    terminal?: string;
-  };
-  arrival: {
-    city: any;
-    airportCode: any;
-    airport: string;
-    time: string;
-    date: string;
-    terminal?: string;
-  };
+  departure: FlightDepartureArrival;
+  arrival: FlightDepartureArrival;
   duration: number;
   stops: number;
   price: number;
-  currency?: string;
+  currency: string;
+  airlineCode?: string;
   class?: string;
   searchId?: string;
-  combinationId?: string;
-  isRefundable?: boolean;
-  baggage?: {
-    cabin?: string;
-    checkin?: string;
-  };
-  fareOptions?: Array<{
-    id: string;
-    fareIdentifier: string;
-    cabinClass: string;
-    price: number;
-    bookingClass?: string;
-    fareBasis?: string;
-  }>;
+  segmentId?: string;
+  isRefundable: boolean;
+  baggage?: FlightBaggage | null;
+  fareOptions?: FlightFareOption[];
+}
+
+export interface TravelerDetails {
+  adults?: number;
+  children?: number;
+  infants?: number;
+}
+
+export interface PaxInfo {
+  ADULT?: number;
+  CHILD?: number;
+  INFANT?: number;
+}
+
+export interface ReturnFlightSearchParams {
+  from: string;
+  to: string;
+  departure: string;
+  departureDate?: string;
+  returnDate?: string;
+  travelers: string;
+  cabinClass?: string;
+  travelerDetails?: TravelerDetails;
+  paxInfo?: PaxInfo;
 }
 
 export interface ReturnFlightProps {
-  searchParams: {
-    from: string;
-    to: string;
-    departure: string;
-    departureDate?: string;
-    returnDate?: string;
-    travelers: string;
-    cabinClass?: string;
-    travelerDetails?: { 
-      adults?: number;
-      children?: number;
-      infants?: number;
-    };
-    paxInfo?: { 
-      ADULT?: number;
-      CHILD?: number;
-      INFANT?: number;
-    };
-  };
+  searchParams: ReturnFlightSearchParams;
   onBack: () => void;
   onBookNow?: () => void;
 }
@@ -142,10 +89,99 @@ export interface SearchParams {
 }
 
 export interface PairedFlight {
-  combinationId: string;
-  totalFare: number;
-  currency: string;
-  departure: Flight;
+  combinationId?: string;
+  totalFare?: number;
+  currency?: string;
+  departure?: Flight;
   return: Flight;
-  isRefundable: boolean;
+  onward: Flight;
+  totalPrice: number;
+  isRefundable?: boolean;
 }
+
+export interface ReturnFlightResponse {
+  success: boolean;
+  data: {
+    sessionId: string;
+    flights: {
+      onward?: Flight[];
+      return?: Flight[];
+      roundTrips?: PairedFlight[];
+    };
+    onwardNextCursor?: string | null;
+    returnNextCursor?: string | null;
+    onwardHasMore?: boolean;
+    returnHasMore?: boolean;
+  };
+}
+
+export interface ExtractDatePartsResult {
+  time?: string;
+  date?: string;
+  day?: string | number;
+}
+
+export type RawFlightData = {
+  flightKey?: string;
+  id?: string;
+  airline?: {
+    code: string;
+    name: string;
+  }
+  airlineCode?: string;
+  flightNumber?: string;
+  datetime?: string;
+  duration?: number;
+  stops?: number;
+  price?: number;
+  cabinClass?: string;
+  searchId?: string;
+  priceId?: string;
+  departure?: {
+    datetime?: string;
+    dateTime?: string;
+    airportCode?: string;
+    airport?: string;
+    time?: string;
+    date?: string;
+    day?: string | number;
+    terminal?: string;
+  };
+  arrival?: {
+    datetime?: string;
+    dateTime?: string;
+    airportCode?: string;
+    airport?: string;
+    time?: string;
+    date?: string;
+    day?: string | number;
+    terminal?: string;
+  };
+  from?: {
+    airportCode?: string;
+    city?: string;
+    time?: string;
+    date?: string;
+    terminal?: string;
+  };
+  to?: {
+    airportCode?: string;
+    city?: string;
+    time?: string;
+    date?: string;
+    terminal?: string;
+  };
+  fareOptions?: FlightFareOption[];
+};
+
+export interface FareOption {
+  priceId?: string;
+  id?: string;
+  fareId?: string;
+  totalFare?: number;
+  cabinClass?: string;
+}
+
+export type FlightTripType = 'onward' | 'return';
+export type FlightResponseType = 'domestic' | 'international';
+declare function extractDateParts(dateTime?: string): ExtractDatePartsResult;
