@@ -1192,27 +1192,8 @@ export default function SeatSelection({
         selectedBaggagePerTravelerPerSegment
       );
 
-      // Send tripjackPrice INCLUDING addons with isHold flag based on checkbox
-      const updatePayload = holdBooking
-        ? {
-          bookingId,
-          travellers: travellersForUpdate,
-          tripjackPrice: tripjackPriceWithAddons,
-          markupPrice: roundedMarkup,
-          totalPrice: totalPriceValue,
-          isHold: true  // Add isHold flag when hold booking is selected
-        }
-        : {
-          bookingId,
-          travellers: travellersForUpdate,
-          tripjackPrice: tripjackPriceWithAddons,
-          markupPrice: roundedMarkup,
-          totalPrice: totalPriceValue
-          // No isHold field for regular booking
-        };
-
-      // const updateResponse = await updateBooking(updatePayload);
-      const updateResponse = await updateAndBook(updatePayload);
+      // COMMENTED OUT: updateAndBook API call
+      // const updateResponse = await updateAndBook(updatePayload);
 
       // Store selection data
       sessionStorage.setItem('seatSelection', JSON.stringify({
@@ -1233,7 +1214,7 @@ export default function SeatSelection({
       } else {
         navigate('/booking-confirmation', {
           state: {
-            bookingData: updateResponse,
+            // bookingData: updateResponse,  // COMMENTED OUT
             bookingId,
             totalAmount: totalPriceValue,
             selectedSeats,
