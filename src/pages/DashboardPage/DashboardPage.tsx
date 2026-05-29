@@ -105,12 +105,30 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   </div>
 
                   <div className="flex items-center gap-8">
-                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                    <button
+                      className="hover:text-gray-600 transition-colors font-semibold"
+                      style={{
+                        color: '#000000',
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 600,
+                        fontSize: '15px',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                      }}
                       onClick={() => navigate('/contact-us')}
                     >
                       Contact Us
                     </button>
-                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                    <button
+                      className="text-white hover:text-gray-200 transition-colors font-medium"
+                      style={{
+                        color: '#000000',
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 600,
+                        fontSize: '15px',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                      }}
                       onClick={() => navigate('/about-us')}
                     >
                       About Us
