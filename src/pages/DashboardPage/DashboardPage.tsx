@@ -143,12 +143,32 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         </div>
                       </div>
                     ) : (
-                      <button
-                        onClick={onLogout}
-                        className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
-                      >
-                        Login | Create Account
-                      </button>
+                      <div className="flex items-center gap-4">
+                        <button
+                          onClick={onLogout}
+                          className="text-black hover:text-gray-600 transition-colors font-semibold"
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            lineHeight: '20px',
+                          }}
+                        >
+                          Login
+                        </button>
+                        <button
+                           onClick={() => navigate(ROUTES.LOGIN, { state: { defaultTab: 'signup' } })}
+                          className="bg-[#A83A3A] hover:bg-[#8B2E2E] text-white px-6 py-2 rounded-md font-semibold transition-colors"
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            lineHeight: '20px',
+                          }}
+                        >
+                          Sign Up
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

@@ -4,7 +4,7 @@ import { Mail, Lock, Eye, EyeOff, Phone, Smartphone, CheckCircle, User, ArrowLef
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { login, clearMessages, clearLoginResult, logout as reduxLogout, b2cLoginVerify, b2cGoogleLogin } from '../authSlice';
 import { RootState, persistor } from '../../../app/store';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP, b2cGoogleAuth } from "@/api/auth.api";
 import { GoogleLogin, useGoogleLogin } from '@react-oauth/google';
 
@@ -30,6 +30,7 @@ type EmailMode = 'login' | 'signup';
 
 export default function Login({ onNavigateToSignup, onLoginResult, disableRedirect = false }: LoginProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isLoading, isError, isSuccess, message, user, token } = useAppSelector(
     (state: RootState) => state.auth,
@@ -109,6 +110,22 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return () => clearTimeout(timer);
     }
   }, [signupCountdown]);
+
+  useEffect(() => {
+    if (location.state?.defaultTab === 'signup') {
+      setLoginMethod('email');
+      setEmailMode('signup');
+      setError('');
+      setSuccessMessage('');
+      setFullName('');
+      setEmail('');
+      setMobileNumberSignup('');
+      setPassword('');
+      setConfirmPassword('');
+      setSignupOtpSent(false);
+      setSignupOtp('');
+    }
+  }, [location]);
 
   // Handle successful login and redirect to dashboard
   useEffect(() => {
