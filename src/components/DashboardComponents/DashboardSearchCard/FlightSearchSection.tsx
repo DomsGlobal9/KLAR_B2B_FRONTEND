@@ -264,7 +264,14 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     };
 
     const renderOneWayReturnContent = () => (
-        <>
+        <div
+            className="w-full rounded-2xl p-5"
+            style={{
+                backgroundColor: '#FAF5F5',
+                border: '1px solid #D4AF37',
+                borderRadius: '16px',
+            }}
+        >
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
                 <div>
                     <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError('from') && touchedFields.has('from') ? errorInputClass : ''
@@ -308,7 +315,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                 <div>
                     <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('departureDate') && touchedFields.has('departureDate') ? errorInputClass : ''
                         }`}>
@@ -342,15 +349,12 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                                     const newReturnDate = e.target.value;
                                     setReturnDate(newReturnDate);
 
-                                    // Remove the ternary check - multiCitySegments is not needed here
                                     const validationParams = {
                                         tripType,
                                         from,
                                         to,
                                         departureDate,
                                         returnDate: newReturnDate,
-                                        // Remove this line entirely for oneway/return
-                                        // multiCitySegments: tripType === 'multicity' ? multiCitySegments : undefined,
                                         adults,
                                         children,
                                         infants,
@@ -360,7 +364,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                                     const result = FlightSearchValidator.validate(validationParams);
                                     setValidationErrors(result.errors);
 
-                                    // Mark as touched
                                     setTouchedFields(prev => new Set(prev).add('returnDate'));
                                 }}
                                 onBlur={() => markFieldAsTouched('returnDate')}
@@ -388,7 +391,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     </div>
                     {renderFieldError('travelers')}
 
-                    {/* Traveler Card - positioned above the button */}
                     {showTravelerCard && (
                         <div
                             ref={travelerCardRef}
@@ -435,11 +437,18 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     )}
                 </div>
             </div>
-        </>
+        </div>
     );
 
     const renderMultiCityContent = () => (
-        <>
+        <div
+            className="w-full rounded-2xl p-5"
+            style={{
+                backgroundColor: '#FAF5F5',
+                border: '1px solid #D4AF37',
+                borderRadius: '16px',
+            }}
+        >
             <div className="space-y-0">
                 {multiCitySegments.map((segment, index) => (
                     <div key={segment.id}>
@@ -589,7 +598,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     </div>
                 )}
             </div>
-        </>
+        </div>
     );
 
     return (
