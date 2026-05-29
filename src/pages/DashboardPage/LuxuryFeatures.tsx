@@ -4,7 +4,7 @@ export default function LuxuryFeatures() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-white/45 backdrop-blur-md rounded-2xl px-8 py-3 -mt-12 shadow-md border border-white/40">
 
                 {/* Card 1 */}
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-2">
                     <img
                         src="/images/material-symbols_diamond.png"
                         alt="Luxury"
@@ -39,7 +39,7 @@ export default function LuxuryFeatures() {
                 </div>
 
                 {/* Card 2 */}
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-2">
                     <img
                         src="/images/Group.png"
                         alt="Service"
@@ -74,7 +74,7 @@ export default function LuxuryFeatures() {
                 </div>
 
                 {/* Card 3 */}
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-2">
                     <img
                         src="/images/Vector.png"
                         alt="Shield"
@@ -109,7 +109,7 @@ export default function LuxuryFeatures() {
                 </div>
 
                 {/* Card 4 */}
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-2">
                     <img
                         src="/images/bx_support.png"
                         alt="Support"
