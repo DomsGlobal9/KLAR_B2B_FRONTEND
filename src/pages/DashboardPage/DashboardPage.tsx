@@ -8,7 +8,7 @@ import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
-import { ROUTES } from '../../routes/routes.config'; 
+import { ROUTES } from '../../routes/routes.config';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -71,106 +71,145 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   }, [showProfileDropdown]);
 
   return (
-  <div className="min-h-screen bg-gray-50">
-    {/* Main Content */}
-    <div>
-      {/* Header Section with Airplane Wing Background */}
-      <div className="relative">
-        {/* Background Image - Airplane Wing Sunset */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: 'url(/images/airplane-wing-sky.jpg)',
-          }}
-        />
-        {/* Gradient overlay for better text readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" />
+    <div className="min-h-screen bg-gray-50">
+      {/* Main Content */}
+      <div>
+        {/* Header Section with Airplane Wing Background */}
+        <div className="relative">
+          {/* Background Image - Airplane Wing Sunset */}
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{
+              backgroundImage: 'url(/images/landingPage.png)',
+            }}
+          />
+          {/* Gradient overlay for better text readability */}
+          {/* <div className="absolute inset-0 bg-gradient-to-b from-[#8E8B88]/40 via-[#8E8B88]/28 to-[#8E8B88]/40" /> */}
 
-        <div className="relative z-10">
-          <nav className="bg-transparent backdrop-blur-sm">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex justify-between items-center h-20">
-                <div className="flex items-center gap-12">
-                  {/* <button className="text-white hover:text-gray-200 transition-colors font-medium">
+          <div className="relative z-10">
+            <nav className="bg-transparent backdrop-blur-sm">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex justify-between items-center h-20">
+                  <div className="flex items-center gap-12">
+                    {/* <button className="text-white hover:text-gray-200 transition-colors font-medium">
                     Destinations
                   </button>
                   <button className="text-white hover:text-gray-200 transition-colors font-medium">
                     Experiences
                   </button> */}
-                </div>
+                  </div>
 
-                <div className="absolute left-1/2 transform -translate-x-1/2">
-                  <img src="/images/klar-logo.png" alt="Klar Travel" className="h-12 w-auto" />
-                </div>
+                  <div className="absolute left-[10%] transform -translate-x-1/2">
+                    <img src="/images/KlarLogo.png" alt="Klar Travel" className="h-12 w-auto" />
+                  </div>
 
-                <div className="flex items-center gap-8">
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium"
-                    onClick={() => navigate('/contact-us')}
-                  >
-                    Contact Us
-                  </button>
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium"
-                  onClick={() => navigate('/about-us')}
-                  >
-                    About Us
-                  </button>
-                  {user ? (
-                    <div className="relative" ref={dropdownRef}>
-                      <div
-                        className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
-                        onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                      >
-                        <User className="w-5 h-5 text-white" />
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={onLogout}
-                      className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
+                  <div className="flex items-center gap-8">
+                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                      onClick={() => navigate('/contact-us')}
                     >
-                      Login | Create Account
+                      Contact Us
                     </button>
-                  )}
+                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                      onClick={() => navigate('/about-us')}
+                    >
+                      About Us
+                    </button>
+                    {user ? (
+                      <div className="relative" ref={dropdownRef}>
+                        <div
+                          className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
+                          onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                        >
+                          <User className="w-5 h-5 text-white" />
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={onLogout}
+                        className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
+                      >
+                        Login | Create Account
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </nav>
+            </nav>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
-            <div className="text-center mb-12">
-              <h1 className="text-5xl font-bold text-white mb-4">Your Journey Begins Here</h1>
-              <p className="text-xl text-white/90">
-                Discover amazing destinations and create unforgettable memories
-              </p>
-            </div>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-20">
+              <div className="text-center mb-5">
+                <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/70 backdrop-blur-md shadow-sm border border-white/40 mb-6 -mt-6">
+                  <span className="text-[#D89B1D] text-sm">✦</span>
 
-            <DashboardSearchCard
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-              onFlightSearch={onFlightSearch}
-            />
+                  <p
+                    className="text-[#2B2B2B]"
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontWeight: 500,
+                      fontSize: "16px",
+                      lineHeight: "24px",
+                    }}
+                  >
+                    Premium Travel Experiences Since 2020
+                  </p>
+
+                  <span className="text-[#D89B1D] text-sm">✦</span>
+                </div>
+                <h1
+                  className="text-center -mt-4 mb-4 text-[#1F2357]"
+                  style={{
+                    fontFamily: "'Playfair Display', serif",
+                    fontWeight: 700,
+                    fontSize: "48px",
+                    lineHeight: "65px",
+                    letterSpacing: "0px",
+                  }}
+                >
+                  Extraordinary Journeys ,
+                  <br />
+                  Unforgettable <span className="text-[#D89B1D]">Luxury.</span>
+                </h1>
+                <p
+                  className="text-center -mt-2 text-[#2B2B2B]"
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 500,
+                    fontSize: "20px",
+                    lineHeight: "30px",
+                    letterSpacing: "0px",
+                  }}
+                >
+                  Handpicked luxury travel experiences crafted around you
+                </p>
+              </div>
+
+              <DashboardSearchCard
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                onFlightSearch={onFlightSearch}
+              />
+            </div>
           </div>
+        </div>
+
+        {/* Body Section - Results/Content */}
+        <div className="bg-gray-50">
+          {activeTab === 'flights' && <FlightsContent />}
+          {activeTab === 'hotels' && <HotelsContent />}
+          {activeTab === 'visa' && <VisaContent />}
+          {activeTab === 'cabs' && <CabsContent />}
         </div>
       </div>
 
-      {/* Body Section - Results/Content */}
-      <div className="bg-gray-50">
-        {activeTab === 'flights' && <FlightsContent />}
-        {activeTab === 'hotels' && <HotelsContent />}
-        {activeTab === 'visa' && <VisaContent />}
-        {activeTab === 'cabs' && <CabsContent />}
-      </div>
+      {/* Dropdown - Rendered at root level with higher z-index */}
+      {showProfileDropdown && user && (
+        <div
+          className="fixed top-8 right-8 z-50"
+          ref={dropdownRef}
+        >
+          <ProfileDropdown onLogout={onLogout} />
+        </div>
+      )}
     </div>
-
-    {/* Dropdown - Rendered at root level with higher z-index */}
-    {showProfileDropdown && user && (
-      <div 
-        className="fixed top-8 right-8 z-50"
-        ref={dropdownRef}
-      >
-        <ProfileDropdown onLogout={onLogout} />
-      </div>
-    )}
-  </div>
-);
+  );
 }
