@@ -35,16 +35,16 @@ export default function DashboardSearchCard({
         borderWidth: '0.8px',
         padding: '18px',
         gap: '24px',
-        background: '#FFFFFF26',
+        background: '#FFFFFF',
         borderTop: '0.8px solid #FFFFFF4D',
         borderColor: 'rgba(255,255,255,0.2)',
         boxShadow: '0px 15.99px 47.96px 0px #0000004D',
-        transform: 'translateY(-20px)', // Add this line to shift the card upward
-        transition: 'transform 0.3s ease-in-out', // Optional: adds smooth animation
+        transform: 'translateY(-20px)', 
+        transition: 'transform 0.3s ease-in-out', 
       }}
     >
       {/* Tab bar */}
-      <div className="flex items-center gap-3 overflow-x-auto no-scrollbar thin-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar thin-scrollbar pb-1">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           const Icon = tab.icon;
@@ -52,13 +52,13 @@ export default function DashboardSearchCard({
             <button
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                ? 'bg-white text-blue-600 shadow-md transform scale-105'
-                : 'bg-transparent text-white border border-white/40 hover:bg-white/10 hover:border-white/60'
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
+                  ? 'bg-white text-[#1E3A8A] shadow-md transform scale-105'
+                  : 'bg-transparent text-white border border-white/40 hover:bg-white/10 hover:border-white/60'
                 }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-blue-600' : 'text-white/80'}`} />
-              {tab.label}
+              <Icon className={`w-4 h-4 ${isActive ? 'text-[#1E3A8A]' : 'text-white/90'}`} />
+              <span>{tab.label}</span>
             </button>
           );
         })}
