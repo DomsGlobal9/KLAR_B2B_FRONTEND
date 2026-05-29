@@ -27,7 +27,7 @@ export default function DashboardSearchCard({
 }: DashboardSearchCardProps) {
   return (
     <div
-      className="relative z-20 mx-auto w-full md:max-w-[791px] flex flex-col backdrop-blur-md"
+      className="relative z-20 mx-auto w-full md:max-w-5xl flex flex-col backdrop-blur-md"
       style={{
         minHeight: '357px',
         borderRadius: '19.18px',
@@ -38,8 +38,8 @@ export default function DashboardSearchCard({
         borderTop: '0.8px solid #FFFFFF4D',
         borderColor: 'rgba(255,255,255,0.2)',
         boxShadow: '0px 15.99px 47.96px 0px #0000004D',
-        transform: 'translateY(-20px)', // Add this line to shift the card upward
-        transition: 'transform 0.3s ease-in-out', // Optional: adds smooth animation
+        transform: 'translateY(-20px)',
+        transition: 'transform 0.3s ease-in-out',
       }}
     >
       {/* Tab bar */}
