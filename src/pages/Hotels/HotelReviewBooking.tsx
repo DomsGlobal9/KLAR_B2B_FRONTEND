@@ -31,7 +31,6 @@ import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/
 import { walletService } from '@/api/wallet.api';
 import { getMyMarkups } from '@/api/markup.api';
 
-// Helper for currency conversion (Mock implementation for common currencies back to INR)
 const convertToINR = (amount: number, currency: string = 'INR'): number => {
   const rates: { [key: string]: number } = {
     'INR': 1,
@@ -43,6 +42,16 @@ const convertToINR = (amount: number, currency: string = 'INR'): number => {
   };
   const rate = rates[currency.toUpperCase()] || 1;
   return amount * rate;
+};
+
+// Helper: truncate (not round) to 2 decimal places for UI display only
+const truncateToTwoDecimals = (num: number): string => {
+  if (isNaN(num) || num === null || num === undefined) return '0';
+  const [integerPart, decimalPart] = num.toString().split('.');
+  if (!decimalPart) return integerPart;
+  const truncatedDecimal = decimalPart.slice(0, 2);
+  const paddedDecimal = truncatedDecimal.padEnd(2, '0');
+  return `${integerPart}.${paddedDecimal}`;
 };
 
 const HotelReviewBooking = () => {
@@ -105,7 +114,7 @@ const HotelReviewBooking = () => {
       const discInINR = room?.discountAmountInINR || 0;
       return sum + netInINR + discInINR;
     }, 0);
-    return Math.round(total);
+    return total;
   }, [roomsToBook, hotelData]);
 
   const taxesFees = useMemo(() => {
@@ -123,7 +132,7 @@ const HotelReviewBooking = () => {
       }
       return sum + (room?.taxes || 0);
     }, 0);
-    return Math.round(total);
+    return total;
   }, [roomsToBook, hotelData]);
 
   const includedTaxes = useMemo(() => {
@@ -367,8 +376,7 @@ const HotelReviewBooking = () => {
           PropertyCode: hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr,
           checkin: checkIn as string,
           checkout: checkOut as string,
-          Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }],
-          correlationId: correlationId as string
+          Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }]
         } as any);
 
         const products = productsResponse?.body?.products || productsResponse?.results || [];
@@ -507,14 +515,14 @@ const HotelReviewBooking = () => {
           if (rIdx === 0 && i === 0) continue; // Skip lead
           const key = `${rIdx}-${i}`;
           const gDetails = extraPaxDetails[key];
-          
+
           if (!gDetails?.fN?.trim()) {
             newErrors[`extra-${key}-fN`] = "First name is required";
           }
           if (!gDetails?.lN?.trim()) {
             newErrors[`extra-${key}-lN`] = "Last name is required";
           }
-          
+
           if (i < adults) { // Adult compliance check
             const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
             if (dynamicPanRequired && !isGstPanUsed) {
@@ -610,7 +618,7 @@ const HotelReviewBooking = () => {
         return oSum + convertToINR(val, hotelData?.currency || 'INR');
       }, 0);
     }, 0);
-    return Math.round(total);
+    return total;
   }, [roomsToBook, hotelData]);
 
   // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
@@ -696,30 +704,26 @@ const HotelReviewBooking = () => {
 
       console.log('Rooms to book:', roomsToBook);
 
-      // Credit Card will be initialized only if needed (RateGain)
-      let formattedCreditCard: any = null;
-
+      // Credit Card is not needed in B2B flow (wallet used)
 
       const bookingPayload: any = {
         ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
         DemandBookingId: demandBookingId,
         TimeStamp: timestamp,
         ReservationDate: timestamp,
-        CurrencyCode: hotelData.currency || 'USD',
-        Currency: hotelData.currency || 'USD',
+        CurrencyCode: roomsToBook[0]?.currency || roomsToBook[0]?.pricing?.currency || hotelData.currency || 'INR',
+        Currency: roomsToBook[0]?.currency || roomsToBook[0]?.pricing?.currency || hotelData.currency || 'INR',
         CountryCode: nationality || 'IN',
-        GuaranteeMethod: 'CreditCard',
-        GuaranteeType: 'Guarantee',
         checkin: searchParams?.checkIn || searchParams?.checkin || '',
         checkout: searchParams?.checkOut || searchParams?.checkout || '',
         propertyID: hotelData.id || hotelData.propertyID || hotelData.propertyId || '',
         PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
         BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
         EchoToken: `klar-${Date.now()}`,
-        BookingRate: Number(
-          roomsToBook.reduce((s, r) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0).toFixed(2)
-        ),
-        sellingRate: Number(providerTotal.toFixed(2)),
+        BookingRate: hotelData?.id?.startsWith('TJ:') 
+          ? Number(providerTotal) 
+          : Number(roomsToBook.reduce((s: any, r: any) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0)),
+        sellingRate: Number(providerTotal),
         Session: sessionId,
         RoomSelection: roomsToBook.map((room, roomIdx) => {
           const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -748,7 +752,9 @@ const HotelReviewBooking = () => {
             ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
             RoomSelectionKey: roomRateKey,
             // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
-            RoomRate: Number((Number(room.price || room.totalPrice || room.RoomRate || 0) / Math.max(nights, 1)).toFixed(2)),
+            RoomRate: hotelData?.id?.startsWith('TJ:')
+              ? (Number(providerTotal) / Math.max(nights, 1)) / Math.max(roomsToBook.length, 1)
+              : Number(room.price || room.totalPrice || room.RoomRate || 0) / Math.max(nights, 1),
             BoardName: room.boardName || hotelData.boardName || '',
             Guest: [
               {
@@ -774,7 +780,6 @@ const HotelReviewBooking = () => {
             ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
           };
         }),
-        ...(formattedCreditCard && { CreditCard: formattedCreditCard }),
         // TripJack specific fields (for backend provider)
         ...(hotelData?.id?.startsWith('TJ:') && {
           optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || roomsToBook[0]?.RoomSelectionKey || '',
@@ -825,7 +830,13 @@ const HotelReviewBooking = () => {
           precheckResponse = await precheckTJ(tjPrecheckPayload);
           console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
 
-           // DYNAMIC COMPLIANCE CHECK - Read ipr (PAN required) and ipm (Passport mandatory) from Review response
+          // Enforce original optionId consistency
+          const originalOptionId = tjPrecheckPayload.optionId;
+          if (precheckResponse?.body?.option?.optionId) {
+            precheckResponse.body.option.optionId = originalOptionId;
+          }
+
+          // DYNAMIC COMPLIANCE CHECK - Read ipr (PAN required) and ipm (Passport mandatory) from Review response
           const tjOption = precheckResponse.body?.option || precheckResponse.body?.hInfo?.ops?.[0] || precheckResponse.body?.hotel?.ops?.[0];
 
           if (tjOption) {
@@ -915,7 +926,7 @@ const HotelReviewBooking = () => {
         }
 
         // --- UNIFIED PAYLOAD MAPPING ---
-        const finalNetPrice = Number((freshNet || providerTotal).toFixed(2));
+        const finalNetPrice = Number(freshNet || providerTotal);
         const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
 
         const bookingFormData = {
@@ -949,10 +960,10 @@ const HotelReviewBooking = () => {
             for (let i = 0; i < adults; i++) {
               const isPrimary = (roomIdx === 0 && i === 0);
               const key = `${roomIdx}-${i}`;
-              
+
               const guestFN = (isPrimary || useSameDetailsForAll) ? firstName : (extraPaxDetails[key]?.fN || `${firstName}${i + 1}Adult`);
               const guestLN = (isPrimary || useSameDetailsForAll) ? lastName : (extraPaxDetails[key]?.lN || lastName);
-              
+
               // Extract the 10-character PAN from the 15-character GST Number if used.
               // Indian GSTIN format: State Code (2 digits) + PAN (10 chars) + checksum/entity digits (3 chars).
               let gstPanExtracted = '';
@@ -968,7 +979,7 @@ const HotelReviewBooking = () => {
               let guestPan = (isPrimary || useSameDetailsForAll)
                 ? leadGuestPan
                 : (extraPaxDetails[key]?.pan || (dynamicPanRequired ? leadGuestPan : undefined));
-              
+
               const guestPNum = (isPrimary || useSameDetailsForAll) ? passportNumber : extraPaxDetails[key]?.pNum;
 
               guests.push({
@@ -1001,19 +1012,29 @@ const HotelReviewBooking = () => {
         };
 
         const providerContext = {
-           provider: hotelData?.id?.startsWith('TJ:') ? 'TripJack' : 'RateGain',
-           ipr: needsPanLocal,
-           ipm: needsPassportLocal
+          provider: hotelData?.id?.startsWith('TJ:') ? 'TripJack' : 'RateGain',
+          ipr: needsPanLocal,
+          ipm: needsPassportLocal
         };
 
         console.log('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
-        
+
+        const selectedOptionPrice = 
+          roomsToBook[0]?.pricing?.totalPrice ||
+          roomsToBook[0]?.price ||
+          roomsToBook[0]?.totalPrice;
+
+        if (selectedOptionPrice) {
+          hotelData.price = selectedOptionPrice;
+        }
+
+
         let commitResponse = await commitUnifiedBooking({
-           bookingFormData,
-           providerContext,
-           bookingPayload, // Pass the original RateGain raw payload so the backend doesn't lose fields
-           searchParams,
-           hotelData
+          bookingFormData,
+          providerContext,
+          bookingPayload, // Pass the original RateGain raw payload so the backend doesn't lose fields
+          searchParams,
+          hotelData
         });
 
 
@@ -1334,63 +1355,64 @@ const HotelReviewBooking = () => {
                     const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
                     const displayAdults = searchRoom.Adults || room.adults || 1;
                     const displayChildren = searchRoom.Children ?? room.children ?? 0;
-                    
+
                     return (
-                    <div key={idx} className={`${isMultiRoom ? 'border border-gray-100 rounded-lg p-3' : ''}`}>
-                      {isMultiRoom && (
-                        <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">
-                          Room {idx + 1}
-                        </p>
-                      )}
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-gray-900">1x {room.title || room.roomName || 'Standard Room'}</p>
-                          <div className="flex flex-wrap gap-2 mt-2">
-                            {(room.boardName) && (
-                              <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
-                                {room.boardName}
-                              </span>
-                            )}
-                            {room.cancellationPolicies && room.cancellationPolicies.length > 0 && (
-                              <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
-                                {(() => {
-                                  const policy = room.cancellationPolicies[0];
-                                  if (policy.amount && policy.fromDate) {
-                                    const formattedDate = new Date(policy.fromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                                    const amount = Math.round(Number(policy.amount));
-                                    return `Cancellation Charges Of ${amount} INR Apply From ${formattedDate}`;
-                                  }
-                                  return null;
-                                })()}
-                              </span>
-                            )}
-                            {room.amenities && room.amenities.length > 0 && (
-                              room.amenities.slice(0, 3).map((amt: string, i: number) => (
-                                <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
-                                  {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
-                                  {amt.toLowerCase()}
+                      <div key={idx} className={`${isMultiRoom ? 'border border-gray-100 rounded-lg p-3' : ''}`}>
+                        {isMultiRoom && (
+                          <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">
+                            Room {idx + 1}
+                          </p>
+                        )}
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <p className="text-sm font-semibold text-gray-900">1x {room.title || room.roomName || 'Standard Room'}</p>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {(room.boardName) && (
+                                <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
+                                  {room.boardName}
                                 </span>
-                              ))
+                              )}
+                              {room.cancellationPolicies && room.cancellationPolicies.length > 0 && (
+                                <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
+                                  {(() => {
+                                    const policy = room.cancellationPolicies[0];
+                                    if (policy.amount && policy.fromDate) {
+                                      const formattedDate = new Date(policy.fromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                                      const amount = truncateToTwoDecimals(Number(policy.amount));
+                                      return `Cancellation Charges Of ${amount} INR Apply From ${formattedDate}`;
+                                    }
+                                    return null;
+                                  })()}
+                                </span>
+                              )}
+                              {room.amenities && room.amenities.length > 0 && (
+                                room.amenities.slice(0, 3).map((amt: string, i: number) => (
+                                  <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
+                                    {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
+                                    {amt.toLowerCase()}
+                                  </span>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right ml-2">
+                            <p className="font-bold text-sm">
+                              {displayAdults} Adult{displayAdults > 1 ? 's' : ''}
+                              {displayChildren ? `, ${displayChildren} Child` : ''}
+                            </p>
+                            {isMultiRoom && !hotelData?.id?.startsWith('TJ:') && (
+                              <p className="text-xs text-[#E81919] font-semibold mt-1">
+                                ₹{truncateToTwoDecimals(convertToINR(
+                                  Number(room.price || 0),
+                                  hotelData?.currency || 'INR'
+                                ))}
+                              </p>
                             )}
                           </div>
                         </div>
-                        <div className="text-right ml-2">
-                          <p className="font-bold text-sm">
-                            {displayAdults} Adult{displayAdults > 1 ? 's' : ''}
-                            {displayChildren ? `, ${displayChildren} Child` : ''}
-                          </p>
-                          {isMultiRoom && !hotelData?.id?.startsWith('TJ:') && (
-                            <p className="text-xs text-[#E81919] font-semibold mt-1">
-                              ₹{convertToINR(
-                                Number(room.price || 0), 
-                                hotelData?.currency || 'INR'
-                              ).toLocaleString()}
-                            </p>
-                          )}
-                        </div>
                       </div>
-                    </div>
-                  )})}
+                    )
+                  })}
                 </div>
 
 
@@ -2162,7 +2184,7 @@ const HotelReviewBooking = () => {
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Base Fare (Retail)</span>
-                      <span className="font-bold text-gray-900 tracking-tight">INR {Math.round(providerTotal + adminMarkup).toLocaleString()}</span>
+                      <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(providerTotal + adminMarkup)}</span>
                     </div>
 
                     {/* DETAILED PRICE BREAKUP */}
@@ -2173,7 +2195,7 @@ const HotelReviewBooking = () => {
 
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-gray-500 font-medium">Room Net (Base)</span>
-                          <span className="font-bold text-gray-700">INR {Number(freshPricingBreakdown?.basePrice || (freshPricingBreakdown?.totalPrice ? (freshPricingBreakdown.totalPrice - (freshPricingBreakdown.mf || 0) - (freshPricingBreakdown.mft || 0)) : providerTotal)).toLocaleString()}</span>
+                          <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown?.basePrice || (freshPricingBreakdown?.totalPrice ? (freshPricingBreakdown.totalPrice - (freshPricingBreakdown.mf || 0) - (freshPricingBreakdown.mft || 0)) : providerTotal)))}</span>
                         </div>
 
                         {/* Force show MF and MFT if they exist in state */}
@@ -2182,20 +2204,20 @@ const HotelReviewBooking = () => {
                             {freshPricingBreakdown?.mf > 0 && (
                               <div className="flex justify-between items-center text-xs">
                                 <span className="text-gray-500 font-medium">Service Fees (MF)</span>
-                                <span className="font-bold text-gray-700">INR {Number(freshPricingBreakdown.mf).toLocaleString()}</span>
+                                <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown.mf))}</span>
                               </div>
                             )}
                             {freshPricingBreakdown?.mft > 0 && (
                               <div className="flex justify-between items-center text-xs">
                                 <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
-                                <span className="font-bold text-gray-700">INR {Number(freshPricingBreakdown.mft).toLocaleString()}</span>
+                                <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown.mft))}</span>
 
                               </div>
 
                             )}
                             <div className="flex justify-between items-center text-xs">
                               <span className="text-gray-500 font-medium">Admin Markup</span>
-                              <span className="font-bold text-blue-600">+ INR {Math.round(adminMarkup).toLocaleString()}</span>
+                              <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
                             </div>
                           </>
                         ) : (
@@ -2218,7 +2240,7 @@ const HotelReviewBooking = () => {
                     {/* RETAIL SUMMARY ROW (Optional/Small) */}
                     {/* <div className="flex justify-between items-center px-2 py-1 text-[10px] bg-blue-50/50 rounded border border-dashed border-blue-100">
                       <span className="text-blue-400 font-mono uppercase">Retail Subtotal (Net + Markup)</span>
-                      <span className="font-mono text-blue-600 font-bold">INR {Math.round((freshTotalNet || providerTotal) + adminMarkup).toLocaleString()}</span>
+                      <span className="font-mono text-blue-600 font-bold">INR {truncateToTwoDecimals((freshTotalNet || providerTotal) + adminMarkup)}</span>
                     </div> */}
                   </div>
 
@@ -2238,7 +2260,7 @@ const HotelReviewBooking = () => {
                             return (
                               <div key={`${rIdx}-${oIdx}`} className="flex justify-between items-center text-sm">
                                 <span className="text-green-700 font-medium">{cleanedName} {isMultiRoom ? `(R${rIdx + 1})` : ''}</span>
-                                <span className="font-bold text-green-600">- INR {convertToINR(offerVal, hotelData?.currency || 'INR').toLocaleString()}</span>
+                                <span className="font-bold text-green-600">- INR {truncateToTwoDecimals(convertToINR(offerVal, hotelData?.currency || 'INR'))}</span>
                               </div>
                             );
                           })
@@ -2259,10 +2281,10 @@ const HotelReviewBooking = () => {
                         )}
                       </div>
                       <div className="text-right">
-                        <span className="font-bold text-gray-900 tracking-tight">INR {taxesFees.toLocaleString()}</span>
+                        <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(taxesFees)}</span>
                         {includedTaxes > 0 && (
                           <p className="text-[9px] text-green-600 font-bold leading-none mt-1">
-                            (Incl. INR {includedTaxes.toLocaleString()} in Fare)
+                            (Incl. INR {truncateToTwoDecimals(includedTaxes)} in Fare)
                           </p>
                         )}
                       </div>
@@ -2331,7 +2353,7 @@ const HotelReviewBooking = () => {
                       <span className="text-blue-100 text-sm font-bold uppercase tracking-widest">Total Payable</span>
                       <div className="text-right">
                         <div className="text-white text-2xl font-black tracking-tight leading-none mb-1">
-                          INR {Math.round(totalAmount).toLocaleString()}
+                          INR {truncateToTwoDecimals(totalAmount)}
                         </div>
                         <div className="text-blue-200 text-[10px] font-bold">
                           {taxesFees > 0 ? 'Taxes & fees paid on website' : 'Inclusive of all taxes'}
