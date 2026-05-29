@@ -267,7 +267,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         <div
             className="w-full rounded-2xl p-5"
             style={{
-                backgroundColor: '#FAF5F5',
+                backgroundColor: '#FFFFFF',
                 border: '1px solid #D4AF37',
                 borderRadius: '16px',
             }}
@@ -444,7 +444,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         <div
             className="w-full rounded-2xl p-5"
             style={{
-                backgroundColor: '#FAF5F5',
+                backgroundColor: '#FFFFFF',
                 border: '1px solid #D4AF37',
                 borderRadius: '16px',
             }}
