@@ -29,7 +29,8 @@ export default function DashboardSearchCard({
     <div
       className="relative z-20 mx-auto w-full md:max-w-[791px] flex flex-col backdrop-blur-md"
       style={{
-        minHeight: '357px',
+        minHeight: '150px',
+        maxWidth: '1100px',
         borderRadius: '19.18px',
         borderWidth: '0.8px',
         padding: '18px',

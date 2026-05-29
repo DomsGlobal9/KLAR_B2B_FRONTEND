@@ -622,14 +622,13 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             </div>
 
             {/* Footer */}
-            <div className="flex items-end justify-between mt-6">
-                <div className="flex items-center gap-2 text-gray-500 text-[12px] font-medium tracking-wide">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                    Live prices • Best deals guaranteed
-                </div>
+            <div className="mt-6 flex justify-center">
                 <button
                     onClick={handleFlightSearch}
-                    className="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap"
+                    className="text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap"
+                    style={{
+                        backgroundColor: '#600505',
+                    }}
                 >
                     <Search className="w-4 h-4" />
                     Search Flights
