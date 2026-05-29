@@ -328,7 +328,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                             placeholder="Destination city"
                             className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                         />
-                        <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-600 pointer-events-none" />
+                        <Plane className="absolute left-4 top-1/2 transform -translate-y-1/2 rotate-90 w-5 h-5 text-gray-600 pointer-events-none" />
                     </div>
                     <div className="text-xs text-gray-400 mt-1">City or airport</div>
                     {renderFieldError('to')}
@@ -518,7 +518,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                                         placeholder="Destination city"
                                         className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                                     />
-                                    <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-600 pointer-events-none" />
+                                    <Plane className="absolute left-4 top-1/2 transform -translate-y-1/2 rotate-90 w-5 h-5 text-gray-600 pointer-events-none" />
                                 </div>
                                 <div className="text-xs text-gray-400 mt-1">City or airport</div>
                                 {renderFieldError(`segment_${index}_to`)}
