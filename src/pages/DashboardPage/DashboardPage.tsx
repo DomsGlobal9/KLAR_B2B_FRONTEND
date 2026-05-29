@@ -9,6 +9,7 @@ import { User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
+import LuxuryFeatures from './LuxuryFeatures';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -173,7 +174,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   className="text-center -mt-2 text-[#2B2B2B]"
                   style={{
                     fontFamily: "Inter, sans-serif",
-                    fontWeight: 500,
+                    fontWeight: 600,
                     fontSize: "20px",
                     lineHeight: "30px",
                     letterSpacing: "0px",
@@ -181,6 +182,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                 >
                   Handpicked luxury travel experiences crafted around you
                 </p>
+                <div className="mt-8 pb-5 pt-5">
+                  <LuxuryFeatures />
+                </div>
               </div>
 
               <DashboardSearchCard
