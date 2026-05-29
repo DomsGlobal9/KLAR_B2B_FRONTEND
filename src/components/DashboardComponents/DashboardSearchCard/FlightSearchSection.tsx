@@ -270,6 +270,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 backgroundColor: '#FFFFFF',
                 border: '1px solid #D4AF37',
                 borderRadius: '16px',
+                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
             }}
         >
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
@@ -447,6 +448,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 backgroundColor: '#FFFFFF',
                 border: '1px solid #D4AF37',
                 borderRadius: '16px',
+                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
             }}
         >
             <div className="space-y-0">
