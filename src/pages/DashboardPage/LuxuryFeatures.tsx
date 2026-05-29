@@ -8,10 +8,10 @@ export default function LuxuryFeatures() {
                     <img
                         src="/images/material-symbols_diamond.png"
                         alt="Luxury"
-                        className="w-9 h-9 object-contain mt-4"
+                        className="w-10 h-10 object-contain mt-3"
                     />
 
-                    <div>
+                    <div className="text-left">
                         <h3
                             className="text-[#3A2E2E]"
                             style={{
@@ -43,10 +43,10 @@ export default function LuxuryFeatures() {
                     <img
                         src="/images/Group.png"
                         alt="Service"
-                        className="w-9 h-9 object-contain mt-4"
+                       className="w-10 h-10 object-contain mt-3"
                     />
 
-                    <div>
+                    <div className="text-left">
                         <h3
                             className="text-[#3A2E2E]"
                             style={{
@@ -78,10 +78,10 @@ export default function LuxuryFeatures() {
                     <img
                         src="/images/Vector.png"
                         alt="Shield"
-                        className="w-9 h-9 object-contain mt-4"
+                        className="w-10 h-10 object-contain mt-3"
                     />
 
-                    <div>
+                    <div className="text-left">
                         <h3
                             className="text-[#3A2E2E]"
                             style={{
@@ -113,10 +113,10 @@ export default function LuxuryFeatures() {
                     <img
                         src="/images/bx_support.png"
                         alt="Support"
-                        className="w-9 h-9 object-contain mt-4"
+                        className="w-10 h-10 object-contain mt-3"
                     />
 
-                    <div>
+                    <div className="text-left">
                         <h3
                             className="text-[#3A2E2E]"
                             style={{
