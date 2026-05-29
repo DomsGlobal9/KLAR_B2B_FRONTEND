@@ -1,7 +1,7 @@
 export default function LuxuryFeatures() {
     return (
         <div className="max-w-5xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-white/45 backdrop-blur-md rounded-2xl px-8 py-3 -mt-12 shadow-md border border-white/40">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-white/50 backdrop-blur-md rounded-2xl px-8 py-3 -mt-12 shadow-md border border-white/40">
 
                 {/* Card 1 */}
                 <div className="flex items-start gap-2">
