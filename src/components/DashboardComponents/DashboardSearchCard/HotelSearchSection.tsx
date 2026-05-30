@@ -11,7 +11,7 @@ import { encodeRoomsToUrl, saveRecentSearch } from '@/utils/hotelUtils';
 
 export default function HotelSearchSection() {
     const navigate = useNavigate();
-    
+
     // Default dates: Today and Tomorrow
     const getTodayStr = () => new Date().toISOString().split('T')[0];
     const getTomorrowStr = () => {
@@ -39,7 +39,7 @@ export default function HotelSearchSection() {
 
     const handleHotelSearch = async () => {
         if (!hotelLocation || !checkIn || !checkOut) return;
-        
+
         setSearching(true);
         const searchParams = {
             location: hotelLocation,
@@ -153,15 +153,14 @@ export default function HotelSearchSection() {
                 </div>
             </div>
 
-            <div className="flex items-end justify-between mt-6">
-                <div className="flex items-center gap-2 text-white/90 text-[12px] font-medium tracking-wide">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                    Live prices • Best deals guaranteed
-                </div>
+            <div className="flex justify-center mt-6">
                 <button
                     onClick={handleHotelSearch}
                     disabled={searching}
-                    className="bg-[#E81919] hover:bg-red-700 text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-transform active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed whitespace-nowrap min-w-[180px] justify-center"
+                    className="text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-transform active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed whitespace-nowrap min-w-[180px] justify-center"
+                    style={{
+                        backgroundColor: '#600505'
+                    }}
                 >
                     {searching ? (
                         <>
@@ -178,4 +177,4 @@ export default function HotelSearchSection() {
             </div>
         </div>
     );
-}
+}
