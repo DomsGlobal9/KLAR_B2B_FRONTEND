@@ -2325,7 +2325,6 @@ const HotelDetailPage = () => {
                               pricingBreakdown={room.pricing || room.pricingBreakdown}
                               onHoldAllowed={room.onHoldAllowed}
                               optionType={room.optionType}
-                              roomInfo={room.roomInfo}
                               bookingNotes={room.bookingNotes}
                             />
                           ))}

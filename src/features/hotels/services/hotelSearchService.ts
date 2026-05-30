@@ -398,6 +398,8 @@ export const getHotelProducts = async (
   const cleanHid = propertyId.replace('TJ:', '').replace('RG:', '').trim();
   const payload = {
     hid: cleanHid,
+    PropertyCode: params.PropertyCode,
+    BrandCode: params.BrandCode,
     destinationCode: params.destinationCode,
     correlationId: params.correlationId,
     checkin: params.checkin,

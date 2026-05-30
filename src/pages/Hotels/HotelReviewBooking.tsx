@@ -944,6 +944,10 @@ const HotelReviewBooking = () => {
           companyAddress: showGSTForm ? gstDetails.companyAddress : undefined,
           checkIn: searchParams?.checkIn || '',
           checkOut: searchParams?.checkOut || '',
+          PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
+          BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
+          CurrencyCode: hotelData.currency || 'INR',
+          Session: sessionId,
           precheckBookingId: precheckBookingId,
           precheckResponse: precheckResponse,
           totalNet: finalNetPrice,
@@ -1006,6 +1010,9 @@ const HotelReviewBooking = () => {
             return {
               roomIdx,
               roomName: roomsToBook[roomIdx]?.title || 'Standard Room',
+              roomTypeCode: searchRoom?.roomTypeCode || roomsToBook[roomIdx]?.roomTypeCode || roomsToBook[roomIdx]?.RoomTypeCode || 'Standard',
+              rate: roomsToBook[roomIdx]?.price || roomsToBook[roomIdx]?.totalPrice || roomsToBook[roomIdx]?.RoomRate || 0,
+              selectionKey: roomsToBook[roomIdx]?.rateKey || roomsToBook[roomIdx]?.RoomSelectionKey || roomsToBook[roomIdx]?.rateSelectionKey || '',
               guests
             };
           })
