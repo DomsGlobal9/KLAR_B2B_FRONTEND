@@ -10,7 +10,9 @@ import Maldives2 from '../../../../public/images/Maldives2.jpg';
 import Bali2 from '../../../../public/images/Bali2.jpg';
 import Phuket from '../../../../public/images/Phuket.png';
 import Greece2 from '../../../../public/images/Greece2.png';
-
+import LuxuryGateWay from '../../../../public/images/LuxuryGateWay.png';
+import FirstClass from '../../../../public/images/FirstClass.png';
+import PeakSeason from '../../../../public/images/PeakSeason.png';
 
 export default function FlightsContent() {
   return (
@@ -533,11 +535,11 @@ export default function FlightsContent() {
         <div className="mb-12">
           <div className="flex justify-center mb-8">
             <button
-              className="px-8 py-3 text-white font-semibold hover:opacity-90 transition-all duration-300"
+              className="px-10 py-4 text-white font-semibold hover:opacity-90 transition-all duration-300"
               style={{
                 fontFamily: "'Inter', sans-serif",
                 fontWeight: 600,
-                fontSize: '14px',
+                fontSize: '16px',
                 background: 'linear-gradient(90deg, #451819 0%, #592424 100%)',
                 border: 'none',
                 borderRadius: '8px'
@@ -545,6 +547,290 @@ export default function FlightsContent() {
             >
               View All Properties
             </button>
+          </div>
+        </div>
+
+        <div className="flex justify-center">
+          <div
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#1A1F4D] bg-transparent"
+            style={{
+              background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
+            }}
+          >
+            <Bell className="w-3.5 h-3.5 text-[#9A790B]" />
+            <span className="text-[#1A1F4D] text-md font-semibold tracking-wider">HAND PICKED DEALS</span>
+          </div>
+        </div>
+
+        {/* Hand Picked Deals Title Section */}
+        <div className="text-center mb-12">
+          <h2
+            className="text-center mb-3"
+            style={{
+              fontFamily: "'Playfair Display', serif",
+              fontWeight: 700,
+              fontSize: '36px',
+              lineHeight: '50px',
+              letterSpacing: '-0.5px',
+              color: '#1A1F4D'
+            }}
+          >
+            Hand Picked Deals Just For You
+          </h2>
+
+          <p
+            className="text-center mb-10"
+            style={{
+              fontFamily: "'Inter', sans-serif",
+              fontWeight: 400,
+              fontSize: '16px',
+              lineHeight: '24px',
+              color: '#45556C'
+            }}
+          >
+            Exclusive limited offers on premium travel experiences
+          </p>
+
+          {/* Deals Cards Row */}
+          <div className="flex justify-center gap-8">
+            {/* Deal Card 1 - LIMITED DEAL */}
+            <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
+              <img
+                src={LuxuryGateWay}
+                alt="Luxury Getaways"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-br from-black/60 to-black/40"></div>
+              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1 z-10">
+                <Star className="w-3.5 h-3.5 text-[#D4AF37] fill-[#D4AF37]" />
+                <span className="text-sm font-semibold text-gray-900">4.9</span>
+              </div>
+              <div className="absolute top-3 right-3 bg-[#1A1F4D] text-white text-xs px-2 py-1 rounded-full font-semibold z-10">
+                LIMITED DEAL
+              </div>
+              <div className="absolute bottom-24 left-0 right-0 z-10 px-6">
+                <div className="text-lg font-semibold mb-1 text-left" style={{ color: '#E5B005' }}>UPTO</div>
+                <div className="text-white text-4xl font-bold text-left">50% OFF</div>
+              </div>
+              <div className="absolute bottom-8 left-0 right-0 z-10 px-6">
+                <h3 className="font-bold text-white text-lg text-left">Luxury Getaways</h3>
+              </div>
+            </div>
+
+            {/* Deal Card 2 - EXCLUSIVE */}
+            <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
+              <img
+                src={FirstClass}
+                alt="First Class Deals"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-br from-black/60 to-black/40"></div>
+              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1 z-10">
+                <Star className="w-3.5 h-3.5 text-[#D4AF37] fill-[#D4AF37]" />
+                <span className="text-sm font-semibold text-gray-900">4.9</span>
+              </div>
+              <div className="absolute top-3 right-3 bg-[#1A1F4D] text-white text-xs px-2 py-1 rounded-full font-semibold z-10">
+                EXCLUSIVE
+              </div>
+              <div className="absolute bottom-24 left-0 right-0 z-10 px-6">
+                <div className="text-lg font-semibold mb-1 text-left" style={{ color: '#E5B005' }}>UPTO</div>
+                <div className="text-white text-4xl font-bold text-left">35% OFF</div>
+              </div>
+              <div className="absolute bottom-8 left-0 right-0 z-10 px-6">
+                <h3 className="font-bold text-white text-lg text-left">First Class Deals</h3>
+              </div>
+            </div>
+
+            {/* Deal Card 3 - SUPER DEALS */}
+            <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
+              <img
+                src={PeakSeason}
+                alt="Peak Season Offers"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-br from-black/60 to-black/40"></div>
+              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1 z-10">
+                <Star className="w-3.5 h-3.5 text-[#D4AF37] fill-[#D4AF37]" />
+                <span className="text-sm font-semibold text-gray-900">4.9</span>
+              </div>
+              <div className="absolute top-3 right-3 bg-[#1A1F4D] text-white text-xs px-2 py-1 rounded-full font-semibold z-10">
+                SUPER DEALS
+              </div>
+              <div className="absolute bottom-24 left-0 right-0 z-10 px-6">
+                <div className="text-lg font-semibold mb-1 text-left" style={{ color: '#E5B005' }}>UPTO</div>
+                <div className="text-white text-4xl font-bold text-left">65% OFF</div>
+              </div>
+              <div className="absolute bottom-8 left-0 right-0 z-10 px-6">
+                <h3 className="font-bold text-white text-lg text-left">Peak Season Offers</h3>
+              </div>
+            </div>
+          </div>
+
+          {/* View More Deals Button */}
+          <div className="flex justify-center mt-10">
+            <button
+              className="inline-flex items-center gap-2 px-6 py-2 rounded-full border border-[#1A1F4D] bg-transparent hover:opacity-80 transition-all duration-300"
+              style={{
+                background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)',
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: '14px',
+                color: '#1A1F4D'
+              }}
+            >
+              <span className="tracking-wider">VIEW MORE DEALS</span>
+              <span className="text-lg">→</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Why Choose Klar Section */}
+        <div className="mb-20">
+          <div className="flex justify-center mb-4">
+            <div className="inline-flex items-center gap-3">
+              <span
+                className="text-center"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontWeight: 700,
+                  fontSize: '40px',
+                  lineHeight: '60px',
+                  letterSpacing: '-1px',
+                  color: '#1A1F4D'
+                }}
+              >
+                Why Choose Klar
+              </span>
+            </div>
+          </div>
+
+          <h2
+            className="text-center mb-3"
+            style={{
+              fontFamily: "'Inter', sans-serif",
+              fontWeight: 400,
+              fontSize: '20px',
+              lineHeight: '30px',
+              letterSpacing: '0px',
+              color: '#1A1F4D'
+            }}
+          >
+            Thoughtfully curated experience unmatched luxury complete peace of mind
+          </h2>
+
+          {/* Features Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {/* Feature 1 - Hand Picked Luxury */}
+            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
+                <Bell className="w-8 h-8 text-white" />
+              </div>
+              <h3
+                className="text-xl font-bold mb-2"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  color: '#1A1F4D'
+                }}
+              >
+                Hand Picked Luxury
+              </h3>
+              <p
+                className="text-sm"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 400,
+                  color: '#45556C',
+                  lineHeight: '1.5'
+                }}
+              >
+                Every stay and experience is personally selected by our travel experts.
+              </p>
+            </div>
+
+            {/* Feature 2 - Concierge Support */}
+            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
+                <Plane className="w-8 h-8 text-white" />
+              </div>
+              <h3
+                className="text-xl font-bold mb-2"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  color: '#1A1F4D'
+                }}
+              >
+                Concierge Support
+              </h3>
+              <p
+                className="text-sm"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 400,
+                  color: '#45556C',
+                  lineHeight: '1.5'
+                }}
+              >
+                24/7 dedicated support for a seamless and stress-free journey.
+              </p>
+            </div>
+
+            {/* Feature 3 - Verified Experience */}
+            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
+                <Star className="w-8 h-8 text-white" />
+              </div>
+              <h3
+                className="text-xl font-bold mb-2"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  color: '#1A1F4D'
+                }}
+              >
+                Verified Experience
+              </h3>
+              <p
+                className="text-sm"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 400,
+                  color: '#45556C',
+                  lineHeight: '1.5'
+                }}
+              >
+                We partner only with top-rated, trusted luxury providers...
+              </p>
+            </div>
+
+            {/* Feature 4 - Seamless Booking */}
+            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
+                <Heart className="w-8 h-8 text-white" />
+              </div>
+              <h3
+                className="text-xl font-bold mb-2"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  color: '#1A1F4D'
+                }}
+              >
+                Seamless Booking
+              </h3>
+              <p
+                className="text-sm"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 400,
+                  color: '#45556C',
+                  lineHeight: '1.5'
+                }}
+              >
+                Effortless, secure and flexible bookings designed around your needs.
+              </p>
+            </div>
           </div>
         </div>
 
