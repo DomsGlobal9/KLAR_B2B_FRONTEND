@@ -8,21 +8,45 @@ export default function FlightsContent() {
 
         {/* Most Popular & Trending Destinations Section */}
         <div className="mb-12">
-          {/* Most Popular Badge */}
           <div className="flex justify-center mb-3">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 border border-[#1A1F4D] rounded-full bg-transparent">
-              <TrendingUp className="w-3.5 h-3.5 text-[#1A1F4D]" />
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#1A1F4D] bg-transparent"
+              style={{
+                background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
+              }}
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-[#9A790B]" />
               <span className="text-[#1A1F4D] text-xs font-semibold tracking-wider">MOST POPULAR</span>
             </div>
           </div>
 
           {/* Trending Destinations Title */}
-          <h2 className="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-3">
+          <h2
+            className="text-center mb-3"
+            style={{
+              fontFamily: "'Playfair Display', serif",
+              fontWeight: 600,
+              fontSize: '40px',
+              lineHeight: '60px',
+              letterSpacing: '-1px',
+              color: '#1A1F4D'
+            }}
+          >
             Trending Destinations
           </h2>
 
           {/* Subtitle */}
-          <p className="text-center text-gray-500 mb-10">
+          <p
+            className="text-center mb-10"
+            style={{
+              fontFamily: "'Inter', sans-serif",
+              fontWeight: 500,
+              fontSize: '20px',
+              lineHeight: '30px',
+              letterSpacing: '0px',
+              color: '#45556C'
+            }}
+          >
             Explore the world's most sought-after luxury getaways
           </p>
 
