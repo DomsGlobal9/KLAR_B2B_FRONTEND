@@ -14,8 +14,8 @@ const SettingsPage: React.FC = () => {
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
-    { id: 'business', label: 'Business Details', icon: Briefcase },
-    { id: 'kyc', label: 'KYC Documents', icon: FileText },
+    // { id: 'business', label: 'Business Details', icon: Briefcase },
+    // { id: 'kyc', label: 'KYC Documents', icon: FileText },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'security', label: 'Security', icon: Lock },
   ];
