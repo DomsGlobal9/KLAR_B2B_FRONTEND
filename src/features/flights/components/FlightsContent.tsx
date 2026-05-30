@@ -1,10 +1,115 @@
-import { Bell, Plane, MapPin, Tag, Star, Heart } from 'lucide-react';
+import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
 
 export default function FlightsContent() {
   return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        {/* Most Popular & Trending Destinations Section */}
+        <div className="mb-12">
+          {/* Most Popular Badge */}
+          <div className="flex justify-center mb-3">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 border border-[#1A1F4D] rounded-full bg-transparent">
+              <TrendingUp className="w-3.5 h-3.5 text-[#1A1F4D]" />
+              <span className="text-[#1A1F4D] text-xs font-semibold tracking-wider">MOST POPULAR</span>
+            </div>
+          </div>
+
+          {/* Trending Destinations Title */}
+          <h2 className="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-3">
+            Trending Destinations
+          </h2>
+
+          {/* Subtitle */}
+          <p className="text-center text-gray-500 mb-10">
+            Explore the world's most sought-after luxury getaways
+          </p>
+
+          {/* Destinations Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Maldives Card */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-64 overflow-hidden">
+                <img
+                  src="https://images.pexels.com/photos/1450360/pexels-photo-1450360.jpeg?auto=compress&cs=tinysrgb&w=800"
+                  alt="Maldives"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <span className="text-sm font-semibold text-gray-900">4.9</span>
+                </div>
+              </div>
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-900 mb-1">MALDIVES</h3>
+                <p className="text-gray-500 text-sm">Overwater Villas</p>
+                <div className="mt-3 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <span className="text-xs text-gray-500 ml-1">(2.5k reviews)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bali Card */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-64 overflow-hidden">
+                <img
+                  src="https://images.pexels.com/photos/2124713/pexels-photo-2124713.jpeg?auto=compress&cs=tinysrgb&w=800"
+                  alt="Bali"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <span className="text-sm font-semibold text-gray-900">4.8</span>
+                </div>
+              </div>
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-900 mb-1">BALI</h3>
+                <p className="text-gray-500 text-sm">Infinity Pool Resorts</p>
+                <div className="mt-3 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <span className="text-xs text-gray-500 ml-1">(2.1k reviews)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Hong Kong Card */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-64 overflow-hidden">
+                <img
+                  src="https://images.pexels.com/photos/14817929/pexels-photo-14817929.jpeg?auto=compress&cs=tinysrgb&w=800"
+                  alt="Hong Kong"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <span className="text-sm font-semibold text-gray-900">4.7</span>
+                </div>
+              </div>
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-900 mb-1">HONG KONG</h3>
+                <p className="text-gray-500 text-sm">Skyline Penthouse</p>
+                <div className="mt-3 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                  <span className="text-xs text-gray-500 ml-1">(1.8k reviews)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="grid grid-cols-5 gap-4 mb-12">
           <div className="bg-gradient-to-br from-pink-50 to-white p-4 rounded-xl border border-pink-200 hover:shadow-lg transition-shadow cursor-pointer">
             <Bell className="w-8 h-8 text-pink-500 mb-2" />
