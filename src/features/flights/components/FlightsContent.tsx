@@ -50,6 +50,14 @@ export default function FlightsContent() {
             Explore the world's most sought-after luxury getaways
           </p>
 
+          <div className="flex items-center justify-center gap-4 mb-10">
+            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+            <div className="flex items-center gap-1">
+              <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+            </div>
+            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+          </div>
+
           {/* Destinations Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Maldives Card */}
