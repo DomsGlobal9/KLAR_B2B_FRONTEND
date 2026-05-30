@@ -996,49 +996,7 @@ export default function SeatSelection({
     }
   };
 
-  // Helper function to process seat rows (for old structure)
-  // Helper function to process seat rows (for old structure backward compatibility)
-  const processSeatRows = (seatMapData: any[]): Seat[] => {
-    const mappedSeats: Seat[] = [];
-
-    seatMapData.forEach((apiSeat: any) => {
-      const columnNum = apiSeat.seatPosition?.column || apiSeat.column || 0;
-      const columnLetter = String.fromCharCode(64 + columnNum);
-      const seatId = apiSeat.seatNo || apiSeat.seatNumber ||
-        `${apiSeat.row}${columnLetter}`;
-
-      let status: Seat['status'] = 'available';
-      if (apiSeat.isBooked === true) {
-        status = 'booked';
-      } else if (apiSeat.isAvailable === false) {
-        status = 'blocked';
-      } else if (apiSeat.price === 0 || apiSeat.amount === 0) {
-        status = 'free';
-      }
-
-      mappedSeats.push({
-        id: seatId,
-        row: apiSeat.row || apiSeat.seatPosition?.row || 0,
-        column: columnLetter,  // ✅ Use columnLetter instead of columnMap
-        columnNumber: columnNum,  // ✅ Add columnNumber
-        status: status,
-        price: apiSeat.price || apiSeat.amount || 0,
-        currency: 'INR',
-        features: [],
-        isLegroom: apiSeat.isLegroom || false,
-        isAisle: apiSeat.isAisle || false,
-        isWindow: apiSeat.isWindow || false,
-        isExitRow: apiSeat.isExitRow || false  // ✅ Add isExitRow
-      });
-    });
-
-    return mappedSeats.sort((a, b) => {
-      if (a.row !== b.row) return a.row - b.row;
-      return a.column.localeCompare(b.column);
-    });
-  };
-
-  const currentStep = 3; // Seat & Meal step
+  const currentStep = 3;
 
   const steps = [
     { id: 1, name: 'Flights' },
@@ -1066,10 +1024,6 @@ export default function SeatSelection({
   }, [selectedSeatPrices]);
 
   const handleContinue = async () => {
-    if (activeSubTab === 'seat') {
-      // Your existing seat validation code remains here
-    }
-
     setIsProcessing(true);
     setBookingError(null);
 
@@ -1077,8 +1031,13 @@ export default function SeatSelection({
       const travelerInfo = JSON.parse(sessionStorage.getItem('travelerInfo') || '{}');
       const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
       const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
+      const travellerIds = JSON.parse(sessionStorage.getItem('travellerIds') || '[]');
 
       const bookingId = sessionStorage.getItem('bookingId') || seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
+
+      if (!bookingId) {
+        throw new Error('Booking ID not found. Please restart your booking.');
+      }
 
       // Calculate all addons
       const seatTotal = calculateSeatTotal(selectedSeatPrices);
@@ -1125,19 +1084,25 @@ export default function SeatSelection({
       const roundedMarkup = Math.round(markupAmount * 100) / 100;
       const totalPriceValue = Math.round((tripjackPriceWithAddons + roundedMarkup) * 100) / 100;
 
-      // Store selection data
-      sessionStorage.setItem('seatSelection', JSON.stringify({
-        seats: selectedSeats,
-        meals: selectedMeals,
-        baggage: selectedBaggage,
-        class: selectedClass,
-        seatPrices: selectedSeatPrices,
-        totalAmount: totalPriceValue,
+      // Build travelers for update
+      const travellersForUpdate = buildTravelersForUpdate(
+        travelerInfo,
+        travellerIds,
+        travelerCount,
         selectedSeatsPerTravelerPerSegment,
         selectedMealsPerTravelerPerSegment,
-        selectedBaggagePerTravelerPerSegment,
-        holdBooking: holdBooking
-      }));
+        selectedBaggagePerTravelerPerSegment
+      );
+
+      // Store booking data temporarily for later use
+      const tempBookingData = {
+        bookingId,
+        travellers: travellersForUpdate,
+        tripjackPrice: tripjackPriceWithAddons,
+        markupPrice: roundedMarkup,
+        totalPrice: totalPriceValue
+      };
+      sessionStorage.setItem('tempBookingData', JSON.stringify(tempBookingData));
 
       // Get user data for payment
       const token = localStorage.getItem('token');
@@ -1157,107 +1122,199 @@ export default function SeatSelection({
       const mobile = userData.mobile || userData.phone || '';
       const clientType = userData.clientType || 'B2C';
 
-      // Create Razorpay order with EXACT payload structure expected by controller
+      // Create Razorpay order
       const orderPayload = {
         userId: userId,
         userEmail: userEmail,
         mobile: mobile,
-        clientType: clientType.toUpperCase(), // 'B2B' or 'B2C'
+        clientType: clientType.toUpperCase(),
         amount: totalPriceValue,
         currency: 'INR'
       };
 
-      console.log('Sending payload to createRazorpayOrder:', orderPayload);
+      console.log('Creating Razorpay order with payload:', orderPayload);
 
       const { createRazorpayOrder, verifyRazorpayPayment } = await import('@/api/razorpay.api');
       const orderResponse = await createRazorpayOrder(orderPayload);
 
-      if (orderResponse?.success && orderResponse?.data) {
-        const { razorpayOrderId, razorpayKeyId, order } = orderResponse.data;
-
-        // Load Razorpay SDK
-        if (!(window as any).Razorpay) {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-            script.onload = resolve;
-            script.onerror = reject;
-            document.body.appendChild(script);
-          });
-        }
-
-        const options = {
-          key: razorpayKeyId,
-          amount: Math.round(totalPriceValue * 100),
-          currency: 'INR',
-          name: 'Klar',
-          description: `Booking Payment`,
-          order_id: razorpayOrderId,
-          handler: async (response: any) => {
-            try {
-              const verifyResult = await verifyRazorpayPayment({
-                orderId: order.orderId,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature
-              });
-
-              if (verifyResult?.success) {
-                if (onContinue) {
-                  onContinue();
-                } else {
-                  navigate('/booking-confirmation', {
-                    state: {
-                      bookingId,
-                      totalAmount: totalPriceValue,
-                      selectedSeats,
-                      selectedMeals,
-                      selectedBaggage,
-                      selectedSeatPrices,
-                      markupPrice: roundedMarkup,
-                      selectedSeatsPerTravelerPerSegment,
-                      selectedMealsPerTravelerPerSegment,
-                      selectedBaggagePerTravelerPerSegment,
-                      holdBooking: holdBooking
-                    }
-                  });
-                }
-              } else {
-                setBookingError('Payment verification failed');
-              }
-            } catch (error) {
-              console.error('Verification error:', error);
-              setBookingError('Payment verification failed');
-            } finally {
-              setIsProcessing(false);
-            }
-          },
-          prefill: {
-            name: userData.name || userId,
-            email: userEmail,
-            contact: mobile
-          },
-          theme: { color: '#FF5A5F' },
-          modal: {
-            ondismiss: () => {
-              setBookingError('Payment was cancelled');
-              setIsProcessing(false);
-            }
-          }
-        };
-
-        const razorpay = new (window as any).Razorpay(options);
-        razorpay.open();
-      } else {
+      if (!orderResponse?.success || !orderResponse?.data) {
         throw new Error(orderResponse?.message || 'Failed to create payment order');
       }
 
+      const { razorpayOrderId, razorpayKeyId, order } = orderResponse.data;
+
+      // Store order details temporarily
+      sessionStorage.setItem('razorpayOrderId', razorpayOrderId);
+      sessionStorage.setItem('razorpayOrderDetails', JSON.stringify(order));
+
+      // Load Razorpay SDK
+      if (!(window as any).Razorpay) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.body.appendChild(script);
+        });
+      }
+
+      const options = {
+        key: razorpayKeyId,
+        amount: Math.round(totalPriceValue * 100),
+        currency: 'INR',
+        name: 'Klar',
+        description: `Booking Payment - ${bookingId}`,
+        order_id: razorpayOrderId,
+        handler: async (response: any) => {
+          try {
+            console.log('Razorpay payment response:', response);
+
+            // Verify payment with backend
+            const verifyResult = await verifyRazorpayPayment({
+              orderId: order.orderId,
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature
+            });
+
+            console.log('Payment verification result:', verifyResult);
+
+            if (verifyResult?.success && verifyResult?.data) {
+              // Payment successful - Get the data from verification response
+              const paymentData = verifyResult.data;
+              const razorpayOrderIdFromPayment = paymentData?.razorpayOrderId || razorpayOrderId;
+              const razorpayPaymentId = paymentData?.razorpayPaymentId || response.razorpay_payment_id;
+
+              console.log('Payment verified successfully. Razorpay Order ID:', razorpayOrderIdFromPayment);
+              console.log('Razorpay Payment ID:', razorpayPaymentId);
+
+              // Get the stored booking data
+              const storedBookingData = JSON.parse(sessionStorage.getItem('tempBookingData') || '{}');
+
+              // NOW call updateAndBook with the razorpayOrderId
+              const confirmPayload = {
+                bookingId: storedBookingData.bookingId || bookingId,
+                travellers: storedBookingData.travellers || travellersForUpdate,
+                tripjackPrice: storedBookingData.tripjackPrice || tripjackPriceWithAddons,
+                markupPrice: storedBookingData.markupPrice || roundedMarkup,
+                totalPrice: storedBookingData.totalPrice || totalPriceValue,
+                orderId: razorpayOrderIdFromPayment  // Pass razorpayOrderId to backend
+              };
+
+              console.log('Calling updateAndBook with payload:', confirmPayload);
+              const bookingResponse = await updateAndBook(confirmPayload);
+
+              if (!bookingResponse?.success) {
+                console.error('Booking creation failed:', bookingResponse);
+                setBookingError('Payment successful but booking creation failed. Please contact support with your payment reference.');
+                setIsProcessing(false);
+                return;
+              }
+
+              console.log('Booking created successfully:', bookingResponse);
+
+              // Store selection data
+              sessionStorage.setItem('seatSelection', JSON.stringify({
+                seats: selectedSeats,
+                meals: selectedMeals,
+                baggage: selectedBaggage,
+                class: selectedClass,
+                seatPrices: selectedSeatPrices,
+                totalAmount: totalPriceValue,
+                selectedSeatsPerTravelerPerSegment,
+                selectedMealsPerTravelerPerSegment,
+                selectedBaggagePerTravelerPerSegment,
+                holdBooking: false,
+                razorpayOrderId: razorpayOrderIdFromPayment,
+                razorpayPaymentId: razorpayPaymentId
+              }));
+
+              // Clear temporary data
+              sessionStorage.removeItem('tempBookingData');
+              sessionStorage.removeItem('razorpayOrderId');
+              sessionStorage.removeItem('razorpayOrderDetails');
+
+              // Navigate to confirmation page
+              if (onContinue) {
+                onContinue();
+              } else {
+                navigate('/booking-confirmation', {
+                  state: {
+                    bookingId: bookingId,
+                    totalAmount: totalPriceValue,
+                    selectedSeats: selectedSeats,
+                    selectedMeals: selectedMeals,
+                    selectedBaggage: selectedBaggage,
+                    selectedSeatPrices: selectedSeatPrices,
+                    markupPrice: roundedMarkup,
+                    selectedSeatsPerTravelerPerSegment: selectedSeatsPerTravelerPerSegment,
+                    selectedMealsPerTravelerPerSegment: selectedMealsPerTravelerPerSegment,
+                    selectedBaggagePerTravelerPerSegment: selectedBaggagePerTravelerPerSegment,
+                    holdBooking: false,
+                    paymentData: paymentData,
+                    bookingResponse: bookingResponse,
+                    razorpayOrderId: razorpayOrderIdFromPayment,
+                    razorpayPaymentId: razorpayPaymentId
+                  }
+                });
+              }
+            } else {
+              // Payment verification failed
+              const errorMsg = verifyResult?.message || 'Payment verification failed';
+              console.error('Payment verification failed:', errorMsg);
+              setBookingError(errorMsg);
+            }
+          } catch (error: any) {
+            console.error('Verification error:', error);
+            setBookingError(error.message || 'Payment verification failed. Please contact support.');
+          } finally {
+            setIsProcessing(false);
+          }
+        },
+        prefill: {
+          name: userData.name || userData.firstName || userId,
+          email: userEmail,
+          contact: mobile
+        },
+        theme: {
+          color: '#FF5A5F'
+        },
+        modal: {
+          ondismiss: () => {
+            console.log('Payment modal dismissed by user');
+            setBookingError('Payment was cancelled.');
+            // Clear temporary data
+            sessionStorage.removeItem('tempBookingData');
+            sessionStorage.removeItem('razorpayOrderId');
+            sessionStorage.removeItem('razorpayOrderDetails');
+            setIsProcessing(false);
+          }
+        }
+      };
+
+      const razorpay = new (window as any).Razorpay(options);
+      razorpay.open();
+
     } catch (error: any) {
-      console.error('Payment failed:', error);
-      setBookingError(error.message || 'Unable to process payment');
+      console.error('Payment flow failed:', error);
+
+      let errorMessage = 'Unable to process payment. Please try again.';
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        errorMessage = 'Network connection issue. Please check your internet and try again.';
+      } else if (error.message?.includes('timeout')) {
+        errorMessage = 'Request timed out. Please try again.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      setBookingError(errorMessage);
       setIsProcessing(false);
     }
   };
+
+
   // Helper function to build travelers array for update API
   const buildTravelersForUpdate = (
     travelerInfo: any,

@@ -316,6 +316,7 @@ export const updateAndBook = async (payload: {
   markupPrice: number;
   totalPrice: number;
   isHold: boolean;
+  orderid?: string;
 }) => {
   try {
     const response = await apiClient.put("/book-local/update-and-book", payload);
