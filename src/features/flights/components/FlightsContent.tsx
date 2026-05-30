@@ -1,4 +1,4 @@
-import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp, Diamond } from 'lucide-react';
+import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
 import maldivesImage from '../../../../public/images/Maldives.png';
 import Bali from '../../../../public/images/Bali.png';
@@ -289,7 +289,7 @@ export default function FlightsContent() {
           </div>
         </div>
 
-        {/* Curated Collection Section - MOVED HERE (above Explore More Destinations) */}
+        {/* Curated Collection Section */}
         <div className="text-center mt-16 mb-8">
           <div className="flex justify-center mb-4">
             <div className="inline-flex items-center gap-3">
@@ -319,7 +319,6 @@ export default function FlightsContent() {
                 background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
               }}
             >
-              {/* <TrendingUp className="w-3.5 h-3.5 text-[#9A790B]" /> */}
               <span className="text-[#1A1F4D] text-md font-semibold tracking-wider">CURATED COLLECTION</span>
             </div>
           </div>
@@ -359,7 +358,6 @@ export default function FlightsContent() {
             </div>
             <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
           </div>
-
         </div>
 
         {/* Premium Stays Section */}
@@ -389,11 +387,11 @@ export default function FlightsContent() {
               <div className="p-4">
                 <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Private Overwater Villa</h3>
                 <div className="flex items-center gap-1 mb-2">
-                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
-                  <p className="text-sm text-[1B4079]">Maldives</p>
+                  <MapPin className="w-3.5 h-3.5 text-[#1B4079]" />
+                  <p className="text-sm text-[#1B4079]">Maldives</p>
                 </div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-sm text-[1B4079]">Entire villa</span>
+                  <span className="text-sm text-[#1B4079]">Entire villa</span>
                   <span className="text-xs text-gray-400">•</span>
                   <span className="text-xs text-gray-500">342 reviews</span>
                 </div>
@@ -411,7 +409,7 @@ export default function FlightsContent() {
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Bali2}
-                  alt="Private Overwater Villa"
+                  alt="Infinity Edge Resort"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div
@@ -430,11 +428,11 @@ export default function FlightsContent() {
               <div className="p-4">
                 <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Infinity Edge Resort</h3>
                 <div className="flex items-center gap-1 mb-2">
-                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
-                  <p className="text-sm text-[1B4079]">Bali, Indonesia</p>
+                  <MapPin className="w-3.5 h-3.5 text-[#1B4079]" />
+                  <p className="text-sm text-[#1B4079]">Bali, Indonesia</p>
                 </div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-sm text-[1B4079]">Luxury Suite</span>
+                  <span className="text-sm text-[#1B4079]">Luxury Suite</span>
                   <span className="text-xs text-gray-400">•</span>
                   <span className="text-xs text-gray-500">289 reviews</span>
                 </div>
@@ -447,12 +445,12 @@ export default function FlightsContent() {
               </div>
             </div>
 
-            {/* Card 3 - Santorini */}
+            {/* Card 3 - Phuket */}
             <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Phuket}
-                  alt="Private Overwater Villa"
+                  alt="Sunset Paradise Villa"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div
@@ -471,11 +469,11 @@ export default function FlightsContent() {
               <div className="p-4">
                 <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Sunset Paradise Villa</h3>
                 <div className="flex items-center gap-1 mb-2">
-                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
-                  <p className="text-sm text-[1B4079]">Phuket, Thailand</p>
+                  <MapPin className="w-3.5 h-3.5 text-[#1B4079]" />
+                  <p className="text-sm text-[#1B4079]">Phuket, Thailand</p>
                 </div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-sm text-[1B4079]">Entire villa</span>
+                  <span className="text-sm text-[#1B4079]">Entire villa</span>
                   <span className="text-xs text-gray-400">•</span>
                   <span className="text-xs text-gray-500">428 reviews</span>
                 </div>
@@ -488,12 +486,12 @@ export default function FlightsContent() {
               </div>
             </div>
 
-            {/* Card 4 - Phuket */}
+            {/* Card 4 - Greece */}
             <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Greece2}
-                  alt="Private Overwater Villa"
+                  alt="Aegean Cliffside Escape"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div
@@ -512,11 +510,11 @@ export default function FlightsContent() {
               <div className="p-4">
                 <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Aegean Cliffside Escape</h3>
                 <div className="flex items-center gap-1 mb-2">
-                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
-                  <p className="text-sm text-[1B4079]">Santorini, Greece</p>
+                  <MapPin className="w-3.5 h-3.5 text-[#1B4079]" />
+                  <p className="text-sm text-[#1B4079]">Santorini, Greece</p>
                 </div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-sm text-[1B4079]">Cave suite</span>
+                  <span className="text-sm text-[#1B4079]">Cave suite</span>
                   <span className="text-xs text-gray-400">•</span>
                   <span className="text-xs text-gray-500">512 reviews</span>
                 </div>
@@ -745,9 +743,11 @@ export default function FlightsContent() {
               }}
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="#D4AF37" stroke="#D4AF37" strokeWidth="1" />
-                </svg>
+                <img
+                  src="/images/Diamond.png"
+                  alt="Hand Picked Luxury"
+                  className="w-12 h-12 object-contain"
+                />
               </div>
               <h3
                 className="text-lg font-bold mb-2"
@@ -780,11 +780,11 @@ export default function FlightsContent() {
               }}
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="10" stroke="#D4AF37" strokeWidth="1.5" />
-                  <path d="M12 8V12" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" />
-                  <circle cx="12" cy="16" r="0.5" fill="#D4AF37" stroke="#D4AF37" />
-                </svg>
+                <img
+                  src="/images/Headset.png"
+                  alt="Concierge Support"
+                  className="w-12 h-12 object-contain"
+                />
               </div>
               <h3
                 className="text-lg font-bold mb-2"
@@ -817,10 +817,11 @@ export default function FlightsContent() {
               }}
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M22 4L12 14.01L9 11.01" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <img
+                  src="/images/Star.png"
+                  alt="Verified Experience"
+                  className="w-12 h-12 object-contain"
+                />
               </div>
               <h3
                 className="text-lg font-bold mb-2"
@@ -853,10 +854,11 @@ export default function FlightsContent() {
               }}
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M20 12V8H4V12M20 12L12 18L4 12M20 12H22M2 12H4M12 2V4M12 22V20" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx="12" cy="12" r="3" stroke="#D4AF37" strokeWidth="1.5" />
-                </svg>
+                <img
+                  src="/images/Calender.png"
+                  alt="Seamless Booking"
+                  className="w-12 h-12 object-contain"
+                />
               </div>
               <h3
                 className="text-lg font-bold mb-2"
@@ -923,7 +925,6 @@ export default function FlightsContent() {
             </div>
             <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
           </div>
-
         </div>
       </div>
       {/* CTA Section - Full Width */}
