@@ -30,7 +30,7 @@ const formatDate = (dateString: string) => {
 
 const HotelImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
     const [error, setError] = React.useState(false);
-    
+
     if (error || !src) {
         return (
             <div className="w-full h-full bg-gray-100 flex items-center justify-center">
@@ -40,10 +40,10 @@ const HotelImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
     }
 
     return (
-        <img 
-            src={src} 
-            alt={alt} 
-            className="w-full h-full object-cover" 
+        <img
+            src={src}
+            alt={alt}
+            className="w-full h-full object-cover"
             crossOrigin="anonymous"
             onError={() => {
                 console.warn("PDF Image failed to load, using placeholder");
@@ -99,12 +99,12 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                         <div className="bg-gray-50 border border-gray-100 p-3 rounded-xl">
                             <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Check-in Date</p>
                             <p className="font-bold text-gray-900">{formatDate(search?.checkIn)}</p>
-                            { (rooms?.[0]?.checkInTime) && <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkInTime}</p> }
+                            {(rooms?.[0]?.checkInTime) && <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkInTime}</p>}
                         </div>
                         <div className="bg-gray-50 border border-gray-100 p-3 rounded-xl">
                             <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Check-out Date</p>
                             <p className="font-bold text-gray-900">{formatDate(search?.checkOut)}</p>
-                            { (rooms?.[0]?.checkOutTime) && <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkOutTime}</p> }
+                            {(rooms?.[0]?.checkOutTime) && <p className="text-xs text-blue-600 font-semibold mt-0.5">{rooms?.[0]?.checkOutTime}</p>}
                         </div>
                     </div>
                 </div>
@@ -120,7 +120,7 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                     <div className="p-4">
                         <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Lead Passenger</p>
                         <p className="font-bold text-lg text-gray-900">{traveler?.firstName} {traveler?.lastName}</p>
-                        
+
                         <div className="mt-4 grid grid-cols-2 gap-2">
                             <div>
                                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-0.5">Contact Email</p>
@@ -176,7 +176,7 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                         </div>
                         <div className="flex justify-between text-xs font-medium text-blue-600">
                             <span>Service Markup</span>
-                            <span>INR {( (Number(finalPricing.adminMarkup) || 0) + (Number(finalPricing.agentCommission) || 0) + (finalPricing.markupActive ? (Number(finalPricing.additionalMarkup) || 0) : -(Number(finalPricing.additionalDiscount) || 0)) ).toLocaleString()}</span>
+                            <span>INR {((Number(finalPricing.adminMarkup) || 0) + (Number(finalPricing.agentCommission) || 0) + (finalPricing.markupActive ? (Number(finalPricing.additionalMarkup) || 0) : -(Number(finalPricing.additionalDiscount) || 0))).toLocaleString()}</span>
                         </div>
                         <div className="mt-4 pt-4 border-t border-gray-200 flex justify-between items-end">
                             <p className="text-[10px] text-gray-400 uppercase font-bold">Total Amount Paid</p>
@@ -202,7 +202,7 @@ export const VoucherTemplate: React.FC<TemplateProps> = ({ hotel, booking, rooms
                                     <p className="text-[10px] font-bold text-[#1e1e6e] uppercase mb-1">Room {idx + 1}</p>
                                     <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{room?.title || room?.roomName || ''}</p>
                                     <p className="text-xs text-gray-600 mt-1">
-                                        <span className="font-semibold text-gray-800">{room?.boardName || ''}</span> { (room?.boardName) ? '•' : '' } {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''}
+                                        <span className="font-semibold text-gray-800">{room?.boardName || ''}</span> {(room?.boardName) ? '•' : ''} {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''}
                                         {room?.children ? `, ${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''}
                                     </p>
                                 </div>

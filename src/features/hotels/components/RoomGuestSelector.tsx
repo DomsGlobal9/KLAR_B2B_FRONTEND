@@ -13,7 +13,7 @@ const RoomGuestSelector = ({
   rooms,
   onChange,
   className = '',
-  maxRooms = 5,
+  maxRooms = 9,
 }: RoomGuestSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ const RoomGuestSelector = ({
     const room = newRooms[roomIndex];
     if (room && room.childrenAges) {
       const childrenAges = [...room.childrenAges];
-      childrenAges[childIndex] = Math.max(0, Math.min(17, age));
+      childrenAges[childIndex] = Math.max(0, Math.min(11, age));
       newRooms[roomIndex] = {
         ...room,
         childrenAges,
@@ -181,7 +181,7 @@ const RoomGuestSelector = ({
                           <div className="flex items-center justify-between">
                             <div>
                               <div className="font-medium text-gray-900">Children</div>
-                              <div className="text-xs text-gray-500">0-12 years</div>
+                              <div className="text-xs text-gray-500">0–11 years</div>
                             </div>
                             <div className="flex items-center gap-3">
                               <button
@@ -222,7 +222,7 @@ const RoomGuestSelector = ({
                                       }
                                       className="w-full px-2 py-1 text-xs border border-gray-200 rounded bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                     >
-                                      {Array.from({ length: 18 }, (_, i) => i).map((age) => (
+                                      {Array.from({ length: 12 }, (_, i) => i).map((age) => (
                                         <option key={age} value={age}>
                                           {age} {age === 1 ? 'yr' : 'yrs'}
                                         </option>
