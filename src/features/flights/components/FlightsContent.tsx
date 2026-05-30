@@ -1,5 +1,7 @@
 import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
+import maldivesImage from '../../../../public/images/Maldives.png';
+import Bali from '../../../../public/images/Bali.png'
 
 export default function FlightsContent() {
   return (
@@ -61,82 +63,109 @@ export default function FlightsContent() {
           {/* Destinations Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Maldives Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
-              <div className="relative h-64 overflow-hidden">
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+              <div className="relative h-96 w-full overflow-hidden">
                 <img
-                  src="https://images.pexels.com/photos/1450360/pexels-photo-1450360.jpeg?auto=compress&cs=tinysrgb&w=800"
+                  src={maldivesImage}
                   alt="Maldives"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1 z-10">
+                  <Star className="w-3.5 h-3.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
                   <span className="text-sm font-semibold text-gray-900">4.9</span>
                 </div>
-              </div>
-              <div className="p-5">
-                <h3 className="text-xl font-bold text-gray-900 mb-1">MALDIVES</h3>
-                <p className="text-gray-500 text-sm">Overwater Villas</p>
-                <div className="mt-3 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <span className="text-xs text-gray-500 ml-1">(2.5k reviews)</span>
+                {/* Content overlay on image instead of below */}
+                <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+                  <div className="flex items-center gap-2 mb-1">
+                    <MapPin className="w-6 h-6 text-[#CF9E01]" />
+                    <h3
+                      className="mb-0"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontSize: '23px',
+                        lineHeight: '100%',
+                        letterSpacing: 'normal',
+                        color: '#CF9E01'
+                      }}
+                    >
+                      MALDIVES
+                    </h3>
+                  </div>
+                  <p className="text-white/90 text-lg mb-2">Overwater Villas</p>
+                  <div className="w-48 h-0.5" style={{ backgroundColor: '#D4AF37' }}></div>
                 </div>
               </div>
             </div>
 
             {/* Bali Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
-              <div className="relative h-64 overflow-hidden">
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+              <div className="relative h-96 w-full overflow-hidden">
                 <img
-                  src="https://images.pexels.com/photos/2124713/pexels-photo-2124713.jpeg?auto=compress&cs=tinysrgb&w=800"
+                  src={Bali}
                   alt="Bali"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1 z-10">
+                  <Star className="w-3.5 h-3.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
                   <span className="text-sm font-semibold text-gray-900">4.8</span>
                 </div>
-              </div>
-              <div className="p-5">
-                <h3 className="text-xl font-bold text-gray-900 mb-1">BALI</h3>
-                <p className="text-gray-500 text-sm">Infinity Pool Resorts</p>
-                <div className="mt-3 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <span className="text-xs text-gray-500 ml-1">(2.1k reviews)</span>
+                {/* Content overlay on image instead of below */}
+                <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+                  <div className="flex items-center gap-2 mb-1">
+                    <MapPin className="w-6 h-6 text-[#CF9E01]" />
+                    <h3
+                      className="mb-0"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontSize: '23px',
+                        lineHeight: '100%',
+                        letterSpacing: 'normal',
+                        color: '#CF9E01'
+                      }}
+                    >
+                      BALI
+                    </h3>
+                  </div>
+                  <p className="text-white/90 text-lg mb-2">Infinity Pool Resorts</p>
+                  <div className="w-48 h-0.5" style={{ backgroundColor: '#D4AF37' }}></div>
                 </div>
               </div>
             </div>
 
             {/* Hong Kong Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
-              <div className="relative h-64 overflow-hidden">
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+              <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src="https://images.pexels.com/photos/14817929/pexels-photo-14817929.jpeg?auto=compress&cs=tinysrgb&w=800"
                   alt="Hong Kong"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center gap-1 z-10">
+                  <Star className="w-3.5 h-3.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
                   <span className="text-sm font-semibold text-gray-900">4.7</span>
                 </div>
-              </div>
-              <div className="p-5">
-                <h3 className="text-xl font-bold text-gray-900 mb-1">HONG KONG</h3>
-                <p className="text-gray-500 text-sm">Skyline Penthouse</p>
-                <div className="mt-3 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                  <span className="text-xs text-gray-500 ml-1">(1.8k reviews)</span>
+                {/* Content overlay on image instead of below */}
+                <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+                  <div className="flex items-center gap-2 mb-1">
+                    <MapPin className="w-6 h-6 text-[#CF9E01]" />
+                    <h3
+                      className="mb-0"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontSize: '23px',
+                        lineHeight: '100%',
+                        letterSpacing: 'normal',
+                        color: '#CF9E01'
+                      }}
+                    >
+                      HONG KONG
+                    </h3>
+                  </div>
+                  <p className="text-white/90 text-lg mb-2">Skyline Penthouse</p>
+                  <div className="w-48 h-0.5" style={{ backgroundColor: '#D4AF37' }}></div>
                 </div>
               </div>
             </div>
