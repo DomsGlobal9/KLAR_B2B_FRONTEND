@@ -6,6 +6,11 @@ import HongKong from '../../../../public/images/HongKong.png';
 import Greece from '../../../../public/images/Greece.png';
 import Dubai from '../../../../public/images/Dubai.png';
 import Paris from '../../../../public/images/Paris.png';
+import Maldives2 from '../../../../public/images/Maldives2.jpg';
+import Bali2 from '../../../../public/images/Bali2.jpg';
+import Phuket from '../../../../public/images/Phuket.png';
+import Greece2 from '../../../../public/images/Greece2.png';
+
 
 export default function FlightsContent() {
   return (
@@ -355,32 +360,172 @@ export default function FlightsContent() {
 
         </div>
 
-        {/* Features Section */}
-        <div className="grid grid-cols-5 gap-4 mb-12">
-          <div className="bg-gradient-to-br from-pink-50 to-white p-4 rounded-xl border border-pink-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Bell className="w-8 h-8 text-pink-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Price Drop Alert</div>
-            <div className="text-xs text-gray-500 mt-1">Never miss a great deal</div>
-          </div>
-          <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-xl border border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Tag className="w-8 h-8 text-purple-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Bundle of Saver</div>
-            <div className="text-xs text-gray-500 mt-1">Save up to 40% with a flight + hotel</div>
-          </div>
-          <div className="bg-gradient-to-br from-blue-50 to-white p-4 rounded-xl border border-blue-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Star className="w-8 h-8 text-blue-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Best Deal</div>
-            <div className="text-xs text-gray-500 mt-1">Get the lowest prices ever seen</div>
-          </div>
-          <div className="bg-gradient-to-br from-red-50 to-white p-4 rounded-xl border border-red-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <MapPin className="w-8 h-8 text-red-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Smart Travel</div>
-            <div className="text-xs text-gray-500 mt-1">Seamless planning, easy going</div>
-          </div>
-          <div className="bg-gradient-to-br from-orange-50 to-white p-4 rounded-xl border border-orange-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Plane className="w-8 h-8 text-orange-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Smooth Journeys</div>
-            <div className="text-xs text-gray-500 mt-1">Effortless travel end to end</div>
+        {/* Premium Stays Section */}
+        <div className="mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {/* Card 1 - Maldives */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-56 overflow-hidden">
+                <img
+                  src={Maldives2}
+                  alt="Private Overwater Villa"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div
+                  className="absolute top-3 left-3 text-xs px-2 py-1 rounded-full font-semibold text-white"
+                  style={{
+                    background: 'linear-gradient(90deg, #1A1F4D 0%, #1B2052 10%, #1D2256 20%, #1E235B 30%, #1F255F 40%, #202664 50%, #222869 60%, #23296E 70%, #242B72 80%, #262C77 90%, #272E7C 100%)'
+                  }}
+                >
+                  SUPERHOST
+                </div>
+                <div className="absolute top-3 right-3 bg-white text-gray-900 text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                  <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
+                  <span className="font-semibold">4.9</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Private Overwater Villa</h3>
+                <div className="flex items-center gap-1 mb-2">
+                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
+                  <p className="text-sm text-[1B4079]">Maldives</p>
+                </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-sm text-[1B4079]">Entire villa</span>
+                  <span className="text-xs text-gray-400">•</span>
+                  <span className="text-xs text-gray-500">342 reviews</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="text-lg font-bold text-gray-900">$850</span>
+                    <span className="text-xs text-gray-500">/night</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 2 - Bali */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-56 overflow-hidden">
+                <img
+                  src={Bali2}
+                  alt="Private Overwater Villa"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div
+                  className="absolute top-3 left-3 text-xs px-2 py-1 rounded-full font-semibold text-white"
+                  style={{
+                    background: 'linear-gradient(90deg, #1A1F4D 0%, #1B2052 10%, #1D2256 20%, #1E235B 30%, #1F255F 40%, #202664 50%, #222869 60%, #23296E 70%, #242B72 80%, #262C77 90%, #272E7C 100%)'
+                  }}
+                >
+                  SUPERHOST
+                </div>
+                <div className="absolute top-3 right-3 bg-white text-gray-900 text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                  <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
+                  <span className="font-semibold">4.8</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Infinity Edge Resort</h3>
+                <div className="flex items-center gap-1 mb-2">
+                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
+                  <p className="text-sm text-[1B4079]">Bali, Indonesia</p>
+                </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-sm text-[1B4079]">Luxury Suite</span>
+                  <span className="text-xs text-gray-400">•</span>
+                  <span className="text-xs text-gray-500">289 reviews</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="text-lg font-bold text-gray-900">$420</span>
+                    <span className="text-xs text-gray-500">/night</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 3 - Santorini */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-56 overflow-hidden">
+                <img
+                  src={Phuket}
+                  alt="Private Overwater Villa"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div
+                  className="absolute top-3 left-3 text-xs px-2 py-1 rounded-full font-semibold text-white"
+                  style={{
+                    background: 'linear-gradient(90deg, #1A1F4D 0%, #1B2052 10%, #1D2256 20%, #1E235B 30%, #1F255F 40%, #202664 50%, #222869 60%, #23296E 70%, #242B72 80%, #262C77 90%, #272E7C 100%)'
+                  }}
+                >
+                  SUPERHOST
+                </div>
+                <div className="absolute top-3 right-3 bg-white text-gray-900 text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                  <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
+                  <span className="font-semibold">4.9</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Sunset Paradise Villa</h3>
+                <div className="flex items-center gap-1 mb-2">
+                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
+                  <p className="text-sm text-[1B4079]">Phuket, Thailand</p>
+                </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-sm text-[1B4079]">Entire villa</span>
+                  <span className="text-xs text-gray-400">•</span>
+                  <span className="text-xs text-gray-500">428 reviews</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="text-lg font-bold text-gray-900">$580</span>
+                    <span className="text-xs text-gray-500">/night</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 4 - Phuket */}
+            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+              <div className="relative h-56 overflow-hidden">
+                <img
+                  src={Greece2}
+                  alt="Private Overwater Villa"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div
+                  className="absolute top-3 left-3 text-xs px-2 py-1 rounded-full font-semibold text-white"
+                  style={{
+                    background: 'linear-gradient(90deg, #1A1F4D 0%, #1B2052 10%, #1D2256 20%, #1E235B 30%, #1F255F 40%, #202664 50%, #222869 60%, #23296E 70%, #242B72 80%, #262C77 90%, #272E7C 100%)'
+                  }}
+                >
+                  SUPERHOST
+                </div>
+                <div className="absolute top-3 right-3 bg-white text-gray-900 text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                  <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
+                  <span className="font-semibold">5</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <h3 className="font-bold text-gray-900 mb-1 truncate text-lg">Aegean Cliffside Escape</h3>
+                <div className="flex items-center gap-1 mb-2">
+                  <MapPin className="w-3.5 h-3.5 text-[1B4079]" />
+                  <p className="text-sm text-[1B4079]">Santorini, Greece</p>
+                </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-sm text-[1B4079]">Cave suite</span>
+                  <span className="text-xs text-gray-400">•</span>
+                  <span className="text-xs text-gray-500">512 reviews</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="text-lg font-bold text-gray-900">$720</span>
+                    <span className="text-xs text-gray-500">/night</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
