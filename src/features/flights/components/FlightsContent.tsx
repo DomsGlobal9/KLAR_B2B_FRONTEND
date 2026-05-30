@@ -702,7 +702,7 @@ export default function FlightsContent() {
                 style={{
                   fontFamily: "'Playfair Display', serif",
                   fontWeight: 700,
-                  fontSize: '40px',
+                  fontSize: '48px',
                   lineHeight: '60px',
                   letterSpacing: '-1px',
                   color: '#1A1F4D'
@@ -713,31 +713,21 @@ export default function FlightsContent() {
             </div>
           </div>
 
-          <h2
-            className="text-center mb-3"
+          <p
+            className="text-center mb-12"
             style={{
               fontFamily: "'Inter', sans-serif",
               fontWeight: 400,
-              fontSize: '20px',
-              lineHeight: '30px',
-              letterSpacing: '0px',
-              color: '#1A1F4D'
+              fontSize: '18px',
+              lineHeight: '28px',
+              color: '#45556C'
             }}
           >
             Thoughtfully curated experience unmatched luxury complete peace of mind
-          </h2>
-
-          <div className="flex items-center justify-center gap-4 mb-10">
-            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
-            <div className="flex flex-col items-center gap-0">
-              <Star className="w-4 h-4" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
-              <Star className="w-2.5 h-2.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
-            </div>
-            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
-          </div>
+          </p>
 
           {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {/* Feature 1 - Hand Picked Luxury */}
             <div
               className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300"
@@ -746,8 +736,8 @@ export default function FlightsContent() {
               }}
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                <svg className="w-10 h-10 text-[#D4AF37]" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                  <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="#D4AF37" />
+                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="#D4AF37" stroke="#D4AF37" strokeWidth="1" />
                 </svg>
               </div>
               <h3
@@ -782,9 +772,9 @@ export default function FlightsContent() {
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
                 <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M12 16V12" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M12 8H12.01" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="12" cy="12" r="10" stroke="#D4AF37" strokeWidth="1.5" />
+                  <path d="M12 8V12" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" />
+                  <circle cx="12" cy="16" r="0.5" fill="#D4AF37" stroke="#D4AF37" />
                 </svg>
               </div>
               <h3
@@ -855,8 +845,8 @@ export default function FlightsContent() {
             >
               <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
                 <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M20 12V8H4V12M20 12L12 18L4 12M20 12H22M2 12H4M12 2V4M12 22V20M19.07 4.93L17.66 6.34M6.34 17.66L4.93 19.07M17.66 17.66L19.07 19.07M6.34 6.34L4.93 4.93" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M20 12V8H4V12M20 12L12 18L4 12M20 12H22M2 12H4M12 2V4M12 22V20" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="12" cy="12" r="3" stroke="#D4AF37" strokeWidth="1.5" />
                 </svg>
               </div>
               <h3
@@ -882,6 +872,23 @@ export default function FlightsContent() {
               </p>
             </div>
           </div>
+
+          {/* It's More Than Just a Booking */}
+          <div className="text-center mt-12">
+            <p
+              className="text-center"
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                fontWeight: 700,
+                fontSize: '42px',
+                lineHeight: '36px',
+                color: '#1A1F4D'
+              }}
+            >
+              Its More Than Just a Booking
+            </p>
+          </div>
+          
         </div>
 
         {/* Trending Flights Section */}
