@@ -92,13 +92,13 @@ export default function HotelSearchSection() {
         }
     };
 
-    const inputWrapperClass = "bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative";
+    const inputWrapperClass = "bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border border-gray-200 hover:border-[#600505] focus-within:border-[#600505] focus-within:ring-1 focus-within:ring-[#600505] transition-all duration-200";
 
     return (
         <div className="flex-1 mt-5 flex flex-col justify-between">
             <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_1.2fr] gap-4">
-                    <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-[#600505] focus-within:border-[#600505] focus-within:ring-1 focus-within:ring-[#600505] transition-all duration-200">
                         {config.dashboardSearchEnabled ? (
                             <HotelAutocomplete
                                 value={hotelLocation}
@@ -139,17 +139,14 @@ export default function HotelSearchSection() {
                             placeholder="Check-out"
                         />
                     </div>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_1.2fr] gap-4">
-                    <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full">
+                    <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-[#600505] focus-within:border-[#600505] focus-within:ring-1 focus-within:ring-[#600505] transition-all duration-200">
                         <RoomGuestSelector
                             rooms={rooms}
                             onChange={setRooms}
                             className="w-full bg-transparent px-4 border-0"
                         />
                     </div>
-                    <div className="hidden md:block"></div>
                 </div>
             </div>
 
