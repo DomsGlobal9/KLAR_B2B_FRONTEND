@@ -1,4 +1,4 @@
-import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp } from 'lucide-react';
+import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp, Diamond } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
 import maldivesImage from '../../../../public/images/Maldives.png';
 import Bali from '../../../../public/images/Bali.png';
@@ -591,6 +591,15 @@ export default function FlightsContent() {
             Exclusive limited offers on premium travel experiences
           </p>
 
+          <div className="flex items-center justify-center gap-4 mb-10">
+            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+            <div className="flex flex-col items-center gap-0">
+              <Star className="w-4 h-4" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
+              <Star className="w-2.5 h-2.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
+            </div>
+            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+          </div>
+
           {/* Deals Cards Row */}
           <div className="flex justify-center gap-8">
             {/* Deal Card 1 - LIMITED DEAL */}
@@ -718,15 +727,31 @@ export default function FlightsContent() {
             Thoughtfully curated experience unmatched luxury complete peace of mind
           </h2>
 
+          <div className="flex items-center justify-center gap-4 mb-10">
+            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+            <div className="flex flex-col items-center gap-0">
+              <Star className="w-4 h-4" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
+              <Star className="w-2.5 h-2.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
+            </div>
+            <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+          </div>
+
           {/* Features Grid */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {/* Feature 1 - Hand Picked Luxury */}
-            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
-                <Bell className="w-8 h-8 text-white" />
+            <div
+              className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300"
+              style={{
+                background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
+              }}
+            >
+              <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                <svg className="w-10 h-10 text-[#D4AF37]" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="#D4AF37" />
+                </svg>
               </div>
               <h3
-                className="text-xl font-bold mb-2"
+                className="text-lg font-bold mb-2"
                 style={{
                   fontFamily: "'Inter', sans-serif",
                   fontWeight: 700,
@@ -749,12 +774,21 @@ export default function FlightsContent() {
             </div>
 
             {/* Feature 2 - Concierge Support */}
-            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
-                <Plane className="w-8 h-8 text-white" />
+            <div
+              className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300"
+              style={{
+                background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
+              }}
+            >
+              <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M12 16V12" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M12 8H12.01" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
               <h3
-                className="text-xl font-bold mb-2"
+                className="text-lg font-bold mb-2"
                 style={{
                   fontFamily: "'Inter', sans-serif",
                   fontWeight: 700,
@@ -777,12 +811,20 @@ export default function FlightsContent() {
             </div>
 
             {/* Feature 3 - Verified Experience */}
-            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
-                <Star className="w-8 h-8 text-white" />
+            <div
+              className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300"
+              style={{
+                background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
+              }}
+            >
+              <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M22 4L12 14.01L9 11.01" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
               <h3
-                className="text-xl font-bold mb-2"
+                className="text-lg font-bold mb-2"
                 style={{
                   fontFamily: "'Inter', sans-serif",
                   fontWeight: 700,
@@ -805,12 +847,20 @@ export default function FlightsContent() {
             </div>
 
             {/* Feature 4 - Seamless Booking */}
-            <div className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#1A1F4D] flex items-center justify-center">
-                <Heart className="w-8 h-8 text-white" />
+            <div
+              className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300"
+              style={{
+                background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
+              }}
+            >
+              <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20 12V8H4V12M20 12L12 18L4 12M20 12H22M2 12H4M12 2V4M12 22V20M19.07 4.93L17.66 6.34M6.34 17.66L4.93 19.07M17.66 17.66L19.07 19.07M6.34 6.34L4.93 4.93" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
               <h3
-                className="text-xl font-bold mb-2"
+                className="text-lg font-bold mb-2"
                 style={{
                   fontFamily: "'Inter', sans-serif",
                   fontWeight: 700,
