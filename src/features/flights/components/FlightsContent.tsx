@@ -531,52 +531,20 @@ export default function FlightsContent() {
 
         {/* Recent Searches Section */}
         <div className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Recent searches</h2>
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-              Clear all
+          <div className="flex justify-center mb-8">
+            <button
+              className="px-8 py-3 text-white font-semibold hover:opacity-90 transition-all duration-300"
+              style={{
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: '14px',
+                background: 'linear-gradient(90deg, #451819 0%, #592424 100%)',
+                border: 'none',
+                borderRadius: '8px'
+              }}
+            >
+              View All Properties
             </button>
-          </div>
-          <div className="grid grid-cols-3 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gradient-to-br from-orange-400 to-pink-500 relative">
-                <img
-                  src="https://images.pexels.com/photos/1603650/pexels-photo-1603650.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="India Gate"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 bg-white">
-                <div className="font-semibold text-gray-900 mb-2">Delhi to Mumbai</div>
-                <div className="text-sm text-gray-600">April 7, Economy • 2 Pass</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gradient-to-br from-blue-400 to-cyan-500 relative">
-                <img
-                  src="https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="Dubai"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 bg-white">
-                <div className="font-semibold text-gray-900 mb-2">Mumbai to Dubai</div>
-                <div className="text-sm text-gray-600">April 14, Economy • 2 Pass</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gradient-to-br from-green-400 to-emerald-500 relative">
-                <img
-                  src="https://images.pexels.com/photos/2041556/pexels-photo-2041556.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="Singapore"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 bg-white">
-                <div className="font-semibold text-gray-900 mb-2">Bangalore to Singapore</div>
-                <div className="text-sm text-gray-600">April 5, Economy • 2 Pass</div>
-              </div>
-            </div>
           </div>
         </div>
 
