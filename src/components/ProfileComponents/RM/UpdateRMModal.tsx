@@ -30,9 +30,9 @@ export const UpdateRMModal: React.FC<UpdateRMModalProps> = ({
     useEffect(() => {
         if (rm) {
             setFormData({
-                memberName: rm.memberName,
-                email: rm.email,
-                mobile: rm.mobile,
+                memberName: rm.memberName || '',
+                email: rm.email || '',
+                mobile: rm.mobile || '',
                 password: '',
                 confirmPassword: '',
             });
@@ -83,8 +83,19 @@ export const UpdateRMModal: React.FC<UpdateRMModalProps> = ({
         return Object.keys(newErrors).length === 0;
     };
 
+    const getRMId = () => {
+        if (!rm) return null;
+        return (rm as any)._id || rm.id;
+    };
+
     const handleSubmit = async () => {
         if (!validateForm()) return;
+
+        const rmId = getRMId();
+        if (!rmId) {
+            setApiError('Invalid RM data: ID not found');
+            return;
+        }
 
         setIsLoading(true);
         setApiError(null);
@@ -114,11 +125,12 @@ export const UpdateRMModal: React.FC<UpdateRMModalProps> = ({
                 return;
             }
 
-            const response = await updateRM(rm!.id, payload);
+            const response = await updateRM(rmId, payload);
 
             if (response.data.success) {
                 const updatedRM = {
                     ...rm,
+                    id: rmId,
                     memberName: payload.memberName || rm?.memberName,
                     email: payload.email || rm?.email,
                     mobile: payload.mobile || rm?.mobile,
