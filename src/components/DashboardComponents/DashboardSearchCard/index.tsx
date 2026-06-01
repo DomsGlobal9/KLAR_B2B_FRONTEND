@@ -27,7 +27,7 @@ export default function DashboardSearchCard({
 }: DashboardSearchCardProps) {
   return (
     <div
-      className="relative z-20 mx-auto w-full flex flex-col backdrop-blur-md"
+      className="relative z-20 mx-auto w-full flex flex-col backdrop-blur-md md:max-w-5xl"
       style={{
         minHeight: '357px',
         maxWidth: '991px', // Increased from 791px to 991px
@@ -44,8 +44,8 @@ export default function DashboardSearchCard({
         transition: 'transform 0.3s ease-in-out',
       }}
     >
-      {/* Tab bar - removed overflow-x-auto */}
-      <div className="flex items-center justify-center flex-wrap gap-3">
+      {/* Tab bar - combining both responsive designs */}
+      <div className="flex items-center justify-center flex-wrap gap-3 md:gap-3 overflow-x-auto md:overflow-visible no-scrollbar thin-scrollbar">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           const Icon = tab.icon;
