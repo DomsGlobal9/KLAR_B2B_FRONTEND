@@ -42,6 +42,8 @@ export default function DashboardSearchCard({
         boxShadow: '0px 15.99px 47.96px 0px #0000004D',
         transform: 'translateY(-20px)',
         transition: 'transform 0.3s ease-in-out',
+        transform: 'translateY(-20px)',
+        transition: 'transform 0.3s ease-in-out',
       }}
     >
       {/* Tab bar - combining both responsive designs */}

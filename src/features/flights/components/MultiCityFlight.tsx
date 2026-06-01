@@ -219,7 +219,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     };
   }, [loadStoredFares]);
 
-
   const loadFlights = useCallback(async (payload: any) => {
     setIsLoading(true);
     setLegFlights(new Map());
@@ -248,6 +247,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
                 flightId: `${flight.flightKey}-${idx}`,
                 segmentId: flight.flightKey,
+                searchId: flight.searchId || flight.flightKey,
+                id: flight.id || `${flight.flightKey}-${idx}`,
                 airline: {
                   name: flight.airline,
                   code: flight.airlineCode
@@ -301,7 +302,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setIsLoading(false);
     }
   }, [currentSegment]);
-
 
   useEffect(() => {
     if (isEditingSearch.current) {
@@ -868,6 +868,130 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
   };
 
+  // COMPLETE UPDATED FILTER HANDLER FUNCTION
+  const handleFilterChange = (filteredResponse: any) => {
+    if (filteredResponse?.type === 'international') {
+      if (filteredResponse.data?.itineraries) {
+        setInternationalItineraries(filteredResponse.data.itineraries);
+        setIsInternationalFlight(true);
+        setSelectedInternationalItinerary(null);
+        setSelectedFlights(new Map());
+        return;
+      }
+      if (filteredResponse.data?.roundTrips) {
+        setInternationalItineraries(filteredResponse.data.roundTrips);
+        setIsInternationalFlight(true);
+        setSelectedInternationalItinerary(null);
+        setSelectedFlights(new Map());
+        return;
+      }
+    }
+
+    if (isInternationalFlight) return;
+
+    let flightsByLeg = new Map<number, FlightOption[]>();
+
+    // Helper function to map flights while preserving searchId and id
+    const mapFlightsWithSearchId = (leg: any, legIndex: number) => {
+      const flightOptions = leg.flights || [];
+      
+      // Get original flights for this leg to preserve searchId
+      const originalFlights = legFlights.get(legIndex) || [];
+      const originalFlightMap = new Map(
+        originalFlights.map(flight => [flight.flightId, flight])
+      );
+
+      return flightOptions.map((flight: any, idx: number) => {
+        const flightId = `${flight.flightKey}-${idx}`;
+        const originalFlight = originalFlightMap.get(flightId);
+        
+        return {
+          flightId: flightId,
+          segmentId: flight.flightKey,
+          searchId: originalFlight?.searchId || flight.searchId || flight.flightKey,
+          id: originalFlight?.id || flight.id || `${flight.flightKey}-${idx}`,
+          airline: {
+            name: flight.airline,
+            code: flight.airlineCode
+          },
+          flightNumber: flight.flightNumber,
+          departure: {
+            airportCode: flight.from?.airportCode,
+            city: flight.from?.city,
+            time: flight.from?.time,
+            date: flight.from?.date,
+            day: flight.from?.day
+          },
+          arrival: {
+            airportCode: flight.to?.airportCode,
+            city: flight.to?.city,
+            time: flight.to?.time,
+            date: flight.to?.date,
+            day: flight.to?.day
+          },
+          duration: typeof flight.duration === 'string' ? parseDuration(flight.duration) : flight.duration,
+          stops: flight.stops,
+          price: flight.price,
+          fareOptions: [{
+            fareIdentifier: flight.cabinClass,
+            totalFare: flight.price
+          }],
+          cabinClass: flight.cabinClass,
+          legIndex: legIndex
+        };
+      });
+    };
+
+    // Handle different response formats
+    if (filteredResponse && filteredResponse.data && Array.isArray(filteredResponse.data.flights)) {
+      filteredResponse.data.flights.forEach((leg: any) => {
+        const legIndex = leg.legIndex;
+        const mappedFlights = mapFlightsWithSearchId(leg, legIndex);
+        flightsByLeg.set(legIndex, mappedFlights);
+      });
+    } else if (filteredResponse && filteredResponse.flights && Array.isArray(filteredResponse.flights)) {
+      filteredResponse.flights.forEach((leg: any) => {
+        const legIndex = leg.legIndex;
+        const mappedFlights = mapFlightsWithSearchId(leg, legIndex);
+        flightsByLeg.set(legIndex, mappedFlights);
+      });
+    } else if (filteredResponse && Array.isArray(filteredResponse)) {
+      filteredResponse.forEach((leg: any) => {
+        const legIndex = leg.legIndex;
+        const mappedFlights = mapFlightsWithSearchId(leg, legIndex);
+        flightsByLeg.set(legIndex, mappedFlights);
+      });
+    }
+
+    if (flightsByLeg.size > 0) {
+      const newFilteredMap = new Map(filteredFlightsPerSegment);
+      for (const [legIndex, mappedFlights] of flightsByLeg) {
+        newFilteredMap.set(legIndex, mappedFlights);
+      }
+      setFilteredFlightsPerSegment(newFilteredMap);
+
+      const updatedLegFlights = new Map(legFlights);
+      for (const [legIndex, mappedFlights] of flightsByLeg) {
+        updatedLegFlights.set(legIndex, mappedFlights);
+      }
+      setLegFlights(updatedLegFlights);
+
+      const currentSegmentFlights = flightsByLeg.get(currentSegment) || [];
+      setTotalFlights(currentSegmentFlights.length);
+
+      // Preserve selected flights that still exist in filtered results
+      const newSelectedFlights = new Map(selectedFlights);
+      for (const [segmentIndex, selectedFlight] of selectedFlights) {
+        const segmentFlights = flightsByLeg.get(segmentIndex) || [];
+        const stillExists = segmentFlights.some(f => f.id === selectedFlight.id);
+        if (!stillExists) {
+          newSelectedFlights.delete(segmentIndex);
+        }
+      }
+      setSelectedFlights(newSelectedFlights);
+    }
+  };
+
   const currentFlights = legFlights.get(currentSegment) || [];
 
   const shouldShowBookingButton = (isInternationalFlight && selectedInternationalItinerary) ||
@@ -918,176 +1042,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
               <FlightFilterSidebar
                 searchQuery={searchPayload?.searchQuery || searchPayload}
-                onFilterChange={(filteredResponse) => {
-                  if (filteredResponse?.type === 'international') {
-                    if (filteredResponse.data?.itineraries) {
-                      setInternationalItineraries(filteredResponse.data.itineraries);
-                      setIsInternationalFlight(true);
-                      setSelectedInternationalItinerary(null);
-                      setSelectedFlights(new Map());
-                      return;
-                    }
-                    if (filteredResponse.data?.roundTrips) {
-                      setInternationalItineraries(filteredResponse.data.roundTrips);
-                      setIsInternationalFlight(true);
-                      setSelectedInternationalItinerary(null);
-                      setSelectedFlights(new Map());
-                      return;
-                    }
-                  }
-
-                  if (isInternationalFlight) return;
-
-                  let flightsByLeg = new Map<number, FlightOption[]>();
-
-                  if (filteredResponse && filteredResponse.data && Array.isArray(filteredResponse.data.flights)) {
-                    filteredResponse.data.flights.forEach((leg: any) => {
-                      const legIndex = leg.legIndex;
-                      const flightOptions = leg.flights || [];
-
-                      const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
-                        flightId: `${flight.flightKey}-${idx}`,
-                        segmentId: flight.flightKey,
-                        airline: {
-                          name: flight.airline,
-                          code: flight.airlineCode
-                        },
-                        flightNumber: flight.flightNumber,
-                        departure: {
-                          airportCode: flight.from?.airportCode,
-                          city: flight.from?.city,
-                          time: flight.from?.time,
-                          date: flight.from?.date,
-                          day: flight.from?.day
-                        },
-                        arrival: {
-                          airportCode: flight.to?.airportCode,
-                          city: flight.to?.city,
-                          time: flight.to?.time,
-                          date: flight.to?.date,
-                          day: flight.to?.day
-                        },
-                        duration: typeof flight.duration === 'string' ? parseDuration(flight.duration) : flight.duration,
-                        stops: flight.stops,
-                        price: flight.price,
-                        fareOptions: [{
-                          fareIdentifier: flight.cabinClass,
-                          totalFare: flight.price
-                        }],
-                        cabinClass: flight.cabinClass,
-                        legIndex: legIndex
-                      }));
-
-                      flightsByLeg.set(legIndex, mappedFlights);
-                    });
-                  } else if (filteredResponse && filteredResponse.flights && Array.isArray(filteredResponse.flights)) {
-                    filteredResponse.flights.forEach((leg: any) => {
-                      const legIndex = leg.legIndex;
-                      const flightOptions = leg.flights || [];
-
-                      const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
-                        flightId: `${flight.flightKey}-${idx}`,
-                        segmentId: flight.flightKey,
-                        airline: {
-                          name: flight.airline,
-                          code: flight.airlineCode
-                        },
-                        flightNumber: flight.flightNumber,
-                        departure: {
-                          airportCode: flight.from?.airportCode,
-                          city: flight.from?.city,
-                          time: flight.from?.time,
-                          date: flight.from?.date,
-                          day: flight.from?.day
-                        },
-                        arrival: {
-                          airportCode: flight.to?.airportCode,
-                          city: flight.to?.city,
-                          time: flight.to?.time,
-                          date: flight.to?.date,
-                          day: flight.to?.day
-                        },
-                        duration: typeof flight.duration === 'string' ? parseDuration(flight.duration) : flight.duration,
-                        stops: flight.stops,
-                        price: flight.price,
-                        fareOptions: [{
-                          fareIdentifier: flight.cabinClass,
-                          totalFare: flight.price
-                        }],
-                        cabinClass: flight.cabinClass,
-                        legIndex: legIndex
-                      }));
-
-                      flightsByLeg.set(legIndex, mappedFlights);
-                    });
-                  } else if (filteredResponse && Array.isArray(filteredResponse)) {
-                    filteredResponse.forEach((leg: any) => {
-                      const legIndex = leg.legIndex;
-                      const flightOptions = leg.flights || [];
-
-                      const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
-                        flightId: `${flight.flightKey}-${idx}`,
-                        segmentId: flight.flightKey,
-                        airline: {
-                          name: flight.airline,
-                          code: flight.airlineCode
-                        },
-                        flightNumber: flight.flightNumber,
-                        departure: {
-                          airportCode: flight.from?.airportCode,
-                          city: flight.from?.city,
-                          time: flight.from?.time,
-                          date: flight.from?.date,
-                          day: flight.from?.day
-                        },
-                        arrival: {
-                          airportCode: flight.to?.airportCode,
-                          city: flight.to?.city,
-                          time: flight.to?.time,
-                          date: flight.to?.date,
-                          day: flight.to?.day
-                        },
-                        duration: typeof flight.duration === 'string' ? parseDuration(flight.duration) : flight.duration,
-                        stops: flight.stops,
-                        price: flight.price,
-                        fareOptions: [{
-                          fareIdentifier: flight.cabinClass,
-                          totalFare: flight.price
-                        }],
-                        cabinClass: flight.cabinClass,
-                        legIndex: legIndex
-                      }));
-
-                      flightsByLeg.set(legIndex, mappedFlights);
-                    });
-                  }
-
-                  if (flightsByLeg.size > 0) {
-                    const newFilteredMap = new Map(filteredFlightsPerSegment);
-                    for (const [legIndex, mappedFlights] of flightsByLeg) {
-                      newFilteredMap.set(legIndex, mappedFlights);
-                    }
-                    setFilteredFlightsPerSegment(newFilteredMap);
-
-                    const updatedLegFlights = new Map(legFlights);
-                    for (const [legIndex, mappedFlights] of flightsByLeg) {
-                      updatedLegFlights.set(legIndex, mappedFlights);
-                    }
-                    setLegFlights(updatedLegFlights);
-
-                    const currentSegmentFlights = flightsByLeg.get(currentSegment) || [];
-                    setTotalFlights(currentSegmentFlights.length);
-
-                    if (selectedFlights.has(currentSegment)) {
-                      const stillExists = currentSegmentFlights.some(f => f.id === selectedFlights.get(currentSegment)?.id);
-                      if (!stillExists) {
-                        const newSelected = new Map(selectedFlights);
-                        newSelected.delete(currentSegment);
-                        setSelectedFlights(newSelected);
-                      }
-                    }
-                  }
-                }}
+                onFilterChange={handleFilterChange}
                 onLoadingChange={(isLoading) => {
                   setIsLoading(isLoading);
                 }}
@@ -1162,26 +1117,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           </div>
         </div>
       </div>
-
-      {/* {shouldShowBookingButton && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">Total Price</p>
-              <p className="text-2xl font-bold text-gray-900">
-                ₹ {getBookingTotalPrice().toLocaleString()}
-              </p>
-              <p className="text-xs text-gray-500">Includes taxes and fees</p>
-            </div>
-            <button
-              onClick={handleBookNow}
-              className="px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition-all"
-            >
-              Book Now
-            </button>
-          </div>
-        </div>
-      )} */}
 
       {showFareOptionsModal && modalFlight && !isInternationalFlight && (
         <FareOptionsModal

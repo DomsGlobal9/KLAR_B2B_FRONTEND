@@ -169,9 +169,9 @@ const HotelBookingConfirmed = () => {
     let pollInterval: NodeJS.Timeout | undefined;
     
     // Stop polling if we reach any terminal state or max attempts
-    const isTerminal = bookingStatus === 'CONFIRMED' || bookingStatus === 'HELD' || bookingStatus === 'FAILED';
+    const isTerminal = ['CONFIRMED', 'HELD', 'FAILED', 'SUCCESS', 'ON_HOLD', 'ABORTED'].includes(bookingStatus);
 
-    if (bookingStatus === 'PENDING' && !error && !isTerminal && retryCount < 36) {
+    if (!isTerminal && !error && retryCount < 36) {
       pollInterval = setInterval(() => {
         setRetryCount(prev => prev + 1);
       }, 5000);
@@ -318,36 +318,36 @@ const HotelBookingConfirmed = () => {
       <Header />
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className={`rounded-lg p-6 mb-6 text-center border ${
-          bookingStatus === 'CONFIRMED' ? 'bg-gradient-to-r from-green-50 to-green-100 border-green-200' :
-          bookingStatus === 'HELD' ? 'bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200' :
-          bookingStatus === 'FAILED' ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' :
+          (bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'bg-gradient-to-r from-green-50 to-green-100 border-green-200' :
+          (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200' :
+          (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' :
           'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200'
         }`}>
-          {(bookingStatus === 'CONFIRMED' || bookingStatus === 'HELD') ? (
-            <FaCheckCircle className={bookingStatus === 'CONFIRMED' ? "text-green-600 text-5xl mx-auto mb-3" : "text-yellow-600 text-5xl mx-auto mb-3"} />
-          ) : bookingStatus === 'FAILED' ? (
+          {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS' || bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? (
+            <FaCheckCircle className={(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? "text-green-600 text-5xl mx-auto mb-3" : "text-yellow-600 text-5xl mx-auto mb-3"} />
+          ) : (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? (
             <FaInfoCircle className="text-red-600 text-5xl mx-auto mb-3" />
           ) : (
             <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           )}
           
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            {bookingStatus === 'CONFIRMED' ? 'Booking Confirmed!' : 
-             bookingStatus === 'HELD' ? 'Booking Held (Awaiting Payment)' :
-             bookingStatus === 'FAILED' ? 'Booking Failed' : 
+            {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'Booking Confirmed!' : 
+             (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'Booking Held (Awaiting Payment)' :
+             (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'Booking Failed' : 
              'Booking in Progress...'}
           </h1>
           <p className="text-gray-600 text-sm mb-3">
-            {bookingStatus === 'CONFIRMED' ? 'Your hotel reservation has been successfully completed' :
-             bookingStatus === 'HELD' ? 'Your room is reserved. Please complete payment within the hold period to avoid cancellation.' :
-             bookingStatus === 'FAILED' ? 'We were unable to complete your booking. Please contact support.' :
+            {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'Your hotel reservation has been successfully completed' :
+             (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'Your room is reserved. Please complete payment within the hold period to avoid cancellation.' :
+             (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'We were unable to complete your booking. Please contact support.' :
              'We are finalising your booking with the hotel. This may take a few moments.'}
           </p>
           <div className="flex justify-center flex-wrap gap-4 md:gap-6 text-sm mb-4">
             <span className="text-gray-700"><span className="font-semibold">Confirmation #:</span> {bookingId}</span>
             <span className="text-gray-700"><span className="font-semibold">Supplier Ref:</span> {supplierRef}</span>
           </div>
-          {bookingStatus === 'CONFIRMED' && (
+          {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') && (
             <p className="text-xs text-blue-600 font-medium mb-4 animate-pulse">
               Redirecting to dashboard in {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')} mins
             </p>
@@ -358,7 +358,7 @@ const HotelBookingConfirmed = () => {
             </p>
           )}
           <div className="flex justify-center flex-wrap gap-3">
-            {bookingStatus === 'CONFIRMED' && (
+            {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') && (
               <>
                 <button onClick={() => handleDownload('Voucher')} disabled={isDownloading} className={`bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1e1e6e]'}`}>
                   <FaDownload /> {isDownloading ? 'Generating PDF...' : 'Download Voucher'}
@@ -368,7 +368,7 @@ const HotelBookingConfirmed = () => {
                 </button>
               </>
             )}
-            {bookingStatus === 'FAILED' && (
+            {(bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') && (
               <button 
                 onClick={() => navigate('/hotels/search')} 
                 className="bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 hover:bg-[#1e1e6e] transition-colors text-sm font-semibold"
@@ -401,9 +401,9 @@ const HotelBookingConfirmed = () => {
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="text-lg font-bold">{name}</h3>
                     <span className={`text-[10px] px-2 py-0.5 rounded font-semibold uppercase ${
-                      bookingStatus === 'CONFIRMED' ? 'bg-green-600 text-white' :
-                      bookingStatus === 'HELD' ? 'bg-yellow-500 text-white' :
-                      bookingStatus === 'FAILED' ? 'bg-red-600 text-white' :
+                      (bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'bg-green-600 text-white' :
+                      (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'bg-yellow-500 text-white' :
+                      (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'bg-red-600 text-white' :
                       'bg-blue-600 text-white animate-pulse'
                     }`}>
                       {bookingStatus}
@@ -439,14 +439,18 @@ const HotelBookingConfirmed = () => {
               <div className="border-t border-gray-200 pt-4">
                 <h4 className="font-bold text-sm mb-4 text-gray-400 uppercase tracking-wide">Room Details {isMultiRoom && `(${roomsToBook.length} Rooms)`}</h4>
                 <div className="space-y-4">
-                  {roomsToBook.map((room, idx) => (
+                  {roomsToBook.map((room, idx) => {
+                    const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
+                    const displayAdults = searchRoom.Adults || room.adults || 1;
+                    const displayChildren = searchRoom.Children ?? room.children ?? 0;
+                    return (
                     <div key={idx} className={`${isMultiRoom ? 'p-3 bg-gray-50 border border-gray-100 rounded-lg' : ''}`}>
                       {isMultiRoom && <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">Room {idx + 1}</p>}
-                      <p className="text-base font-bold text-gray-900">{room?.title || room?.roomName || ''}</p>
-                      <p className="text-xs text-gray-600 mt-1">{room?.boardName || ''} { (room?.boardName) ? '•' : '' } {room?.adults || 1} Adult{room?.adults > 1 ? 's' : ''} {room?.children ? `, ${room.children} Child${room.children > 1 ? 'ren' : ''}` : ''}</p>
+                      <p className="text-base font-bold text-gray-900">{room?.title || room?.roomName || 'Standard Room'}</p>
+                      <p className="text-xs text-gray-600 mt-1">{room?.boardName || ''} { (room?.boardName) ? '•' : '' } {displayAdults} Adult{displayAdults > 1 ? 's' : ''} {displayChildren ? `, ${displayChildren} Child${displayChildren > 1 ? 'ren' : ''}` : ''}</p>
                       {room?.rateComments && <div className="mt-3 p-2 bg-blue-50 border border-blue-100 rounded text-[11px] text-blue-800 italic"><strong>Tariff Note:</strong> {room.rateComments}</div>}
                     </div>
-                  ))}
+                  )})}
                 </div>
               </div>
             </div>

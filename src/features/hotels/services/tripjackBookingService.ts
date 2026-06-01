@@ -7,7 +7,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 60000,
+  timeout: 120000, // Increased from 60s to 120s for slow TripJack operations
 });
 
 api.interceptors.request.use(
