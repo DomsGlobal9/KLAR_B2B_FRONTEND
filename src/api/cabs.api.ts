@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+
+
 const cabsAPI = axios.create({
   baseURL: (import.meta.env.VITE_BACKEND_CABS_URL || 'http://localhost:5016').replace(/\/$/, ''),
   withCredentials: true,
@@ -12,6 +14,7 @@ const cabsAPI = axios.create({
  * Search for locations using strings
  */
 export const searchCabLocations = async (input: string) => {
+  console.log("CABS URL:", import.meta.env.VITE_BACKEND_CABS_URL);
   try {
     const response = await cabsAPI.post('/search/location', { input });
     return response.data;
