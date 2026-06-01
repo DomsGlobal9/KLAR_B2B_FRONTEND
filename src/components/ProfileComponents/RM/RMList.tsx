@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Search, MoreVertical, UserCheck, UserX, Mail, Phone, Calendar, Shield, Edit } from 'lucide-react';
+import { Plus, Search, MoreVertical, UserCheck, UserX, Mail, Phone, Calendar, Shield, Edit, Loader2 } from 'lucide-react';
 import { CreateRMModal } from './CreateRMModal';
 import { RMDetailsModal } from './RMDetailsModal';
 import { UpdateRMModal } from './UpdateRMModal';
-import { getAllRMs, RM, getRMById, updateRM } from '@/api/auth.api';
+import { getAllRMs, RM, updateRM } from '@/api/auth.api';
 
 export const RMList: React.FC = () => {
     const [rms, setRms] = useState<RM[]>([]);
@@ -19,13 +19,8 @@ export const RMList: React.FC = () => {
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
     const activeMenuRef = useRef<HTMLDivElement>(null);
-    const [detailsLoading, setDetailsLoading] = useState(false);
-
-    const [menuPosition, setMenuPosition] = useState({
-        top: 0,
-        left: 0,
-    });
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -44,21 +39,12 @@ export const RMList: React.FC = () => {
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (
-                activeMenuRef.current &&
-                !activeMenuRef.current.contains(event.target as Node)
-            ) {
+            if (activeMenuRef.current && !activeMenuRef.current.contains(event.target as Node)) {
                 setOpenMenuId(null);
             }
         };
-
-        document.addEventListener("mousedown", handleClickOutside);
-
-        return () =>
-            document.removeEventListener(
-                "mousedown",
-                handleClickOutside
-            );
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     const loadRMs = async () => {
@@ -77,14 +63,10 @@ export const RMList: React.FC = () => {
             }
             const response = await getAllRMs(params);
             if (response.data.success) {
-                const normalizedRMs = response.data.data.map((rm: any) => ({
-                    ...rm,
-                    status: rm.status?.toLowerCase(),
-                }));
-
-                setRms(normalizedRMs);
-                setTotalPages(response.data.pagination.totalPages);
-                setTotalRMs(response.data.pagination.total);
+                const rmData = response.data.data || [];
+                setRms(rmData);
+                setTotalPages(response.data.pagination?.totalPages || 1);
+                setTotalRMs(response.data.pagination?.total || 0);
             } else {
                 setError('Failed to load RMs');
             }
@@ -101,81 +83,56 @@ export const RMList: React.FC = () => {
     };
 
     const handleUpdateRM = (updatedRM: any) => {
-        setRms(rms.map(rm => rm.id === updatedRM.id ? { ...rm, ...updatedRM } : rm));
+        setRms(rms.map(rm => rm?.id === updatedRM?.id ? { ...rm, ...updatedRM } : rm));
         loadRMs();
     };
 
-    const handleViewDetails = async (rm: RM) => {
-        try {
-            setDetailsLoading(true);
-            setOpenMenuId(null);
-
-            const response = await getRMById(rm.id);
-            console.log("@@@@@@@@@@@ RM from details API:\n", response.data.data);
-
-            if (response.data.success) {
-                setSelectedRM({
-                    ...response.data.data,
-                    status: response.data.data.status?.toLowerCase() as
-                        | 'active'
-                        | 'inactive'
-                        | 'pending',
-                });
-                setIsDetailsModalOpen(true);
-            }
-        } catch (error) {
-            console.error("Failed to fetch RM details", error);
-        } finally {
-            setDetailsLoading(false);
+    const handleViewDetails = (rm: RM) => {
+        if (rm) {
+            setSelectedRM(rm);
+            setIsDetailsModalOpen(true);
         }
+        setOpenMenuId(null);
     };
 
     const handleEditRM = (rm: RM) => {
-        setSelectedRM(rm);
-        setIsUpdateModalOpen(true);
+        if (rm) {
+            setSelectedRM(rm);
+            setIsUpdateModalOpen(true);
+        }
         setOpenMenuId(null);
     };
 
     const handleToggleStatus = async (rm: RM) => {
+        const rmId = (rm as any)._id || rm.id;
+        if (!rmId) {
+            setError('Invalid RM ID');
+            return;
+        }
+        
+        setUpdatingStatusId(rmId);
+        const currentStatus = rm.status?.toUpperCase() || 'ACTIVE';
+        const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+        
         try {
-            setOpenMenuId(null);
-
-            const newStatus =
-                rm.status?.toLowerCase() === 'active'
-                    ? 'INACTIVE'
-                    : 'ACTIVE';
-
-            const response = await updateRM(rm.id, {
-                status: newStatus,
-            });
-
+            const response = await updateRM(rmId, { status: newStatus });
             if (response.data.success) {
-                setRms((prev) =>
-                    prev.map((item) =>
-                        item.id === rm.id
-                            ? {
-                                ...item,
-                                status: newStatus.toLowerCase() as
-                                    | 'active'
-                                    | 'inactive',
-                            }
-                            : item
-                    )
-                );
+                await loadRMs();
+            } else {
+                setError(response.data.message || 'Failed to update status');
             }
         } catch (error: any) {
-            console.error('Failed to update RM status', error);
-            alert(
-                error?.response?.data?.message ||
-                'Failed to update RM status'
-            );
+            console.error('Failed to update status:', error);
+            setError(error.response?.data?.message || 'Failed to update status');
+        } finally {
+            setUpdatingStatusId(null);
+            setOpenMenuId(null);
         }
     };
 
     const getStatusBadge = (status: string) => {
-        const normalizedStatus = status?.toLowerCase();
-
-        switch (normalizedStatus) {
+        const statusLower = status?.toLowerCase() || 'pending';
+        switch (statusLower) {
             case 'active':
                 return (
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
@@ -183,7 +140,6 @@ export const RMList: React.FC = () => {
                         Active
                     </span>
                 );
-
             case 'inactive':
                 return (
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
@@ -191,7 +147,6 @@ export const RMList: React.FC = () => {
                         Inactive
                     </span>
                 );
-
             default:
                 return (
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
@@ -203,16 +158,22 @@ export const RMList: React.FC = () => {
     };
 
     const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        });
+        if (!dateString) return 'N/A';
+        try {
+            return new Date(dateString).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+            });
+        } catch {
+            return 'N/A';
+        }
     };
 
     const getCreatedByName = (createdBy: any) => {
+        if (!createdBy) return 'System';
         if (typeof createdBy === 'object' && createdBy !== null) {
-            return createdBy.memberName || createdBy.email;
+            return createdBy.memberName || createdBy.fullName || createdBy.email || 'System';
         }
         return createdBy || 'System';
     };
@@ -220,6 +181,15 @@ export const RMList: React.FC = () => {
     const getInitials = (name: string) => {
         if (!name) return '?';
         return name.charAt(0).toUpperCase();
+    };
+
+    const getShortId = (id: string) => {
+        if (!id) return 'N/A';
+        return id.slice(-8);
+    };
+
+    const getRMId = (rm: RM) => {
+        return (rm as any)._id || rm.id;
     };
 
     if (loading && currentPage === 1) {
@@ -231,7 +201,7 @@ export const RMList: React.FC = () => {
     }
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-gray-100">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
@@ -284,7 +254,7 @@ export const RMList: React.FC = () => {
                 </div>
             )}
 
-            <div className="overflow-x-auto overflow-y-visible">
+            <div className="overflow-x-auto">
                 <table className="w-full min-w-[800px]">
                     <thead className="bg-gray-50 border-b border-gray-100">
                         <tr>
@@ -309,23 +279,23 @@ export const RMList: React.FC = () => {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                        {rms.length === 0 ? (
+                        {!rms || rms.length === 0 ? (
                             <tr>
                                 <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
                                     {searchTerm || statusFilter !== 'all' ? 'No matching Relationship Managers found' : 'No Relationship Managers found'}
-                                </td>
+                                  </td>
                             </tr>
                         ) : (
                             rms.map((rm) => (
-                                <tr key={rm.id} className="hover:bg-gray-50/50 transition-colors relative">
+                                <tr key={getRMId(rm) || Math.random()} className="hover:bg-gray-50/50 transition-colors relative">
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="w-9 h-9 bg-gradient-to-br from-red-100 to-red-200 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">
-                                                {getInitials(rm.memberName)}
+                                                {getInitials(rm?.memberName)}
                                             </div>
                                             <div>
-                                                <p className="font-medium text-gray-900">{rm.memberName || 'N/A'}</p>
-                                                <p className="text-xs text-gray-400 font-mono">ID: {rm.id.slice(-8)}</p>
+                                                <p className="font-medium text-gray-900">{rm?.memberName || 'N/A'}</p>
+                                                <p className="text-xs text-gray-400 font-mono">ID: {getShortId(getRMId(rm))}</p>
                                             </div>
                                         </div>
                                     </td>
@@ -333,25 +303,25 @@ export const RMList: React.FC = () => {
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-1.5 text-sm text-gray-600">
                                                 <Mail size={14} className="text-gray-400" />
-                                                {rm.email}
+                                                {rm?.email || 'N/A'}
                                             </div>
                                             <div className="flex items-center gap-1.5 text-sm text-gray-600">
                                                 <Phone size={14} className="text-gray-400" />
-                                                {rm.mobile}
+                                                {rm?.mobile || 'N/A'}
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">{getStatusBadge(rm.status)}</td>
+                                    <td className="px-6 py-4">{getStatusBadge(rm?.status)}</td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-1.5 text-sm text-gray-600">
                                             <Calendar size={14} className="text-gray-400" />
-                                            {formatDate(rm.createdAt)}
+                                            {formatDate(rm?.createdAt)}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-1.5 text-sm text-gray-600">
                                             <Shield size={14} className="text-gray-400" />
-                                            {getCreatedByName(rm.createdBy)}
+                                            {getCreatedByName(rm?.createdBy)}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-right">
@@ -359,34 +329,25 @@ export const RMList: React.FC = () => {
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-
-                                                    const rect =
-                                                        e.currentTarget.getBoundingClientRect();
-
-                                                    setMenuPosition({
-                                                        top: rect.bottom + 8,
-                                                        left: rect.left - 150,
-                                                    });
-
-                                                    setOpenMenuId(
-                                                        openMenuId === rm.id ? null : rm.id
-                                                    );
+                                                    setOpenMenuId(openMenuId === getRMId(rm) ? null : getRMId(rm));
                                                 }}
                                                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                disabled={updatingStatusId === getRMId(rm)}
                                             >
-                                                <MoreVertical size={18} className="text-gray-400" />
+                                                {updatingStatusId === getRMId(rm) ? (
+                                                    <Loader2 size={18} className="animate-spin text-gray-400" />
+                                                ) : (
+                                                    <MoreVertical size={18} className="text-gray-400" />
+                                                )}
                                             </button>
-                                            {openMenuId === rm.id && (
-                                                <div
+                                            {openMenuId === getRMId(rm) && rm && (
+                                                <div 
                                                     ref={activeMenuRef}
-                                                    className="fixed z-[9999] w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
-                                                    style={{
-                                                        top: `${menuPosition.top}px`,
-                                                        left: `${menuPosition.left}px`,
-                                                    }}
+                                                    className="absolute right-0 mt-2 z-10 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
+                                                    style={{ top: '100%' }}
                                                 >
                                                     <button
-                                                        onClick={async () => await handleViewDetails(rm)}
+                                                        onClick={() => handleViewDetails(rm)}
                                                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                                     >
                                                         <UserCheck size={14} />
@@ -404,7 +365,7 @@ export const RMList: React.FC = () => {
                                                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                                     >
                                                         <UserX size={14} />
-                                                        {rm.status === 'active' ? 'Deactivate' : 'Activate'}
+                                                        {rm?.status?.toLowerCase() === 'active' ? 'Deactivate' : 'Activate'}
                                                     </button>
                                                 </div>
                                             )}

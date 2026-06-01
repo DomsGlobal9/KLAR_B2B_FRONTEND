@@ -19,7 +19,7 @@ type AuthView =
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { login } = useAuth(); // Added destructuring of login from useAuth
+  const { login } = useAuth();
   const [view, setView] = useState<AuthView>('LOGIN');
   const [userEmail, setUserEmail] = useState('');
   const [reason, setReason] = useState('');
