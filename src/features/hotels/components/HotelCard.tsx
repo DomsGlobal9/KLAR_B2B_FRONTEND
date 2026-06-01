@@ -33,6 +33,8 @@ interface HotelCardProps {
   hotelBoards?: string[];
   hotelSegments?: string[];
   altDeal?: { source: string; price: number };
+  correlationId?: string;
+  rawPayload?: any;
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
@@ -40,7 +42,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   price, apiPrice, originalPrice, discount, image, images = [], propertyCode, brandCode,
   city, address, amenities, allotment, cancellationPolicy, description,
   checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = [],
-  source, isRefundable, altDeal
+  source, isRefundable, altDeal, correlationId, rawPayload
 }) => {
   const navigate = useNavigate();
 
@@ -133,7 +135,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
       id, name, location, city, address, rating, images, amenities,
       propertyCode, brandCode, price, reviewScore, reviewLabel, reviews,
       allotment, cancellationPolicy, description, checkInTime, checkOutTime, rateComments,
-      hotelBoards, hotelSegments
+      hotelBoards, hotelSegments, source, isRefundable, altDeal,
+      // TripJack session fields required for the Detail/Pricing request
+      correlationId: correlationId || '',
+      rawPayload: rawPayload || null,
     };
     saveToRecent(hotel, params);
     let queryStr = '';
