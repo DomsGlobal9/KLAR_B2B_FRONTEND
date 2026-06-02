@@ -706,8 +706,15 @@ const HotelReviewBooking = () => {
 
       // Credit Card is not needed in B2B flow (wallet used)
 
-      const bookingPayload: any = {
-        ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
+      const bookingPayload: any = hotelData?.id?.startsWith('TJ:')
+        ? {
+            optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || roomsToBook[0]?.RoomSelectionKey || '',
+            reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
+            correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
+            hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
+          }
+        : {
+            ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
         DemandBookingId: demandBookingId,
         TimeStamp: timestamp,
         ReservationDate: timestamp,
@@ -779,14 +786,7 @@ const HotelReviewBooking = () => {
             ...(customRemark && roomIdx === 0 && { Comment: customRemark }),
             ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
           };
-        }),
-        // TripJack specific fields (for backend provider)
-        ...(hotelData?.id?.startsWith('TJ:') && {
-          optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || roomsToBook[0]?.RoomSelectionKey || '',
-          reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
-          correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
-          hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
-        }),
+        })
       };
 
       if (hotelData?.id?.startsWith('TJ:')) {
@@ -949,7 +949,6 @@ const HotelReviewBooking = () => {
           CurrencyCode: hotelData.currency || 'INR',
           Session: sessionId,
           precheckBookingId: precheckBookingId,
-          precheckResponse: precheckResponse,
           totalNet: finalNetPrice,
           totalPrice: totalAmount,
           additionalMarkup: additionalMarkup,
@@ -1003,7 +1002,8 @@ const HotelReviewBooking = () => {
                 title: "Master",
                 firstName: `${firstName}Child${i + 1}`.replace(/[^a-zA-Z]/g, '').toUpperCase(),
                 lastName: (lastName + `C${i + 1}`).replace(/[^a-zA-Z]/g, '').toUpperCase(),
-                isAdult: false
+                isAdult: false,
+                age: searchRoom?.childrenAges?.[i] || 5
               });
             }
 
@@ -1039,10 +1039,8 @@ const HotelReviewBooking = () => {
         let commitResponse = await commitUnifiedBooking({
           bookingFormData,
           providerContext,
-          bookingPayload, // Pass the original RateGain raw payload so the backend doesn't lose fields
-          searchParams,
-          hotelData
-        });
+          bookingPayload // Pass the original RateGain raw payload so the backend doesn't lose fields
+        } as any);
 
 
         const isSuccessful = (commitResponse.status === 'success' || commitResponse.statusCode === 200) &&
