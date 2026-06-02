@@ -270,9 +270,9 @@ export const RMList: React.FC = () => {
                             <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Created At
                             </th>
-                            <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                            {/* <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Created By
-                            </th>
+                            </th> */}
                             <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Actions
                             </th>
@@ -318,12 +318,12 @@ export const RMList: React.FC = () => {
                                             {formatDate(rm?.createdAt)}
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    {/* <td className="px-6 py-4">
                                         <div className="flex items-center gap-1.5 text-sm text-gray-600">
                                             <Shield size={14} className="text-gray-400" />
                                             {getCreatedByName(rm?.createdBy)}
                                         </div>
-                                    </td>
+                                    </td> */}
                                     <td className="px-6 py-4 text-right">
                                         <div className="relative">
                                             <button
