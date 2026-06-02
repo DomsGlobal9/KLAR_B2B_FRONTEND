@@ -70,6 +70,7 @@ export const getFareRule = async (payload: {
     const response = await apiClient.post("/fare/rule", payload);
     return response.data;
   } catch (error: any) {
+    alert("Fare not available. Choose another fare or flight");
     console.error("Fare Rule API failed:", error?.response || error);
     console.error("Request payload:", payload);
     throw error;
