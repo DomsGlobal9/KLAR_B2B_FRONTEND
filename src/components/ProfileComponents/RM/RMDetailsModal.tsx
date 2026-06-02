@@ -58,7 +58,7 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
     return createdBy || 'System';
   };
 
-  const statusConfig = getStatusConfig(rm?.status || 'pending');
+  const statusConfig = getStatusConfig(rm?.status?.toLowerCase() || 'pending');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
