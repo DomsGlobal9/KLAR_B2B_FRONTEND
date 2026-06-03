@@ -332,7 +332,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const roomData = buildRoomData(); // full precision preserved
 
     try {
-      let precheckResponse: any;
+      let precheckResponse: any = { status: true }; // Default to true for RateGain
 
       if (hotelData?.id?.startsWith('TJ:')) {
         const tjPrecheckPayload = {
@@ -344,66 +344,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         };
         precheckResponse = await precheckTJ(tjPrecheckPayload);
       } else {
-        const demandBookingId = `demand-${Date.now()}`;
-        const sessionId = `klar-session-${Date.now()}`;
-        const timestamp = new Date().toISOString();
-        const searchRoom = searchParams?.rooms?.[0];
-        
-        const childCount = searchRoom?.Children ?? 0;
-        const childAges = searchRoom?.childrenAges ?? [];
-        const childrenArray: ChildInfo[] = Array.from({ length: childCount }, (_, i) => ({
-          type: 'child',
-          age: childAges[i] || 5,
-        }));
-
-        const bookingPayload: any = {
-          ResStatus: 1,
-          DemandBookingId: demandBookingId,
-          TimeStamp: timestamp,
-          ReservationDate: timestamp,
-          CurrencyCode: hotelData.currency || 'INR',
-          Currency: hotelData.currency || 'INR',
-          CountryCode: 'IN',
-          checkin: searchParams?.checkIn || '',
-          checkout: searchParams?.checkOut || '',
-          propertyID: hotelData.id || '',
-          PropertyCode: hotelData.propertyCode || hotelData.id || '',
-          BrandCode: hotelData.brandCode || '',
-          EchoToken: `klar-${Date.now()}`,
-          BookingRate: Number(roomData.price || 0),
-          sellingRate: Number(roomData.price || 0),
-          Session: sessionId,
-          RoomSelection: [
-            {
-              RoomTypeCode: roomTypeCode || 'Standard',
-              NumberOfRooms: 1,
-              NumberOfAdults: adults || searchRoom?.Adults || 1,
-              NumberOfChild: childCount,
-              RoomSelectionKey: rateKey || roomData.rateKey || '',
-              RoomRate: Number(roomData.price || 0) / Math.max(nights, 1),
-              BoardName: boardName || hotelData.boardName || '',
-              Guest: [
-                {
-                  FirstName: 'Guest',
-                  LastName: 'Klar',
-                  Primary: true,
-                  Email: 'guest@klar.com',
-                  Phone: '9999999999',
-                  EmailType: 1,
-                  ProfileType: 1,
-                  Line1: 'Address',
-                  City: 'City',
-                  StateCode: 'ST',
-                  CountryCode: 'IN',
-                  PostalCode: '110001',
-                },
-              ],
-              ...(childrenArray.length > 0 && { Children: childrenArray }),
-              paxes: childrenArray.length > 0 ? childrenArray.map((c: any) => ({ age: c.age || 5 })) : [],
-            }
-          ]
-        };
-        precheckResponse = await precheckBooking(bookingPayload);
+        console.log('Skipping RateGain precheck on room selection. Will precheck at Review Booking after taking user data.');
       }
 
       if (
