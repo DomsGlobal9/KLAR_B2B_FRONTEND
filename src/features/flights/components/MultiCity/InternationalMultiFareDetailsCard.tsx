@@ -1,5 +1,3 @@
-// src/components/InternationalMultiFareDetailsCard.tsx
-
 import { useState } from 'react';
 import { X, Check, AlertCircle, ArrowRight, ChevronUp, ChevronDown, Loader2 } from 'lucide-react';
 import { getFareRule } from '@/api/flightService.api';
@@ -169,7 +167,7 @@ export default function InternationalMultiFareDetailsCard({
                 id: fareId
             });
 
-            console.log('Fare rule response:', JSON.stringify(response, null, 2));
+            console.log("The FARE RULE:\n", response);
 
             if (!response || (!response.fareRule && !response.data)) {
                 throw new Error('No fare rule data received');

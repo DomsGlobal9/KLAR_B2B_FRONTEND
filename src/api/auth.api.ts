@@ -14,7 +14,6 @@ export interface B2BSignupPayload {
   city: string;
   country: string;
   confirmPassword?: string;
-  confirmPassword?: string;
 }
 
 export interface B2BLoginPayload {
