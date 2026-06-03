@@ -68,7 +68,7 @@ const Footer = () => {
               <li><a href="#" className="text-base text-white/80 hover:text-[#D4AF37] transition-colors" style={{ fontFamily: "'Inter', sans-serif" }}>Help Center</a></li>
               <li><a href="#" className="text-base text-white/80 hover:text-[#D4AF37] transition-colors" style={{ fontFamily: "'Inter', sans-serif" }}>Safety</a></li>
               <li><a href="#" className="text-base text-white/80 hover:text-[#D4AF37] transition-colors" style={{ fontFamily: "'Inter', sans-serif" }}>Cancellation</a></li>
-              <li><a href="#" className="text-base text-white/80 hover:text-[#D4AF37] transition-colors" style={{ fontFamily: "'Inter', sans-serif" }}>Contact Us</a></li>
+              <li><a href="/contact-us" className="text-base text-white/80 hover:text-[#D4AF37] transition-colors" style={{ fontFamily: "'Inter', sans-serif" }}>Contact Us</a></li>
             </ul>
           </div>
 

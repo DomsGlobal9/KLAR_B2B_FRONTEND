@@ -403,7 +403,7 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            <div className="mb-6">
+            {/* <div className="mb-6">
                 <button onClick={() => toggleSection('arrivalTime')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Arrival Time</span>
                     {openSections.arrivalTime ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
@@ -432,7 +432,7 @@ export default function FlightFilterSidebar({
                         </label>
                     </div>
                 )}
-            </div>
+            </div> */}
 
             <button onClick={applyFilters} disabled={isApplying || !hasChanges} className="w-full mt-4 bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed">
                 {isApplying ? (
