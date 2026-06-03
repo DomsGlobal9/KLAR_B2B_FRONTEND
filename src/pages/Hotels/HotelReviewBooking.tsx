@@ -65,6 +65,7 @@ const HotelReviewBooking = () => {
     selectedRooms: selectedRoomsState,
     onHoldAllowed: stateOnHoldAllowed,
     holdConfirm: stateHoldConfirm,
+    precheckResponseData,
   } = (location.state as any) || {};
 
   // --- HYDRATION FROM URL FALLBACK ---
@@ -212,6 +213,18 @@ const HotelReviewBooking = () => {
   const [dynamicRateComments, setDynamicRateComments] = useState<string>('');
   const [freshTotalNet, setFreshTotalNet] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(900); // Default 15 mins
+
+  useEffect(() => {
+    if (precheckResponseData && hotelData?.id?.startsWith('TJ:')) {
+      const tjOption = precheckResponseData.body?.option || precheckResponseData.body?.hInfo?.ops?.[0] || precheckResponseData.body?.hotel?.ops?.[0];
+      if (tjOption) {
+        const needsPan = tjOption.compliance?.panRequired === true || tjOption.ipr === true || tjOption.compliance?.ipr === true;
+        const needsPassport = tjOption.compliance?.passportRequired === true || tjOption.ipm === true || tjOption.compliance?.ipm === true;
+        setDynamicPanRequired(needsPan);
+        setDynamicPassportRequired(needsPassport);
+      }
+    }
+  }, [precheckResponseData, hotelData]);
 
   // Persistent Timer Logic
   useEffect(() => {
@@ -802,82 +815,70 @@ const HotelReviewBooking = () => {
 
       console.log('--- START BOOKING FLOW ---');
       console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
-      console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
 
-      let precheckResponse: any;
+      let precheckResponse: any = precheckResponseData;
 
-      if (hotelData?.id?.startsWith('TJ:')) {
-        // --- TRIPJACK V3 FLOW ---
-        console.log('--- [TJ-DEBUG] RoomsToBook[0] Content ---', {
-          optionId: roomsToBook[0]?.optionId,
-          rateKey: roomsToBook[0]?.rateKey,
-          reviewHash: roomsToBook[0]?.reviewHash,
-          correlationId: roomsToBook[0]?.correlationId,
-          hid: roomsToBook[0]?.hid,
-          allKeys: Object.keys(roomsToBook[0] || {})
-        });
+      if (!precheckResponse) {
+        console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
+        if (hotelData?.id?.startsWith('TJ:')) {
+          // --- TRIPJACK V3 FLOW ---
+          const tjPrecheckPayload = {
+            propertyId: hotelData.id,
+            optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || '',
+            reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
+            correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
+            hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
+          };
 
-        const tjPrecheckPayload = {
-          propertyId: hotelData.id,
-          optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || '',
-          reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
-          correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
-          hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
-        };
+          try {
+            precheckResponse = await precheckTJ(tjPrecheckPayload);
+            console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
 
-        console.log('Phase 1 (TJ): Precheck Request Payload:', JSON.stringify(tjPrecheckPayload, null, 2));
-        try {
-          precheckResponse = await precheckTJ(tjPrecheckPayload);
-          console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
-
-          // Enforce original optionId consistency
-          const originalOptionId = tjPrecheckPayload.optionId;
-          if (precheckResponse?.body?.option?.optionId) {
-            precheckResponse.body.option.optionId = originalOptionId;
+            const originalOptionId = tjPrecheckPayload.optionId;
+            if (precheckResponse?.body?.option?.optionId) {
+              precheckResponse.body.option.optionId = originalOptionId;
+            }
+          } catch (err: any) {
+            console.error('Phase 1 (TJ): Precheck Request FAILED', err);
+            throw err;
           }
-
-          // DYNAMIC COMPLIANCE CHECK - Read ipr (PAN required) and ipm (Passport mandatory) from Review response
-          const tjOption = precheckResponse.body?.option || precheckResponse.body?.hInfo?.ops?.[0] || precheckResponse.body?.hotel?.ops?.[0];
-
-          if (tjOption) {
-            console.log('[TJ-COMPLIANCE] Option details found:', tjOption);
-            const needsPan = tjOption.compliance?.panRequired === true || tjOption.ipr === true || tjOption.compliance?.ipr === true;
-            const needsPassport = tjOption.compliance?.passportRequired === true || tjOption.ipm === true || tjOption.compliance?.ipm === true;
-
-            needsPanLocal = needsPan;
-            needsPassportLocal = needsPassport;
-            setDynamicPanRequired(needsPan);
-            setDynamicPassportRequired(needsPassport);
-          }
-
-          // If required but missing, STOP and show fields
-          const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
-          const isPanMissing = needsPanLocal && !panNumber && !isGstPanUsed;
-          if (hotelData?.id?.startsWith('TJ:') && (isPanMissing || (needsPassportLocal && !passportNumber))) {
-            console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
-            setIsBooking(false);
-            setShowTravelerForm(true);
-            setBookingError(`This property requires ${needsPanLocal ? 'PAN' : ''}${needsPanLocal && needsPassportLocal ? ' and ' : ''}${needsPassportLocal ? 'Passport' : ''} details to continue.`);
-
-            // Scroll to form
-            setTimeout(() => {
-              const form = document.getElementById('traveler-form');
-              form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 100);
-            return;
-          }
-        } catch (err: any) {
-          console.error('Phase 1 (TJ): Precheck Request FAILED', {
-            status: err.response?.status,
-            data: err.response?.data,
-            message: err.message
-          });
-          throw err;
+        } else {
+          // --- RATEGAIN FLOW ---
+          console.log('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
+          precheckResponse = await precheckBooking(bookingPayload);
         }
       } else {
-        // --- RATEGAIN FLOW ---
-        console.log('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
-        precheckResponse = await precheckBooking(bookingPayload);
+        console.log('Phase 1: Using pre-fetched Precheck Response');
+      }
+
+      // --- DYNAMIC COMPLIANCE CHECK (TJ ONLY) ---
+      if (hotelData?.id?.startsWith('TJ:')) {
+        const tjOption = precheckResponse.body?.option || precheckResponse.body?.hInfo?.ops?.[0] || precheckResponse.body?.hotel?.ops?.[0];
+
+        if (tjOption) {
+          const needsPan = tjOption.compliance?.panRequired === true || tjOption.ipr === true || tjOption.compliance?.ipr === true;
+          const needsPassport = tjOption.compliance?.passportRequired === true || tjOption.ipm === true || tjOption.compliance?.ipm === true;
+
+          needsPanLocal = needsPan;
+          needsPassportLocal = needsPassport;
+          setDynamicPanRequired(needsPan);
+          setDynamicPassportRequired(needsPassport);
+        }
+
+        const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
+        const isPanMissing = needsPanLocal && !panNumber && !isGstPanUsed;
+        if (isPanMissing || (needsPassportLocal && !passportNumber)) {
+          console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
+          setIsBooking(false);
+          setShowTravelerForm(true);
+          setBookingError(`This property requires ${needsPanLocal ? 'PAN' : ''}${needsPanLocal && needsPassportLocal ? ' and ' : ''}${needsPassportLocal ? 'Passport' : ''} details to continue.`);
+
+          setTimeout(() => {
+            const form = document.getElementById('traveler-form');
+            form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+          return;
+        }
       }
 
       console.log('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));

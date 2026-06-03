@@ -33,6 +33,9 @@ import LoginForm from '../../features/authentication/components/LoginForm';
 import Footer from '../../components/layout/Footer';
 import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl, encodeRoomsToUrl } from '../../utils/hotelUtils';
 import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
+import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
+import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
+import { ChildInfo } from '../../features/bookings/types/booking.types';
 
 // Helper: truncate (not round) to 2 decimal places for UI display only
 const truncateToTwoDecimals = (num: number): string => {
@@ -164,6 +167,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const { isAuthenticated } = useAuth();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [isPrechecking, setIsPrechecking] = useState(false);
+  const [precheckErrorMsg, setPrecheckErrorMsg] = useState<string | null>(null);
 
   const totalAdults = roomInfo?.reduce((sum, room) => sum + (room.adt || room.adults || 0), 0) || adults || 0;
   const totalChildren = roomInfo?.reduce((sum, room) => sum + (room.chd || room.children || 0), 0) || children || 0;
@@ -313,7 +318,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
     optionId: rateKey,
   });
 
-  const handleSelect = () => {
+  const handleSelect = async () => {
     const localToken = localStorage.getItem('token') || localStorage.getItem('authToken');
     const isReallyAuthenticated = isAuthenticated || !!localToken;
 
@@ -322,36 +327,135 @@ const RoomCard: React.FC<RoomCardProps> = ({
       return;
     }
 
+    setPrecheckErrorMsg(null);
+    setIsPrechecking(true);
     const roomData = buildRoomData(); // full precision preserved
-    if (onSelect) {
-      onSelect(roomData);
-    } else {
-      const searchParamsUrl = new URLSearchParams();
-      searchParamsUrl.set('hotelId', hotelData?.id || '');
-      searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
-      searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
-      searchParamsUrl.set('optionId', rateKey || roomData.rateKey || '');
-      searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
-      if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
+
+    try {
+      let precheckResponse: any;
 
       if (hotelData?.id?.startsWith('TJ:')) {
-        const reviewHash = roomData.reviewHash || '';
-        const correlationId = roomData.correlationId || '';
-        const hid = roomData.hid || '';
-        if (reviewHash) searchParamsUrl.set('reviewHash', reviewHash);
-        if (roomData.correlationId) searchParamsUrl.set('correlationId', roomData.correlationId);
-        if (roomData.hid) searchParamsUrl.set('hid', roomData.hid);
-        if (roomData.onHoldAllowed) searchParamsUrl.set('hold', '1');
+        const tjPrecheckPayload = {
+          propertyId: hotelData.id,
+          optionId: rateKey || roomData.rateKey || '',
+          reviewHash: roomData.reviewHash || '',
+          correlationId: roomData.correlationId || '',
+          hid: roomData.hid || '',
+        };
+        precheckResponse = await precheckTJ(tjPrecheckPayload);
+      } else {
+        const demandBookingId = `demand-${Date.now()}`;
+        const sessionId = `klar-session-${Date.now()}`;
+        const timestamp = new Date().toISOString();
+        const searchRoom = searchParams?.rooms?.[0];
+        
+        const childCount = searchRoom?.Children ?? 0;
+        const childAges = searchRoom?.childrenAges ?? [];
+        const childrenArray: ChildInfo[] = Array.from({ length: childCount }, (_, i) => ({
+          type: 'child',
+          age: childAges[i] || 5,
+        }));
+
+        const bookingPayload: any = {
+          ResStatus: 1,
+          DemandBookingId: demandBookingId,
+          TimeStamp: timestamp,
+          ReservationDate: timestamp,
+          CurrencyCode: hotelData.currency || 'INR',
+          Currency: hotelData.currency || 'INR',
+          CountryCode: 'IN',
+          checkin: searchParams?.checkIn || '',
+          checkout: searchParams?.checkOut || '',
+          propertyID: hotelData.id || '',
+          PropertyCode: hotelData.propertyCode || hotelData.id || '',
+          BrandCode: hotelData.brandCode || '',
+          EchoToken: `klar-${Date.now()}`,
+          BookingRate: Number(roomData.price || 0),
+          sellingRate: Number(roomData.price || 0),
+          Session: sessionId,
+          RoomSelection: [
+            {
+              RoomTypeCode: roomTypeCode || 'Standard',
+              NumberOfRooms: 1,
+              NumberOfAdults: adults || searchRoom?.Adults || 1,
+              NumberOfChild: childCount,
+              RoomSelectionKey: rateKey || roomData.rateKey || '',
+              RoomRate: Number(roomData.price || 0) / Math.max(nights, 1),
+              BoardName: boardName || hotelData.boardName || '',
+              Guest: [
+                {
+                  FirstName: 'Guest',
+                  LastName: 'Klar',
+                  Primary: true,
+                  Email: 'guest@klar.com',
+                  Phone: '9999999999',
+                  EmailType: 1,
+                  ProfileType: 1,
+                  Line1: 'Address',
+                  City: 'City',
+                  StateCode: 'ST',
+                  CountryCode: 'IN',
+                  PostalCode: '110001',
+                },
+              ],
+              ...(childrenArray.length > 0 && { Children: childrenArray }),
+              paxes: childrenArray.length > 0 ? childrenArray.map((c: any) => ({ age: c.age || 5 })) : [],
+            }
+          ]
+        };
+        precheckResponse = await precheckBooking(bookingPayload);
       }
 
-      navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
-        state: {
-          hotelData,
-          searchParams,
-          selectedRoom: roomData,
-          selectedRooms: [roomData],
-        },
-      });
+      if (
+        precheckResponse.status === 'success' ||
+        precheckResponse.status === true ||
+        precheckResponse.statusCode === 200
+      ) {
+        if (onSelect) {
+          onSelect(roomData);
+        } else {
+          const searchParamsUrl = new URLSearchParams();
+          searchParamsUrl.set('hotelId', hotelData?.id || '');
+          searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
+          searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
+          searchParamsUrl.set('optionId', rateKey || roomData.rateKey || '');
+          searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
+          if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
+
+          if (hotelData?.id?.startsWith('TJ:')) {
+            if (roomData.reviewHash) searchParamsUrl.set('reviewHash', roomData.reviewHash);
+            if (roomData.correlationId) searchParamsUrl.set('correlationId', roomData.correlationId);
+            if (roomData.hid) searchParamsUrl.set('hid', roomData.hid);
+            if (roomData.onHoldAllowed) searchParamsUrl.set('hold', '1');
+          }
+
+          navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
+            state: {
+              hotelData,
+              searchParams,
+              selectedRoom: roomData,
+              selectedRooms: [roomData],
+              precheckResponseData: precheckResponse,
+            },
+          });
+        }
+      } else {
+        setPrecheckErrorMsg(precheckResponse.message || 'This room is no longer available. Please select another.');
+      }
+    } catch (err: any) {
+      console.error('Precheck Failed:', err);
+      let errorMessage = err.response?.data?.description ||
+        err.response?.data?.message ||
+        err.response?.data?.errors?.[0]?.message ||
+        err.message ||
+        'This room is no longer available. Please try again.';
+        
+      if (errorMessage.toLowerCase().includes('expired') || err.response?.data?.errors?.[0]?.errCode === '2503') {
+        errorMessage = 'Session expired. Please refresh the page and try again.';
+      }
+      setPrecheckErrorMsg(errorMessage);
+    } finally {
+      setIsPrechecking(false);
     }
   };
 
@@ -447,67 +551,19 @@ const RoomCard: React.FC<RoomCardProps> = ({
               <span className="text-xl font-bold text-gray-900">
                 INR {truncateToTwoDecimals(perNightTotalPrice)}
               </span>
-              {pricingBreakdown && (
-                <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-start">
-                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Room Net (Base): </span>
-                  <span className="text-[12px] font-black text-gray-700">
-                    INR {truncateToTwoDecimals(pricingBreakdown.basePrice)}
-                  </span>
-                </div>
-              )}
-              {!pricingBreakdown && perNightNetPrice && (
-                <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-start">
-                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
-                  <span className="text-[12px] font-black text-gray-700">
-                    INR {truncateToTwoDecimals(perNightNetPrice)}
-                  </span>
-                </div>
-              )}
               {nights >= 1 && (
                 <span className="text-blue-600 text-[12px] font-bold">
                   Total INR {truncateToTwoDecimals(Number(price))} for {nights} night{nights > 1 ? 's' : ''}
                 </span>
               )}
-              {taxesAmountInINR > 0 || pricingBreakdown ? (
+              {taxesAmountInINR > 0 ? (
                 <div className="flex flex-col mt-2 bg-gray-50 p-2 rounded border border-gray-100">
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 border-b border-gray-200 pb-1">Price Breakdown</span>
-                  {pricingBreakdown ? (
-                    <div className="space-y-0.5 text-xs">
-                      <div className="flex justify-between text-gray-600">
-                        <span>Base Price:</span>
-                        <span className="font-medium">INR {truncateToTwoDecimals(pricingBreakdown.basePrice)}</span>
-                      </div>
-                      <div className="flex justify-between text-gray-600">
-                        <span>Taxes:</span>
-                        <span className="font-medium">INR {truncateToTwoDecimals(pricingBreakdown.taxes)}</span>
-                      </div>
-                      {pricingBreakdown.mf > 0 && (
-                        <div className="flex justify-between text-blue-700">
-                          <span>Management Fee:</span>
-                          <span className="font-medium">INR {truncateToTwoDecimals(pricingBreakdown.mf)}</span>
-                        </div>
-                      )}
-                      {pricingBreakdown.mft > 0 && (
-                        <div className="flex justify-between text-blue-700">
-                          <span>Management Fee Tax:</span>
-                          <span className="font-medium">INR {truncateToTwoDecimals(pricingBreakdown.mft)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between text-gray-900 font-bold border-t border-gray-200 mt-1 pt-1">
-                        <span>Total:</span>
-                        <span>INR {truncateToTwoDecimals(pricingBreakdown.totalPrice)}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <span className="text-xs text-blue-600 font-bold">
-                        + INR {truncateToTwoDecimals(taxesAmountInINR)} Taxes & Fees
-                      </span>
-                      <p className="text-[10px] text-gray-400 italic mt-1 leading-tight">
-                        * Taxes/fees are securely collected.
-                      </p>
-                    </>
-                  )}
+                  <span className="text-xs text-blue-600 font-bold">
+                    + INR {truncateToTwoDecimals(taxesAmountInINR)} Taxes & Fees
+                  </span>
+                  <p className="text-[10px] text-gray-400 italic mt-1 leading-tight">
+                    * Taxes/fees are securely collected.
+                  </p>
                 </div>
               ) : (
                 <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
@@ -798,10 +854,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           </div>
 
+          {precheckErrorMsg && (
+            <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-semibold text-center">
+              {precheckErrorMsg}
+            </div>
+          )}
+
           <button
             onClick={handleSelect}
-            disabled={isCapacityExceeded}
-            className={`w-full py-3.5 rounded-xl font-black text-[12px] uppercase tracking-widest transition-all shadow-md active:scale-95 ${isCapacityExceeded
+            disabled={isCapacityExceeded || isPrechecking}
+            className={`w-full py-3.5 rounded-xl font-black text-[12px] uppercase tracking-widest transition-all shadow-md active:scale-95 ${isCapacityExceeded || isPrechecking
               ? 'bg-gray-400 text-white cursor-not-allowed shadow-none'
               : isSelected
                 ? 'bg-green-600 text-white shadow-green-100'
@@ -810,6 +872,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
           >
             {isCapacityExceeded ? (
               'Capacity Exceeded'
+            ) : isPrechecking ? (
+              <span className="flex items-center justify-center gap-2 text-white">
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Verifying...
+              </span>
             ) : isSelected ? (
               <span className="flex items-center justify-center gap-2 text-white">
                 <FaCheckCircle size={14} /> Selected
