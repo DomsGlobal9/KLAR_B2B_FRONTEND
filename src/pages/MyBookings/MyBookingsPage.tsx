@@ -81,10 +81,26 @@ const getEffectiveHotelStatus = (booking: HotelBooking) => {
 const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onPrint }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; onPrint: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
+  const getTjData = (b: any) => {
+    let tjName = null, tjImg = null;
+    try {
+      let tjInfo = b.tripJackResponse?.itemInfos?.HOTEL || b.tripJackResponse?.body?.itemInfos?.HOTEL || b.tripJackRequest?.itemInfos?.HOTEL;
+      if (!tjInfo && typeof b.tripJackResponse === 'string') {
+        try { const p = JSON.parse(b.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+      if (tjInfo?.hInfo) {
+        tjName = tjInfo.hInfo.name;
+        tjImg = tjInfo.hInfo.img || (tjInfo.hInfo.images?.[0]?.links?.['1000px']?.href) || tjInfo.hInfo.images?.[0]?.url || tjInfo.hInfo.images?.[0];
+      }
+    } catch(e) {}
+    return { tjName, tjImg };
+  };
+
+  const { tjName, tjImg } = getTjData(booking);
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
   const roomType = (booking as any).roomType || booking.rateGainResponse?.body?.roomType || booking.rooms?.[0]?.roomType || 'Standard Room';
 
-  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
 
   // Dynamic Room and Guest Calculation (Fallback for older bookings missing `rooms` array)
@@ -329,8 +345,24 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
-  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const getTjData = (b: any) => {
+    let tjName = null, tjImg = null;
+    try {
+      let tjInfo = b.tripJackResponse?.itemInfos?.HOTEL || b.tripJackResponse?.body?.itemInfos?.HOTEL || b.tripJackRequest?.itemInfos?.HOTEL;
+      if (!tjInfo && typeof b.tripJackResponse === 'string') {
+        try { const p = JSON.parse(b.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+      if (tjInfo?.hInfo) {
+        tjName = tjInfo.hInfo.name;
+        tjImg = tjInfo.hInfo.img || (tjInfo.hInfo.images?.[0]?.links?.['1000px']?.href) || tjInfo.hInfo.images?.[0]?.url || tjInfo.hInfo.images?.[0];
+      }
+    } catch(e) {}
+    return { tjName, tjImg };
+  };
+
+  const { tjName, tjImg } = getTjData(booking);
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
   // Dynamic Room Extraction for UI
   const displayRooms = React.useMemo(() => {

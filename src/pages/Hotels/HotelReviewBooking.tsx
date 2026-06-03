@@ -974,7 +974,8 @@ const HotelReviewBooking = () => {
                 gstPanExtracted = gstDetails.gstNumber.trim().toUpperCase().substring(2, 12);
               }
 
-              const leadGuestPan = gstPanExtracted || panNumber;
+              // Use the manually entered PAN first, fallback to the one extracted from GST
+              const leadGuestPan = panNumber || gstPanExtracted;
 
               // When PAN is required, all adult guests must carry a PAN.
               // Fall back to the primary guest's PAN for any adult who doesn't have
@@ -1559,7 +1560,7 @@ const HotelReviewBooking = () => {
                   </div>
                 </button>
                 {instructionOpen && (
-                  <div className="px-5 pb-5 text-xs text-gray-600">
+                  <div className="px-5 pb-5 text-xs text-gray-600 space-y-4">
                     {dynamicRateComments ? (
                       <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-200 text-blue-900 shadow-sm">
                         <div className="flex items-center gap-2 mb-2 text-blue-800 font-bold uppercase text-[10px] tracking-wider">
@@ -1575,6 +1576,52 @@ const HotelReviewBooking = () => {
                       </div>
                     ) : (
                       <p className="text-gray-500 italic">No specific tariff notes provided by the property.</p>
+                    )}
+                    
+                    {/* Additional Static Details */}
+                    {hotelData?.checkInInstructions && (
+                      <div className="bg-orange-50/50 p-4 rounded-xl border border-orange-200 text-orange-900 shadow-sm mt-3">
+                        <div className="flex items-center gap-2 mb-2 text-orange-800 font-bold uppercase text-[10px] tracking-wider">
+                          <FaInfoCircle size={12} /> Check-In Instructions
+                        </div>
+                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: hotelData.checkInInstructions }} />
+                      </div>
+                    )}
+                    {hotelData?.specialInstructions && (
+                      <div className="bg-yellow-50/50 p-4 rounded-xl border border-yellow-200 text-yellow-900 shadow-sm mt-3">
+                        <div className="flex items-center gap-2 mb-2 text-yellow-800 font-bold uppercase text-[10px] tracking-wider">
+                          <FaInfoCircle size={12} /> Special Instructions
+                        </div>
+                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: hotelData.specialInstructions }} />
+                      </div>
+                    )}
+                    {hotelData?.fees && hotelData.fees.length > 0 && (
+                      <div className="bg-red-50/50 p-4 rounded-xl border border-red-200 text-red-900 shadow-sm mt-3">
+                        <div className="flex items-center gap-2 mb-2 text-red-800 font-bold uppercase text-[10px] tracking-wider">
+                          <FaInfoCircle size={12} /> Excluded / Mandatory Fees
+                        </div>
+                        <ul className="space-y-1 ml-4 list-disc">
+                          {hotelData.fees.map((fee: any, idx: number) => (
+                            <li key={idx} className="leading-relaxed">
+                              {fee.description || fee}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {hotelData?.policies && hotelData.policies.length > 0 && (
+                      <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 text-gray-900 shadow-sm mt-3">
+                        <div className="flex items-center gap-2 mb-2 text-gray-800 font-bold uppercase text-[10px] tracking-wider">
+                          <FaInfoCircle size={12} /> General Policies
+                        </div>
+                        <ul className="space-y-1 ml-4 list-disc">
+                          {hotelData.policies.map((policy: any, idx: number) => (
+                            <li key={idx} className="leading-relaxed">
+                              {policy.description || policy.name || policy}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
                   </div>
                 )}
