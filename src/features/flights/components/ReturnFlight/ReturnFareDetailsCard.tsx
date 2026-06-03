@@ -176,7 +176,7 @@ const transformFareData = (fare: any) => {
 };
 
 export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flightType }: ReturnFareDetailsCardProps) {
-    const [expandedSections, setExpandedSections] = useState<string[]>(['flight-summary']);
+    const [expandedSections, setExpandedSections] = useState<string[]>([]);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [selectedFareDetails, setSelectedFareDetails] = useState<any>(null);
     const [showFareRuleCard, setShowFareRuleCard] = useState(false);
@@ -371,7 +371,7 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
                     </div>
 
                     {/* Flight Summary */}
-                    {/* {firstSegment && lastSegment && (
+                    {firstSegment && lastSegment && (
                         <div
                             className="mx-6 mt-4 mb-0 bg-blue-50 border border-blue-100 rounded-xl p-3 cursor-pointer"
                             onClick={() => toggleSection('flight-summary')}
@@ -379,7 +379,9 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <Plane className="w-4 h-4 text-blue-600" />
-                                    <span className="text-sm font-semibold text-blue-800">Flight Summary</span>
+                                    <span className="text-sm font-semibold text-blue-800">
+                                        Flight Summary {isSectionExpanded('flight-summary') ? '(Show Less)' : '(Show More)'}
+                                    </span>
                                 </div>
                                 <div className="flex items-center gap-3 text-xs text-gray-500">
                                     <span>{airlines.join(', ')} · {flightNumbers.join(', ')}</span>
@@ -436,15 +438,7 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
                                 </div>
                             )}
                         </div>
-                    )} */}
-
-                    {/* Info message */}
-                    <div className="mx-6 mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                        <div className="flex items-center gap-2 text-blue-700">
-                            <AlertCircle className="w-4 h-4" />
-                            <p className="text-xs font-medium">Click on any fare to view rules and select for your return journey</p>
-                        </div>
-                    </div>
+                    )}
 
                     {/* Error Banner */}
                     {errorBanner && (
