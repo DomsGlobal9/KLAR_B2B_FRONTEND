@@ -1,4 +1,6 @@
+'use client';
 import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import maldivesImage from '../../../../public/images/Maldives.png';
 import Bali from '../../../../public/images/Bali.png';
@@ -15,6 +17,27 @@ import FirstClass from '../../../../public/images/FirstClass.png';
 import PeakSeason from '../../../../public/images/PeakSeason.png';
 
 export default function FlightsContent() {
+  const navigate = useNavigate();
+
+  const handleDestinationClick = (destinationName: string) => {
+    const id = destinationName.toLowerCase().replace(/[^a-z]/g, '-');
+    navigate(`/tours-packages/${id}`);
+  };
+
+  const handlePremiumStayClick = (stayName: string) => {
+    let id = '';
+    if (stayName.includes('Maldives')) id = 'maldives';
+    else if (stayName.includes('Bali')) id = 'bali';
+    else if (stayName.includes('Greece')) id = 'greece';
+    else id = stayName.toLowerCase().replace(/[^a-z]/g, '-');
+    navigate(`/tours-packages/${id}`);
+  };
+
+  const handleDealClick = (dealTitle: string) => {
+    const id = dealTitle.toLowerCase().replace(/\s+/g, '-');
+    navigate(`/tours-packages/${id}`);
+  };
+
   return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -75,7 +98,13 @@ export default function FlightsContent() {
           {/* First Row - 3 Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
             {/* Maldives Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+              onClick={() => {
+                console.log('Maldives clicked');
+                handleDestinationClick('Maldives');
+              }}
+            >
               <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src={maldivesImage}
@@ -110,7 +139,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Bali Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+              onClick={() => handleDestinationClick('Bali')}  // ADD THIS LINE
+            >
               <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src={Bali}
@@ -145,7 +177,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Hong Kong Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+              onClick={() => handleDestinationClick('Hong-Kong')}
+            >
               <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src={HongKong}
@@ -183,7 +218,10 @@ export default function FlightsContent() {
           {/* Second Row - 3 More Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Greece Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+              onClick={() => handleDestinationClick('Greece')}  // ADD THIS LINE
+            >
               <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src={Greece}
@@ -218,7 +256,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Dubai Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+              onClick={() => handleDestinationClick('Dubai')}  // ADD THIS LINE
+            >
               <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src={Dubai}
@@ -253,7 +294,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Paris Card */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+              onClick={() => handleDestinationClick('Paris')}  // ADD THIS LINE
+            >
               <div className="relative h-96 w-full overflow-hidden">
                 <img
                   src={Paris}

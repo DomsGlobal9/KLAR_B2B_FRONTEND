@@ -15,6 +15,8 @@ import FlightBookingConfirmation from '@/features/flights/components/OneWayFligh
 import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmation';
 import WalletPage from '@/pages/Wallet';
 import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
+import TourPackageDetailPage from '@/features/Tours/components/[id]/page';
+import ToursPackagesPage from '@/features/Tours/page';
 
 // Loading component
 const PageLoader = () => (
@@ -130,6 +132,9 @@ export const AppRouter = () => {
               <Route path="/tours/search" element={<ToursPage />} />
               <Route path="/packages/:id" element={<PackageDetailPage />} />
 
+              <Route path="/tours-packages" element={<ToursPackagesPage />} />
+              <Route path="/tours-packages/:id" element={<TourPackageDetailPage />} />
+
               {/* Cab Routes */}
               <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
               <Route path={ROUTES.CAB_REVIEW} element={<CabReviewPage />} />
@@ -149,7 +154,7 @@ export const AppRouter = () => {
             <Route path="/insurance/search" element={<InsuranceSearchPage />} />
             <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
             <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
-            <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} /> 
+            <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
 
             <Route path="/fare-rules" element={<FareRulesPage />} />
 
