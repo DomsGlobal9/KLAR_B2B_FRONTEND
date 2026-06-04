@@ -100,9 +100,9 @@ export default function TourPackageDetailPage() {
                   <p className="text-4xl font-bold">₹{tourPackage.price.toLocaleString()}</p>
                   <p className="text-white/70 text-sm">per person</p>
                 </div>
-                <button className="px-8 py-3 bg-[#D4AF37] text-[#1A1F4D] rounded-full font-semibold hover:bg-[#c4a032] transition-all duration-300">
+                {/* <button className="px-8 py-3 bg-[#D4AF37] text-[#1A1F4D] rounded-full font-semibold hover:bg-[#c4a032] transition-all duration-300">
                   Book Now
-                </button>
+                </button> */}
               </div>
             </div>
 

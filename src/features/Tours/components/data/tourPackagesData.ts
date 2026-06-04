@@ -1,22 +1,22 @@
 import { TourPackage } from "../../types";
 
 // Import your images
-import maldivesImage from '../../../../../public/images/MaldivesCard.jpg';
+import maldivesCard from '../../../../../public/images/MaldivesCard.jpg';
 import BaliCard from '../../../../../public/images/BaliCard.jpg';
-import HongKongCard from '../../../../../public/images/HongKongCard.png';
-import Greece from '../../../../public/images/Greece.png';
-import Dubai from '../../../../public/images/Dubai.png';
-import Paris from '../../../../public/images/Paris.png';
-import Andaman from '../../../../public/images/Andaman.png';
+import HongKongCard from '../../../../../public/images/HongKongCard.jpg';
+import GreeceCard from '../../../../../public/images/GreeceCard.webp';
+import DubaiCard from '../../../../../public/images/DubaiCard.webp';
+import Paris from '../../../../../public/images/Paris.png';
+
 
 export const tourPackages: TourPackage[] = [
   {
     id: 'maldives',
-    title: 'Amazing Andaman',
-    destination: 'Andaman Islands',
+    title: 'Overwater Paradise',
+    destination: 'Maldives',
     duration: '4 Days / 3 Nights',
     price: 25000,
-    image: maldivesImage, 
+    image: maldivesCard, 
     rating: 4.8,
     overview: 'Embark on an unforgettable journey through the stunning landscapes of the Andamans. From pristine beaches to ancient temples, this carefully curated tour blends relaxation, adventure and culture in perfect harmony. Every detail is handled by our experts so you can focus on making memories.',
     journeyPlan: [
@@ -188,7 +188,7 @@ export const tourPackages: TourPackage[] = [
     destination: 'Dubai, UAE',
     duration: '5 Days / 4 Nights',
     price: 45000,
-    image: Dubai, // Changed from '/images/Dubai.png' to imported Dubai
+    image: DubaiCard, 
     rating: 4.8,
     overview: 'Experience the ultimate luxury in Dubai. From Burj Khalifa to desert safaris, enjoy the best of this magnificent city.',
     journeyPlan: [
@@ -231,7 +231,7 @@ export const tourPackages: TourPackage[] = [
     destination: 'Hong Kong',
     duration: '4 Days / 3 Nights',
     price: 30000,
-    image: HongKong, // Changed from '/images/HongKong.png' to imported HongKong
+    image: GreeceCard,
     rating: 4.7,
     overview: 'Discover the vibrant city of Hong Kong. From skyline views to cultural experiences, enjoy this dynamic destination.',
     journeyPlan: [
