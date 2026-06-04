@@ -3,10 +3,10 @@ import { TourPackage } from "../../types";
 // Import your images
 import MaldivesCard from '../../../../../public/images/MaldivesCard.jpg';
 import BaliCard from '../../../../../public/images/BaliCard.jpg';
-import HongKongCard from '../../../../../public/images/HongKongCard.jpg';
-import GreeceCard from '../../../../../public/images/GreeceCard.jpg';
-import DubaiCard from '../../../../../public/images/DubaiCard.png';
-import Paris from '../../../../../public/images/Paris.png';
+import HongKongCard from '../../../../../public/images/HongKongCard.jpeg';
+import GreeceCard from '../../../../../public/images/GreeceCard.jpeg';
+import DubaiCard from '../../../../../public/images/DubaiCard.jpg';
+import ParisCard from '../../../../../public/images/ParisCard.jpg';
 
 
 export const tourPackages: TourPackage[] = [
@@ -16,29 +16,29 @@ export const tourPackages: TourPackage[] = [
     destination: 'Maldives',
     duration: '4 Days / 3 Nights',
     price: 25000,
-    image: MaldivesCard, 
+    image: MaldivesCard,
     rating: 4.8,
     overview: 'Embark on an unforgettable journey through the stunning landscapes of the Andamans. From pristine beaches to ancient temples, this carefully curated tour blends relaxation, adventure and culture in perfect harmony. Every detail is handled by our experts so you can focus on making memories.',
     journeyPlan: [
       {
         day: 1,
-        title: 'Arrival & Beach Relaxation',
-        description: 'Arrive in Port Blair and unwind at Ranthambore Beach with local treats.'
+        title: 'Arrival & Resort Check-in',
+        description: 'Arrive in Maldives, transfer by speedboat or seaplane to your luxury water villa, and enjoy a sunset by the beach.'
       },
       {
         day: 2,
-        title: 'Temple & Culture Discovery',
-        description: 'Explore local temples and immerse in the island\'s culture.'
+        title: 'Snorkeling Adventure',
+        description: 'Explore colorful coral reefs, tropical fish, and crystal-clear lagoons with a guided snorkeling session.'
       },
       {
         day: 3,
-        title: 'Terraces & Volcano Trek',
-        description: 'Discover mud volcanoes and explore the volcanic terrain.'
+        title: 'Island Exploration & Spa',
+        description: 'Visit a local island, experience Maldivian culture, and relax with a rejuvenating spa treatment.'
       },
       {
         day: 4,
-        title: 'Marine Life & Water Sports',
-        description: 'Snorkel in vibrant coral reefs and enjoy thrilling water activities.'
+        title: 'Water Sports & Departure',
+        description: 'Enjoy kayaking or jet skiing before your transfer back to the airport.'
       }
     ],
     bestFor: ['OCEAN LOVERS', 'COUPLES', 'ADVENTURE', 'SLOW TRAVEL'],
@@ -60,28 +60,28 @@ export const tourPackages: TourPackage[] = [
     journeyPlan: [
       {
         day: 1,
-        title: 'Arrival & Beach Relaxation',
-        description: 'Arrive in Bali and check into your beachfront resort. Relax and enjoy the sunset.'
+        title: 'Arrival in Bali',
+        description: 'Check into your resort and enjoy a relaxing evening at Kuta Beach.'
       },
       {
         day: 2,
-        title: 'Temple Tour & Culture',
-        description: 'Visit ancient temples and experience Balinese culture and traditions.'
+        title: 'Ubud & Rice Terraces',
+        description: 'Visit Ubud Monkey Forest, Tegallalang Rice Terraces, and local art markets.'
       },
       {
         day: 3,
-        title: 'Rice Terraces & Volcano',
-        description: 'Explore the beautiful rice terraces and visit Mount Batur volcano.'
+        title: 'Temple Trail',
+        description: 'Explore Tanah Lot Temple and Uluwatu Temple with a traditional Kecak dance performance.'
       },
       {
         day: 4,
-        title: 'Water Sports & Island Tour',
-        description: 'Enjoy water sports and explore nearby islands.'
+        title: 'Island Adventure',
+        description: 'Take a day trip to Nusa Penida for snorkeling and breathtaking coastal views.'
       },
       {
         day: 5,
-        title: 'Departure',
-        description: 'Last minute shopping and departure from Bali.'
+        title: 'Shopping & Departure',
+        description: 'Enjoy local shopping and transfer to the airport.'
       }
     ],
     bestFor: ['HONEYMOON', 'FAMILY', 'ADVENTURE', 'CULTURE'],
@@ -97,39 +97,39 @@ export const tourPackages: TourPackage[] = [
     destination: 'Santorini, Greece',
     duration: '6 Days / 5 Nights',
     price: 65000,
-    image: HongKongCard, 
+    image: GreeceCard,
     rating: 4.9,
     overview: 'Discover the breathtaking beauty of the Greek Islands. From white-washed buildings to stunning sunsets, experience the magic of Santorini and Mykonos.',
     journeyPlan: [
       {
         day: 1,
         title: 'Arrival in Santorini',
-        description: 'Arrive in Santorini and check into your cliffside hotel.'
+        description: 'Check into your cliffside hotel and enjoy panoramic views of the Aegean Sea.'
       },
       {
         day: 2,
-        title: 'Santorini Exploration',
-        description: 'Explore Oia village and watch the famous sunset.'
+        title: 'Oia Village Exploration',
+        description: 'Walk through the charming streets of Oia and witness the world-famous sunset.'
       },
       {
         day: 3,
-        title: 'Volcano Tour',
-        description: 'Boat tour to the volcano and hot springs.'
+        title: 'Volcano & Hot Springs Tour',
+        description: 'Take a boat excursion to Santorini’s volcanic islands and natural hot springs.'
       },
       {
         day: 4,
-        title: 'Mykonos Excursion',
-        description: 'Ferry to Mykonos and explore the vibrant nightlife.'
+        title: 'Beach & Winery Experience',
+        description: 'Relax at Red Beach and enjoy wine tasting at a traditional Greek vineyard.'
       },
       {
         day: 5,
-        title: 'Beach Day',
-        description: 'Relax on the famous beaches of Mykonos.'
+        title: 'Mykonos Excursion',
+        description: 'Explore the beautiful island of Mykonos and its iconic windmills.'
       },
       {
         day: 6,
         title: 'Departure',
-        description: 'Return to Santorini and departure.'
+        description: 'Transfer to the airport after breakfast.'
       }
     ],
     bestFor: ['COUPLES', 'LUXURY', 'PHOTOGRAPHY', 'RELAXATION'],
@@ -145,34 +145,34 @@ export const tourPackages: TourPackage[] = [
     destination: 'Paris, France',
     duration: '5 Days / 4 Nights',
     price: 55000,
-    image: Paris, // Changed from '/images/Paris.png' to imported Paris
+    image: ParisCard, // Changed from '/images/Paris.png' to imported Paris
     rating: 4.8,
     overview: 'Experience the city of love with our romantic Paris package. Visit iconic landmarks, enjoy fine dining, and create unforgettable memories.',
     journeyPlan: [
       {
         day: 1,
-        title: 'Arrival & Seine Cruise',
-        description: 'Arrive in Paris and evening Seine river cruise.'
+        title: 'Arrival & Seine River Cruise',
+        description: 'Arrive in Paris and enjoy a romantic evening cruise on the Seine.'
       },
       {
         day: 2,
-        title: 'Eiffel Tower & Museums',
-        description: 'Visit Eiffel Tower and Louvre Museum.'
+        title: 'Eiffel Tower & Louvre',
+        description: 'Visit the Eiffel Tower, Louvre Museum, and Tuileries Garden.'
       },
       {
         day: 3,
-        title: 'Versailles Tour',
-        description: 'Day trip to Palace of Versailles.'
+        title: 'Versailles Palace Tour',
+        description: 'Explore the magnificent Palace of Versailles and its gardens.'
       },
       {
         day: 4,
         title: 'Montmartre & Shopping',
-        description: 'Explore artistic Montmartre and shopping.'
+        description: 'Discover Montmartre, Sacré-Cœur Basilica, and Parisian boutiques.'
       },
       {
         day: 5,
         title: 'Departure',
-        description: 'Last minute sightseeing and departure.'
+        description: 'Enjoy a final Parisian breakfast before airport transfer.'
       }
     ],
     bestFor: ['COUPLES', 'HONEYMOON', 'ART LOVERS', 'FOODIES'],
@@ -188,34 +188,34 @@ export const tourPackages: TourPackage[] = [
     destination: 'Dubai, UAE',
     duration: '5 Days / 4 Nights',
     price: 45000,
-    image: DubaiCard, 
+    image: DubaiCard,
     rating: 4.8,
     overview: 'Experience the ultimate luxury in Dubai. From Burj Khalifa to desert safaris, enjoy the best of this magnificent city.',
     journeyPlan: [
       {
         day: 1,
-        title: 'Arrival & Dhow Cruise',
-        description: 'Arrive in Dubai and evening dinner cruise.'
+        title: 'Arrival & Marina Cruise',
+        description: 'Check into your hotel and enjoy a luxurious Dubai Marina dinner cruise.'
       },
       {
         day: 2,
-        title: 'Burj Khalifa & Dubai Mall',
-        description: 'Visit Burj Khalifa and shopping at Dubai Mall.'
+        title: 'Burj Khalifa Experience',
+        description: 'Visit Burj Khalifa, Dubai Mall, and watch the Dubai Fountain show.'
       },
       {
         day: 3,
-        title: 'Desert Safari',
-        description: 'Exciting desert safari with dinner and entertainment.'
+        title: 'Desert Safari Adventure',
+        description: 'Experience dune bashing, camel rides, and a traditional Arabian dinner.'
       },
       {
         day: 4,
         title: 'Palm Jumeirah & Atlantis',
-        description: 'Explore Palm Jumeirah and Atlantis Aquaventure.'
+        description: 'Explore Palm Jumeirah, Atlantis Resort, and Aquaventure Waterpark.'
       },
       {
         day: 5,
-        title: 'Departure',
-        description: 'Last minute shopping and departure.'
+        title: 'Global Village & Departure',
+        description: 'Visit Global Village or Miracle Garden before airport transfer.'
       }
     ],
     bestFor: ['LUXURY', 'ADVENTURE', 'SHOPPING', 'FAMILY'],
@@ -231,29 +231,29 @@ export const tourPackages: TourPackage[] = [
     destination: 'Hong Kong',
     duration: '4 Days / 3 Nights',
     price: 30000,
-    image: GreeceCard,
+    image: HongKongCard,
     rating: 4.7,
     overview: 'Discover the vibrant city of Hong Kong. From skyline views to cultural experiences, enjoy this dynamic destination.',
     journeyPlan: [
       {
         day: 1,
         title: 'Arrival & Victoria Harbour',
-        description: 'Arrive in Hong Kong and evening harbour cruise.'
+        description: 'Arrive in Hong Kong and enjoy the Symphony of Lights at Victoria Harbour.'
       },
       {
         day: 2,
-        title: 'Peak Tram & Markets',
-        description: 'Visit Victoria Peak and local markets.'
+        title: 'Victoria Peak & City Tour',
+        description: 'Ride the Peak Tram and enjoy panoramic city views from Victoria Peak.'
       },
       {
         day: 3,
-        title: 'Disneyland Hong Kong',
-        description: 'Full day at Hong Kong Disneyland.'
+        title: 'Hong Kong Disneyland',
+        description: 'Spend a magical day exploring Hong Kong Disneyland.'
       },
       {
         day: 4,
-        title: 'Departure',
-        description: 'Last minute shopping and departure.'
+        title: 'Markets & Departure',
+        description: 'Visit Temple Street Night Market and transfer to the airport.'
       }
     ],
     bestFor: ['FAMILY', 'SHOPPING', 'CITY TOUR', 'ENTERTAINMENT'],
