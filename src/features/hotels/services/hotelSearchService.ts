@@ -207,7 +207,10 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             rateComments: '',
             checkInTime: '',
             checkOutTime: '',
-            altDeal: hotel.altDeal
+            altDeal: hotel.altDeal,
+            // Carry TripJack session correlationId so Pricing reuses the same Listing session
+            correlationId: hotel.rawPayload?._correlationId || hotel.correlationId || '',
+            rawPayload: hotel.rawPayload || null,
           };
         });
 
@@ -392,22 +395,23 @@ export const getHotelProducts = async (
     correlationId?: string;
   },
 ): Promise<HotelProductResponse> => {
+  const cleanHid = propertyId.replace('TJ:', '').replace('RG:', '').trim();
   const payload = {
-    PropertyId: propertyId,
+    hid: cleanHid,
+    PropertyCode: params.PropertyCode,
+    BrandCode: params.BrandCode,
     destinationCode: params.destinationCode,
     correlationId: params.correlationId,
-    ...params,
-    Rooms: params.Rooms.map((room) => ({
-      NumberOfRoom: room.numberOfRoom || 1,
+    checkin: params.checkin,
+    checkout: params.checkout,
+    rooms: params.Rooms.map((room) => ({
       adults: room.adults,
       children: room.children,
-      paxes: room.children > 0
-        ? (room.childrenAges || []).map(age => ({ type: 'Child', age }))
-        : []
+      childAge: room.children > 0 ? (room.childrenAges || []) : undefined,
     })),
-    Currency: 'INR',
+    currency: 'INR',
   };
-  console.log('Sending RateGain Products Payload:', JSON.stringify(payload, null, 2));
+  console.log('[getHotelProducts] Sending pricing payload:', JSON.stringify(payload, null, 2));
 
   const maxRetries = 2;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {

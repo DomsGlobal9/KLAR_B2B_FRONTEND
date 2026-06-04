@@ -389,7 +389,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   const handleBookNow = async (): Promise<void> => {
-    
+
     if (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) {
       let departurePriceId: string | null = sessionStorage.getItem('selectedDepartureFareId');
       let returnPriceId: string | null = sessionStorage.getItem('selectedReturnFareId');
@@ -431,7 +431,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             sessionStorage.removeItem(key);
           }
         });
-        
+
         sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewResponse.data));
         sessionStorage.setItem('bookingId', reviewResponse.data?.mappedData?.bookingId);
         sessionStorage.setItem("ancillarySessionId", reviewResponse.data?.sessionId);
@@ -515,6 +515,18 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       return selectedOnwardFlight.price + selectedReturnFlight.price;
     }
     return 0;
+  };
+
+  const handleCancelSelection = () => {
+    if (flightType === 'domestic') {
+      setSelectedOnwardFlight(null);
+      setSelectedReturnFlight(null);
+
+      sessionStorage.removeItem('selectedDepartureFareId');
+      sessionStorage.removeItem('selectedReturnFareId');
+    } else {
+      setSelectedRoundTrip(null);
+    }
   };
 
   return (
@@ -702,20 +714,31 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 </p>
                 <p className="text-xs text-gray-500">Includes taxes and fees</p>
               </div>
-              <button
-                onClick={handleBookNow}
-                disabled={isBooking}
-                className={`px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition-all ${isBooking ? 'opacity-75 cursor-not-allowed' : ''}`}
-              >
-                {isBooking ? (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-5 h-5 text-white animate-spin" />
-                    <span>Processing...</span>
-                  </div>
-                ) : (
-                  'Book Now'
-                )}
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleCancelSelection}
+                  disabled={isBooking}
+                  className="px-8 py-3 bg-gray-200 text-gray-700 font-bold rounded-lg shadow-lg hover:bg-gray-300 transition-all"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={handleBookNow}
+                  disabled={isBooking}
+                  className={`px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition-all ${isBooking ? 'opacity-75 cursor-not-allowed' : ''
+                    }`}
+                >
+                  {isBooking ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                      <span>Processing...</span>
+                    </div>
+                  ) : (
+                    'Book Now'
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}

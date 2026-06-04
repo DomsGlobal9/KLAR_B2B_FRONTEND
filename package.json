@@ -13,7 +13,7 @@
     "clean": "rmdir /s /q node_modules 2>nul & rmdir /s /q dist 2>nul & rmdir /s /q .cache 2>nul & echo Cleaned successfully",
     "pm2:start": "pm2 start npm --name \"klar-b2b-frontend\" -- run preview --port=5009",
     "pm2:stop": "pm2 stop klar-b2b-frontend",
-    "pm2:restart": "npm run clean && npm i && npm run build && pm2 restart klar-b2b-frontend",
+    "pm2:restart": "pm2 stop klar-b2b-frontend && npm run build && pm2 restart klar-b2b-frontend",
     "pm2:delete": "pm2 delete klar-b2b-frontend",
     "pm2:logs": "pm2 logs klar-b2b-frontend",
     "pm2:status": "pm2 status",

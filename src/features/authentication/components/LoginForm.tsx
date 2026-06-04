@@ -1,4 +1,3 @@
-// src/features/authentication/components/Login.tsx
 import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff, Phone, Smartphone, CheckCircle, User, ArrowLeft } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
@@ -32,7 +31,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useAppDispatch();
-  const { isLoading, isError, isSuccess, message, user, token } = useAppSelector(
+  const { isError, isSuccess, message, user, token } = useAppSelector(
     (state: RootState) => state.auth,
   );
 
@@ -475,6 +474,13 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
     if (password.length < 6) {
       setError('Password must be at least 6 characters');
       return;
@@ -826,6 +832,22 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       setRememberMe(true);
     }
   }, []);
+
+  // Reset to login form
+  const handleBackToLogin = () => {
+    setShowOtpInput(false);
+    setOtp('');
+    setError('');
+  };
+
+  // Resend OTP
+  const handleResendOtp = async () => {
+    if (!email || !password) {
+      setError('Email and password are required');
+      return;
+    }
+    await sendOtp(email, password);
+  };
 
   return (
     <div className="min-h-screen flex">

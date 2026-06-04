@@ -34,6 +34,8 @@ const MapUpdater = ({ center }: { center: [number, number] }) => {
 };
 
 const HotelMapModal: React.FC<HotelMapModalProps> = ({ hotels, isOpen, onClose }) => {
+  const navigate = useNavigate();
+
   if (!isOpen) return null;
 
   // Filter out hotels without valid lat/lng and convert to numbers
@@ -43,8 +45,6 @@ const HotelMapModal: React.FC<HotelMapModalProps> = ({ hotels, isOpen, onClose }
   const defaultCenter: [number, number] = mappableHotels.length > 0 && mappableHotels[0]?.latitude && mappableHotels[0]?.longitude
     ? [Number(mappableHotels[0].latitude), Number(mappableHotels[0].longitude)]
     : [48.8566, 2.3522];
-
-  const navigate = useNavigate();
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] bg-black/40 backdrop-blur-md flex items-center justify-center animate-in fade-in duration-300">

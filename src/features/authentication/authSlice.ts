@@ -35,13 +35,19 @@ interface B2CGoogleAuthData {
 const initialState: AuthState = {
   user: null,
   token: null,
+  token: null,
   isLoading: false,
   isError: false,
   isSuccess: false,
   message: '',
   loginResult: null,
+  signupData: null,
+  otpRequestId: null,
 };
 
+/**
+ * ============= LOGIN THUNKS =============
+ */
 export const login = createAsyncThunk(
   "auth/login",
   async (data: { email: string; password: string }, thunkAPI) => {
@@ -97,7 +103,7 @@ export const b2cGoogleLogin = createAsyncThunk(
   "auth/b2cGoogleLogin",
   async (data: B2CGoogleAuthData, thunkAPI) => {
     console.log('🟣 Step 1: b2cGoogleLogin THUNK called');
-    
+
     try {
       console.log('🟣 Step 2: Calling API b2cGoogleAuth...');
       const response = await b2cGoogleAuth(data);
@@ -122,6 +128,8 @@ const authSlice = createSlice({
       state.loginResult = null;
       state.isSuccess = false;
       state.isError = false;
+      state.otpRequestId = null;
+      state.signupData = null;
     },
     clearLoginResult: (state) => {
       state.loginResult = null;
@@ -130,6 +138,15 @@ const authSlice = createSlice({
       state.isError = false;
       state.isSuccess = false;
       state.message = "";
+    },
+    clearOTPRequest: (state) => {
+      state.otpRequestId = null;
+    },
+    setSignupData: (state, action) => {
+      state.signupData = action.payload;
+    },
+    clearSignupData: (state) => {
+      state.signupData = null;
     },
   },
   extraReducers: (builder) => {
@@ -249,17 +266,17 @@ const authSlice = createSlice({
       .addCase(b2cGoogleLogin.fulfilled, (state, action) => {
         console.log('✅ Google login FULFILLED');
         console.log('✅ Full action payload:', action.payload);
-        
+
         state.isLoading = false;
         state.isSuccess = true;
-        
+
         // Extract token and user from your API response structure
         const token = action.payload?.data?.token;
         const user = action.payload?.data?.user;
-        
+
         console.log('✅ Extracted token:', token);
         console.log('✅ Extracted user:', user);
-        
+
         if (token) {
           state.token = token;
           state.user = user || {
@@ -270,12 +287,12 @@ const authSlice = createSlice({
             status: user?.status || 'ACTIVE',
             verificationStatus: user?.verificationStatus || 'APPROVED'
           };
-          
+
           console.log('✅ State updated with user:', state.user);
         } else {
           console.log('❌ No token found in response');
         }
-        
+
         state.loginResult = action.payload;
         state.message = action.payload?.message || "Google login successful";
       })
@@ -292,5 +309,12 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearLoginResult, clearMessages } = authSlice.actions;
+export const {
+  logout,
+  clearLoginResult,
+  clearMessages,
+  clearOTPRequest,
+  setSignupData,
+  clearSignupData
+} = authSlice.actions;
 export default authSlice.reducer;

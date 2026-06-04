@@ -1,4 +1,3 @@
-// src/features/authentication/authService.ts
 import axios from 'axios';
 import { b2bLogin, B2BLoginPayload, B2BAuthResponse, b2cRegister } from '../../api/auth.api';
 
@@ -9,7 +8,9 @@ export const loginUser = async (data: { email: string; password: string }) => {
   return response.data;
 };
 
-// New B2B login service
+/**
+ * B2B login service (password validation only)
+ */
 export const b2bLoginUser = async (data: B2BLoginPayload): Promise<B2BAuthResponse> => {
   try {
     const response = await b2bLogin(data);

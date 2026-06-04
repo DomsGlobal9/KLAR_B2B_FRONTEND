@@ -27,7 +27,7 @@ export default function DashboardSearchCard({
 }: DashboardSearchCardProps) {
   return (
     <div
-      className="relative z-20 mx-auto w-full md:max-w-[791px] flex flex-col backdrop-blur-md"
+      className="relative z-20 mx-auto w-full flex flex-col backdrop-blur-md md:max-w-5xl"
       style={{
         minHeight: '150px',
         maxWidth: '1100px',
@@ -39,6 +39,8 @@ export default function DashboardSearchCard({
         borderTop: '0.8px solid #FFFFFF4D',
         borderColor: 'rgba(255,255,255,0.2)',
         boxShadow: '0px 15.99px 47.96px 0px #0000004D',
+        transform: 'translateY(-20px)',
+        transition: 'transform 0.3s ease-in-out',
         transform: 'translateY(-20px)',
         transition: 'transform 0.3s ease-in-out',
       }}
@@ -62,8 +64,8 @@ export default function DashboardSearchCard({
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                  ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
-                  : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
+                ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
+                : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
                 }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-black'}`} />

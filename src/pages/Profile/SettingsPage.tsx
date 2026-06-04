@@ -4,9 +4,10 @@ import BusinessDetailsForm from '../../components/ProfileComponents/settings/Bus
 import KYCSection from '../../components/ProfileComponents/settings/KYCSection';
 import NotificationsForm from '../../components/ProfileComponents/settings/NotificationsForm';
 import SecurityForm from '../../components/ProfileComponents/settings/SecurityForm';
-import { User, Briefcase, FileText, Bell, Lock } from 'lucide-react';
+import { User, Briefcase, FileText, Bell, Lock, Users } from 'lucide-react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import RMPage from '@/components/ProfileComponents/RM/RmManagementPage';
 
 const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('profile');
@@ -28,6 +29,8 @@ const SettingsPage: React.FC = () => {
         return <BusinessDetailsForm />;
       case 'kyc':
         return <KYCSection />;
+      case 'rm':
+        return <RMPage />;
       case 'notifications':
         return <NotificationsForm />;
       case 'security':
@@ -58,7 +61,7 @@ const SettingsPage: React.FC = () => {
           </div>
           {/* Title Section */}
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Settings</h1>
-          <p className="text-base text-gray-500">Account, business, and security</p>
+          <p className="text-base text-gray-500">Account, business, security & team management</p>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-12">
@@ -74,8 +77,8 @@ const SettingsPage: React.FC = () => {
                     borderRadius: '21.56px',
                   }}
                   className={`flex items-center gap-3 px-6 text-sm font-medium transition-all ${activeTab === tab.id
-                      ? 'bg-black text-white shadow-lg'
-                      : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                    ? 'bg-black text-white shadow-lg'
+                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
                     }`}
                 >
                   <tab.icon size={18} />
@@ -85,8 +88,10 @@ const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Content Area */}
-          <div className="flex-1 max-w-3xl">{renderContent()}</div>
+          {/* Content Area - Wider for RM table */}
+          <div className={`flex-1 ${activeTab === 'rm' ? 'max-w-6xl' : 'max-w-3xl'}`}>
+            {renderContent()}
+          </div>
         </div>
       </div>
     </div>

@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle } from 'react-icons/fa';
+import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle, FaCheckCircle, FaFileContract, FaKey, FaMoneyBillWave, FaExclamationTriangle, FaPrint, FaDownload } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import Footer from '@/components/layout/Footer';
 import { getFlightBookings, getFlightBookingsByBookingId, validateBooking } from '../../api/flightService.api';
-import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDetails } from '../../features/hotels/services/hotelBookingService';
+import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDetails, getCancelCharges, confirmBooking } from '../../features/hotels/services/hotelBookingService';
 import BookingCard from './bookingComponent/BookingCard';
 import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
 import HoldConfirmationDetailsModal from './bookingComponent/HoldConfirmationDetailsModal';
 import InsuranceBookingsPage from '../Insurance/InsuranceBookingsPage'; // Added insurance import
+
+import HotelVoucher from './printable/HotelVoucher';
+
+import CancellationInvoice from './printable/CancellationInvoice';
 
 // ============================================
 // HOTEL TYPES & HELPER FUNCTIONS
@@ -48,6 +52,7 @@ const hotelStatusConfig: Record<string, { bg: string; text: string; dot: string;
   CONFIRMED: { bg: 'bg-green-50', text: 'text-green-700', dot: 'bg-green-500', label: 'Confirmed' },
   CANCELLED: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500', label: 'Cancelled' },
   PENDING: { bg: 'bg-yellow-50', text: 'text-yellow-700', dot: 'bg-yellow-500', label: 'Pending' },
+  HELD: { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500', label: 'On Hold' },
   FAILED: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Failed' },
 };
 
@@ -73,16 +78,138 @@ const getEffectiveHotelStatus = (booking: HotelBooking) => {
   return hotelStatusConfig[booking.status] || hotelStatusConfig.PENDING || { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Unknown' };
 };
 
-const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void }) => {
+const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onPrint }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; onPrint: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
+  const getTjData = (b: any) => {
+    let tjName = null, tjImg = null;
+    try {
+      let tjInfo = b.tripJackResponse?.itemInfos?.HOTEL || b.tripJackResponse?.body?.itemInfos?.HOTEL || b.tripJackRequest?.itemInfos?.HOTEL;
+      if (!tjInfo && typeof b.tripJackResponse === 'string') {
+        try { const p = JSON.parse(b.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+      if (tjInfo?.hInfo) {
+        tjName = tjInfo.hInfo.name;
+        tjImg = tjInfo.hInfo.img || (tjInfo.hInfo.images?.[0]?.links?.['1000px']?.href) || tjInfo.hInfo.images?.[0]?.url || tjInfo.hInfo.images?.[0];
+      }
+    } catch(e) {}
+    return { tjName, tjImg };
+  };
+
+  const { tjName, tjImg } = getTjData(booking);
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
   const roomType = (booking as any).roomType || booking.rateGainResponse?.body?.roomType || booking.rooms?.[0]?.roomType || 'Standard Room';
 
-  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
 
-  const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
+  // Dynamic Room and Guest Calculation (Fallback for older bookings missing `rooms` array)
+  let roomCount = booking.rooms?.length;
+  let paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0);
+
+  // Dynamic Check-in/Check-out Times
+  const getHotelTimes = () => {
+    let inTime = '2:00 PM';
+    let outTime = '12:00 PM';
+
+    try {
+      const bAny = booking as any;
+      let tjInfo = bAny.tripJackResponse?.itemInfos?.HOTEL ||
+        bAny.tripJackResponse?.body?.itemInfos?.HOTEL ||
+        bAny.tripJackRequest?.itemInfos?.HOTEL;
+
+      if (!tjInfo && typeof bAny.tripJackResponse === 'string') {
+        try { const p = JSON.parse(bAny.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+
+      let rgIn = bAny.rateGainResponse?.body?.checkInTime;
+      let rgOut = bAny.rateGainResponse?.body?.checkOutTime;
+
+      if (!rgIn && typeof bAny.rateGainResponse === 'string') {
+        try { const p = JSON.parse(bAny.rateGainResponse); rgIn = p?.body?.checkInTime || p?.checkInTime; rgOut = p?.body?.checkOutTime || p?.checkOutTime; } catch (e) { }
+      }
+
+      if (tjInfo?.hInfo) {
+        if (tjInfo.hInfo.pt) { // TripJack v2
+          let pt = tjInfo.hInfo.pt;
+          inTime = pt.includes('|') ? pt.split('|')[0] : pt;
+          outTime = pt.includes('|') ? pt.split('|')[1] : '12:00 PM';
+        } else if (tjInfo.hInfo.checkInTime || tjInfo.hInfo.checkOutTime) { // TripJack v3
+          const tjIn = tjInfo.hInfo.checkInTime;
+          const tjOut = tjInfo.hInfo.checkOutTime;
+          inTime = typeof tjIn === 'object' && tjIn !== null ? (tjIn.beginTime || tjIn.time || '2:00 PM') : tjIn;
+          outTime = typeof tjOut === 'object' && tjOut !== null ? (tjOut.beginTime || tjOut.time || '12:00 PM') : (tjOut || '12:00 PM');
+        }
+      } else if (rgIn || rgOut) { // RateGain
+        inTime = typeof rgIn === 'object' && rgIn !== null ? (rgIn.beginTime || rgIn.time || '2:00 PM') : rgIn;
+        outTime = typeof rgOut === 'object' && rgOut !== null ? (rgOut.beginTime || rgOut.time || '12:00 PM') : (rgOut || '12:00 PM');
+      } else if (bAny.checkInTime || bAny.checkOutTime) { // DB Top-level fallback
+        const dbIn = bAny.checkInTime;
+        const dbOut = bAny.checkOutTime;
+        inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : (dbIn || inTime);
+        outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : (dbOut || outTime);
+      }
+    } catch (e) { }
+
+    const formatTimeStr = (t: string) => {
+      const clean = t.trim();
+      if (/^\d{1,2}:\d{2}$/.test(clean)) {
+        const [h, m] = clean.split(':');
+        const hour = parseInt(h, 10);
+        return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
+      }
+      return clean;
+    };
+
+    return { in: formatTimeStr(inTime), out: formatTimeStr(outTime) };
+  };
+  const times = getHotelTimes();
+
+  if (!roomCount || !paxCount) {
+    const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
+    const rgRooms = booking.rateGainRequest?.BookReservation?.RoomSelection || booking.rateGainRequest?.RoomSelection;
+
+    if (tjRooms && Array.isArray(tjRooms)) {
+      roomCount = tjRooms.length;
+      paxCount = tjRooms.reduce((acc: number, r: any) => acc + (r.travellerInfo?.length || 2), 0);
+    } else if (rgRooms && Array.isArray(rgRooms)) {
+      roomCount = rgRooms.length;
+      paxCount = rgRooms.reduce((acc: number, r: any) => acc + (r.Guest?.length || 2), 0);
+    } else {
+      roomCount = 1;
+      paxCount = 2;
+    }
+  }
+
+  // Extract rooms for dynamic card display
+  const displayRooms = React.useMemo(() => {
+    if (booking.rooms && booking.rooms.length > 0) {
+      return booking.rooms;
+    }
+
+    const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
+    const rgRooms = booking.rateGainRequest?.BookReservation?.RoomSelection || booking.rateGainRequest?.RoomSelection;
+
+    if (tjRooms && Array.isArray(tjRooms)) {
+      return tjRooms.map((room: any) => ({
+        roomType: (booking as any).tripJackRequest?.roomName || (booking as any).roomType || 'Standard Room',
+        guests: room.travellerInfo?.length || 2,
+        price: ((booking.totalAmount || 0) / tjRooms.length)
+      }));
+    } else if (rgRooms && Array.isArray(rgRooms)) {
+      return rgRooms.map((room: any) => ({
+        roomType: booking.rateGainRequest?.BookReservation?.roomType || (booking as any).roomType || 'Standard Room',
+        guests: room.Guest?.length || 2,
+        price: ((booking.totalAmount || 0) / rgRooms.length)
+      }));
+    }
+
+    return [{
+      roomType: 'Standard Room',
+      guests: 2,
+      price: booking.totalAmount || 0
+    }];
+  }, [booking]);
 
   return (
     <div className="bg-white rounded-2xl shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-all duration-300 flex flex-col h-full border border-gray-100 overflow-hidden group">
@@ -117,29 +244,39 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
 
       <div className="p-5 flex-1 flex flex-col bg-white overflow-hidden relative">
         <div className="flex justify-between items-start mb-4">
-          <div className="space-y-1">
-            <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase">Primary Guest</p>
-            <p className="text-sm font-bold text-gray-900 capitalize truncate max-w-[140px]">
-              {booking.guestName || 'Not Specified'}
-            </p>
-          </div>
-          <div className="text-right space-y-1">
-            <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase">Details</p>
-            <p className="text-sm text-gray-700 font-bold">{booking.rooms?.length || 1} Room • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
+          <div className="space-y-1 w-full">
+            <div className="flex justify-between items-center w-full">
+              <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase">Primary Guest</p>
+              <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase">Details</p>
+            </div>
+            <div className="flex justify-between items-center w-full">
+              <p className="text-sm font-bold text-gray-900 capitalize truncate max-w-[140px]">
+                {booking.guestName || 'Not Specified'}
+              </p>
+              <p className="text-sm text-gray-700 font-bold">{roomCount} {roomCount === 1 ? 'Room' : 'Rooms'} • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
+            </div>
+
+            {/* Removed dynamic rooms list from card to simplify UI */}
           </div>
         </div>
 
         <div className="bg-gray-50 rounded-xl p-3 mb-5 border border-gray-100 flex items-center justify-between shadow-inner">
-          <div className="text-center w-[45%]">
+          <div className="text-center w-[45%] flex flex-col items-center">
             <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-in</p>
             <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkIn)}</p>
+            <div className="flex items-center gap-1 mt-1 text-[10px] text-gray-500 font-semibold bg-white px-2 py-0.5 rounded-full border border-gray-200 shadow-sm">
+              <span>🕒</span> {times.in}
+            </div>
           </div>
           <div className="w-[10%] flex justify-center">
             <div className="h-[2px] w-4 bg-gray-300 rounded-full"></div>
           </div>
-          <div className="text-center w-[45%]">
+          <div className="text-center w-[45%] flex flex-col items-center">
             <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-out</p>
             <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkOut)}</p>
+            <div className="flex items-center gap-1 mt-1 text-[10px] text-gray-500 font-semibold bg-white px-2 py-0.5 rounded-full border border-gray-200 shadow-sm">
+              <span>🕒</span> {times.out}
+            </div>
           </div>
         </div>
 
@@ -161,11 +298,38 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
             </button>
             {booking.status === 'CONFIRMED' && (
               <button
+                onClick={() => onPrint(booking)}
+                className="flex justify-center items-center p-2.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(16,185,129,0.2)]"
+                title="Download Voucher"
+              >
+                <FaPrint size={18} />
+              </button>
+            )}
+            {booking.status === 'CANCELLED' && (
+              <button
+                onClick={() => onPrint(booking)}
+                className="flex justify-center items-center p-2.5 text-gray-700 bg-gray-100 hover:bg-gray-800 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(55,65,81,0.2)]"
+                title="Download Invoice"
+              >
+                <FaPrint size={18} />
+              </button>
+            )}
+            {booking.status === 'CONFIRMED' && (
+              <button
                 onClick={() => onCancel(booking)}
                 className="flex justify-center items-center p-2.5 text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(220,38,38,0.2)]"
                 title="Cancel Booking"
               >
                 <FaTimesCircle size={18} />
+              </button>
+            )}
+            {booking.status === 'HELD' && (
+              <button
+                onClick={() => onConfirmHold(booking)}
+                className="flex justify-center items-center p-2.5 text-orange-600 bg-orange-50 hover:bg-orange-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(234,88,12,0.2)]"
+                title="Confirm Hold Booking"
+              >
+                <FaCheckCircle size={18} />
               </button>
             )}
           </div>
@@ -178,13 +342,63 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails }: { booking: Hotel
 // ============================================
 // HOTEL BOOKING DETAILS MODAL
 // ============================================
-const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void }) => {
+const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
-  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const getTjData = (b: any) => {
+    let tjName = null, tjImg = null;
+    try {
+      let tjInfo = b.tripJackResponse?.itemInfos?.HOTEL || b.tripJackResponse?.body?.itemInfos?.HOTEL || b.tripJackRequest?.itemInfos?.HOTEL;
+      if (!tjInfo && typeof b.tripJackResponse === 'string') {
+        try { const p = JSON.parse(b.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+      if (tjInfo?.hInfo) {
+        tjName = tjInfo.hInfo.name;
+        tjImg = tjInfo.hInfo.img || (tjInfo.hInfo.images?.[0]?.links?.['1000px']?.href) || tjInfo.hInfo.images?.[0]?.url || tjInfo.hInfo.images?.[0];
+      }
+    } catch(e) {}
+    return { tjName, tjImg };
+  };
+
+  const { tjName, tjImg } = getTjData(booking);
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
-  const paxCount = booking.rooms?.reduce((acc, r) => acc + (r.guests || 2), 0) || 2;
+  // Dynamic Room Extraction for UI
+  const displayRooms = React.useMemo(() => {
+    if (booking.rooms && booking.rooms.length > 0) {
+      return booking.rooms;
+    }
+
+    // Fallback for older bookings
+    const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
+    const rgRooms = booking.rateGainRequest?.BookReservation?.RoomSelection || booking.rateGainRequest?.RoomSelection;
+
+    if (tjRooms && Array.isArray(tjRooms)) {
+      return tjRooms.map((room: any) => ({
+        roomType: (booking as any).tripJackRequest?.roomName || (booking as any).roomType || 'Standard Room',
+        guests: room.travellerInfo?.length || 2,
+        price: ((booking.totalAmount || 0) / tjRooms.length)
+      }));
+    } else if (rgRooms && Array.isArray(rgRooms)) {
+      return rgRooms.map((room: any) => ({
+        roomType: booking.rateGainRequest?.BookReservation?.roomType || (booking as any).roomType || 'Standard Room',
+        guests: room.Guest?.length || 2,
+        price: ((booking.totalAmount || 0) / rgRooms.length)
+      }));
+    }
+
+    // Ultimate Fallback
+    return [{
+      roomType: 'Standard Room',
+      guests: 2,
+      price: booking.totalAmount || 0
+    }];
+  }, [booking]);
+
+  const roomCount = displayRooms.length;
+  const paxCount = displayRooms.reduce((acc: number, r: any) => acc + (r.guests || 2), 0);
+
   const guestName = booking.guestName || "Primary Guest";
 
   const travelerInfo = booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0] ||
@@ -273,7 +487,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
               <div>
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Primary Guest</p>
                 <p className="font-bold text-gray-900 capitalize">{guestName}</p>
-                <p className="text-xs text-gray-500 mt-1">{booking.rooms?.length || 1} Room • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
+                <p className="text-xs text-gray-500 mt-1">{roomCount} {roomCount === 1 ? 'Room' : 'Rooms'} • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
               </div>
             </div>
 
@@ -334,7 +548,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
               <span className="w-4 h-[1px] bg-gray-300"></span> Rooms Overview
             </h4>
             <div className="grid gap-3">
-              {booking.rooms?.map((room: any, idx: number) => (
+              {displayRooms.map((room: any, idx: number) => (
                 <div key={idx} className="p-4 border border-gray-100 rounded-xl bg-white shadow-sm flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 font-bold text-xs border border-gray-100">
@@ -383,16 +597,255 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel }: { booking: Hot
               </div>
             </div>
           )}
+
+          {/* TripJack Specific Detailed Breakdown */}
+          {(() => {
+            try {
+              const findTjDetails = (obj: any): any => {
+                if (!obj || typeof obj !== 'object') return null;
+                if (obj.itemInfos?.HOTEL) return obj.itemInfos.HOTEL;
+                if (obj.HOTEL?.hInfo) return obj.HOTEL;
+
+                // standard paths first
+                if (obj.tripJackResponse?.itemInfos?.HOTEL) return obj.tripJackResponse.itemInfos.HOTEL;
+                if (obj.tripJackResponse?.body?.itemInfos?.HOTEL) return obj.tripJackResponse.body.itemInfos.HOTEL;
+                if (obj.tripJackRequest?.itemInfos?.HOTEL) return obj.tripJackRequest.itemInfos.HOTEL;
+
+                // try parsing strings
+                if (typeof obj.tripJackResponse === 'string') {
+                  try { const p = JSON.parse(obj.tripJackResponse); if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL; if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL; } catch (e) { }
+                }
+
+                // deep search limited levels to avoid infinite loops
+                for (const key of Object.keys(obj)) {
+                  const val = obj[key];
+                  if (typeof val === 'object' && val !== null) {
+                    if (val.itemInfos?.HOTEL) return val.itemInfos.HOTEL;
+                    if (val.HOTEL?.hInfo) return val.HOTEL;
+                  }
+                }
+                return null;
+              };
+
+              const tjItemInfo = findTjDetails(booking);
+
+              if (!tjItemInfo) return null;
+
+              const rawInst = tjItemInfo.inst || tjItemInfo.hInfo?.inst;
+              const inst = Array.isArray(rawInst) ? rawInst : [];
+
+              const rawOps = tjItemInfo.ops || tjItemInfo.hInfo?.ops;
+              const ops = Array.isArray(rawOps) ? rawOps : [];
+
+              const firstRoomRis = ops?.[0]?.ris?.[0] || tjItemInfo.ops?.[0]?.ris?.[0];
+
+              if (!firstRoomRis && inst.length === 0) return null;
+
+              const rawBenefits = firstRoomRis?.rexb?.BENEFIT?.[0]?.values;
+              const benefits = Array.isArray(rawBenefits) ? rawBenefits : [];
+              const ddt = firstRoomRis?.ddt;
+              const rawPis = firstRoomRis?.pis;
+              const pis = Array.isArray(rawPis) ? rawPis : [];
+              const tfcs = firstRoomRis?.tfcs || firstRoomRis?.fc || {};
+              const tafcs = firstRoomRis?.tafcs || firstRoomRis?.afc || {};
+
+              return (
+                <div className="space-y-6 mt-6 border-t border-gray-100 pt-6">
+                  <h4 className="text-sm font-black text-gray-900 uppercase tracking-widest flex items-center gap-2">
+                    <span className="w-4 h-[2px] bg-blue-600"></span> Detailed Booking Breakdown
+                  </h4>
+
+                  {/* Deadlines & Timings */}
+                  {Boolean(ddt) && (
+                    <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                        🕒
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">Cancellation Deadline (DDT)</p>
+                        <p className="font-bold text-gray-900">{typeof ddt === 'string' || typeof ddt === 'number' ? new Date(ddt).toLocaleString() : String(ddt)}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Taxes & Fares (TFCS/TAFCS) */}
+                  {Object.keys(tfcs).length > 0 && (
+                    <div className="bg-gray-50 border border-gray-100 p-5 rounded-xl">
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Fare Breakdown</p>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="flex justify-between border-b border-gray-200 pb-1">
+                          <span className="text-gray-600">Base Fare (BF)</span>
+                          <span className="font-bold">{Number(tfcs.BF || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between border-b border-gray-200 pb-1">
+                          <span className="text-gray-600">Net Fare (NF)</span>
+                          <span className="font-bold">{Number(tfcs.NF || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between border-b border-gray-200 pb-1">
+                          <span className="text-gray-600">Taxes & Fees (TAF)</span>
+                          <span className="font-bold">{Number(tfcs.TAF || 0).toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between border-b border-gray-200 pb-1 text-blue-700">
+                          <span className="font-bold">Total Fare (TF)</span>
+                          <span className="font-black">{Number(tfcs.TF || 0).toLocaleString()}</span>
+                        </div>
+                      </div>
+                      {tafcs?.TAF && typeof tafcs.TAF === 'object' && (
+                        <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
+                          <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2">Tax Details</p>
+                          <div className="flex flex-wrap gap-2 text-[10px] text-gray-600">
+                            {Object.entries(tafcs.TAF).map(([k, v]) => (
+                              <span key={k} className="bg-white border border-gray-200 px-2 py-0.5 rounded">{String(k)}: {Number(v).toLocaleString()}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Daily Price Information (PIS) */}
+                  {pis.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Daily Pricing (PIS)</p>
+                      <div className="max-h-40 overflow-y-auto custom-scrollbar border border-gray-100 rounded-xl bg-white divide-y divide-gray-50">
+                        {pis.map((dayObj: any, i: number) => (
+                          <div key={i} className="flex justify-between p-3 text-xs">
+                            <span className="font-medium text-gray-600">Day {typeof dayObj?.day === 'object' ? JSON.stringify(dayObj?.day) : String(dayObj?.day || (i + 1))}</span>
+                            <div className="flex gap-4">
+                              <span className="text-gray-500">BF: <strong className="text-gray-800">{Number(dayObj?.fc?.BF || 0).toLocaleString()}</strong></span>
+                              <span className="text-gray-500">TF: <strong className="text-blue-600">{Number(dayObj?.fc?.TF || 0).toLocaleString()}</strong></span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Benefits */}
+                  {benefits.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Included Benefits</p>
+                      <div className="flex flex-wrap gap-2">
+                        {benefits.slice(0, 15).map((ben: any, i: number) => (
+                          <span key={i} className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-[10px] px-2 py-1 rounded-md border border-green-100 font-medium">
+                            <FaCheckCircle size={10} /> {typeof ben === 'object' ? JSON.stringify(ben) : String(ben)}
+                          </span>
+                        ))}
+                        {benefits.length > 15 && (
+                          <span className="inline-flex items-center gap-1 bg-gray-50 text-gray-500 text-[10px] px-2 py-1 rounded-md border border-gray-100 font-medium">
+                            +{benefits.length - 15} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Hotel Instructions (INST) */}
+                  {inst.length > 0 && (
+                    <div className="space-y-4">
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Hotel Policies & Instructions</p>
+                      {inst.map((instruction: any, i: number) => {
+                        if (!instruction) return null;
+                        try {
+                          const parsedMsg = typeof instruction.msg === 'string' ? JSON.parse(instruction.msg) : instruction.msg;
+                          if (!parsedMsg || typeof parsedMsg !== 'object') throw new Error("Not an object");
+
+                          const instType = typeof instruction.type === 'string' ? instruction.type.toUpperCase() : 'INFO';
+                          const displayType = instType.replace(/_/g, ' ');
+
+                          let Icon = FaInfoCircle;
+                          let bgClass = "bg-gray-50 border-gray-100";
+                          let iconColor = "text-gray-500";
+
+                          if (instType === 'POLICIES') { Icon = FaFileContract; bgClass = "bg-purple-50 border-purple-100"; iconColor = "text-purple-600"; }
+                          else if (instType === 'CHECKIN_INSTRUCTIONS') { Icon = FaKey; bgClass = "bg-blue-50 border-blue-100"; iconColor = "text-blue-600"; }
+                          else if (instType === 'FEES') { Icon = FaMoneyBillWave; bgClass = "bg-amber-50 border-amber-100"; iconColor = "text-amber-600"; }
+
+                          return (
+                            <div key={i} className={`p-4 rounded-xl border ${bgClass}`}>
+                              <h5 className={`font-bold ${iconColor} mb-3 flex items-center gap-2 text-sm`}>
+                                <Icon size={14} /> {displayType}
+                              </h5>
+                              <div className="space-y-3">
+                                {Object.entries(parsedMsg).map(([key, val]) => {
+                                  const displayKey = typeof key === 'string' ? key.replace(/_/g, ' ') : String(key);
+                                  const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
+
+                                  // Break long walls of text into bullet points for readability
+                                  const sentences = strVal.length > 150 && strVal.includes('. ')
+                                    ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
+                                    : [strVal];
+
+                                  return (
+                                    <div key={key} className="text-xs">
+                                      <span className="font-bold text-gray-800 capitalize block mb-1">{displayKey}:</span>
+                                      {sentences.length > 1 ? (
+                                        <ul className="list-disc pl-4 space-y-1 text-gray-700">
+                                          {sentences.map((s, sIdx) => <li key={sIdx}>{s}</li>)}
+                                        </ul>
+                                      ) : (
+                                        <span className="text-gray-700">{strVal}</span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        } catch (e) {
+                          return (
+                            <div key={i} className="bg-gray-50 p-4 rounded-xl border border-gray-100 text-xs text-gray-600 flex gap-2 items-start">
+                              <FaExclamationTriangle className="text-amber-500 shrink-0 mt-0.5" />
+                              <div>
+                                <span className="font-bold text-gray-800">{typeof instruction.type === 'string' ? instruction.type : String(instruction.type || 'Info')}:</span>
+                                <p className="mt-1">{typeof instruction.msg === 'object' ? JSON.stringify(instruction.msg) : String(instruction.msg || '')}</p>
+                              </div>
+                            </div>
+                          );
+                        }
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            } catch (fatalErr) {
+              console.error("Fatal error rendering TJ details:", fatalErr);
+              return null;
+            }
+          })()}
         </div>
 
-        <div className="p-5 border-t border-gray-100 bg-white flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl transition-all shadow-sm">Close Dashboard</button>
+        <div className="p-5 border-t border-gray-100 bg-white flex flex-wrap gap-3">
+          <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl transition-all shadow-sm whitespace-nowrap">Close Dashboard</button>
+
+          {(booking.status === 'CONFIRMED' || booking.status === 'HELD') && (
+            <button onClick={() => onCancel(booking)} className="flex-1 py-3.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 whitespace-nowrap">
+              <FaTimesCircle /> Cancel {booking.status === 'HELD' ? 'Hold' : 'Reservation'}
+            </button>
+          )}
+
+          {booking.status === 'HELD' && (
+            <button onClick={() => onConfirmHold(booking)} className="flex-1 py-3.5 px-4 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 whitespace-nowrap">
+              <FaCheckCircle /> Confirm Hold Booking
+            </button>
+          )}
+
           {booking.status === 'CONFIRMED' && (
-            <button onClick={() => onCancel(booking)} className="flex-1 py-3.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-red-600/20 flex items-center justify-center gap-2">
-              <FaTimesCircle /> Cancel Reservation
+            <button onClick={() => window.print()} className="flex-1 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap">
+              Download Voucher
+            </button>
+          )}
+
+          {booking.status === 'CANCELLED' && (
+            <button onClick={() => window.print()} className="flex-1 py-3.5 px-4 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap">
+              Download Invoice
             </button>
           )}
         </div>
+
+        {/* Hidden Printable Components */}
+        <HotelVoucher booking={booking} />
+        {booking.status === 'CANCELLED' && <CancellationInvoice booking={booking} />}
       </div>
     </div>
   );
@@ -416,6 +869,21 @@ const MyBookingsPage = () => {
   const [hotelBookings, setHotelBookings] = useState<HotelBooking[]>([]);
   const [showHotelCancelDialog, setShowHotelCancelDialog] = useState(false);
   const [isHotelCancelling, setIsHotelCancelling] = useState(false);
+  const [hotelCancelCharges, setHotelCancelCharges] = useState<any>(null);
+  const [isLoadingHotelCancelCharges, setIsLoadingHotelCancelCharges] = useState(false);
+  const [hotelCancelError, setHotelCancelError] = useState<string | null>(null);
+
+  const [isConfirmingHold, setIsConfirmingHold] = useState(false);
+  const [printingBooking, setPrintingBooking] = useState<any>(null);
+
+  const handleDirectPrint = (booking: any) => {
+    setPrintingBooking(booking);
+    setTimeout(() => {
+      window.print();
+      // Keep it rendered until print dialog closes, but we can't reliably know when it closes.
+      // So we just leave it in state, it's hidden anyway on screen.
+    }, 150);
+  };
 
   // Main tabs - Added insurance tab
   const mainTabs = [
@@ -603,9 +1071,21 @@ const MyBookingsPage = () => {
     setSelectedBooking(null);
   };
 
-  const handleHotelCancel = (booking: HotelBooking) => {
+  const handleHotelCancel = async (booking: HotelBooking) => {
     setSelectedBooking(booking);
     setShowHotelCancelDialog(true);
+    setHotelCancelCharges(null);
+    setHotelCancelError(null);
+    setIsLoadingHotelCancelCharges(true);
+
+    try {
+      const charges = await getCancelCharges(booking._id);
+      setHotelCancelCharges(charges);
+    } catch (err: any) {
+      setHotelCancelError(err.message || "Failed to fetch cancellation charges");
+    } finally {
+      setIsLoadingHotelCancelCharges(false);
+    }
   };
 
   const handleHotelCancelConfirm = async () => {
@@ -625,7 +1105,11 @@ const MyBookingsPage = () => {
         ));
       } else {
         setHotelBookings(prev => prev.map(b =>
-          b._id === selectedBooking._id ? { ...b, status: 'CANCELLED' } : b
+          b._id === selectedBooking._id ? { 
+            ...b, 
+            status: 'CANCELLED',
+            cancelCharge: res.applicableCharge !== undefined ? res.applicableCharge : (hotelCancelCharges?.applicableCharge !== undefined ? hotelCancelCharges.applicableCharge : b.cancelCharge)
+          } : b
         ));
         alert("Hotel booking cancelled successfully!");
       }
@@ -635,6 +1119,32 @@ const MyBookingsPage = () => {
     } finally {
       setIsHotelCancelling(false);
       setShowHotelCancelDialog(false);
+    }
+  };
+
+  const handleHotelConfirmHold = async (booking: HotelBooking) => {
+    try {
+      setIsConfirmingHold(true);
+      const confirmData = {
+        bookingId: booking.confirmationNumber || booking.reservationId,
+        paymentInfos: [{ amount: booking.totalAmount }] // The exact netAmount is handled securely in the backend, but we provide this structure for TripJack
+      };
+
+      const res: any = await confirmBooking(confirmData);
+
+      if (res && res.status === true) {
+        setHotelBookings(prev => prev.map(b =>
+          b._id === booking._id ? { ...b, status: 'CONFIRMED' } : b
+        ));
+        alert("Hold booking confirmed successfully!");
+      } else {
+        alert(res.description || "Failed to confirm hold booking.");
+      }
+    } catch (err: any) {
+      console.error('Error confirming hold booking:', err);
+      alert(err.message || 'Failed to confirm hold booking');
+    } finally {
+      setIsConfirmingHold(false);
     }
   };
 
@@ -805,6 +1315,8 @@ const MyBookingsPage = () => {
                     booking={booking}
                     onViewDetails={handleViewDetails}
                     onCancel={handleHotelCancel}
+                    onConfirmHold={handleHotelConfirmHold}
+                    onPrint={handleDirectPrint}
                   />
                 ))}
                 {mainTab === 'cab' && (
@@ -895,6 +1407,7 @@ const MyBookingsPage = () => {
           booking={selectedBooking}
           onClose={handleCloseModal}
           onCancel={handleHotelCancel}
+          onConfirmHold={handleHotelConfirmHold}
         />
       )}
 
@@ -910,13 +1423,43 @@ const MyBookingsPage = () => {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2">Cancel Hotel Booking?</h3>
-              <p className="text-gray-500 mb-1 text-sm">You are about to cancel your hotel booking</p>
-              <p className="text-xs text-red-500 mb-6 font-medium">⚠️ This action cannot be undone and may incur charges.</p>
+              <p className="text-gray-500 mb-4 text-sm">You are about to cancel your hotel booking</p>
+
+              {isLoadingHotelCancelCharges ? (
+                <div className="my-4 p-4 bg-gray-50 rounded-lg">
+                  <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-red-600 mb-2"></div>
+                  <p className="text-sm text-gray-600">Calculating cancellation charges...</p>
+                </div>
+              ) : hotelCancelError ? (
+                <div className="my-4 p-4 bg-red-50 border border-red-100 rounded-lg">
+                  <p className="text-sm text-red-600">{hotelCancelError}</p>
+                </div>
+              ) : hotelCancelCharges && hotelCancelCharges.applicableCharge !== undefined ? (
+                <div className="my-4 p-4 bg-orange-50 border border-orange-200 rounded-lg text-left">
+                  <h4 className="text-sm font-bold text-orange-800 mb-2">Cancellation Summary</h4>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm text-gray-600">Total Paid:</span>
+                    <span className="text-sm font-semibold">{selectedBooking.currencyCode} {selectedBooking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm text-red-600 font-medium">Cancellation Fee:</span>
+                    <span className="text-sm text-red-600 font-bold">{hotelCancelCharges.currency || selectedBooking.currencyCode} {hotelCancelCharges.applicableCharge?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="border-t border-orange-200 my-2 pt-2 flex justify-between items-center">
+                    <span className="text-sm font-bold text-gray-900">Estimated Refund:</span>
+                    <span className="text-sm font-bold text-green-600">
+                      {selectedBooking.currencyCode} {Math.max((selectedBooking.totalAmount || 0) - (hotelCancelCharges.applicableCharge || 0), 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+
+              <p className="text-xs text-red-500 mb-6 font-medium">⚠️ This action cannot be undone.</p>
               <div className="flex gap-3 justify-center">
                 <button
                   onClick={handleHotelCancelConfirm}
-                  disabled={isHotelCancelling}
-                  className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isHotelCancelling ? 'bg-red-300 text-white cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
+                  disabled={isHotelCancelling || isLoadingHotelCancelCharges}
+                  className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isHotelCancelling || isLoadingHotelCancelCharges ? 'bg-red-300 text-white cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
                 >
                   {isHotelCancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
                 </button>
@@ -927,6 +1470,15 @@ const MyBookingsPage = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Hidden Printable Components for Direct Card Downloads */}
+      {printingBooking && (
+        <>
+          {printingBooking.status === 'CONFIRMED' && mainTab === 'hotel' && <HotelVoucher booking={printingBooking} />}
+          {printingBooking.status === 'CONFIRMED' && mainTab === 'cab' && <CabVoucher booking={printingBooking} />}
+          {printingBooking.status === 'CANCELLED' && <CancellationInvoice booking={printingBooking} />}
+        </>
       )}
 
       <PackagesFooter />

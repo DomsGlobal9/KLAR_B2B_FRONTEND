@@ -1,6 +1,6 @@
 import API from './api';
 
-// B2B Signup Payload Interface
+// ============= EXISTING INTERFACES =============
 export interface B2BSignupPayload {
   businessName: string;
   businessType: string;
@@ -14,15 +14,14 @@ export interface B2BSignupPayload {
   city: string;
   country: string;
   confirmPassword?: string;
+  confirmPassword?: string;
 }
 
-// B2B Login Payload Interface
 export interface B2BLoginPayload {
   email: string;
   password: string;
 }
 
-// API Response Interfaces
 export interface B2BAuthResponse {
   user: any;
   token: string | null;
@@ -99,7 +98,6 @@ export const b2bSignup = (payload: B2BSignupPayload) => {
   return API.post<B2BAuthResponse>('/user/auth/signup', payload);
 };
 
-// B2B Login API
 export const b2bLogin = (payload: B2BLoginPayload) => {
   return API.post<B2BAuthResponse>('/user/auth/login', {
     ...payload,
