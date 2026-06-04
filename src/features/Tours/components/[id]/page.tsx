@@ -49,14 +49,14 @@ export default function TourPackageDetailPage() {
         </button>
 
         {/* Save and Share Buttons */}
-        <div className="absolute top-6 right-6 flex gap-3">
+        {/* <div className="absolute top-6 right-6 flex gap-3">
           <button className="bg-white/20 backdrop-blur-md rounded-full p-2 hover:bg-white/30 transition-all duration-300">
             <Heart className="h-5 w-5 text-white" />
           </button>
           <button className="bg-white/20 backdrop-blur-md rounded-full p-2 hover:bg-white/30 transition-all duration-300">
             <Share2 className="h-5 w-5 text-white" />
           </button>
-        </div>
+        </div> */}
 
         {/* Hero Content */}
         <div className="absolute bottom-0 left-0 right-0 p-8 text-white">
