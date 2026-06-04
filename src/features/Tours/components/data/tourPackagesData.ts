@@ -1,11 +1,11 @@
 import { TourPackage } from "../../types";
 
 // Import your images
-import maldivesCard from '../../../../../public/images/MaldivesCard.jpg';
+import MaldivesCard from '../../../../../public/images/MaldivesCard.jpg';
 import BaliCard from '../../../../../public/images/BaliCard.jpg';
 import HongKongCard from '../../../../../public/images/HongKongCard.jpg';
-import GreeceCard from '../../../../../public/images/GreeceCard.webp';
-import DubaiCard from '../../../../../public/images/DubaiCard.webp';
+import GreeceCard from '../../../../../public/images/GreeceCard.jpg';
+import DubaiCard from '../../../../../public/images/DubaiCard.png';
 import Paris from '../../../../../public/images/Paris.png';
 
 
@@ -16,7 +16,7 @@ export const tourPackages: TourPackage[] = [
     destination: 'Maldives',
     duration: '4 Days / 3 Nights',
     price: 25000,
-    image: maldivesCard, 
+    image: MaldivesCard, 
     rating: 4.8,
     overview: 'Embark on an unforgettable journey through the stunning landscapes of the Andamans. From pristine beaches to ancient temples, this carefully curated tour blends relaxation, adventure and culture in perfect harmony. Every detail is handled by our experts so you can focus on making memories.',
     journeyPlan: [
