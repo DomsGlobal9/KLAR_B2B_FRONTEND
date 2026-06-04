@@ -408,7 +408,10 @@ export default function FlightsContent() {
         <div className="mb-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {/* Card 1 - Maldives */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white"
+              onClick={() => navigate('/tours-packages/maldives')}
+            >
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Maldives2}
@@ -449,7 +452,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Card 2 - Bali */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white"
+              onClick={() => navigate('/tours-packages/bali')}
+            >
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Bali2}
@@ -490,7 +496,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Card 3 - Phuket */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white"
+              onClick={() => navigate('/tours-packages/phuket')}
+            >
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Phuket}
@@ -531,7 +540,10 @@ export default function FlightsContent() {
             </div>
 
             {/* Card 4 - Greece */}
-            <div className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white">
+            <div
+              className="group rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-white"
+              onClick={() => navigate('/tours-packages/greece')}
+            >
               <div className="relative h-56 overflow-hidden">
                 <img
                   src={Greece2}

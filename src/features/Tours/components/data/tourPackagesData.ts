@@ -7,7 +7,7 @@ import HongKongCard from '../../../../../public/images/HongKongCard.jpeg';
 import GreeceCard from '../../../../../public/images/GreeceCard.jpeg';
 import DubaiCard from '../../../../../public/images/DubaiCard.jpg';
 import ParisCard from '../../../../../public/images/ParisCard.jpg';
-
+import PhuketCard from '../../../../../public/images/PhuketCard.avif';
 
 export const tourPackages: TourPackage[] = [
   {
@@ -261,6 +261,54 @@ export const tourPackages: TourPackage[] = [
       'SKYLINE PENTHOUSE',
       'DISNEYLAND',
       'HARBOUR CRUISE'
+    ]
+  },
+  {
+    id: 'phuket',
+    title: 'Phuket Tropical Escape',
+    destination: 'Phuket, Thailand',
+    duration: '5 Days / 4 Nights',
+    price: 40000,
+    image: PhuketCard, // import your Phuket card image
+    rating: 4.8,
+    overview: 'Experience the tropical paradise of Phuket with its crystal-clear waters, stunning beaches, vibrant nightlife, and luxurious resorts. This package combines relaxation, adventure, and authentic Thai culture for an unforgettable getaway.',
+    journeyPlan: [
+      {
+        day: 1,
+        title: 'Arrival in Phuket',
+        description: 'Arrive in Phuket, check into your beachfront resort, and enjoy a relaxing evening by Patong Beach.'
+      },
+      {
+        day: 2,
+        title: 'Phi Phi Islands Tour',
+        description: 'Take a speedboat excursion to the famous Phi Phi Islands and enjoy snorkeling in turquoise waters.'
+      },
+      {
+        day: 3,
+        title: 'Big Buddha & Old Town',
+        description: 'Visit the iconic Big Buddha, Wat Chalong Temple, and explore the colorful streets of Phuket Old Town.'
+      },
+      {
+        day: 4,
+        title: 'Adventure & Sunset Cruise',
+        description: 'Enjoy water sports, island activities, and a luxury sunset cruise across the Andaman Sea.'
+      },
+      {
+        day: 5,
+        title: 'Shopping & Departure',
+        description: 'Visit local markets for souvenirs before transferring to the airport.'
+      }
+    ],
+    bestFor: [
+      'BEACH LOVERS',
+      'FAMILY',
+      'ADVENTURE',
+      'HONEYMOON'
+    ],
+    highlights: [
+      'PHI PHI ISLAND TOUR',
+      'LUXURY BEACH RESORTS',
+      'SUNSET CRUISE'
     ]
   }
 ];
