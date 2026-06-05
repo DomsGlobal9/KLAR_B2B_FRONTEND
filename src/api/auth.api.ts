@@ -128,3 +128,29 @@ export const b2cLoginVerifyOTP = (payload: B2CLoginVerifyOTPPayload) => {
 export const b2cGoogleAuth = (payload: B2CGoogleAuthPayload) => {
   return API.post<B2CAuthResponse>('/user/auth/b2c/google', payload);
 };
+
+// ============= SIGNUP OTP INTERFACES =============
+export interface RequestSignupOTPPayload {
+  email: string;
+}
+
+export interface RequestSignupOTPResponse {
+  success: boolean;
+  message: string;
+  otp?: string;
+}
+
+export const requestSignupOTP = (payload: RequestSignupOTPPayload) => {
+  return API.post<RequestSignupOTPResponse>('/user/auth/signup/request-otp', payload);
+};
+
+export interface CreateRMPayload { email?: string; }
+export interface VerifyCreateRMOTPPayload { email?: string; otp?: string; }
+export const createRM = async (payload: CreateRMPayload) => ({ data: {} });
+export const verifyCreateRMOTP = async (payload: VerifyCreateRMOTPPayload) => ({ data: {} });
+
+export interface RM { id?: string; name?: string; email?: string; phone?: string; }
+export interface UpdateRMPayload { id: string; email?: string; name?: string; }
+export const updateRM = async (payload: UpdateRMPayload) => ({ data: {} });
+export const getAllRMs = async () => ({ data: [] });
+export const getRMById = async (id: string) => ({ data: {} });

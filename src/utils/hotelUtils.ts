@@ -40,10 +40,21 @@ export const formatRateComments = (comments: string | null | undefined): string[
  * Formats a given Hotel image filename or partial path into a fully qualified image URL.
  * RateGain/Hotelbeds returns partial identifiers like "014216a_hb_f_003.jpg".
  */
-export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
+export const formatHotelImageUrl = (imagePath: any): string => {
   if (!imagePath) return '';
+
+  // Handle TripJack object format { links: { Standard: { href: "..." } } }
+  if (typeof imagePath === 'object') {
+    if (imagePath.links) {
+      const firstLink = Object.values(imagePath.links)[0] as any;
+      if (firstLink?.href) return firstLink.href;
+    }
+    if (imagePath.url) return imagePath.url;
+    return '';
+  }
+
   // If it's a full URL, return as is
-  if (imagePath.startsWith('http')) return imagePath;
+  if (typeof imagePath === 'string' && imagePath.startsWith('http')) return imagePath;
 
   // If it's a TripJack property ID (e.g., "TJ:123" or just numeric), it's not an image URL
   if (imagePath.startsWith('TJ:') || /^\d+$/.test(imagePath)) return '';

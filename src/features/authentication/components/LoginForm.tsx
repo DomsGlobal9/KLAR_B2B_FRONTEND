@@ -474,12 +474,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
-    // Email format validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setError('Please enter a valid email address');
-      return;
-    }
+
 
     if (password.length < 6) {
       setError('Password must be at least 6 characters');
@@ -834,7 +829,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   }, []);
 
   // Reset to login form
-  const handleBackToLogin = () => {
+  const handleBackToLoginFromOtp = () => {
     setShowOtpInput(false);
     setOtp('');
     setError('');

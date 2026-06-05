@@ -35,7 +35,6 @@ interface B2CGoogleAuthData {
 const initialState: AuthState = {
   user: null,
   token: null,
-  token: null,
   isLoading: false,
   isError: false,
   isSuccess: false,

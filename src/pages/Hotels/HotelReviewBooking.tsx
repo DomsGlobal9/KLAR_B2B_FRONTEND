@@ -9,7 +9,8 @@ import {
   FaCheckCircle,
   FaInfoCircle,
   FaUserCircle,
-  FaLock
+  FaLock,
+  FaBed
 } from 'react-icons/fa';
 import { CheckCircle2, X, Clock } from 'lucide-react';
 
@@ -29,6 +30,7 @@ import { formatRateComments, calculateNights } from '@/utils/hotelUtils';
 import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
+import { initiateRazorpayPayment } from '@/api/razorpay.api';
 import { getMyMarkups } from '@/api/markup.api';
 
 const convertToINR = (amount: number, currency: string = 'INR'): number => {
@@ -209,7 +211,7 @@ const HotelReviewBooking = () => {
     companyAddress: '',
   });
 
-  const [selectedPayment, setSelectedPayment] = useState('wallet');
+  const [selectedPayment, setSelectedPayment] = useState('razorpay');
   const [dynamicRateComments, setDynamicRateComments] = useState<string>('');
   const [freshTotalNet, setFreshTotalNet] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(900); // Default 15 mins
@@ -1037,6 +1039,23 @@ const HotelReviewBooking = () => {
           hotelData.price = selectedOptionPrice;
         }
 
+        if (!isHoldBooking && selectedPayment === 'razorpay') {
+          setBookingStep('Initializing secure payment gateway...');
+          const paymentResult = await initiateRazorpayPayment({
+            amount: totalAmount,
+            userId: email || 'guest_' + Date.now(),
+            userEmail: email,
+            mobile: mobile,
+            clientType: 'B2C',
+            currency: 'INR'
+          });
+
+          if (!paymentResult.success) {
+            throw new Error(`Payment Failed: ${paymentResult.error || 'User cancelled payment'}`);
+          }
+          setBookingStep('Payment successful! Confirming your booking...');
+        }
+
 
         let commitResponse = await commitUnifiedBooking({
           bookingFormData,
@@ -1315,9 +1334,14 @@ const HotelReviewBooking = () => {
               <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
                 <div className="flex gap-4">
                   <img
-                    src={
-                      hotelData.images?.[0]
-                    }
+                    src={(() => {
+                      const img = hotelData.images?.[0];
+                      if (!img) return 'https://placehold.co/400x300?text=No+Image';
+                      if (typeof img === 'string') return img;
+                      if (img.links?.Standard?.href) return img.links.Standard.href;
+                      if (img.url) return img.url;
+                      return 'https://placehold.co/400x300?text=No+Image';
+                    })()}
                     alt={hotelData.name}
                     className="w-24 h-24 rounded object-cover"
                   />
@@ -1379,6 +1403,24 @@ const HotelReviewBooking = () => {
                                   {room.boardName}
                                 </span>
                               )}
+                              {(() => {
+                                const bedConfig = room.bed_config || room.bedConfig || room.room_info?.bed_config || selectedRoom?.bed_config || selectedRoom?.bedConfig;
+                                if (!bedConfig) return null;
+                                return (
+                                  <span className="text-[10px] px-2 py-1 bg-purple-50 text-purple-700 rounded border border-purple-100 font-medium flex items-center gap-1.5">
+                                    <FaBed size={12} className="text-purple-500" />
+                                    {bedConfig.bedroom_count ? `${bedConfig.bedroom_count} Bedroom` : ''}
+                                    {bedConfig.bedroom_count && bedConfig.bed_count ? ' • ' : ''}
+                                    {bedConfig.bed_count ? `${bedConfig.bed_count} Bed(s)` : ''}
+                                    {bedConfig.configuration && (() => {
+                                      const beds = Object.values(bedConfig.configuration)
+                                        .filter((b: any) => b.quantity > 0)
+                                        .map((b: any) => `${b.quantity} ${b.type}`);
+                                      return beds.length > 0 ? ` (${beds.join(', ')})` : '';
+                                    })()}
+                                  </span>
+                                );
+                              })()}
                               {room.cancellationPolicies && room.cancellationPolicies.length > 0 && (
                                 <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
                                   {(() => {
@@ -2240,61 +2282,7 @@ const HotelReviewBooking = () => {
                       <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(providerTotal + adminMarkup)}</span>
                     </div>
 
-                    {/* DETAILED PRICE BREAKUP */}
-                    <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
-                      {/* Section 1: Provider Costs */}
-                      <div className="space-y-2">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Provider Cost Details</p>
-
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="text-gray-500 font-medium">Room Net (Base)</span>
-                          <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown?.basePrice || (freshPricingBreakdown?.totalPrice ? (freshPricingBreakdown.totalPrice - (freshPricingBreakdown.mf || 0) - (freshPricingBreakdown.mft || 0)) : providerTotal)))}</span>
-                        </div>
-
-                        {/* Force show MF and MFT if they exist in state */}
-                        {(freshPricingBreakdown?.mf > 0 || freshPricingBreakdown?.mft > 0) ? (
-                          <>
-                            {freshPricingBreakdown?.mf > 0 && (
-                              <div className="flex justify-between items-center text-xs">
-                                <span className="text-gray-500 font-medium">Service Fees (MF)</span>
-                                <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown.mf))}</span>
-                              </div>
-                            )}
-                            {freshPricingBreakdown?.mft > 0 && (
-                              <div className="flex justify-between items-center text-xs">
-                                <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
-                                <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown.mft))}</span>
-
-                              </div>
-
-                            )}
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-gray-500 font-medium">Admin Markup</span>
-                              <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
-                            </div>
-                          </>
-                        ) : (
-                          <p className="text-[9px] text-gray-400 italic">Breakup details will sync on booking...</p>
-                        )}
-
-                        {/* <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-200">
-                          <span className="text-blue-600 font-bold text-[11px] uppercase tracking-tight">Total Provider Net</span>
-                          <span className="font-black text-blue-700">INR {Number(freshPricingBreakdown?.totalPrice || freshTotalNet || providerTotal).toLocaleString()}</span>
-                        </div> */}
-                      </div>
-
-                      {/* Section 2: Klar Earnings */}
-                      {/* <div className="space-y-2 pt-2 border-t border-dashed border-gray-200">
-                        <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-3">Klar Earnings</p>
-
-                      </div> */}
-                    </div>
-
-                    {/* RETAIL SUMMARY ROW (Optional/Small) */}
-                    {/* <div className="flex justify-between items-center px-2 py-1 text-[10px] bg-blue-50/50 rounded border border-dashed border-blue-100">
-                      <span className="text-blue-400 font-mono uppercase">Retail Subtotal (Net + Markup)</span>
-                      <span className="font-mono text-blue-600 font-bold">INR {truncateToTwoDecimals((freshTotalNet || providerTotal) + adminMarkup)}</span>
-                    </div> */}
+                    {/* DETAILED PRICE BREAKUP REMOVED FOR B2C */}
                   </div>
 
                   {/* Savings Section */}
@@ -2347,34 +2335,7 @@ const HotelReviewBooking = () => {
                   {/* Inclusive Price Note */}
 
                   <div className="mt-4 pt-4 border-t border-gray-50 space-y-3">
-                    {/* <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Markup</span>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={additionalMarkup === 0 ? '' : additionalMarkup}
-                          onChange={(e) => setAdditionalMarkup(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div> */}
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Discount (%)</span>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={additionalDiscount === 0 ? '' : additionalDiscount}
-                          onChange={(e) => setAdditionalDiscount(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div>
+                    {/* MANUAL DISCOUNT REMOVED FOR B2C */}
                     {/* Secret Coupon Field */}
                     <div className="flex flex-col gap-2 pt-2 border-t border-dashed border-gray-100">
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Promo Code</label>
@@ -2427,7 +2388,7 @@ const HotelReviewBooking = () => {
                   </h4>
                   <div className="space-y-2 text-[11px]">
                     {[
-                      { id: 'wallet', label: 'Wallet Balance', desc: (walletBalance !== null && walletBalance !== undefined) ? `Available: ₹${walletBalance.toLocaleString()}` : 'Loading balance...' },
+                      { id: 'razorpay', label: 'Online Payment (Razorpay)', desc: 'Pay securely via Credit/Debit Card, UPI, Netbanking, or Wallets' },
                     ].map((option) => (
                       <label
                         key={option.id}
@@ -2452,23 +2413,7 @@ const HotelReviewBooking = () => {
                     ))}
                   </div>
                 </div>
-                {onHoldAllowed && (
-                  <button
-                    onClick={() => handleContinueBooking(true)}
-                    disabled={isBooking}
-                    className={`w-full text-blue-700 font-bold py-3 rounded-xl transition-all border-2 border-blue-100 mb-3 text-xs uppercase tracking-widest flex items-center justify-center gap-2 ${isBooking
-                      ? 'bg-gray-50 text-gray-400 border-gray-100 cursor-not-allowed'
-                      : 'bg-blue-50 hover:bg-blue-100 active:scale-[0.98]'
-                      }`}
-                  >
-                    {isBooking ? (
-                      <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
-                    ) : (
-                      <Clock size={14} />
-                    )}
-                    Hold Booking (No Payment)
-                  </button>
-                )}
+                {/* HOLD BOOKING REMOVED FOR B2C */}
                 <button
                   onClick={() => handleContinueBooking(false)}
                   disabled={isBooking}

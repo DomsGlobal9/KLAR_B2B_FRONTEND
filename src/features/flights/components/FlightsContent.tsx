@@ -1,18 +1,18 @@
 import { Bell, Plane, MapPin, Tag, Star, Heart, TrendingUp } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
-import maldivesImage from '../../../../public/images/Maldives.png';
-import Bali from '../../../../public/images/Bali.png';
-import HongKong from '../../../../public/images/HongKong.png';
-import Greece from '../../../../public/images/Greece.png';
-import Dubai from '../../../../public/images/Dubai.png';
-import Paris from '../../../../public/images/Paris.png';
-import Maldives2 from '../../../../public/images/Maldives2.jpg';
-import Bali2 from '../../../../public/images/Bali2.jpg';
-import Phuket from '../../../../public/images/Phuket.png';
-import Greece2 from '../../../../public/images/Greece2.png';
-import LuxuryGateWay from '../../../../public/images/LuxuryGateWay.png';
-import FirstClass from '../../../../public/images/FirstClass.png';
-import PeakSeason from '../../../../public/images/PeakSeason.png';
+const maldivesImage = '/images/Maldives.png';
+const Bali = '/images/Bali.png';
+const HongKong = '/images/HongKong.png';
+const Greece = '/images/Greece.png';
+const Dubai = '/images/Dubai.png';
+const Paris = '/images/Paris.png';
+const Maldives2 = '/images/Maldives2.jpg';
+const Bali2 = '/images/Bali2.jpg';
+const Phuket = '/images/Phuket.png';
+const Greece2 = '/images/Greece2.png';
+const LuxuryGateWay = '/images/LuxuryGateWay.png';
+const FirstClass = '/images/FirstClass.png';
+const PeakSeason = '/images/PeakSeason.png';
 
 export default function FlightsContent() {
   return (

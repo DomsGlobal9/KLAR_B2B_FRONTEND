@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { b2bLogin, B2BLoginPayload, B2BAuthResponse, b2cRegister } from '../../api/auth.api';
+import { b2bLogin, B2BLoginPayload, B2BAuthResponse, b2cRegister, requestSignupOTP, RequestSignupOTPPayload, RequestSignupOTPResponse } from '../../api/auth.api';
 
 const AUTH_API_URL = `${import.meta.env.VITE_BACKEND_AUTH_URL}`;
 
@@ -48,3 +48,12 @@ export const b2cLoginVerifyOTP = async (data: any) => {
     throw error;
   }
 };
+
+export const requestSignupOTPService = async (data: RequestSignupOTPPayload): Promise<RequestSignupOTPResponse> => {
+  try {
+    const response = await requestSignupOTP(data);
+    return response.data;
+  } catch (error: any) {
+    throw error;
+  }
+};

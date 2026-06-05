@@ -6,6 +6,7 @@ import {
   FaCalendarAlt,
   FaChevronRight,
   FaCheckCircle,
+  FaBed,
 } from 'react-icons/fa';
 import {
   Utensils,
@@ -88,6 +89,7 @@ interface RoomCardProps {
   roomInfo?: any[];
   bookingNotes?: string | null;
   ris?: any[];
+  bedConfig?: any;
 }
 
 interface ValidationPanelProps {
@@ -162,6 +164,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   roomInfo,
   bookingNotes,
   ris,
+  bedConfig,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -215,20 +218,41 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const isCapacityExceeded = !!capacityErrors;
 
   const allImages = React.useMemo(() => {
-    if (images && images.length > 0) return images;
+    if (images && images.length > 0) {
+      // Sort images: hero images first, then room/bed images, then everything else, and bathrooms at the very end
+      return [...images].sort((a: any, b: any) => {
+        const aIsHero = a?.is_hero_image === true;
+        const bIsHero = b?.is_hero_image === true;
+        if (aIsHero && !bIsHero) return -1;
+        if (!aIsHero && bIsHero) return 1;
+
+        const aUrl = formatHotelImageUrl(a);
+        const bUrl = formatHotelImageUrl(b);
+        const aCap = (typeof a === 'string' ? a : (a?.caption || a?.url || aUrl || '')).toLowerCase();
+        const bCap = (typeof b === 'string' ? b : (b?.caption || b?.url || bUrl || '')).toLowerCase();
+
+        const aIsRoom = aCap === 'room' || aCap.includes('bedroom') || aCap.includes('guest') || aCap.includes('bed');
+        const bIsRoom = bCap === 'room' || bCap.includes('bedroom') || bCap.includes('guest') || bCap.includes('bed');
+        if (aIsRoom && !bIsRoom) return -1;
+        if (!aIsRoom && bIsRoom) return 1;
+
+        const aIsBath = aCap.includes('bath') || aCap.includes('wash') || aCap === 'others' || aCap.includes('bathroom');
+        const bIsBath = bCap.includes('bath') || bCap.includes('wash') || bCap === 'others' || bCap.includes('bathroom');
+        if (aIsBath && !bIsBath) return 1;
+        if (!aIsBath && bIsBath) return -1;
+
+        return 0;
+      });
+    }
     if (image) return [image];
     return [];
   }, [image, images]);
 
-  const maxImages = Math.min(allImages.length, 5);
+  const maxImages = Math.min(allImages.length, 15);
 
   useEffect(() => {
-    if (!isHovered || maxImages <= 1) return;
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prev) => (prev + 1) % maxImages);
-    }, 2500);
-    return () => clearInterval(interval);
-  }, [isHovered, maxImages]);
+    // Removed hover interval auto-scroll so it doesn't desync with native CSS snap scrolling
+  }, []);
 
   const nights = React.useMemo(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -390,7 +414,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         err.response?.data?.errors?.[0]?.message ||
         err.message ||
         'This room is no longer available. Please try again.';
-        
+
       if (errorMessage.toLowerCase().includes('expired') || err.response?.data?.errors?.[0]?.errCode === '2503') {
         errorMessage = 'Session expired. Please refresh the page and try again.';
       }
@@ -540,23 +564,56 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }
 
   // Grid variant (Available Rooms section)
+  if (variant === 'grid') {
+    console.log(`[DEBUG GRID] RoomCard title=${title}, images.length=${images?.length}, allImages.length=${allImages.length}`);
+  }
+
   return (
     <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col h-full group transition-all duration-300 hover:shadow-xl hover:border-blue-100 ${isSelected ? 'ring-2 ring-blue-600 border-transparent shadow-blue-100' : ''}`}>
       <div
         className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden bg-gray-50 group/room"
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
       >
         {allImages.length > 0 ? (
-          allImages.slice(0, 5).map((imgUrl, idx) => (
-            <img
-              key={idx}
-              src={formatHotelImageUrl(imgUrl)}
-              alt={`${title} - view ${idx + 1}`}
-              className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-in-out ${idx === currentImageIndex ? 'opacity-100 scale-105' : 'opacity-0 scale-100'
-                }`}
-            />
-          ))
+          <>
+            <div 
+              id={`gallery-${title.replace(/\s+/g, '-')}-${roomIndex}`}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                const index = Math.round(el.scrollLeft / el.clientWidth);
+                setCurrentImageIndex(index);
+              }}
+              className="flex overflow-x-auto snap-x snap-mandatory w-full h-full no-scrollbar scroll-smooth" 
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {allImages.slice(0, 15).map((imgUrl, idx) => {
+                const capText = typeof imgUrl !== 'string' && imgUrl?.caption ? imgUrl.caption : '';
+                return (
+                  <div key={idx} className="min-w-full w-full h-full snap-start relative flex-shrink-0">
+                    <img
+                      src={formatHotelImageUrl(imgUrl)}
+                      alt={`${title} - view ${idx + 1}`}
+                      className="w-full h-full object-cover object-center block"
+                    />
+                    {capText && (
+                      <div className="absolute bottom-5 left-3 bg-black/60 text-white text-[11px] font-semibold px-2 py-1 rounded backdrop-blur-sm z-10 pointer-events-none uppercase tracking-wide">
+                        {capText}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {allImages.length > 1 && (
+              <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
+                {allImages.slice(0, 15).map((_, idx) => (
+                  <div 
+                    key={idx} 
+                    className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentImageIndex ? 'bg-white' : 'bg-white/40 shadow-[0_0_2px_rgba(0,0,0,0.5)]'}`} 
+                  />
+                ))}
+              </div>
+            )}
+          </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-300">
             <FaCamera size={32} className="mb-2 opacity-20" />
@@ -564,36 +621,50 @@ const RoomCard: React.FC<RoomCardProps> = ({
           </div>
         )}
 
-        {allImages.length > 1 && (
-          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
-            <button
-              onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(prev => (prev - 1 + maxImages) % maxImages); }}
-              className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
-            >
-              <FaChevronRight className="rotate-180" size={12} />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(prev => (prev + 1) % maxImages); }}
-              className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
-            >
-              <FaChevronRight size={12} />
-            </button>
+        {allImages.length > 1 && currentImageIndex === 0 && (
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              const el = document.getElementById(`gallery-${title.replace(/\s+/g, '-')}-${roomIndex}`);
+              if (el) el.scrollBy({ left: el.clientWidth, behavior: 'smooth' });
+            }}
+            className="absolute top-2 left-2 bg-black/50 backdrop-blur-md px-2 py-1 rounded-full text-[9px] font-bold text-white shadow-sm flex items-center gap-1.5 z-20 cursor-pointer hover:bg-black/70 transition-colors"
+          >
+            <span>SWIPE</span>
+            <FaChevronRight size={8} />
           </div>
         )}
 
         {allImages.length > 1 && (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
-            {allImages.slice(0, 5).map((_, idx) => (
-              <div
-                key={idx}
-                className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'
-                  }`}
-              />
-            ))}
+          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20 pointer-events-none">
+            {currentImageIndex > 0 ? (
+              <button
+                onClick={(e) => { 
+                  e.stopPropagation(); 
+                  const el = document.getElementById(`gallery-${title.replace(/\s+/g, '-')}-${roomIndex}`);
+                  if (el) el.scrollBy({ left: -el.clientWidth, behavior: 'smooth' });
+                }}
+                className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all pointer-events-auto shadow-md"
+              >
+                <FaChevronRight className="rotate-180" size={12} />
+              </button>
+            ) : <div />}
+            {currentImageIndex < Math.min(allImages.length, 15) - 1 ? (
+              <button
+                onClick={(e) => { 
+                  e.stopPropagation(); 
+                  const el = document.getElementById(`gallery-${title.replace(/\s+/g, '-')}-${roomIndex}`);
+                  if (el) el.scrollBy({ left: el.clientWidth, behavior: 'smooth' });
+                }}
+                className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all pointer-events-auto shadow-md"
+              >
+                <FaChevronRight size={12} />
+              </button>
+            ) : <div />}
           </div>
         )}
 
-        <div className="absolute top-4 right-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white cursor-pointer hover:bg-white/40 transition-all shadow-sm z-20">
+        <div className="absolute top-4 right-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white cursor-pointer hover:bg-white/40 transition-all shadow-sm z-20 pointer-events-none">
           <FaCamera size={16} />
         </div>
       </div>
@@ -649,6 +720,34 @@ const RoomCard: React.FC<RoomCardProps> = ({
             {capacityErrors.map((err, i) => (
               <div key={i}>• {err}</div>
             ))}
+          </div>
+        )}
+
+        {bedConfig && (
+          <div className="mb-3">
+            <span className="inline-flex text-[10px] px-2 py-1 bg-purple-50 text-purple-700 rounded border border-purple-100 font-medium items-center gap-1.5 flex-wrap">
+              <FaBed size={12} className="text-purple-500 shrink-0" />
+              {bedConfig.bedroom_count ? `${bedConfig.bedroom_count} Bedroom` : ''}
+              {bedConfig.bedroom_count && bedConfig.bed_count ? ' • ' : ''}
+              {bedConfig.bed_count ? `${bedConfig.bed_count} Bed(s)` : ''}
+              {bedConfig.configuration && (() => {
+                let beds = Object.values(bedConfig.configuration)
+                  .filter((b: any) => b.quantity > 0)
+                  .map((b: any) => `${b.quantity} ${b.type}`);
+                if (beds.length === 0) {
+                  beds = Object.values(bedConfig.configuration)
+                    .map((b: any) => b.type);
+                }
+                const bedString = beds.length > 0 ? beds.join(' or ') : '';
+                return bedString ? (
+                  <span className="font-semibold">
+                    {bedConfig.bedroom_count || bedConfig.bed_count ? `(${bedString})` : bedString}
+                  </span>
+                ) : (
+                  <span className="font-semibold">Standard Bed</span>
+                );
+              })()}
+            </span>
           </div>
         )}
 
@@ -718,22 +817,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 </span>
                 <span className="text-gray-400 text-[10px] font-bold">/ night</span>
               </div>
-              {pricingBreakdown && (
-                <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-start">
-                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Room Net (Base): </span>
-                  <span className="text-[12px] font-black text-gray-700">
-                    INR {truncateToTwoDecimals(pricingBreakdown.basePrice)}
-                  </span>
-                </div>
-              )}
-              {!pricingBreakdown && perNightNetPrice && (
-                <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-start">
-                  <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
-                  <span className="text-[12px] font-black text-gray-700">
-                    INR {truncateToTwoDecimals(perNightNetPrice)}
-                  </span>
-                </div>
-              )}
+
               {nights >= 1 && (
                 <span className="text-blue-600 text-[10px] font-bold mt-1">
                   Total INR {truncateToTwoDecimals(Number(price))} ({nights} night{nights > 1 ? 's' : ''})
@@ -1569,6 +1653,9 @@ const HotelDetailPage = () => {
             checkOutTime: detailedInfo.checkOutTime || detailedInfo.checkoutTime || prev.checkOutTime || '',
             propertyCode: detailedInfo.propertyCode || detailedInfo.PropertyCode || prev.propertyCode || '',
             brandCode: detailedInfo.brandCode || detailedInfo.BrandCode || prev.brandCode || '',
+            policies: detailedInfo.policies || prev.policies || null,
+            checkInInstructions: detailedInfo.checkInInstructions || prev.checkInInstructions || '',
+            specialInstructions: detailedInfo.specialInstructions || prev.specialInstructions || '',
           };
           return updatedData;
         });
@@ -1649,6 +1736,8 @@ const HotelDetailPage = () => {
               mealBasis: rate.mealBasis || room.mealBasis || '',
               optionType: rate.optionType || null,
               roomInfo: rate.roomInfo || [],
+              bed_config: rate.bed_config || rate.bedConfig || room.bed_config || room.bedConfig || rate.roomInfo?.[0]?.bed_config || rate.roomInfo?.[0]?.bedConfig || null,
+              images: (rate.images && rate.images.length > 0) ? rate.images : ((room.images && room.images.length > 0) ? room.images : (hotelData?.images || [])),
               bookingNotes: rate.bookingNotes || room.bookingNotes || null,
               compliance: rate.compliance || room.compliance || null,
               pricingBreakdown: rate.pricing || room.pricing || null,
@@ -1682,6 +1771,8 @@ const HotelDetailPage = () => {
             onHoldAllowed: room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
             holdConfirm: room.holdConfirm ?? response.body?.holdConfirm ?? false,
             amenities: roomAmenities,
+            bed_config: room.bed_config || room.bedConfig || room.roomInfo?.[0]?.bed_config || room.roomInfo?.[0]?.bedConfig || null,
+            images: (room.images && room.images.length > 0) ? room.images : (hotelData?.images || []),
             features: extractFeatures({
               hotelBoard: room.boardName,
               amenities: roomAmenities,
@@ -1691,31 +1782,34 @@ const HotelDetailPage = () => {
         }
       });
 
-      const seen = new Set<string>();
-      const uniqueRooms = flattenedRooms.filter((r: any) => {
-        const key = `${r.roomTypeName}-${r.price}-${r.boardName}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
+      const roomsMap = new Map<string, any>();
+      flattenedRooms.forEach((r: any) => {
+        const cancelStr = JSON.stringify(r.cancellationPolicies || []);
+        const amenitiesStr = JSON.stringify([...(r.amenities || [])].sort());
+        const featuresStr = JSON.stringify([...(r.features || [])].sort());
+        
+        const key = `${r.roomTypeName}-${r.price}-${r.boardName}-${cancelStr}-${amenitiesStr}-${featuresStr}`;
+        
+        if (!roomsMap.has(key)) {
+          roomsMap.set(key, r);
+        } else {
+          // If we find an exact duplicate, prefer the one with more images
+          const existing = roomsMap.get(key);
+          const existingImagesCount = existing.images?.length || 0;
+          const newImagesCount = r.images?.length || 0;
+          if (newImagesCount > existingImagesCount) {
+            roomsMap.set(key, r);
+          }
+        }
       });
+      const uniqueRooms = Array.from(roomsMap.values());
       console.log('Final flattened room products (deduped):', uniqueRooms);
 
       setRoomProducts(uniqueRooms);
 
-      Promise.all(uniqueRooms.map(async (room) => {
-        if (room.images && room.images.length > 1) {
-          const formatted = room.images.map(formatHotelImageUrl);
-          const sortedFormatted = await sortHotelImagesByDimensions(formatted, 1.33);
-          const sortedOriginal = sortedFormatted.map(sf => {
-            const idx = formatted.indexOf(sf);
-            return room.images[idx] || sf;
-          });
-          return { ...room, images: sortedOriginal };
-        }
-        return room;
-      })).then(sortedRooms => {
-        setRoomProducts(sortedRooms);
-      });
+      // We already set roomProducts with uniqueRooms above.
+      // We don't need to re-sort the room images by dimensions, as it might filter them out or cause issues.
+      // The gallery sorting logic in RoomCard handles captions directly.
     } catch (error: any) {
       console.error('Error fetching room products:', error);
       setRoomsError(error.message || 'Failed to fetch room products');
@@ -1947,11 +2041,12 @@ const HotelDetailPage = () => {
                   return (
                     <RoomCard
                       onRequireLogin={() => setShowLoginModal(true)}
+                      bedConfig={featuredRoom.bed_config || featuredRoom.bedConfig || featuredRoom.roomInfo?.[0]?.bed_config || null}
+                      images={featuredRoom.images}
                       title={featuredRoom.roomTypeName || 'Twin Room'}
                       price={featuredRoom.totalPriceInclusive || featuredRoom.price || 0}
                       netPrice={featuredRoom.apiTotalPriceInclusive || featuredRoom.apiPrice || 0}
                       image={formatHotelImageUrl(featuredRoom.images?.[0]) || ''}
-                      images={featuredRoom.images || []}
                       features={extractFeatures({
                         hotelBoard: featuredRoom.boardName,
                         cancellationPolicies: featuredRoom.cancellationPolicies,
@@ -2117,6 +2212,60 @@ const HotelDetailPage = () => {
             </div>
           )}
 
+          {hotelData.policies && Object.keys(hotelData.policies).length > 0 && (
+            <div className="bg-white rounded-xl p-0 mb-14">
+              <div className="flex items-center gap-3 mb-8">
+                <div className="w-1 h-8 bg-purple-500"></div>
+                <h2 className="text-xl font-bold text-purple-600 uppercase tracking-wider">Hotel Policies & Important Info</h2>
+              </div>
+              <div className="bg-gray-50 rounded-2xl p-6 border border-gray-200">
+                <div className="space-y-6">
+                  {Object.entries(hotelData.policies).map(([policyKey, rawData]) => {
+                    if (!rawData) return null;
+                    if (policyKey === 'checkInCheckOut') {
+                      const c = rawData as any;
+                      return (
+                        <div key={policyKey} className="space-y-2">
+                          <p className="text-[11px] text-gray-500 font-bold uppercase tracking-wider">Check-in / Check-out</p>
+                          <ul className="text-gray-700 text-sm leading-relaxed list-disc list-inside">
+                            {c.checkin_from && <li>Check-in from: {c.checkin_from} {c.checkin_till ? `until ${c.checkin_till}` : ''}</li>}
+                            {c.checkout_from && <li>Check-out before: {c.checkout_from}</li>}
+                            {c.checkin_min_age && <li>Minimum check-in age: {c.checkin_min_age}</li>}
+                          </ul>
+                        </div>
+                      );
+                    }
+
+                    let parsedData: any = rawData;
+                    if (typeof rawData === 'string') {
+                      try { parsedData = JSON.parse(rawData); } catch (e) { parsedData = { Info: rawData }; }
+                    }
+
+                    if (typeof parsedData !== 'object') {
+                      return (
+                        <div key={policyKey} className="space-y-2 pb-4 border-b border-gray-200 last:border-0 last:pb-0">
+                          <p className="text-[11px] text-gray-500 font-bold uppercase tracking-wider">{policyKey.replace(/_/g, ' ')}</p>
+                          <div className="text-gray-700 text-sm leading-relaxed whitespace-pre-line">{String(rawData)}</div>
+                        </div>
+                      );
+                    }
+
+                    return Object.entries(parsedData).map(([subTitle, content]: [string, any], idx: number) => (
+                      <div key={`${policyKey}-${idx}`} className="space-y-2 pb-4 border-b border-gray-200 last:border-0 last:pb-0">
+                        <p className="text-[11px] text-gray-500 font-bold uppercase tracking-wider">
+                          {subTitle.toLowerCase() === policyKey.toLowerCase() ? policyKey.replace(/_/g, ' ') : subTitle.replace(/_/g, ' ')}
+                        </p>
+                        <div className="text-gray-700 text-sm leading-relaxed whitespace-pre-line">
+                          {typeof content === 'string' ? content.replace(/([.?!])\s*(?=[A-Z])/g, "$1\n\n") : JSON.stringify(content)}
+                        </div>
+                      </div>
+                    ));
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="mb-20" id="rooms">
             {(() => {
               // Exact pricing – no rounding
@@ -2204,6 +2353,7 @@ const HotelDetailPage = () => {
                                       <div key={index} className={`transition-all duration-300 ${isSelectable ? '' : 'opacity-30 filter grayscale-[40%] pointer-events-none'}`}>
                                         <RoomCard
                                           onRequireLogin={() => setShowLoginModal(true)}
+                                          bedConfig={room.bed_config || room.bedConfig || room.roomInfo?.[0]?.bed_config || null}
                                           title={room.roomTypeName || 'Room'}
                                           price={room.totalPriceInclusive || room.price || 0}
                                           netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
@@ -2294,10 +2444,12 @@ const HotelDetailPage = () => {
                             <RoomCard
                               onRequireLogin={() => setShowLoginModal(true)}
                               key={index}
+                              bedConfig={room.bed_config || room.bedConfig || room.roomInfo?.[0]?.bed_config || null}
                               title={room.roomTypeName || 'Room'}
                               price={room.totalPriceInclusive || room.price || 0}
                               netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
                               image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
+                              images={room.images}
                               features={extractFeatures({
                                 hotelBoard: room.boardName,
                                 cancellationPolicies: room.cancellationPolicies,
@@ -2333,6 +2485,7 @@ const HotelDetailPage = () => {
                               onHoldAllowed={room.onHoldAllowed}
                               optionType={room.optionType}
                               bookingNotes={room.bookingNotes}
+                              roomIndex={index}
                             />
                           ))}
                         </div>
