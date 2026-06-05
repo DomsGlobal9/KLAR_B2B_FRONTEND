@@ -47,6 +47,7 @@ const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
 const FareRulesPage = lazy(() => import('../features/flights/components/OneWayFlights/FareRuleDetails'));
 const KlarTerms = lazy(() => import('../pages/FooterPages/Terms&Conditions'));
+const KlarPrivacy = lazy(() => import('../pages/FooterPages/PrivacyPolicy'));
 
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
@@ -151,6 +152,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
             <Route path={ROUTES.KLAR_TERMS} element={<KlarTerms />} />
             <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
+            <Route path={ROUTES.KLAR_PRIVACY} element={<KlarPrivacy />} />
 
             {/* Insurance Search Route */}
             <Route path="/insurance/search" element={<InsuranceSearchPage />} />

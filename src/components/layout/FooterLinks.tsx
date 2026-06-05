@@ -12,7 +12,7 @@ const FooterLinks = () => {
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
               <a href="#" className="hover:text-black">Customer Support</a>
               <a href="#" className="hover:text-black">Payment Security</a>
-              <a href="#" className="hover:text-black">Privacy Policy</a>
+              <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
               <a href="#" className="hover:text-black">Cookie Policy</a>
               <a href="#" className="hover:text-black">User Agreement</a>
               <a href="/klar-terms" className="hover:text-black">Terms of Service</a>
@@ -51,7 +51,7 @@ const FooterLinks = () => {
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
               <a href="#" className="hover:text-black">Customer Support</a>
               <a href="#" className="hover:text-black">Payment Security</a>
-              <a href="#" className="hover:text-black">Privacy Policy</a>
+              <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
               <a href="#" className="hover:text-black">Cookie Policy</a>
               <a href="#" className="hover:text-black">User Agreement</a>
               <a href="/klar-terms" className="hover:text-black">Terms of Service</a>
