@@ -39,6 +39,7 @@ export const ROUTES = {
   CONTACT_US: '/contact-us',
   ABOUT_US: '/about-us',
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
+  KLAR_TERMS: '/klar-terms',
   PRIVACY_POLICY: '/privacy-policy',
   AGENT_DASHBOARD: '/agent-dashboard',
 
