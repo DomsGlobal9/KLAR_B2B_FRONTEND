@@ -15,6 +15,7 @@ import Greece2 from '../../../../public/images/Greece2.png';
 import LuxuryGateWay from '../../../../public/images/LuxuryGateWay.png';
 import FirstClass from '../../../../public/images/FirstClass.png';
 import PeakSeason from '../../../../public/images/PeakSeason.png';
+import TourConsultationSection from '@/features/Tours/components/TourConsultationSection';
 
 export default function FlightsContent() {
   const navigate = useNavigate();
@@ -789,6 +790,8 @@ export default function FlightsContent() {
             <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
           </div>
 
+          <TourConsultationSection />
+
           {/* Features Grid */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {/* Feature 1 - Hand Picked Luxury */}
@@ -940,8 +943,7 @@ export default function FlightsContent() {
             </div>
           </div>
 
-          {/* It's More Than Just a Booking */}
-          <div className="text-center mt-12 mb-8">
+          {/* <div className="text-center mt-12 mb-8">
             <p
               className="text-center"
               style={{
@@ -954,9 +956,9 @@ export default function FlightsContent() {
             >
               Its More Than Just a Booking
             </p>
-          </div>
+          </div> */}
 
-          <div className="text-center mb-12">
+          {/* <div className="text-center mb-12">
             <p
               className="text-center"
               style={{
@@ -971,16 +973,16 @@ export default function FlightsContent() {
               Hand Picked Deals Just For You<br />
               Exclusive limited offers on premium travel experiences
             </p>
-          </div>
+          </div> */}
 
-          <div className="flex items-center justify-center gap-4 mb-10">
+          {/* <div className="flex items-center justify-center gap-4 mb-10">
             <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
             <div className="flex flex-col items-center gap-0">
               <Star className="w-4 h-4" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
               <Star className="w-2.5 h-2.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
             </div>
             <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
-          </div>
+          </div> */}
         </div>
       </div>
       {/* CTA Section - Full Width */}

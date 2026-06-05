@@ -6,10 +6,12 @@ import PremiumStays from './components/PremiumStays';
 import HandPickedDeals from './components/HandPickedDeals';
 import WhyChooseKlar from './components/WhyChooseKlar';
 import CTASection from './components/CTASection';
+import TourConsultationSection from './components/TourConsultationSection';
 
 export default function ToursPackagesPage() {
   return (
     <div className="bg-white">
+      
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Most Popular & Trending Destinations Section */}
         <TrendingDestinations />
@@ -125,6 +127,8 @@ export default function ToursPackagesPage() {
         {/* Why Choose Klar Section */}
         <WhyChooseKlar />
       </div>
+
+      <TourConsultationSection />
       
       {/* CTA Section - Full Width */}
       <CTASection />
