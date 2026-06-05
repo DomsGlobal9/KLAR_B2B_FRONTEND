@@ -20,7 +20,7 @@ const FooterLinks = () => {
               <a href="#" className="hover:text-black">Make A Payment</a>
               <a href="#" className="hover:text-black">Work From Home</a>
               <a href="#" className="hover:text-black">Escalation Channel</a>
-              <a href="#" className="hover:text-black">Report Security Issues</a>
+              <a href="/report-security" className="hover:text-black">Report Security Issues</a>
             </div>
           </div>
 
