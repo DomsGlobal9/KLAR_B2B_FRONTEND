@@ -501,6 +501,131 @@ const PaymentSecurity: React.FC = () => {
                             className="w-full max-w-5xl h-auto rounded-lg"
                         />
                     </div>
+
+                    {/* Divider */}
+                    <div className="border-t border-[#EAE4DA]/60 my-8"></div>
+
+                    {/* Reporting Security Concerns */}
+                    <div className="mb-12">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-6 text-center"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#1A1F4D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Reporting Security Concerns
+                        </h2>
+
+                        <p
+                            className="text-[#45556C] text-center mb-8"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            If you encounter any suspicious activity or have concerns regarding payment security, please contact our specialized teams.
+                        </p>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {/* Security Email */}
+                            <div
+                                className="p-6 rounded-lg text-center"
+                                style={{
+                                    border: '1px solid #EAE4DA',
+                                    backgroundColor: '#FFF8ED'
+                                }}
+                            >
+                                <h3
+                                    className="text-lg font-bold mb-3"
+                                    style={{
+                                        fontFamily: "'Playfair Display', serif",
+                                        color: '#B68D40',
+                                        letterSpacing: '-0.5px'
+                                    }}
+                                >
+                                    SECURITY EMAIL
+                                </h3>
+                                <a
+                                    href="mailto:security@klartravels.com"
+                                    className="text-[#1A1F4D] font-semibold hover:text-[#B68D40] transition-colors duration-300"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 600,
+                                        fontSize: '16px'
+                                    }}
+                                >
+                                    security@klartravels.com
+                                </a>
+                            </div>
+
+                            {/* Support Email */}
+                            <div
+                                className="p-6 rounded-lg text-center"
+                                style={{
+                                    border: '1px solid #EAE4DA',
+                                    backgroundColor: '#FFF8ED'
+                                }}
+                            >
+                                <h3
+                                    className="text-lg font-bold mb-3"
+                                    style={{
+                                        fontFamily: "'Playfair Display', serif",
+                                        color: '#B68D40',
+                                        letterSpacing: '-0.5px'
+                                    }}
+                                >
+                                    SUPPORT EMAIL
+                                </h3>
+                                <a
+                                    href="mailto:support@klartravels.com"
+                                    className="text-[#1A1F4D] font-semibold hover:text-[#B68D40] transition-colors duration-300"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 600,
+                                        fontSize: '16px'
+                                    }}
+                                >
+                                    support@klartravels.com
+                                </a>
+                            </div>
+
+                            {/* 24/7 Help Line */}
+                            <div
+                                className="p-6 rounded-lg text-center"
+                                style={{
+                                    border: '1px solid #EAE4DA',
+                                    backgroundColor: '#FFF8ED'
+                                }}
+                            >
+                                <h3
+                                    className="text-lg font-bold mb-3"
+                                    style={{
+                                        fontFamily: "'Playfair Display', serif",
+                                        color: '#B68D40',
+                                        letterSpacing: '-0.5px'
+                                    }}
+                                >
+                                    24/7 HELP LINE
+                                </h3>
+                                <a
+                                    href="tel:+91XXXXXXXXX"
+                                    className="text-[#1A1F4D] font-semibold hover:text-[#B68D40] transition-colors duration-300"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 600,
+                                        fontSize: '16px'
+                                    }}
+                                >
+                                    +91 XXXXX XXXXX
+                                </a>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </>
