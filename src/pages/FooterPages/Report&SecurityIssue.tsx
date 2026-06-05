@@ -382,7 +382,12 @@ const ReportSecurityIssue: React.FC = () => {
                     </div>
 
                     {/* Our Commitment */}
-                    <div className="mb-10">
+                    <div
+                        className="mb-10 p-6 rounded-lg"
+                        style={{
+                            border: '1px solid #EAE4DA'
+                        }}
+                    >
                         <h2
                             className="text-2xl md:text-3xl font-bold mb-4"
                             style={{
@@ -407,29 +412,44 @@ const ReportSecurityIssue: React.FC = () => {
                             If you follow these guidelines, Klar Travels commits to:
                         </p>
 
-                        <ul
-                            className="space-y-3"
-                            style={{
-                                fontFamily: "'Outfit', sans-serif",
-                                fontWeight: 400,
-                                fontSize: '18px',
-                                lineHeight: '32.4px',
-                                color: '#45556C'
-                            }}
-                        >
-                            <li className="flex items-start gap-3">
+                        <div className="space-y-3">
+                            <div className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold">Acknowledge</span> — We will confirm receipt of your report within 48 business hours.</span>
-                            </li>
-                            <li className="flex items-start gap-3">
+                                <span className="text-[#45556C]" style={{
+                                    fontFamily: "'Outfit', sans-serif",
+                                    fontWeight: 400,
+                                    fontSize: '18px',
+                                    lineHeight: '32.4px',
+                                    letterSpacing: '0px'
+                                }}>
+                                    <span className="font-semibold">Acknowledge</span> — We will confirm receipt of your report within 48 business hours.
+                                </span>
+                            </div>
+                            <div className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold">Updates</span> — We will keep you informed of our progress as we evaluate and fix the issue.</span>
-                            </li>
-                            <li className="flex items-start gap-3">
+                                <span className="text-[#45556C]" style={{
+                                    fontFamily: "'Outfit', sans-serif",
+                                    fontWeight: 400,
+                                    fontSize: '18px',
+                                    lineHeight: '32.4px',
+                                    letterSpacing: '0px'
+                                }}>
+                                    <span className="font-semibold">Updates</span> — We will keep you informed of our progress as we evaluate and fix the issue.
+                                </span>
+                            </div>
+                            <div className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold">No Legal Action</span> — We will not pursue legal action against you for research conducted within these guidelines.</span>
-                            </li>
-                        </ul>
+                                <span className="text-[#45556C]" style={{
+                                    fontFamily: "'Outfit', sans-serif",
+                                    fontWeight: 400,
+                                    fontSize: '18px',
+                                    lineHeight: '32.4px',
+                                    letterSpacing: '0px'
+                                }}>
+                                    <span className="font-semibold">No Legal Action</span> — We will not pursue legal action against you for research conducted within these guidelines.
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Acknowledgement Box */}
