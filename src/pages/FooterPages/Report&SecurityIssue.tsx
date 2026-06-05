@@ -226,7 +226,13 @@ const ReportSecurityIssue: React.FC = () => {
                         </div>
                     </div>
                     {/* How to Report */}
-                    <div className="mb-10">
+                    <div
+                        className="mb-10 p-6 rounded-lg"
+                        style={{
+                            backgroundColor: '#FFF8ED',
+                            borderLeft: '4px solid #B68D40'
+                        }}
+                    >
                         <h2
                             className="text-2xl md:text-3xl font-bold mb-4"
                             style={{
@@ -252,7 +258,7 @@ const ReportSecurityIssue: React.FC = () => {
                         </p>
 
                         <ul
-                            className="space-y-2 mt-4"
+                            className="space-y-2 mb-6"
                             style={{
                                 fontFamily: "'Outfit', sans-serif",
                                 fontWeight: 400,
@@ -274,19 +280,11 @@ const ReportSecurityIssue: React.FC = () => {
                                 <span><span className="font-semibold">Evidence:</span> Proof-of-concept code, screenshots, or screen recordings.</span>
                             </li>
                         </ul>
-                    </div>
 
-                    {/* SUBMISSION CHANNEL Box */}
-                    <div className="mb-10">
-                        <div
-                            className="p-6 rounded-lg"
-                            style={{
-                                backgroundColor: '#FFF8ED',
-                                borderLeft: '4.69px solid #7B580D'
-                            }}
-                        >
+                        {/* SUBMISSION CHANNEL */}
+                        <div className="mt-6">
                             <h3
-                                className="text-xl font-bold mb-3"
+                                className="text-lg font-bold mb-2"
                                 style={{
                                     fontFamily: "'Playfair Display', serif",
                                     color: '#1A1F4D',
@@ -295,11 +293,12 @@ const ReportSecurityIssue: React.FC = () => {
                             >
                                 SUBMISSION CHANNEL
                             </h3>
+
                             <p
-                                className="text-[#45556C] mb-2"
+                                className="text-[#1A1F4D] font-semibold mb-1"
                                 style={{
                                     fontFamily: "'Outfit', sans-serif",
-                                    fontWeight: 400,
+                                    fontWeight: 600,
                                     fontSize: '18px',
                                     lineHeight: '32.4px',
                                     letterSpacing: '0px'
@@ -307,6 +306,7 @@ const ReportSecurityIssue: React.FC = () => {
                             >
                                 security@klartravels.com
                             </p>
+
                             <p
                                 className="text-[#45556C] mb-4"
                                 style={{
@@ -319,6 +319,7 @@ const ReportSecurityIssue: React.FC = () => {
                             >
                                 Subject: Security Vulnerability Report – Klar Travels
                             </p>
+
                             <button
                                 className="px-6 py-2 rounded-md transition-colors duration-300"
                                 style={{
@@ -326,7 +327,9 @@ const ReportSecurityIssue: React.FC = () => {
                                     color: '#1A1F4D',
                                     fontFamily: "'Outfit', sans-serif",
                                     fontWeight: 500,
-                                    fontSize: '16px'
+                                    fontSize: '16px',
+                                    border: 'none',
+                                    cursor: 'pointer'
                                 }}
                                 onMouseEnter={(e) => {
                                     e.currentTarget.style.backgroundColor = '#B8942F';
