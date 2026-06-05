@@ -13,7 +13,7 @@ const FooterLinks = () => {
               <a href="#" className="hover:text-black">Customer Support</a>
               <a href="#" className="hover:text-black">Payment Security</a>
               <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
-              <a href="#" className="hover:text-black">Cookie Policy</a>
+              <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
               <a href="#" className="hover:text-black">User Agreement</a>
               <a href="/klar-terms" className="hover:text-black">Terms of Service</a>
               <a href="#" className="hover:text-black">Franchise Offices</a>
@@ -52,7 +52,7 @@ const FooterLinks = () => {
               <a href="#" className="hover:text-black">Customer Support</a>
               <a href="#" className="hover:text-black">Payment Security</a>
               <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
-              <a href="#" className="hover:text-black">Cookie Policy</a>
+              <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
               <a href="#" className="hover:text-black">User Agreement</a>
               <a href="/klar-terms" className="hover:text-black">Terms of Service</a>
               <a href="#" className="hover:text-black">Franchise Offices</a>
