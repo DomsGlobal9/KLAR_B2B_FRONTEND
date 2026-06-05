@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  X,
   Mail,
   Phone,
   Calendar,
@@ -119,32 +118,6 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
 
         {/* Details */}
         <div className="p-6 space-y-5">
-          {/* Member Name */}
-          {/* <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <span className="text-sm text-gray-500">Member Name</span>
-            <span className="text-sm font-medium text-gray-800">
-              {rm.memberName}
-            </span>
-          </div> */}
-
-          {/* Email */}
-          {/* <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Mail size={16} />
-              <span>Email</span>
-            </div>
-            <span className="text-sm text-gray-800">{rm.email}</span>
-          </div> */}
-
-          {/* Mobile */}
-          {/* <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Phone size={16} />
-              <span>Mobile</span>
-            </div>
-            <span className="text-sm text-gray-800">{rm.mobile}</span>
-          </div> */}
-
           {/* Role */}
           <div className="flex items-center justify-between py-2 border-b border-gray-100">
             <div className="flex items-center gap-2 text-sm text-gray-500">

@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Search, MoreVertical, UserCheck, UserX, Mail, Phone, Calendar, Shield, Edit, Loader2 } from 'lucide-react';
+import { Plus, Search, MoreVertical, UserCheck, UserX, Mail, Phone, Calendar, Edit, Loader2 } from 'lucide-react';
 import { CreateRMModal } from './CreateRMModal';
 import { RMDetailsModal } from './RMDetailsModal';
 import { UpdateRMModal } from './UpdateRMModal';
-import { getAllRMs, getRMById, RM, updateRM } from '@/api/auth.api';
+import { getAllRMs, getRMById, updateRM } from '@/api/auth.api';
+import { RM } from '@/types/auth.type';
 
 export const RMList: React.FC = () => {
     const [rms, setRms] = useState<RM[]>([]);
@@ -185,14 +186,6 @@ export const RMList: React.FC = () => {
         } catch {
             return 'N/A';
         }
-    };
-
-    const getCreatedByName = (createdBy: any) => {
-        if (!createdBy) return 'System';
-        if (typeof createdBy === 'object' && createdBy !== null) {
-            return createdBy.memberName || createdBy.fullName || createdBy.email || 'System';
-        }
-        return createdBy || 'System';
     };
 
     const getInitials = (name: string) => {

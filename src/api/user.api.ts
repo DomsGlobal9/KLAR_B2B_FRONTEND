@@ -12,6 +12,21 @@ export interface UserProfile {
   };
 }
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  mobile: string;
+  roles: string;
+  clientType: string;
+  status: string;
+  verificationStatus: string;
+  profilePhoto?: string;
+  businessProfile?: {
+    contactPerson: string;
+    businessMobile: string;
+  };
+}
+
 export interface ProfileResponse {
   success: boolean;
   message?: string;
