@@ -451,39 +451,59 @@ const ReportSecurityIssue: React.FC = () => {
                             </div>
                         </div>
                     </div>
-
-                    {/* Acknowledgement Box */}
-                    <div className="mt-8">
-                        <div
-                            className="p-6 rounded-lg"
+                    {/* Exclusions */}
+                    <div className="mb-10 p-6 rounded-lg">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
                             style={{
-                                backgroundColor: '#FFF8ED',
-                                borderLeft: '4.69px solid #7B580D'
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#1A1F4D',
+                                letterSpacing: '-0.5px'
                             }}
                         >
-                            <h3
-                                className="text-xl font-bold mb-2"
-                                style={{
-                                    fontFamily: "'Playfair Display', serif",
-                                    color: '#1A1F4D',
-                                    letterSpacing: '-0.5px'
-                                }}
-                            >
-                                Acknowledgement
-                            </h3>
-                            <p
-                                className="text-[#45556C]"
-                                style={{
-                                    fontFamily: "'Outfit', sans-serif",
-                                    fontWeight: 400,
-                                    fontSize: '18px',
-                                    lineHeight: '32.4px',
-                                    letterSpacing: '0px'
-                                }}
-                            >
-                                We will confirm receipt of your report within 48 business hours.
-                            </p>
-                        </div>
+                            Exclusions
+                        </h2>
+
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            The following items are out-of-scope and should not be tested:
+                        </p>
+
+                        <ul
+                            className="space-y-2 mt-2"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                color: '#45556C'
+                            }}
+                        >
+                            <li className="flex items-start gap-3">
+                                <span className="text-[#D4AF37] font-bold mt-1">•</span>
+                                <span>Social engineering (phishing, etc.)</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="text-[#D4AF37] font-bold mt-1">•</span>
+                                <span>Denial of Service (DoS/DDoS)</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="text-[#D4AF37] font-bold mt-1">•</span>
+                                <span>Physical security of offices</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="text-[#D4AF37] font-bold mt-1">•</span>
+                                <span>UI/UX bugs without security impact</span>
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </div>
