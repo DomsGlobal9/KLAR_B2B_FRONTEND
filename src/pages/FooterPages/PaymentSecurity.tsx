@@ -1,7 +1,12 @@
 import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PriceSecurity from '../../../public/images/Price_Security.png';
+import KlarLogo from '../../../public/logo/klarLogo.png'; // Update with your actual logo path
+import Footer2 from '@/components/layout/Footer2';
 
 const PaymentSecurity: React.FC = () => {
+    const navigate = useNavigate();
+    
     useEffect(() => {
         document.title = 'Payment Security | Klar Travels';
         window.scrollTo(0, 0);
@@ -13,6 +18,16 @@ const PaymentSecurity: React.FC = () => {
                 {/* Hero Section */}
                 <div className="relative overflow-hidden">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+                        {/* Logo at top center */}
+                        <div className="flex justify-center mb-8">
+                            <img
+                                src={KlarLogo}
+                                alt="Klar Travels Logo"
+                                className="h-12 md:h-16 w-auto cursor-pointer hover:opacity-80 transition-opacity duration-300"
+                                onClick={() => navigate('/')}
+                            />
+                        </div>
+                        
                         <div className="text-center">
                             {/* Payment Security Badge */}
                             <div
@@ -627,6 +642,9 @@ const PaymentSecurity: React.FC = () => {
                         </div>
                     </div>
                 </div>
+                
+                {/* Footer */}
+                <Footer2 />
             </div>
         </>
     );
