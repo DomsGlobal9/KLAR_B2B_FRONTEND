@@ -1,4 +1,8 @@
 import React, { useEffect } from 'react';
+import icon1 from '../../../public/logo/Icon (1).png'
+import icon2 from '../../../public/logo/Icon (2).png'
+import icon3 from '../../../public/logo/Icon (3).png'
+import icon4 from '../../../public/logo/Icon (4).png'
 
 const ReportSecurityIssue: React.FC = () => {
     useEffect(() => {
@@ -62,130 +66,162 @@ const ReportSecurityIssue: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {/* Box 1 - Account Security */}
                             <div
-                                className="p-6 rounded-lg"
+                                className="p-6 rounded-lg bg-white"
                                 style={{
-                                    backgroundColor: '#FFF8ED',
-                                    borderLeft: '4.69px solid #7B580D'
+                                    border: '1px solid #B68D40'
                                 }}
                             >
-                                <h3
-                                    className="text-xl font-bold mb-2"
-                                    style={{
-                                        fontFamily: "'Playfair Display', serif",
-                                        color: '#1A1F4D',
-                                        letterSpacing: '-0.5px'
-                                    }}
-                                >
-                                    Account Security
-                                </h3>
-                                <p
-                                    className="text-[#45556C]"
-                                    style={{
-                                        fontFamily: "'Outfit', sans-serif",
-                                        fontWeight: 400,
-                                        fontSize: '18px',
-                                        lineHeight: '32.4px',
-                                        letterSpacing: '0px'
-                                    }}
-                                >
-                                    Authentication bypass or unauthorized access to user accounts and data.
-                                </p>
+                                <div className="flex items-start gap-4">
+                                    <img
+                                        src={icon1}
+                                        alt="Account Security"
+                                        className="w-8 h-8 object-contain"
+                                    />
+                                    <div>
+                                        <h3
+                                            className="text-xl font-bold mb-2"
+                                            style={{
+                                                fontFamily: "'Playfair Display', serif",
+                                                color: '#1A1F4D',
+                                                letterSpacing: '-0.5px'
+                                            }}
+                                        >
+                                            Account Security
+                                        </h3>
+                                        <p
+                                            className="text-[#45556C]"
+                                            style={{
+                                                fontFamily: "'Outfit', sans-serif",
+                                                fontWeight: 400,
+                                                fontSize: '18px',
+                                                lineHeight: '32.4px',
+                                                letterSpacing: '0px'
+                                            }}
+                                        >
+                                            Authentication bypass or unauthorized access to user accounts and data.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
 
                             {/* Box 2 - Data Exposure */}
                             <div
-                                className="p-6 rounded-lg"
+                                className="p-6 rounded-lg bg-white"
                                 style={{
-                                    backgroundColor: '#FFF8ED',
-                                    borderLeft: '4.69px solid #7B580D'
+                                    border: '1px solid #B68D40'
                                 }}
                             >
-                                <h3
-                                    className="text-xl font-bold mb-2"
-                                    style={{
-                                        fontFamily: "'Playfair Display', serif",
-                                        color: '#1A1F4D',
-                                        letterSpacing: '-0.5px'
-                                    }}
-                                >
-                                    Data Exposure
-                                </h3>
-                                <p
-                                    className="text-[#45556C]"
-                                    style={{
-                                        fontFamily: "'Outfit', sans-serif",
-                                        fontWeight: 400,
-                                        fontSize: '18px',
-                                        lineHeight: '32.4px',
-                                        letterSpacing: '0px'
-                                    }}
-                                >
-                                    Leakage of sensitive travel documentation or personal identity records.
-                                </p>
+                                <div className="flex items-start gap-4">
+                                    <img
+                                        src={icon2}
+                                        alt="Data Exposure"
+                                        className="w-8 h-8 object-contain"
+                                    />
+                                    <div>
+                                        <h3
+                                            className="text-xl font-bold mb-2"
+                                            style={{
+                                                fontFamily: "'Playfair Display', serif",
+                                                color: '#1A1F4D',
+                                                letterSpacing: '-0.5px'
+                                            }}
+                                        >
+                                            Data Exposure
+                                        </h3>
+                                        <p
+                                            className="text-[#45556C]"
+                                            style={{
+                                                fontFamily: "'Outfit', sans-serif",
+                                                fontWeight: 400,
+                                                fontSize: '18px',
+                                                lineHeight: '32.4px',
+                                                letterSpacing: '0px'
+                                            }}
+                                        >
+                                            Leakage of sensitive travel documentation or personal identity records.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
 
                             {/* Box 3 - Injections & XSS */}
                             <div
-                                className="p-6 rounded-lg"
+                                className="p-6 rounded-lg bg-white"
                                 style={{
-                                    backgroundColor: '#FFF8ED',
-                                    borderLeft: '4.69px solid #7B580D'
+                                    border: '1px solid #B68D40'
                                 }}
                             >
-                                <h3
-                                    className="text-xl font-bold mb-2"
-                                    style={{
-                                        fontFamily: "'Playfair Display', serif",
-                                        color: '#1A1F4D',
-                                        letterSpacing: '-0.5px'
-                                    }}
-                                >
-                                    Injections & XSS
-                                </h3>
-                                <p
-                                    className="text-[#45556C]"
-                                    style={{
-                                        fontFamily: "'Outfit', sans-serif",
-                                        fontWeight: 400,
-                                        fontSize: '18px',
-                                        lineHeight: '32.4px',
-                                        letterSpacing: '0px'
-                                    }}
-                                >
-                                    SQL Injection, Cross-Site Scripting, or Cross-Site Request Forgery (CSRF).
-                                </p>
+                                <div className="flex items-start gap-4">
+                                    <img
+                                        src={icon3}
+                                        alt="Injections & XSS"
+                                        className="w-8 h-8 object-contain"
+                                    />
+                                    <div>
+                                        <h3
+                                            className="text-xl font-bold mb-2"
+                                            style={{
+                                                fontFamily: "'Playfair Display', serif",
+                                                color: '#1A1F4D',
+                                                letterSpacing: '-0.5px'
+                                            }}
+                                        >
+                                            Injections & XSS
+                                        </h3>
+                                        <p
+                                            className="text-[#45556C]"
+                                            style={{
+                                                fontFamily: "'Outfit', sans-serif",
+                                                fontWeight: 400,
+                                                fontSize: '18px',
+                                                lineHeight: '32.4px',
+                                                letterSpacing: '0px'
+                                            }}
+                                        >
+                                            SQL Injection, Cross-Site Scripting, or Cross-Site Request Forgery (CSRF).
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
 
                             {/* Box 4 - Network Vulns */}
                             <div
-                                className="p-6 rounded-lg"
+                                className="p-6 rounded-lg bg-white"
                                 style={{
-                                    backgroundColor: '#FFF8ED',
-                                    borderLeft: '4.69px solid #7B580D'
+                                    border: '1px solid #B68D40'
                                 }}
                             >
-                                <h3
-                                    className="text-xl font-bold mb-2"
-                                    style={{
-                                        fontFamily: "'Playfair Display', serif",
-                                        color: '#1A1F4D',
-                                        letterSpacing: '-0.5px'
-                                    }}
-                                >
-                                    Network Vulns
-                                </h3>
-                                <p
-                                    className="text-[#45556C]"
-                                    style={{
-                                        fontFamily: "'Outfit', sans-serif",
-                                        fontWeight: 400,
-                                        fontSize: '18px',
-                                        lineHeight: '32.4px',
-                                        letterSpacing: '0px'
-                                    }}
-                                >
-                                    Critical misconfigurations or vulnerabilities in our infrastructure.
-                                </p>
+                                <div className="flex items-start gap-4">
+                                    <img
+                                        src={icon4}
+                                        alt="Network Vulns"
+                                        className="w-8 h-8 object-contain"
+                                    />
+                                    <div>
+                                        <h3
+                                            className="text-xl font-bold mb-2"
+                                            style={{
+                                                fontFamily: "'Playfair Display', serif",
+                                                color: '#1A1F4D',
+                                                letterSpacing: '-0.5px'
+                                            }}
+                                        >
+                                            Network Vulns
+                                        </h3>
+                                        <p
+                                            className="text-[#45556C]"
+                                            style={{
+                                                fontFamily: "'Outfit', sans-serif",
+                                                fontWeight: 400,
+                                                fontSize: '18px',
+                                                lineHeight: '32.4px',
+                                                letterSpacing: '0px'
+                                            }}
+                                        >
+                                            Critical misconfigurations or vulnerabilities in our infrastructure.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -195,7 +231,7 @@ const ReportSecurityIssue: React.FC = () => {
                             className="text-2xl md:text-3xl font-bold mb-4"
                             style={{
                                 fontFamily: "'Playfair Display', serif",
-                                color: '#1A1F4D',
+                                color: '#B68D40',
                                 letterSpacing: '-0.5px'
                             }}
                         >
