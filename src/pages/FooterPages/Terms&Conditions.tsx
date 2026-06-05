@@ -227,9 +227,9 @@ const TermsAndConditions: React.FC = () => {
                 </div>
                 <div className="relative overflow-hidden">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
-                        <div className="text-center">
+                        <div>
                             <h1
-                                className="mb-4"
+                                className="mb-4 text-center"
                                 style={{
                                     fontFamily: "'Playfair Display', serif",
                                     fontWeight: 700,
@@ -241,6 +241,38 @@ const TermsAndConditions: React.FC = () => {
                             >
                                 4. Payments
                             </h1>
+
+                            <p
+                                className="text-[#45556C] mb-4 text-left"
+                                style={{
+                                    fontFamily: "'Outfit', sans-serif",
+                                    fontWeight: 400,
+                                    fontSize: '18px',
+                                    lineHeight: '32.4px',
+                                    letterSpacing: '0px',
+                                    verticalAlign: 'middle'
+                                }}
+                            >
+                                Pricing for services is clearly outlined at the time of booking. We accept major credit cards, bank transfers, and secure digital payment gateways. All transactions are processed in USD unless otherwise specified.
+                            </p>
+
+                            <p
+                                className="text-left p-4 rounded-lg mb-4"
+                                style={{
+                                    fontFamily: "'Outfit', sans-serif",
+                                    fontWeight: 400,
+                                    fontSize: '18px',
+                                    lineHeight: '32.4px',
+                                    letterSpacing: '0px',
+                                    verticalAlign: 'middle',
+                                    backgroundColor: '#FFF8ED',
+                                    color: '#7B580D',
+                                    borderLeft: '4px solid #8B4513'
+                                }}
+                            >
+                                Important Notice: Klar Travels acts as an intermediary between you and various service providers (airlines, hotels, local councils). While we facilitate payments, each individual provider may have separate financial policies which you are also subject to upon booking.
+                            </p>
+
                             <p
                                 className="text-[#45556C] text-left"
                                 style={{
@@ -252,8 +284,7 @@ const TermsAndConditions: React.FC = () => {
                                     verticalAlign: 'middle'
                                 }}
                             >
-                                Pricing for services is clearly outlined at the time of booking. We accept major credit cards, bank transfers, and
-                                secure digital payment gateways. All transactions are processed in USD unless otherwise specified.
+                                Failure to complete scheduled payments within the specified timeframe may result in the automatic cancellation of your booking without a refund of the initial deposit.
                             </p>
                         </div>
                     </div>
