@@ -10,6 +10,8 @@ import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
 import LuxuryFeatures from './LuxuryFeatures';
+import ToursAndPackagesContent from '@/features/flights/components/ToursAndPackage/ToursAndPackagesContent';
+
 
 interface DashboardProps {
   onLogout: () => void;
@@ -240,6 +242,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
           {activeTab === 'hotels' && <HotelsContent />}
           {activeTab === 'visa' && <VisaContent />}
           {activeTab === 'cabs' && <CabsContent />}
+          {activeTab === 'tours' && <ToursAndPackagesContent />}
         </div>
       </div>
 
