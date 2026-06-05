@@ -656,8 +656,8 @@ export default function FlightsContent() {
           </div>
 
           {/* Deals Cards Row */}
-          <div className="flex justify-center gap-8">
-            {/* Deal Card 1 - LIMITED DEAL */}
+          <div className="flex justify-center gap-8 flex-wrap">
+            {/* Deal Card 1 - LIMITED DEAL - NO CLICK */}
             <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
               <img
                 src={LuxuryGateWay}
@@ -681,8 +681,14 @@ export default function FlightsContent() {
               </div>
             </div>
 
-            {/* Deal Card 2 - EXCLUSIVE */}
-            <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
+            {/* Deal Card 2 - EXCLUSIVE - WITH CLICK */}
+            <div
+              className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80 cursor-pointer"
+              onClick={() => {
+                console.log('Navigating to home page');
+                window.location.href = '/';
+              }}
+            >
               <img
                 src={FirstClass}
                 alt="First Class Deals"
@@ -705,7 +711,7 @@ export default function FlightsContent() {
               </div>
             </div>
 
-            {/* Deal Card 3 - SUPER DEALS */}
+            {/* Deal Card 3 - SUPER DEALS - NO CLICK */}
             <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
               <img
                 src={PeakSeason}
