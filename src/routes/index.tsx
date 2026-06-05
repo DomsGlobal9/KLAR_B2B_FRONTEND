@@ -17,7 +17,6 @@ import WalletPage from '@/pages/Wallet';
 import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import TourPackageDetailPage from '@/features/Tours/components/[id]/page';
 import ToursPackagesPage from '@/features/Tours/page';
-// import CustomerSupport from '@/pages/FooterPages/CustomerSupport';
 
 // Loading component
 const PageLoader = () => (

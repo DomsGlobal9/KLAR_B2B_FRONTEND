@@ -121,6 +121,7 @@
 // export default Footer;
 
 
+import Footer2 from "./Footer2";
 import FooterInfo from "./FooterInfo";
 import FooterLinks from "./FooterLinks";
 
@@ -129,6 +130,7 @@ const Footer = () => {
     <footer className="bg-[#f5f5f5] text-[#444]">
       <FooterLinks />
       <FooterInfo />
+      <Footer2/>
     </footer>
   );
 };
