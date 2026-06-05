@@ -47,6 +47,7 @@ export const ROUTES = {
   REPORT_SECURITY: '/report-security',
   CUSTOMER_SUPPORT: '/customer-support',
   PAYMENT_SECURITY: '/payment-security',
+  ESCALATION: '/escalation',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',

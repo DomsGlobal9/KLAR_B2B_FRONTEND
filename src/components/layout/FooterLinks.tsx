@@ -14,12 +14,12 @@ const FooterLinks = () => {
               <a href="/payment-security" className="hover:text-black">Payment Security</a>
               <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
               <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
-              <a href="#" className="hover:text-black">User Agreement</a>
+              {/* <a href="#" className="hover:text-black">User Agreement</a> */}
               <a href="/klar-terms" className="hover:text-black">Terms of Service</a>
-              <a href="#" className="hover:text-black">Franchise Offices</a>
-              <a href="#" className="hover:text-black">Make A Payment</a>
-              <a href="#" className="hover:text-black">Work From Home</a>
-              <a href="#" className="hover:text-black">Escalation Channel</a>
+              {/* <a href="#" className="hover:text-black">Franchise Offices</a> */}
+              {/* <a href="#" className="hover:text-black">Make A Payment</a> */}
+              {/* <a href="#" className="hover:text-black">Work From Home</a> */}
+              <a href="/escalation" className="hover:text-black">Escalation Channel</a>
               <a href="/report-security" className="hover:text-black">Report Security Issues</a>
             </div>
           </div>
@@ -53,10 +53,10 @@ const FooterLinks = () => {
               <a href="/payment-security" className="hover:text-black">Payment Security</a>
               <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
               <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
-              <a href="#" className="hover:text-black">User Agreement</a>
+              {/* <a href="#" className="hover:text-black">User Agreement</a> */}
               <a href="/klar-terms" className="hover:text-black">Terms of Service</a>
-              <a href="#" className="hover:text-black">Franchise Offices</a>
-              <a href="#" className="hover:text-black">Make A Payment</a>
+              {/* <a href="#" className="hover:text-black">Franchise Offices</a> */}
+              {/* <a href="#" className="hover:text-black">Make A Payment</a> */}
             </div>
           </div>
 
