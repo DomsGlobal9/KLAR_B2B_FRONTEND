@@ -8,24 +8,58 @@ export default function TourConsultationSection() {
           {/* Left Content */}
           <div>
             <h2 className="leading-none">
-              <span className="block text-[#1A2B6B] text-6xl font-light">
+              <span
+                className="block text-6xl font-light"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  color: '#D4AF37',
+                  fill: '#D4AF37'
+                }}
+              >
                 Your
               </span>
 
-              <span className="block text-[#C92A66] text-7xl font-bold mt-2">
+              <span className="block text-[#1A1F4D] text-7xl font-bold mt-2"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontWeight: 700,
+                  lineHeight: '60px',
+                  letterSpacing: '-1px'
+                }}>
                 Extraordinary
               </span>
 
-              <span className="block text-[#C92A66] text-7xl font-bold">
+              <span className="block text-[#1A1F4D] text-7xl font-bold"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontWeight: 700,
+                  lineHeight: '60px',
+                  letterSpacing: '-1px'
+                }}>
                 Journey
               </span>
 
-              <span className="block text-[#1A2B6B] text-6xl font-light mt-2">
+              <span
+                className="block text-6xl font-light mt-2"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  color: '#D4AF37',
+                  fill: '#D4AF37'
+                }}
+              >
                 Awaits
               </span>
             </h2>
 
-            <p className="mt-10 text-[#45556C] text-lg leading-9 max-w-xl">
+            <p
+              className="mt-10 max-w-xl mx-auto text-center text-[#45556C]"
+              style={{
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 400,
+                fontSize: '20px',
+                lineHeight: '30px'
+              }}
+            >
               Curated for You. Connect with our lifestyle curators to craft
               your personalized KLAR World experience. Every journey starts
               with your unique story, transforming it into luxury.
@@ -34,7 +68,7 @@ export default function TourConsultationSection() {
             <div className="mt-14 space-y-8">
               <div className="flex items-start gap-5">
                 <div className="w-16 h-16 rounded-xl border flex items-center justify-center bg-white">
-                  <Phone className="w-6 h-6 text-[#C92A66]" />
+                  <Phone className="w-6 h-6 text-[#592424]" />
                 </div>
 
                 <div>
@@ -49,7 +83,7 @@ export default function TourConsultationSection() {
 
               <div className="flex items-start gap-5">
                 <div className="w-16 h-16 rounded-xl border flex items-center justify-center bg-white">
-                  <Mail className="w-6 h-6 text-[#C92A66]" />
+                  <Mail className="w-6 h-6 text-[#592424]" />
                 </div>
 
                 <div>
@@ -64,7 +98,7 @@ export default function TourConsultationSection() {
 
               <div className="flex items-start gap-5">
                 <div className="w-16 h-16 rounded-xl border flex items-center justify-center bg-white">
-                  <MapPin className="w-6 h-6 text-[#C92A66]" />
+                  <MapPin className="w-6 h-6 text-[#592424]" />
                 </div>
 
                 <div>
@@ -81,10 +115,20 @@ export default function TourConsultationSection() {
 
           {/* Right Form */}
           <div>
-            <h2 className="text-5xl font-semibold text-[#1A2B6B] mb-10">
+            <h2
+              className="mb-10 text-center"
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                fontWeight: 700,
+                fontStyle: 'bold',
+                fontSize: '40px',
+                lineHeight: '60px',
+                letterSpacing: '-1px',
+                color: '#1A2B6B'
+              }}
+            >
               Begin Your Extraordinary Journey
             </h2>
-
             <form className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
@@ -174,7 +218,10 @@ export default function TourConsultationSection() {
 
               <button
                 type="submit"
-                className="bg-[#C92A66] text-white px-10 py-4 rounded-xl font-semibold hover:opacity-90 transition"
+                className="text-white px-10 py-4 rounded-xl font-semibold hover:opacity-90 transition"
+                style={{
+                  background: 'linear-gradient(90deg, #451819 0%, #592424 100%)'
+                }}
               >
                 Submit Request
               </button>

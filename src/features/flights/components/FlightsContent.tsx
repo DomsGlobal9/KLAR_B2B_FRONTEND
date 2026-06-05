@@ -790,10 +790,8 @@ export default function FlightsContent() {
             <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
           </div>
 
-          <TourConsultationSection />
-
           {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             {/* Feature 1 - Hand Picked Luxury */}
             <div
               className="text-center p-6 rounded-2xl hover:shadow-lg transition-all duration-300"
@@ -942,6 +940,9 @@ export default function FlightsContent() {
               </p>
             </div>
           </div>
+
+
+          <TourConsultationSection />
 
           {/* <div className="text-center mt-12 mb-8">
             <p
