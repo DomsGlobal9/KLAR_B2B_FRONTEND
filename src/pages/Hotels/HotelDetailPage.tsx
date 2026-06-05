@@ -1938,9 +1938,9 @@ const HotelDetailPage = () => {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <h1 className="text-3xl font-bold text-gray-900">{hotelData.name}</h1>
-                  <div className="flex text-[#FFC107] text-sm">
-                    {[...Array(Math.min(hotelData.rating || 5, 5))].map((_, i) => (
-                      <FaStar key={i} />
+                  <div className="flex gap-0.5 text-sm">
+                    {[...Array(5)].map((_, i) => (
+                      <FaStar key={i} className={i < (hotelData.rating || 0) ? "text-[#FFC107]" : "text-gray-300"} />
                     ))}
                   </div>
                 </div>

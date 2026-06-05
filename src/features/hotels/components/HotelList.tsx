@@ -40,7 +40,7 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     checkInTime: hotel.checkInTime ?? null,
     checkOutTime: hotel.checkOutTime ?? null,
     rateComments: hotel.rateComments ?? null,
-    hotelBoards: hotel.hotelBoards || [],
+    hotelBoards: (hotel as any).hotelBoards?.length ? [...(hotel as any).hotelBoards] : (hotel.mealBasis ? [hotel.mealBasis] : []),
     hotelSegments: hotel.hotelSegments || [],
     source: hotel.source,
     altDeal: hotel.altDeal,

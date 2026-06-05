@@ -158,8 +158,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
   const isNonRefundable = cancellationPolicy?.toUpperCase().includes('NFR') ||
     cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
 
-  // Combine RateGain Meal Plans & Segments into dynamic UI Tags
+  // Combine Meal Plans & Segments into dynamic UI Tags
   const offerTags: string[] = [...hotelBoards].filter(b => typeof b === 'string');
+
   hotelSegments.forEach(seg => {
     if (typeof seg === 'string' && seg.toLowerCase() !== 'hotel' && !offerTags.includes(seg)) {
       offerTags.push(seg);
@@ -262,27 +263,21 @@ const HotelCard: React.FC<HotelCardProps> = ({
         <div className="flex-1 flex flex-col gap-2">
 
           {/* Star Rating */}
-          {rating > 0 && (
-            <div className="flex items-center gap-0.5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  size={13}
-                  className={i < Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'fill-gray-200 text-gray-200'}
-                />
-              ))}
-              <span className="text-gray-400 text-[12px] ml-1"></span>
-            </div>
-          )}
+          <div className="flex items-center gap-0.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Star
+                key={i}
+                size={13}
+                className={i < Math.round(rating || 0) ? 'fill-amber-400 text-amber-400' : 'fill-gray-200 text-gray-200'}
+              />
+            ))}
+            <span className="text-gray-400 text-[12px] ml-1"></span>
+          </div>
 
           <h3 className="text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2">
             {name}
             {source && (
-              <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm ${
-                source === 'RG' 
-                  ? 'bg-orange-50 text-orange-600 border-orange-100' 
-                  : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-              }`}>
+              <span className="text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm bg-indigo-50 text-indigo-600 border-indigo-100">
                 {source === 'RG' ? 'RateGain' : 'TripJack'}
               </span>
             )}
@@ -377,12 +372,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   </span>
                   <span className="text-gray-500 text-[12px] font-bold">/ night</span>
                 </div>
-                {perNightApiPrice && (
-                  <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-end">
-                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
-                    <span className="text-[12px] font-black text-gray-700">₹{perNightApiPrice.toLocaleString()}</span>
-                  </div>
-                )}
+
 
                 <div className="flex flex-col items-end">
                   {nights > 1 && (
