@@ -52,6 +52,7 @@ const KlarPrivacy = lazy(() => import('../pages/FooterPages/PrivacyPolicy'));
 const CookiePolicy = lazy(() => import('../pages/FooterPages/CookiePolicy'));
 const ReportSecurity = lazy(() => import('../pages/FooterPages/Report&SecurityIssue'));
 const CustomerSupport = lazy(() => import('../pages/FooterPages/CustomerSupport'));
+const PaymentSecurity = lazy(() => import('../pages/FooterPages/PaymentSecurity'));
 
 
 // Visa Pages
@@ -161,6 +162,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
             <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurity />} />
             <Route path={ROUTES.CUSTOMER_SUPPORT} element={<CustomerSupport />} />
+            <Route path={ROUTES.PAYMENT_SECURITY} element={<PaymentSecurity />} />
 
             {/* Insurance Search Route */}
             <Route path="/insurance/search" element={<InsuranceSearchPage />} />

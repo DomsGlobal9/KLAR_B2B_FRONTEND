@@ -46,6 +46,7 @@ export const ROUTES = {
   COOKIE_POLICY: '/cookie-policy',
   REPORT_SECURITY: '/report-security',
   CUSTOMER_SUPPORT: '/customer-support',
+  PAYMENT_SECURITY: '/payment-security',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',
