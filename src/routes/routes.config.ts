@@ -45,6 +45,7 @@ export const ROUTES = {
   KLAR_PRIVACY: '/klar-privacy',
   COOKIE_POLICY: '/cookie-policy',
   REPORT_SECURITY: '/report-security',
+  CUSTOMER_SUPPORT: '/customer-support',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',

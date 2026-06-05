@@ -10,7 +10,7 @@ const FooterLinks = () => {
               KLAR TRAVELS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Customer Support</a>
+              <a href="/customer-support" className="hover:text-black">Customer Support</a>
               <a href="#" className="hover:text-black">Payment Security</a>
               <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
               <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
@@ -49,7 +49,7 @@ const FooterLinks = () => {
               ABOUT THE SITE
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Customer Support</a>
+              <a href="/customer-support" className="hover:text-black">Customer Support</a>
               <a href="#" className="hover:text-black">Payment Security</a>
               <a href="/klar-privacy" className="hover:text-black">Privacy Policy</a>
               <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>

@@ -17,6 +17,7 @@ import WalletPage from '@/pages/Wallet';
 import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import TourPackageDetailPage from '@/features/Tours/components/[id]/page';
 import ToursPackagesPage from '@/features/Tours/page';
+// import CustomerSupport from '@/pages/FooterPages/CustomerSupport';
 
 // Loading component
 const PageLoader = () => (
@@ -50,6 +51,7 @@ const KlarTerms = lazy(() => import('../pages/FooterPages/Terms&Conditions'));
 const KlarPrivacy = lazy(() => import('../pages/FooterPages/PrivacyPolicy'));
 const CookiePolicy = lazy(() => import('../pages/FooterPages/CookiePolicy'));
 const ReportSecurity = lazy(() => import('../pages/FooterPages/Report&SecurityIssue'));
+const CustomerSupport = lazy(() => import('../pages/FooterPages/CustomerSupport'));
 
 
 // Visa Pages
@@ -158,6 +160,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.KLAR_PRIVACY} element={<KlarPrivacy />} />
             <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
             <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurity />} />
+            <Route path={ROUTES.CUSTOMER_SUPPORT} element={<CustomerSupport />} />
 
             {/* Insurance Search Route */}
             <Route path="/insurance/search" element={<InsuranceSearchPage />} />
