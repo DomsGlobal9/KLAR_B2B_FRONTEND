@@ -1,13 +1,13 @@
 import RecentSearchesSection from "./RecentSearchesSection"
 import OffersSection from "./OffersSection"
-import PopularDestinationsSection from "./PopularDestinationsSection"
+import PopularExperiencesSection from "./PopularExperiencesSection"
 
 const ToursAndPackagesContent = () => {
   return (
     <div>
       <RecentSearchesSection />
       <OffersSection />
-      <PopularDestinationsSection />
+      <PopularExperiencesSection />
     </div>
   )
 }

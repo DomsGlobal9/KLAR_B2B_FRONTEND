@@ -22,12 +22,12 @@ interface Experience {
 
 const PopularExperiencesSection: React.FC = () => {
   const experiences: Experience[] = [
-    { id: 1, title: 'Swiss Alps Adventure', location: 'Switzerland', duration: '7 Days / 6 Nights', rating: 4.9, reviews: 245, price: '₹1,25,000', tag: 'Bestseller', image: '/src/assets/images/tours_and_packages_popular_experience_1.jpg' },
-    { id: 2, title: 'Maldives Luxury Escape', location: 'Maldives', duration: '5 Days / 4 Nights', rating: 5, reviews: 189, price: '₹2,15,000', tag: 'Luxury', image: '/src/assets/images/tours_and_packages_popular_experience_2.jpg' },
-    { id: 3, title: 'Ancient Temples of Asia', location: 'Thailand & Cambodia', duration: '10 Days / 9 Nights', rating: 4.8, reviews: 312, price: '₹95,000', tag: 'Cultural', image: '/src/assets/images/tours_and_packages_popular_experience_3.jpg' },
-    { id: 4, title: 'European Highlights', location: 'France, Italy & Spain', duration: '14 Days / 13 Nights', rating: 4.9, reviews: 428, price: '₹2,85,000', tag: 'Popular', image: '/src/assets/images/tours_and_packages_popular_experience_4.jpg' },
-    { id: 5, title: 'African Safari Experience', location: 'Kenya & Tanzania', duration: '8 Days / 7 Nights', rating: 4.9, reviews: 267, price: '₹1,95,000', tag: 'Adventure', image: '/src/assets/images/tours_and_packages_popular_experience_5.jpg' },
-    { id: 6, title: 'Northern Lights Wonder', location: 'Iceland & Norway', duration: '6 Days / 5 Nights', rating: 5, reviews: 156, price: '₹1,75,000', tag: 'Trending', image: '/src/assets/images/tours_and_packages_popular_experience_6.jpg' },
+    { id: 1, title: 'Swiss Alps Adventure', location: 'Switzerland', duration: '7 Days / 6 Nights', rating: 4.9, reviews: 245, price: '₹1,25,000', tag: 'Bestseller', image: "public/images/tours_and_packages_popular_experience_1.jpg" },
+    { id: 2, title: 'Maldives Luxury Escape', location: 'Maldives', duration: '5 Days / 4 Nights', rating: 5, reviews: 189, price: '₹2,15,000', tag: 'Luxury', image: 'public/images/tours_and_packages_popular_experience_2.jpg' },
+    { id: 3, title: 'Ancient Temples of Asia', location: 'Thailand & Cambodia', duration: '10 Days / 9 Nights', rating: 4.8, reviews: 312, price: '₹95,000', tag: 'Cultural', image: 'public/images/tours_and_packages_popular_experience_3.jpg' },
+    { id: 4, title: 'European Highlights', location: 'France, Italy & Spain', duration: '14 Days / 13 Nights', rating: 4.9, reviews: 428, price: '₹2,85,000', tag: 'Popular', image: 'public/images/tours_and_packages_popular_experience_4.jpg' },
+    { id: 5, title: 'African Safari Experience', location: 'Kenya & Tanzania', duration: '8 Days / 7 Nights', rating: 4.9, reviews: 267, price: '₹1,95,000', tag: 'Adventure', image: 'public/images/tours_and_packages_popular_experience_5.jpg' },
+    { id: 6, title: 'Northern Lights Wonder', location: 'Iceland & Norway', duration: '6 Days / 5 Nights', rating: 5, reviews: 156, price: '₹1,75,000', tag: 'Trending', image: 'public/images/tours_and_packages_popular_experience_6.jpg' },
   ];
 
   return (
