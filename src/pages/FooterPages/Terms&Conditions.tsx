@@ -325,9 +325,9 @@ const TermsAndConditions: React.FC = () => {
                 </div>
                 <div className="relative overflow-hidden">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
-                        <div className="text-center">
+                        <div>
                             <h1
-                                className="mb-4"
+                                className="mb-4 text-center"
                                 style={{
                                     fontFamily: "'Playfair Display', serif",
                                     fontWeight: 700,
@@ -339,8 +339,9 @@ const TermsAndConditions: React.FC = () => {
                             >
                                 6. Cancellation & Refunds
                             </h1>
+
                             <p
-                                className="text-[#45556C] text-left"
+                                className="text-[#45556C] text-left mb-6"
                                 style={{
                                     fontFamily: "'Outfit', sans-serif",
                                     fontWeight: 400,
@@ -353,6 +354,115 @@ const TermsAndConditions: React.FC = () => {
                                 Cancellation requests must be submitted in writing. Refund eligibility depends on the proximity of the cancellation
                                 to the travel date:
                             </p>
+
+                            {/* Table */}
+                            <div className="overflow-x-auto">
+                                <table
+                                    className="w-full text-left border-collapse"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif"
+                                    }}
+                                >
+                                    <thead>
+                                        <tr className="bg-[#1A1F4D]">
+                                            <th
+                                                className="px-6 py-4 text-[#D4AF37] font-semibold text-lg border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 600,
+                                                    fontSize: '16px'
+                                                }}
+                                            >
+                                                Notice Period
+                                            </th>
+                                            <th
+                                                className="px-6 py-4 text-[#D4AF37] font-semibold text-lg border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 600,
+                                                    fontSize: '16px'
+                                                }}
+                                            >
+                                                Refund Percentage
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr className="bg-white">
+                                            <td
+                                                className="px-6 py-4 text-[#45556C] border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 400,
+                                                    fontSize: '16px',
+                                                    lineHeight: '24px'
+                                                }}
+                                            >
+                                                Over 60 days
+                                            </td>
+                                            <td
+                                                className="px-6 py-4 text-[#45556C] border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 400,
+                                                    fontSize: '16px',
+                                                    lineHeight: '24px'
+                                                }}
+                                            >
+                                                90% of total cost
+                                            </td>
+                                        </tr>
+                                        <tr className="bg-gray-50">
+                                            <td
+                                                className="px-6 py-4 text-[#45556C] border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 400,
+                                                    fontSize: '16px',
+                                                    lineHeight: '24px'
+                                                }}
+                                            >
+                                                30 to 60 days
+                                            </td>
+                                            <td
+                                                className="px-6 py-4 text-[#45556C] border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 400,
+                                                    fontSize: '16px',
+                                                    lineHeight: '24px'
+                                                }}
+                                            >
+                                                50% of total cost
+                                            </td>
+                                        </tr>
+                                        <tr className="bg-white">
+                                            <td
+                                                className="px-6 py-4 text-[#45556C] border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 400,
+                                                    fontSize: '16px',
+                                                    lineHeight: '24px'
+                                                }}
+                                            >
+                                                Less than 30 days
+                                            </td>
+                                            <td
+                                                className="px-6 py-4 text-[#45556C] border border-[#D4AF37]/30"
+                                                style={{
+                                                    fontFamily: "'Outfit', sans-serif",
+                                                    fontWeight: 400,
+                                                    fontSize: '16px',
+                                                    lineHeight: '24px'
+                                                }}
+                                            >
+                                                Non-refundable
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -424,9 +534,9 @@ const TermsAndConditions: React.FC = () => {
                 </div>
                 <div className="relative overflow-hidden">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
-                        <div className="text-center">
+                        <div>
                             <h1
-                                className="mb-4"
+                                className="mb-4 text-center"
                                 style={{
                                     fontFamily: "'Playfair Display', serif",
                                     fontWeight: 700,
@@ -438,8 +548,9 @@ const TermsAndConditions: React.FC = () => {
                             >
                                 9. Contact Information
                             </h1>
+
                             <p
-                                className="text-[#45556C] text-left"
+                                className="text-[#45556C] text-left mb-8"
                                 style={{
                                     fontFamily: "'Outfit', sans-serif",
                                     fontWeight: 400,
@@ -449,9 +560,72 @@ const TermsAndConditions: React.FC = () => {
                                     verticalAlign: 'middle'
                                 }}
                             >
-                                For any questions regarding these Terms or for legal inquiries related to your travel, please reach out to our legal
-                                department:
+                                For any questions regarding these Terms or for legal inquiries related to your travel, please reach out to our legal department:
                             </p>
+
+                            {/* Divider */}
+                            <div className="border-t border-[#D4AF37]/30 my-6"></div>
+
+                            {/* Contact Details */}
+                            <div className="mt-6 text-center">
+                                <h3
+                                    className="mb-3"
+                                    style={{
+                                        fontFamily: "'Playfair Display', serif",
+                                        fontWeight: 600,
+                                        fontSize: '20px',
+                                        lineHeight: '30px',
+                                        letterSpacing: '-0.5px',
+                                        color: '#1A1F4D'
+                                    }}
+                                >
+                                    Klar Travels Legal Department
+                                </h3>
+
+                                <address
+                                    className="not-italic text-[#45556C] mb-4"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '16px',
+                                        lineHeight: '28px',
+                                        letterSpacing: '0px'
+                                    }}
+                                >
+                                    1221 Avenue of the Americas<br />
+                                    New York, NY 10020, United States
+                                </address>
+
+                                <div
+                                    className="text-[#45556C] space-y-1"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '16px',
+                                        lineHeight: '28px',
+                                        letterSpacing: '0px'
+                                    }}
+                                >
+                                    <p>
+                                        <span className="font-semibold text-[#1A1F4D]">Email:</span>{' '}
+                                        <a
+                                            href="mailto:legal@klartravels.com"
+                                            className="text-[#D4AF37] hover:text-[#B8942F] transition-colors duration-300"
+                                        >
+                                            legal@klartravels.com
+                                        </a>
+                                    </p>
+                                    <p>
+                                        <span className="font-semibold text-[#1A1F4D]">Phone:</span>{' '}
+                                        <a
+                                            href="tel:+12125550198"
+                                            className="hover:text-[#1A1F4D] transition-colors duration-300"
+                                        >
+                                            +1 (212) 555-0198
+                                        </a>
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
