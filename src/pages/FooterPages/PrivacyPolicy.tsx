@@ -64,9 +64,9 @@ const PrivacyPolicy: React.FC = () => {
                 </div>
 
                 {/* Content Section */}
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 md:py-16 md:py-16">
                     {/* Information We Collect */}
-                    <div className="mb-10">
+                    <div className="-mt-20 mb-10">
                         <h2
                             className="text-2xl md:text-3xl font-semibold mb-4"
                             style={{
@@ -102,19 +102,23 @@ const PrivacyPolicy: React.FC = () => {
                         >
                             <li className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold text-[#1A1F4D]">Personal Identification:</span> Full name, date of birth, nationality, and passport details required for visa processing.</span>
+                                <span className="font-semibold text-[#1A1F4D]">
+                                    Personal Identification: Full name, date of birth, nationality, and passport details required for visa processing.
+                                </span>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold text-[#1A1F4D]">Travel Records:</span> Itineraries, historical travel logs, and future travel intentions as part of our compliance review.</span>
+                                <span className="font-semibold text-[#1A1F4D]">Travel Records: Itineraries, historical travel logs, and future travel intentions as part of our compliance review.</span>
                             </li>
+
                             <li className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold text-[#1A1F4D]">Financial Information:</span> Payment card details (processed through secure gateways) and billing addresses for consultation fees.</span>
+                                <span className="font-semibold text-[#1A1F4D]">Financial Information: Payment card details (processed through secure gateways) and billing addresses for consultation fees.</span>
                             </li>
+
                             <li className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold text-[#1A1F4D]">Technical Data:</span> IP addresses, browser types, and session duration captured via secure site monitoring.</span>
+                                <span className="font-semibold text-[#1A1F4D]">Technical Data: IP addresses, browser types, and session duration captured via secure site monitoring.</span>
                             </li>
                         </ul>
                     </div>
@@ -125,7 +129,7 @@ const PrivacyPolicy: React.FC = () => {
                             className="text-2xl md:text-3xl font-bold mb-4"
                             style={{
                                 fontFamily: "'Playfair Display', serif",
-                                color: '#1A1F4D',
+                                color: '#7B580D',
                                 letterSpacing: '-0.5px'
                             }}
                         >
@@ -196,7 +200,7 @@ const PrivacyPolicy: React.FC = () => {
                             className="text-2xl md:text-3xl font-bold mb-4"
                             style={{
                                 fontFamily: "'Playfair Display', serif",
-                                color: '#1A1F4D',
+                                color: '#7B580D',
                                 letterSpacing: '-0.5px'
                             }}
                         >
@@ -227,42 +231,338 @@ const PrivacyPolicy: React.FC = () => {
                         >
                             <li className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold text-[#1A1F4D]">Governmental Authorities:</span> Providing data to embassies, consulates, and border control agencies as required for your legal documentation.</span>
+                                <span className="font-semibold text-[#1A1F4D]">Governmental Authorities: Providing data to embassies, consulates, and border control agencies as required for your legal documentation.</span>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="text-[#D4AF37] font-bold mt-1">•</span>
-                                <span><span className="font-semibold text-[#1A1F4D]">Authorized Partners:</span> Collaborating with registered legal practitioners who assist in specific regional requirements.</span>
+                                <span className="font-semibold text-[#1A1F4D]">Authorized Partners: Collaborating with registered legal practitioners who assist in specific regional requirements.</span>
                             </li>
                         </ul>
+                    </div>
+
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Data Security
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            Klar Travels employs advanced encryption and tonal layering for data protection. Our "Dossier-Grade"
+                            security protocols ensure that your sensitive legal documents are stored behind 256-bit AES encryption, with
+                            access strictly restricted to your primary consultant.
+                        </p>
+                    </div>
+
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Cookies and Tracking Technologies
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            We utilize essential cookies to maintain secure sessions during your consultations. Functional cookies help us
+                            remember your preferences for legal document viewing, such as preferred language or font sizes for
+                            accessibility.
+                        </p>
+                    </div>
+
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Marketing Communications
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            You may opt-in to receive our "Travel Compliance Quarterly" newsletter. We do not engage in high-frequency
+                            marketing, prioritizing high-value information over promotional volume.
+                        </p>
+                    </div>
+
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Data Retention
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            We retain your data for the duration of your active travel cycle plus an additional period of seven years to
+                            comply with statutory legal audit requirements across international jurisdictions.
+                        </p>
+                    </div>
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Your Privacy Rights
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            Under global data protection standards (including GDPR and CCPA), you have the right to access, rectify, or
+                            request the erasure of your personal records held by Klar Travels.
+                        </p>
+                    </div>
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Third-Party Websites
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            Our library may link to official government portals. Klar Travels is not responsible for the privacy practices of
+                            external jurisdictional websites.
+                        </p>
+                    </div>
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Children's Privacy
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            Our services are intended for adult travelers. Data for minors is collected only with the explicit consent of a
+                            legal guardian as part of a family visa application.
+                        </p>
+                    </div>
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            International Data Transfers
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            As a global service, your information may be processed in countries where legal standards vary. We ensure
+                            appropriate safeguards are in place for all cross-border transfers.
+                        </p>
+                    </div>
+                    <div className="mb-10">
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#7B580D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Changes to This Privacy Policy
+                        </h2>
+                        <p
+                            className="text-[#45556C] mb-4"
+                            style={{
+                                fontFamily: "'Outfit', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
+                            }}
+                        >
+                            We may update this policy to reflect shifts in international travel law. Significant changes will be
+                            communicated via the email address on your file.
+                        </p>
                     </div>
 
                     {/* Decorative Divider */}
                     <div className="border-t border-[#D4AF37]/30 my-12"></div>
 
                     {/* Contact Section */}
-                    <div className="text-center py-8">
+                    <div className="py-8 px-6 rounded-lg max-w-2xl mx-auto" style={{ backgroundColor: '#F5F5F5' }}>
+                        <h2
+                            className="text-2xl md:text-3xl font-bold mb-4 text-center"
+                            style={{
+                                fontFamily: "'Playfair Display', serif",
+                                color: '#1A1F4D',
+                                letterSpacing: '-0.5px'
+                            }}
+                        >
+                            Contact Us
+                        </h2>
+
                         <p
-                            className="text-[#45556C] mb-4"
+                            className="text-[#45556C] mb-6 text-center"
                             style={{
                                 fontFamily: "'Outfit', sans-serif",
                                 fontWeight: 400,
-                                fontSize: '14px',
-                                lineHeight: '24px'
+                                fontSize: '18px',
+                                lineHeight: '32.4px',
+                                letterSpacing: '0px'
                             }}
                         >
-                            For any questions regarding this Privacy Policy, please contact us at:
+                            For privacy-related inquiries or data requests.
                         </p>
-                        <a
-                            href="mailto:privacy@klartravels.com"
-                            className="text-[#D4AF37] hover:text-[#B8942F] transition-colors duration-300"
-                            style={{
-                                fontFamily: "'Outfit', sans-serif",
-                                fontWeight: 500,
-                                fontSize: '16px'
-                            }}
-                        >
-                            privacy@klartravels.com
-                        </a>
+
+                        <div className="space-y-3 flex flex-col items-center">
+                            <div className="flex items-center gap-3">
+                                <span className="text-[#D4AF37] font-bold">•</span>
+                                <a
+                                    href="mailto:privacy@klartravels.com"
+                                    className="text-[#45556C] hover:text-[#D4AF37] transition-colors duration-300"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '16px',
+                                        lineHeight: '24px'
+                                    }}
+                                >
+                                    privacy@klartravels.com
+                                </a>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                <span className="text-[#D4AF37] font-bold">•</span>
+                                <a
+                                    href="tel:+442079460123"
+                                    className="text-[#45556C] hover:text-[#D4AF37] transition-colors duration-300"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '16px',
+                                        lineHeight: '24px'
+                                    }}
+                                >
+                                    +44 (0) 20 7946 0123
+                                </a>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                <span className="text-[#D4AF37] font-bold">•</span>
+                                <span
+                                    className="text-[#45556C]"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '16px',
+                                        lineHeight: '24px'
+                                    }}
+                                >
+                                    Mayfair, London, UK
+                                </span>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                <span className="text-[#D4AF37] font-bold">•</span>
+                                <span
+                                    className="text-[#45556C]"
+                                    style={{
+                                        fontFamily: "'Outfit', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '16px',
+                                        lineHeight: '24px'
+                                    }}
+                                >
+                                    GDPR Compliant
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
