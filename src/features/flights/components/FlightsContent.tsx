@@ -658,7 +658,13 @@ export default function FlightsContent() {
           {/* Deals Cards Row */}
           <div className="flex justify-center gap-8 flex-wrap">
             {/* Deal Card 1 - LIMITED DEAL - NO CLICK */}
-            <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
+            <div
+              className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80 cursor-pointer"
+              onClick={() => {
+                console.log('Navigating to home page');
+                window.location.href = '/';
+              }}
+            >
               <img
                 src={LuxuryGateWay}
                 alt="Luxury Getaways"
@@ -712,7 +718,13 @@ export default function FlightsContent() {
             </div>
 
             {/* Deal Card 3 - SUPER DEALS - NO CLICK */}
-            <div className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80">
+            <div
+              className="relative bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 h-96 w-80 cursor-pointer"
+              onClick={() => {
+                console.log('Navigating to home page');
+                window.location.href = '/';
+              }}
+            >
               <img
                 src={PeakSeason}
                 alt="Peak Season Offers"
@@ -737,7 +749,7 @@ export default function FlightsContent() {
           </div>
 
           {/* View More Deals Button */}
-          <div className="flex justify-center mt-10">
+          {/* <div className="flex justify-center mt-10">
             <button
               className="inline-flex items-center gap-2 px-6 py-2 rounded-full border border-[#1A1F4D] bg-transparent hover:opacity-80 transition-all duration-300"
               style={{
@@ -751,7 +763,7 @@ export default function FlightsContent() {
               <span className="tracking-wider">VIEW MORE DEALS</span>
               <span className="text-lg">→</span>
             </button>
-          </div>
+          </div> */}
         </div>
 
         {/* Why Choose Klar Section */}
