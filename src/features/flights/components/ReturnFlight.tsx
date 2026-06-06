@@ -519,7 +519,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="sticky -top-6 z-30 bg-white shadow-sm">
+      <div className="sticky -top-8 z-30 bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
