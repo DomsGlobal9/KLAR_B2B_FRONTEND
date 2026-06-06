@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
-import PackagesFooter from '../../components/Packages/PackagesFooter';
+// import PackagesFooter from '../../components/Packages/PackagesFooter';
 import Footer from '@/components/layout/Footer';
 import { getFlightBookings, getFlightBookingsByBookingId, validateBooking } from '../../api/flightService.api';
 import { getBookings, cancelBooking as cancelHotelBookingApi, getHotelBookingDetails } from '../../features/hotels/services/hotelBookingService';
@@ -929,7 +929,7 @@ const MyBookingsPage = () => {
         </div>
       )}
 
-      <PackagesFooter />
+      {/* <PackagesFooter /> */}
       <Footer />
     </div>
   );
