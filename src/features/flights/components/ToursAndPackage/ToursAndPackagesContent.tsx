@@ -4,6 +4,7 @@ import PopularExperiencesSection from "./PopularExperiencesSection"
 import SpecialOffersSection from "./SpecialOffersSection"
 import FeaturedPackagesSection from "./FeaturedPackagesSection"
 import SummerParadiseEscapeSection from "./SummerParadiseEscapeSection"
+import TimeToTravelTheWorldSection from "./TimeToTravelTheWorldSection"
 
 const ToursAndPackagesContent = () => {
   return (
@@ -14,6 +15,7 @@ const ToursAndPackagesContent = () => {
       <SpecialOffersSection />
       <FeaturedPackagesSection />
       <SummerParadiseEscapeSection />
+      <TimeToTravelTheWorldSection />
     </div>
   )
 }
