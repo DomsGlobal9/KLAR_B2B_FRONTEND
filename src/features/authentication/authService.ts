@@ -47,3 +47,34 @@ export const b2cLoginVerifyOTP = async (data: any) => {
     throw error;
   }
 };
+
+/**
+ * Request OTP for forgot password
+ * POST /user/auth/b2c/forgot-password/request-otp
+ */
+export const forgotPasswordRequestOTP = async (data: {
+  email: string;
+  mobileNumber: string;
+}): Promise<any> => {
+  const response = await axios.post(
+    `${AUTH_API_URL}/user/auth/b2c/forgot-password/request-otp`,
+    data
+  );
+  return response.data;
+};
+
+/**
+ * Reset password using OTP
+ * POST /user/auth/b2c/forgot-password/reset
+ */
+export const resetPassword = async (data: {
+  email: string;
+  otp: string;
+  newPassword: string;
+}): Promise<any> => {
+  const response = await axios.post(
+    `${AUTH_API_URL}/user/auth/b2c/forgot-password/reset`,
+    data
+  );
+  return response.data;
+};

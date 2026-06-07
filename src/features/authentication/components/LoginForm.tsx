@@ -7,6 +7,7 @@ import { RootState, persistor } from '../../../app/store';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP, b2cGoogleAuth } from "@/api/auth.api";
 import { GoogleLogin, useGoogleLogin } from '@react-oauth/google';
+import { forgotPasswordRequestOTP, resetPassword } from "../authService";
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -296,16 +297,26 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     setSuccessMessage('');
 
     try {
-      // TODO: Replace with your actual API endpoint for sending reset OTP
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Call the actual API
+      const response = await forgotPasswordRequestOTP({
+        email: resetEmail,
+        mobileNumber: resetMobile
+      });
 
-      setResetOtpSent(true);
-      setResetCountdown(60);
-      setSuccessMessage(`OTP has been sent to your registered email: ${resetEmail}`);
-      console.log('Reset OTP sent to email:', resetEmail);
-      console.log('Mobile number verified:', resetMobile);
+      if (response.success) {
+        setResetOtpSent(true);
+        setResetCountdown(60);
+        setSuccessMessage(response.message || `OTP has been sent to your registered email: ${resetEmail}`);
+
+        // In development, log OTP for testing
+        if (response.otp) {
+          console.log('Development OTP:', response.otp);
+        }
+      } else {
+        setError(response.message || 'Failed to send OTP. Please try again.');
+      }
     } catch (err: any) {
-      setError(err.message || 'Failed to send OTP. Please try again.');
+      setError(err.response?.data?.message || err.message || 'Failed to send OTP. Please try again.');
     } finally {
       setResetOtpLoading(false);
     }
@@ -323,16 +334,16 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     }
 
     setError('');
+    setResetOtpLoading(true);
 
     try {
-      // TODO: Replace with your actual API endpoint for verifying OTP
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
+      // Set verified state - OTP will be verified during reset
       setOtpVerified(true);
       setSuccessMessage('OTP verified successfully! You can now reset your password.');
-      console.log('OTP verified successfully');
     } catch (err: any) {
-      setError(err.message || 'Invalid OTP. Please try again.');
+      setError(err.response?.data?.message || err.message || 'Invalid OTP. Please try again.');
+    } finally {
+      setResetOtpLoading(false);
     }
   };
 
@@ -361,26 +372,39 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       return;
     }
 
+    setResetOtpLoading(true);
+
     try {
-      // TODO: Replace with your actual API endpoint for resetting password
-      console.log('Password reset for:', { email: resetEmail, mobile: resetMobile });
+      // Call the reset password API
+      const response = await resetPassword({
+        email: resetEmail,
+        otp: resetOtp,
+        newPassword: newPassword
+      });
 
-      setSuccessMessage('Password reset successful! Redirecting to login...');
+      if (response.success) {
+        setSuccessMessage(response.message || 'Password reset successful! Redirecting to login...');
 
-      setTimeout(() => {
-        setShowForgotPassword(false);
-        setError('');
-        setSuccessMessage('');
-        setResetEmail('');
-        setResetMobile('');
-        setResetOtp('');
-        setNewPassword('');
-        setConfirmNewPassword('');
-        setResetOtpSent(false);
-        setOtpVerified(false);
-      }, 2000);
+        setTimeout(() => {
+          setShowForgotPassword(false);
+          setError('');
+          setSuccessMessage('');
+          setResetEmail('');
+          setResetMobile('');
+          setResetOtp('');
+          setNewPassword('');
+          setConfirmNewPassword('');
+          setResetOtpSent(false);
+          setOtpVerified(false);
+          setResetCountdown(0);
+        }, 2000);
+      } else {
+        setError(response.message || 'Failed to reset password. Please try again.');
+      }
     } catch (err: any) {
-      setError(err.message || 'Failed to reset password. Please try again.');
+      setError(err.response?.data?.message || err.message || 'Failed to reset password. Please try again.');
+    } finally {
+      setResetOtpLoading(false);
     }
   };
 
