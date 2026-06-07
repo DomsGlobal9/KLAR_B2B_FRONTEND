@@ -54,6 +54,8 @@ const CustomerSupport = lazy(() => import('../pages/FooterPages/CustomerSupport'
 const PaymentSecurity = lazy(() => import('../pages/FooterPages/PaymentSecurity'));
 const Escalation = lazy(() => import('../pages/FooterPages/Escalation'));
 
+const ExploreOffersPage = lazy(() => import('../pages/Offer/ExploreOffersPage'));
+
 
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
@@ -164,6 +166,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.CUSTOMER_SUPPORT} element={<CustomerSupport />} />
             <Route path={ROUTES.PAYMENT_SECURITY} element={<PaymentSecurity />} />
             <Route path={ROUTES.ESCALATION} element={<Escalation />} />
+            <Route path={ROUTES.EXPLORE_OFFERS} element={<ExploreOffersPage />} />
 
             {/* Insurance Search Route */}
             <Route path="/insurance/search" element={<InsuranceSearchPage />} />

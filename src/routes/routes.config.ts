@@ -25,6 +25,8 @@ export const ROUTES = {
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
   WALLET: '/b2b/wallet',
+
+  EXPLORE_OFFERS: '/explore-offers',
   
 
   // Visa routes

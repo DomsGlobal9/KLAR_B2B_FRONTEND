@@ -1075,6 +1075,7 @@ export default function FlightsContent() {
               Start Planning
             </button>
             <button
+              onClick={() => navigate('/explore-offers')}
               className="px-8 py-3 rounded-full font-semibold transition-all duration-300 hover:bg-white/40 border-2"
               style={{
                 fontFamily: "'Inter', sans-serif",
