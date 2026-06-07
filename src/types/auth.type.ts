@@ -338,3 +338,36 @@ export interface UpdateCompanyResponse {
         };
     };
 }
+
+export interface RequestForgotPasswordOTPPayload {
+    email: string;
+    mobile: string;
+}
+
+export interface RequestForgotPasswordOTPResponse {
+    success: boolean;
+    message: string;
+    otp: string;
+}
+
+export interface VerifyForgotPasswordOTPPayload {
+    email: string;
+    otp: string;
+}
+
+export interface VerifyForgotPasswordOTPResponse {
+    success: boolean;
+    message: string;
+    resetToken: string;
+}
+
+export interface ResetPasswordPayload {
+    resetToken: string;
+    newPassword: string;
+    confirmPassword: string;
+}
+
+export interface ResetPasswordResponse {
+    success: boolean;
+    message: string;
+}

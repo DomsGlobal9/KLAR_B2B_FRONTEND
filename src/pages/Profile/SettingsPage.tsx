@@ -50,10 +50,21 @@ const SettingsPage: React.FC = () => {
   ];
 
   const tabs = allTabs.filter(tab => {
+    // Check if user has a createdBy field (indicating they are a sub-user)
+    const hasCreatedBy = userProfile?.createdBy && Object.keys(userProfile.createdBy).length > 0;
+
+    // If user has createdBy data, hide RM Management and Company Management
+    if (hasCreatedBy) {
+      return !['rm', 'company'].includes(tab.id);
+    }
+
+    // For B2B_ADMIN users without createdBy, show all tabs
     if (userProfile?.roles === 'B2B_ADMIN') {
       return true;
     }
-    return !['business', 'kyc', 'rm'].includes(tab.id);
+
+    // For other users (non-B2B_ADMIN), hide business, kyc, rm
+    return !['business', 'kyc', 'rm', 'company'].includes(tab.id);
   });
 
   const renderContent = () => {

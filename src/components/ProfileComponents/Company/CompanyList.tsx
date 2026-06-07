@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     Plus, Search, MoreVertical,
-    Mail, Phone, Calendar, Edit, Loader2,
+    Mail, Phone, Edit, Loader2,
     Wallet, UserCheck, UserX
 } from 'lucide-react';
 import { CreateCompanyModal } from './CreateCompanyModal';
@@ -182,18 +182,6 @@ export const CompanyList: React.FC = () => {
         }
     };
 
-    const formatDate = (dateString: string) => {
-        if (!dateString) return 'N/A';
-        try {
-            return new Date(dateString).toLocaleDateString('en-IN', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-            });
-        } catch {
-            return 'N/A';
-        }
-    };
 
     const formatCurrency = (amount: number, currency: string = 'INR') => {
         return new Intl.NumberFormat('en-IN', {
@@ -247,11 +235,6 @@ export const CompanyList: React.FC = () => {
                         <p className="text-sm text-gray-500 mt-1">
                             Manage your sub-companies and their access
                         </p>
-                        {totalCompanies > 0 && (
-                            <p className="text-xs text-gray-400 mt-1">
-                                Total: {totalCompanies} Sub-Company{totalCompanies !== 1 ? 's' : ''}
-                            </p>
-                        )}
                     </div>
                     <button
                         onClick={() => setIsCreateModalOpen(true)}
@@ -362,7 +345,12 @@ export const CompanyList: React.FC = () => {
                                     <td className="px-4 md:px-6 py-4">
                                         <div className="flex items-center gap-1.5 whitespace-nowrap">
                                             <Wallet size={14} className="text-gray-400 flex-shrink-0" />
-                                            <span className="text-sm font-semibold text-gray-900">
+                                            <span className={`text-sm font-semibold ${(company?.wallet?.balance || 0) < 0
+                                                    ? 'text-red-600'
+                                                    : (company?.wallet?.balance || 0) === 0
+                                                        ? 'text-gray-600'
+                                                        : 'text-green-600'
+                                                }`}>
                                                 {formatCurrency(company?.wallet?.balance || 0, company?.wallet?.currency)}
                                             </span>
                                         </div>

@@ -1,4 +1,12 @@
-import { B2BAuthResponse, B2BLoginPayload, B2BSignupPayload, Company, CreateCompanyPayload, CreateRMPayload, GetAllCompaniesResponse, GetAllRMsResponse, GetCompanyByIdResponse, GetRMByIdResponse, RequestLoginOTPPayload, RequestLoginOTPResponse, RequestSignupOTPPayload, RequestSignupOTPResponse, RMResponse, RMStatsResponse, UpdateCompanyPayload, UpdateCompanyResponse, UpdateRMPayload, UpdateRMResponse, VerifyCreateCompanyPayload, VerifyCreateRMOTPPayload, VerifyLoginOTPPayload, VerifyLoginOTPResponse, VerifySignupOTPPayload, VerifySignupOTPResponse } from '@/types/auth.type';
+import { B2BAuthResponse, B2BLoginPayload, B2BSignupPayload, 
+  Company, CreateCompanyPayload, CreateRMPayload, 
+  GetAllCompaniesResponse, GetAllRMsResponse, GetCompanyByIdResponse, 
+  GetRMByIdResponse, RequestLoginOTPPayload, RequestLoginOTPResponse, 
+  RequestSignupOTPPayload, RequestSignupOTPResponse, RMResponse, 
+  RMStatsResponse, UpdateCompanyPayload, UpdateCompanyResponse, 
+  UpdateRMPayload, UpdateRMResponse, VerifyCreateCompanyPayload, 
+  VerifyCreateRMOTPPayload, VerifyLoginOTPPayload, VerifyLoginOTPResponse, 
+  VerifySignupOTPPayload, VerifySignupOTPResponse } from '@/types/auth.type';
 import API from './api';
 
 
@@ -139,4 +147,28 @@ export const getCompanyById = (companyId: string) => {
  */
 export const updateCompany = (companyId: string, payload: UpdateCompanyPayload) => {
   return API.put<UpdateCompanyResponse>(`/user/company/update/${companyId}`, payload);
+};
+
+/**
+ * Forgot Password APIs
+ */
+export const requestForgotPasswordOTP = (payload: { email: string; mobile: string }) => {
+  return API.post<{ success: boolean; message: string; otp: string }>(
+    '/user/auth/forgot-password/request-otp',
+    payload
+  );
+};
+
+export const verifyForgotPasswordOTP = (payload: { email: string; otp: string }) => {
+  return API.post<{ success: boolean; message: string; resetToken: string }>(
+    '/user/auth/forgot-password/verify-otp',
+    payload
+  );
+};
+
+export const resetPassword = (payload: { resetToken: string; newPassword: string; confirmPassword: string }) => {
+  return API.post<{ success: boolean; message: string }>(
+    '/user/auth/forgot-password/reset',
+    payload
+  );
 };

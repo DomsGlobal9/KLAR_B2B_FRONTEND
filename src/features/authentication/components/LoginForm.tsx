@@ -5,6 +5,7 @@ import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
 import { RootState } from '../../../app/store';
 import { useNavigate } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
+import ForgotPassword from "./ForgotPassword";
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -42,6 +43,9 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   const [otp, setOtp] = useState('');
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+
+  // Forgot password state
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   // Clear messages when component mounts
   useEffect(() => {
@@ -281,6 +285,37 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     await sendOtp(email, password);
   };
 
+  // Handle back from forgot password
+  const handleBackFromForgotPassword = () => {
+    setShowForgotPassword(false);
+    setError('');
+  };
+
+  // If showing forgot password, render only that component
+  if (showForgotPassword) {
+    return (
+      <div className="min-h-screen flex">
+        <div className="hidden md:block md:w-1/2 relative bg-blue-900">
+          <img
+            src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
+            alt="Travel"
+            className="absolute inset-0 w-full h-full object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
+          <div className="absolute bottom-0 left-0 p-12 text-white">
+            <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
+            <p className="text-lg opacity-90">
+              Access your B2B travel portal and manage your business efficiently.
+            </p>
+          </div>
+        </div>
+        <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
+          <ForgotPassword onBackToLogin={handleBackFromForgotPassword} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex">
       {/* Left side image */}
@@ -380,6 +415,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                   </label>
                   <button
                     type="button"
+                    onClick={() => setShowForgotPassword(true)}
                     className="text-sm text-blue-700 hover:text-blue-800 hover:underline focus:outline-none"
                     disabled={isSendingOtp || isVerifyingOtp}
                   >
