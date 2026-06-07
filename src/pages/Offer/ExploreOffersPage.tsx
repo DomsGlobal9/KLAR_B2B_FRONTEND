@@ -50,14 +50,26 @@ const ExploreOffersPage: React.FC = () => {
         navigate('/');
     };
 
+    const handleLogoClick = () => {
+        navigate('/');
+    };
+
     return (
         <div className="min-h-screen bg-white">
 
             <div className="flex justify-center pt-6 sm:pt-8">
                 <img
-                    src= {Klar}
+                    src={Klar}
                     alt="Logo"
-                    className="h-8 sm:h-10 md:h-12 w-auto object-contain"
+                    onClick={handleLogoClick}
+                    className="h-8 sm:h-10 md:h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity duration-300"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            handleLogoClick();
+                        }
+                    }}
                 />
             </div>
             {/* Header Section - Responsive */}
