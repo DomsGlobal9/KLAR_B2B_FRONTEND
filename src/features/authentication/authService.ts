@@ -41,7 +41,7 @@ export const b2cRegisterUser = async (data: {
 // B2C Login Verify OTP service
 export const b2cLoginVerifyOTP = async (data: any) => {
   try {
-    const response = await axios.post(`http://localhost:5039/user/auth/b2c/login/verify-otp`, data);
+    const response = await axios.post(`${AUTH_API_URL}/user/auth/b2c/login/verify-otp`, data);
     return response.data;
   } catch (error) {
     throw error;
