@@ -1062,6 +1062,7 @@ export default function FlightsContent() {
 
           <div className="flex items-center justify-center gap-4">
             <button
+              onClick={() => window.location.href = '/'}
               className="px-8 py-3 rounded-full font-semibold transition-all duration-300 hover:opacity-90"
               style={{
                 fontFamily: "'Inter', sans-serif",
