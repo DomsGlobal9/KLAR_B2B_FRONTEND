@@ -28,7 +28,7 @@ const SpecialOffersSection: React.FC = () => {
       tag: '50% OFF',
       icon: <TrendingUp />,
       buttonText: 'View Offers',
-      image: '/public/images/tours_and_packages_special_offer_1.jpg', 
+      image: '/public/images/tours_special_offers_1.jpg', 
     },
     {
       id: 2,
@@ -37,7 +37,7 @@ const SpecialOffersSection: React.FC = () => {
       tag: '30% OFF',
       icon: <Groups />,
       buttonText: 'Explore',
-      image: '/public/images/tours_and_packages_special_offer_2.jpg',
+      image: '/public/images/tours_special_offers_2.jpg',
     },
     {
       id: 3,
@@ -46,7 +46,7 @@ const SpecialOffersSection: React.FC = () => {
       tag: 'BOGO',
       icon: <Star />,
       buttonText: 'Book Now',
-      image: '/public/images/tours_and_packages_special_offer_3.jpg',
+      image: '/public/images/tours_special_offers_3.jpg',
     },
     {
       id: 4,
@@ -55,7 +55,7 @@ const SpecialOffersSection: React.FC = () => {
       tag: '25% OFF',
       icon: <AccessTime />,
       buttonText: 'See Deals',
-      image: '/public/images/tours_and_packages_special_offer_4.jpg',
+      image: '/public/images/tours_special_offers_4.jpg',
     },
   ];
 
