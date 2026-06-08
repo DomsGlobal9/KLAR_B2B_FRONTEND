@@ -73,9 +73,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
   }, [originalPrice, nights]);
 
   const allImages = React.useMemo(() => {
+    const fallbackList = ['https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'];
     if (images && images.length > 0) return images;
     if (image) return [image];
-    return [];
+    return fallbackList;
   }, [image, images]);
 
   const [currentImageIndex, setCurrentImageIndex] = React.useState(0);

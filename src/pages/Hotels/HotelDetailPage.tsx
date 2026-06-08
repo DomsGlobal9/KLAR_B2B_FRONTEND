@@ -223,19 +223,26 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const resolve = (imgs: any[]): string[] =>
       imgs.map(formatHotelImageUrl).filter((u): u is string => !!u && u.startsWith('http'));
 
-    if (images && images.length > 0) return resolve(images);
+    if (images && images.length > 0) {
+      const resolved = resolve(images);
+      if (resolved.length > 0) return resolved;
+    }
     if (image && typeof image === 'string' && image.startsWith('http')) return [image];
     if (image) {
       const resolved = formatHotelImageUrl(image);
       if (resolved) return [resolved];
     }
-    // Fallback: use hotel-level images if room has none
+    // Fallback 1: use hotel-level images if room has none
     const hotelImgs = (hotelData?.images || []);
-    if (hotelImgs.length > 0) return resolve(hotelImgs).slice(0, 3);
-    return [];
+    if (hotelImgs.length > 0) {
+      const resolvedHotel = resolve(hotelImgs);
+      if (resolvedHotel.length > 0) return resolvedHotel;
+    }
+    // Fallback 2: premium default hotel room image
+    return ['https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'];
   }, [image, images, hotelData?.images]);
 
-  const maxImages = Math.min(allImages.length, 5);
+  const maxImages = Math.min(allImages.length, 15);
 
   useEffect(() => {
     if (!isHovered || maxImages <= 1) return;
@@ -405,7 +412,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         err.response?.data?.errors?.[0]?.message ||
         err.message ||
         'This room is no longer available. Please try again.';
-        
+
       if (errorMessage.toLowerCase().includes('expired') || err.response?.data?.errors?.[0]?.errCode === '2503') {
         errorMessage = 'Session expired. Please refresh the page and try again.';
       }
@@ -418,7 +425,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   if (variant === 'featured') {
     return (
       <div className={`flex flex-col h-full bg-[#F8F9FB] rounded-xl border border-gray-200 overflow-hidden transition-all ${isSelected ? 'ring-2 ring-blue-500' : ''}`}>
-        <div className="p-6 flex flex-col h-full">
+
+        <div className="p-6 flex flex-col h-full flex-grow">
           <div className="mb-4">
             <h3 className="text-xl font-medium text-gray-800 mb-2">
               {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
@@ -444,6 +452,22 @@ const RoomCard: React.FC<RoomCardProps> = ({
               </p>
             ) : (
               <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
+            )}
+
+            {/* Check-in / Check-out Times */}
+            {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
+              <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-2 bg-white px-2.5 py-1 rounded-lg border border-gray-200 self-start shadow-sm">
+                {hotelData.checkInTime && (
+                  <span className="flex items-center gap-1 font-medium">
+                    🔑 In: <strong className="text-gray-700">{hotelData.checkInTime}</strong>
+                  </span>
+                )}
+                {hotelData.checkOutTime && (
+                  <span className="flex items-center gap-1 font-medium">
+                    🚪 Out: <strong className="text-gray-700">{hotelData.checkOutTime}</strong>
+                  </span>
+                )}
+              </div>
             )}
           </div>
 
@@ -563,7 +587,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         onMouseLeave={() => setIsHovered(false)}
       >
         {allImages.length > 0 ? (
-          allImages.slice(0, 5).map((imgUrl, idx) => (
+          allImages.slice(0, 15).map((imgUrl, idx) => (
             <img
               key={idx}
               src={imgUrl}
@@ -599,7 +623,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
         {allImages.length > 1 && (
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
-            {allImages.slice(0, 5).map((_, idx) => (
+            {allImages.slice(0, Math.min(maxImages, 8)).map((_, idx) => (
               <div
                 key={idx}
                 className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'
@@ -634,6 +658,32 @@ const RoomCard: React.FC<RoomCardProps> = ({
               ))}
             </div>
           )}
+
+          {/* Guest Capacity */}
+          {roomInfo && roomInfo.length > 1 ? (
+            <p className="text-xs text-gray-500 mt-2">
+              <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+            </p>
+          ) : (
+            <p className="text-xs text-gray-400 mt-2">Fits {adults} Adult - {children} Child</p>
+          )}
+
+          {/* Check-in / Check-out Times */}
+          {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
+            <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-2 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100 self-start shadow-sm w-fit">
+              {hotelData.checkInTime && (
+                <span className="flex items-center gap-1 font-medium">
+                  🔑 In: <strong className="text-gray-700">{hotelData.checkInTime}</strong>
+                </span>
+              )}
+              {hotelData.checkOutTime && (
+                <span className="flex items-center gap-1 font-medium">
+                  🚪 Out: <strong className="text-gray-700">{hotelData.checkOutTime}</strong>
+                </span>
+              )}
+            </div>
+          )}
+
           {bookingNotes && (
             <div className="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-800 italic flex items-start gap-1.5">
               <FaInfoCircle className="mt-0.5 shrink-0" />
@@ -1171,11 +1221,19 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
   };
 
   let content = description;
-  if (typeof description === 'string' && (description.trim().startsWith('{') || description.trim().startsWith('['))) {
-    try {
-      content = JSON.parse(description);
-    } catch (e) {
-      // Not valid JSON, keep as string
+  if (typeof content === 'string') {
+    let trimmed = content.trim();
+    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+      try {
+        trimmed = JSON.parse(trimmed);
+      } catch (e) { }
+    }
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        content = JSON.parse(trimmed);
+      } catch (e) { }
+    } else {
+      content = trimmed;
     }
   }
 
@@ -1801,11 +1859,11 @@ const HotelDetailPage: React.FC = () => {
             {searchParams?.checkIn ? new Date(searchParams.checkIn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'In'} - {searchParams?.checkOut ? new Date(searchParams.checkOut).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Out'} • {getRoomsGuestsSummary()}
           </span>
         </div>
-        <button 
-          onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)} 
+        <button
+          onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
           className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full transition-colors flex-shrink-0 flex items-center justify-center"
         >
-           <FaPen size={10} />
+          <FaPen size={10} />
         </button>
       </div>
 
@@ -1855,7 +1913,7 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <button 
+          <button
             onClick={() => setIsMobileSearchOpen(false)}
             className="bg-white text-[#1e1e6e] px-10 py-2 rounded font-bold uppercase text-[12px] hover:bg-gray-100 transition-all shadow-md active:scale-95 w-full md:w-auto"
           >
@@ -2150,12 +2208,20 @@ const HotelDetailPage: React.FC = () => {
             let knowBefore: Record<string, string> = {};
             try {
               const raw = pol.know_before_you_go;
-              if (typeof raw === 'string' && raw.startsWith('{')) {
-                knowBefore = JSON.parse(raw);
+              if (typeof raw === 'string') {
+                let trimmed = raw.trim();
+                if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+                  try {
+                    trimmed = JSON.parse(trimmed);
+                  } catch (e) { }
+                }
+                if (trimmed.startsWith('{')) {
+                  knowBefore = JSON.parse(trimmed);
+                } else if (trimmed) {
+                  knowBefore = { 'Policy': trimmed };
+                }
               } else if (typeof raw === 'object' && raw !== null) {
                 knowBefore = raw;
-              } else if (typeof raw === 'string' && raw) {
-                knowBefore = { 'Policy': raw };
               }
             } catch {
               // ignore parse errors
@@ -2163,21 +2229,22 @@ const HotelDetailPage: React.FC = () => {
 
             const knowBeforeEntries = Object.entries(knowBefore).filter(([, v]) => v);
             const hasAnyPolicy = checkinFrom || checkoutFrom || knowBeforeEntries.length > 0 ||
-              hotelData.checkInInstructions || hotelData.specialInstructions || hotelData.rateComments;
+              hotelData.checkInInstructions || hotelData.specialInstructions || hotelData.rateComments ||
+              (hotelData.fees && hotelData.fees.length > 0);
 
             if (!hasAnyPolicy) return null;
             return (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 mb-10">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-1 h-8 bg-[#FFC107] rounded-full"></div>
-                  <h2 className="text-xl font-bold text-gray-900 uppercase tracking-wider">Hotel Policies</h2>
+                  <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                  <h2 className="text-xl font-black text-gray-900 tracking-tight">Hotel Policies & Instructions</h2>
                 </div>
 
                 {/* Check-in / Check-out */}
                 {(checkinFrom || checkoutFrom) && (
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     {checkinFrom && (
-                      <div className="flex items-center gap-3 bg-blue-50 rounded-xl px-4 py-4 border border-blue-100">
+                      <div className="flex items-center gap-3 bg-blue-50 rounded-xl px-4 py-4 border border-blue-100/60">
                         <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-blue-600 flex-shrink-0">
                           <FaCalendarAlt size={16} />
                         </div>
@@ -2188,7 +2255,7 @@ const HotelDetailPage: React.FC = () => {
                       </div>
                     )}
                     {checkoutFrom && (
-                      <div className="flex items-center gap-3 bg-amber-50 rounded-xl px-4 py-4 border border-amber-100">
+                      <div className="flex items-center gap-3 bg-amber-50 rounded-xl px-4 py-4 border border-amber-100/60">
                         <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-amber-600 flex-shrink-0">
                           <FaCalendarAlt size={16} />
                         </div>
@@ -2211,9 +2278,29 @@ const HotelDetailPage: React.FC = () => {
                       {knowBeforeEntries.map(([key, val]) => (
                         <div key={key} className="bg-gray-50 rounded-xl p-4 border border-gray-100">
                           <p className="text-[11px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-1">{key}</p>
-                          <p className="text-gray-700 text-[13px] leading-relaxed">{val}</p>
+                          <p className="text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">{val}</p>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Additional Fees & Charges */}
+                {hotelData.fees && hotelData.fees.length > 0 && (
+                  <div className="mb-5">
+                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                      <span className="text-base">💵</span> Additional Fees & Charges
+                    </p>
+                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2">
+                      {hotelData.fees.map((fee: any, idx: number) => {
+                        const feeText = typeof fee === 'string' ? fee : fee.description || fee.name || JSON.stringify(fee);
+                        return (
+                          <div key={idx} className="text-gray-700 text-[13px] leading-relaxed flex items-start gap-2">
+                            <span className="text-blue-500 mt-0.5">•</span>
+                            <span>{feeText}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

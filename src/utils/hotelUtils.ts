@@ -45,33 +45,53 @@ export const formatRateComments = (comments: string | null | undefined): string[
 export const formatHotelImageUrl = (imagePath: any): string => {
   if (!imagePath) return '';
 
-  // --- TripJack object format: { links: { sizeName: { href: "url" } } } ---
-  if (typeof imagePath === 'object' && imagePath.links && typeof imagePath.links === 'object') {
-    const links = imagePath.links;
-    // Prefer higher-resolution sizes first
-    const preferred = ['original', '1000px', 'XXL', 'XL', 'Large', 'large', 'default'];
-    for (const size of preferred) {
-      if (links[size]?.href) return links[size].href;
+  // --- TripJack object format: { links: { sizeName: { href: "url" } } } or sizeName: "url" ---
+  if (typeof imagePath === 'object' && imagePath !== null) {
+    if (imagePath.links && typeof imagePath.links === 'object') {
+      const links = imagePath.links;
+      // Prefer higher-resolution sizes first
+      const preferred = ['original', '1000px', 'XXL', 'XL', 'Large', 'large', 'default', 'Standard', 'standard', 'Medium', 'medium'];
+      for (const size of preferred) {
+        if (links[size]) {
+          if (typeof links[size] === 'string') return links[size];
+          if (links[size].href) return links[size].href;
+          if (links[size].url) return links[size].url;
+        }
+      }
+      // Fallback: take any href, url, or string from any size
+      for (const sizeKey of Object.keys(links)) {
+        if (links[sizeKey]) {
+          if (typeof links[sizeKey] === 'string') return links[sizeKey];
+          if (links[sizeKey].href) return links[sizeKey].href;
+          if (links[sizeKey].url) return links[sizeKey].url;
+        }
+      }
     }
-    // Fallback: take any href from any size
-    for (const sizeKey of Object.keys(links)) {
-      if (links[sizeKey]?.href) return links[sizeKey].href;
+
+    // Try common flat keys
+    const flatUrl = imagePath.url || imagePath.href || imagePath.link || imagePath.path || imagePath.image || imagePath.src || '';
+    if (flatUrl && typeof flatUrl === 'string') return flatUrl;
+
+    // Check direct keys if size keys are at root level of the object
+    const directKeys = ['original', 'XXL', 'Standard', 'standard', 'Large', 'large', 'Medium', 'medium'];
+    for (const key of directKeys) {
+      if (imagePath[key]) {
+        if (typeof imagePath[key] === 'string') return imagePath[key];
+        if (imagePath[key].href) return imagePath[key].href;
+        if (imagePath[key].url) return imagePath[key].url;
+      }
     }
-    return '';
+
+    // Last resort: find any string value that looks like a URL
+    const foundUrl = (Object.values(imagePath) as any[]).find(
+      (v: any) => typeof v === 'string' && (v.startsWith('http') || v.startsWith('//'))
+    );
+    if (foundUrl) return foundUrl;
   }
 
   let url = '';
   if (typeof imagePath === 'string') {
     url = imagePath;
-  } else if (typeof imagePath === 'object') {
-    // Try common flat keys
-    url = imagePath.url || imagePath.href || imagePath.link || imagePath.path || imagePath.image || imagePath.src || '';
-    // Last resort: find any string value that looks like a URL
-    if (!url) {
-      url = (Object.values(imagePath) as any[]).find(
-        (v: any) => typeof v === 'string' && (v.startsWith('http') || v.startsWith('//'))
-      ) || '';
-    }
   }
 
   if (!url || typeof url !== 'string') return '';
