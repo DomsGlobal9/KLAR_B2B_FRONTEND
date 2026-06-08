@@ -19,12 +19,12 @@ export default function Header({ activeTab, navigate }: HeaderProps) {
         <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
             <div className="max-w-7xl mx-auto px-6 py-4">
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-60">
-                        <div onClick={() => navigate('/')} className="cursor-pointer hover:opacity-80 transition-opacity">
+                    <div className="flex items-center gap-4 lg:gap-60 w-full overflow-hidden">
+                        <div onClick={() => navigate('/')} className="cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0">
                             <img src={Logo} alt="Klar Logo" className="h-12 w-auto" />
                         </div>
-                        <div className="bg-gray-100 rounded-full p-1">
-                            <nav className="flex gap-1">
+                        <div className="bg-gray-100 rounded-full p-1 overflow-x-auto hide-scrollbar">
+                            <nav className="flex gap-1 min-w-max">
                                 {tabs.map((tab) => {
                                     const Icon = tab.icon;
                                     return (

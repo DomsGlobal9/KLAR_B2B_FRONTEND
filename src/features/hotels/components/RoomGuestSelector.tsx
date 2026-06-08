@@ -115,29 +115,28 @@ const RoomGuestSelector = ({
         className={`w-full flex items-center text-left transition-all ${className}`}
         style={{ minHeight: '52px' }}
       >
-        <Users className="shrink-0 text-gray-400 w-5 h-5 mr-3" />
-        <span className="text-sm font-medium text-gray-700 truncate">
+        <span className="truncate">
           {getSummaryText()}
         </span>
       </button>
 
       {isOpen && (
         <div
-          className={`absolute right-0 z-50 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl p-5 transition-all duration-300 ${rooms.length > 1 ? 'w-[750px]' : 'w-[400px]'
+          className={`absolute left-1/2 -translate-x-1/2 z-50 mt-2 bg-white border border-gray-200 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-4 transition-all duration-300 ${rooms.length > 1 ? 'w-[95vw] sm:w-[600px]' : 'w-[320px]'
             }`}
         >
           <div className="flex flex-col max-h-[70vh]">
             <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300">
               <div className="space-y-5">
                 <div
-                  className={`grid gap-x-8 gap-y-6 ${rooms.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+                  className={`grid gap-x-8 gap-y-6 ${rooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
                     }`}
                 >
                   {rooms.map((room, index) => (
                     <div key={index} className="relative">
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="font-semibold text-gray-900 border-b-2 border-blue-500 pb-1">
-                          Room {index + 1}
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-bold text-gray-900 text-sm">
+                          ROOM {index + 1}
                         </h4>
                         {index > 0 && (
                           <button
@@ -153,10 +152,10 @@ const RoomGuestSelector = ({
                         {/* Adults */}
                         <div className="flex items-center justify-between">
                           <div>
-                            <div className="font-medium text-gray-900">Adults</div>
-                            <div className="text-xs text-gray-500">12+ years</div>
+                            <div className="font-bold text-gray-900 text-sm">Adults</div>
+                            <div className="text-[11px] text-gray-500">12+ yr</div>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2">
                             <button
                               onClick={() => updateRoom(index, 'Adults', room.Adults - 1)}
                               disabled={room.Adults <= 1}
@@ -180,10 +179,10 @@ const RoomGuestSelector = ({
                         <div className="space-y-3">
                           <div className="flex items-center justify-between">
                             <div>
-                              <div className="font-medium text-gray-900">Children</div>
-                              <div className="text-xs text-gray-500">0–11 years</div>
+                              <div className="font-bold text-gray-900 text-sm">Children</div>
+                              <div className="text-[11px] text-gray-500">0–11 yr</div>
                             </div>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
                               <button
                                 onClick={() => updateRoom(index, 'Children', room.Children - 1)}
                                 disabled={room.Children <= 0}
@@ -245,18 +244,17 @@ const RoomGuestSelector = ({
               {rooms.length < maxRooms && (
                 <button
                   onClick={addRoom}
-                  className="w-full py-2.5 text-blue-600 hover:bg-blue-50 border border-dashed border-blue-200 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-2 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-lg font-bold text-sm transition-all"
                 >
-                  <Plus className="w-4 h-4" />
-                  Add Another Room
+                  + ADD ANOTHER ROOM
                 </button>
               )}
 
               <button
                 onClick={() => setIsOpen(false)}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold shadow-md hover:shadow-lg transition-all text-sm uppercase tracking-wide"
+                className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white py-2.5 rounded-lg font-bold shadow-md hover:shadow-lg transition-all text-sm"
               >
-                Apply Changes
+                APPLY
               </button>
             </div>
           </div>

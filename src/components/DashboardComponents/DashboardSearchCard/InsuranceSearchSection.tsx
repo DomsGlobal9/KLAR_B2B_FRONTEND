@@ -421,45 +421,273 @@ const InsuranceSearchSection: React.FC = () => {
     }
   };
 
-  return (
-    <div className="w-full max-w-5xl mx-auto p-6 bg-transparent">
-      <div className="flex flex-wrap items-center gap-8 mb-10">
-        {(['International', 'Annual Multi Trip', 'Students', 'Group'] as TabType[]).map((tab) => (
-          <label key={tab} className="flex items-center gap-3 cursor-pointer group">
-            <input
-              type="radio"
-              className="hidden peer"
-              checked={activeTab === tab}
-              onChange={() => setActiveTab(tab)}
-            />
-            <div className="w-6 h-6 border-2 border-white/40 rounded-full flex items-center justify-center peer-checked:border-red-500 transition-all group-hover:border-white">
-              <div
-                className={`w-3 h-3 bg-red-600 rounded-full transition-transform ${activeTab === tab ? 'scale-100' : 'scale-0'}`}
-              />
+  const renderDesktopForm = () => {
+    switch (activeTab) {
+      case 'Annual Multi Trip':
+        return (
+          <>
+            <div className="w-[20%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Region</span>
+                <select
+                  value={formData.region}
+                  onChange={(e) => handleInputChange('region', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none appearance-none"
+                >
+                  <option value="">Select Region</option>
+                  <option value="Worldwide">Worldwide</option>
+                  <option value="Worldwide excl US & Canada">Excl US & CA</option>
+                </select>
+              </div>
             </div>
-            <span
-              className={`text-lg transition-colors ${activeTab === tab ? 'text-white font-bold' : 'text-white/60 font-medium'}`}
+            <div className="w-[20%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Duration</span>
+                <select
+                  value={formData.duration}
+                  onChange={(e) => handleInputChange('duration', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none appearance-none"
+                >
+                  <option value="">Select Duration</option>
+                  <option value="30 Days">30 Days</option>
+                  <option value="45 Days">45 Days</option>
+                  <option value="60 Days">60 Days</option>
+                  <option value="90 Days">90 Days</option>
+                </select>
+              </div>
+            </div>
+            <div className="w-[20%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Start Date</span>
+                <input
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(e) => handleInputChange('startDate', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none"
+                />
+              </div>
+            </div>
+            <div className="w-[20%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">End Date</span>
+                <input
+                  type="date"
+                  value={formData.endDate}
+                  onChange={(e) => handleInputChange('endDate', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none"
+                />
+              </div>
+            </div>
+            <div className="w-[20%] px-4 h-[80px] flex items-center">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Travellers</span>
+                <TravellerSelector
+                  travellerDetails={formData.travellerDetails}
+                  onTravellerCountChange={handleTravellerCountChange}
+                  onUpdateTraveller={updateTraveller}
+                  showDropdown={showTravellerDropdown}
+                  setShowDropdown={setShowTravellerDropdown}
+                  label="Travellers"
+                />
+              </div>
+            </div>
+          </>
+        );
+
+      case 'Students':
+        return (
+          <>
+            <div className="w-[25%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Destination</span>
+                <AirportAutocomplete 
+                  value={formData.destination} 
+                  onSelect={handleAirportSelect} 
+                  placeholder="Where to?" 
+                />
+              </div>
+            </div>
+            <div className="w-[25%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Start Date</span>
+                <input
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(e) => handleInputChange('startDate', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none"
+                />
+              </div>
+            </div>
+            <div className="w-[25%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Coverage Period</span>
+                <select
+                  value={formData.coverageDuration}
+                  onChange={(e) => handleInputChange('coverageDuration', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none appearance-none"
+                >
+                  <option value="30">1 Month</option>
+                  <option value="180">6 Months</option>
+                  <option value="365">1 Year</option>
+                </select>
+              </div>
+            </div>
+            <div className="w-[25%] px-4 h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Students</span>
+                <TravellerSelector
+                  travellerDetails={formData.travellerDetails}
+                  onTravellerCountChange={handleTravellerCountChange}
+                  onUpdateTraveller={updateTraveller}
+                  showDropdown={showTravellerDropdown}
+                  setShowDropdown={setShowTravellerDropdown}
+                  label="Students"
+                />
+              </div>
+            </div>
+          </>
+        );
+
+      default:
+        return (
+          <>
+            <div className="w-[28%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Destination</span>
+                <AirportAutocomplete 
+                  value={formData.destination} 
+                  onSelect={handleAirportSelect} 
+                  placeholder="Where to?" 
+                />
+              </div>
+            </div>
+            <div className="w-[24%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">Start Date</span>
+                <input
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(e) => handleInputChange('startDate', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
+                />
+              </div>
+            </div>
+            <div className="w-[24%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">End Date</span>
+                <input
+                  type="date"
+                  value={formData.endDate}
+                  onChange={(e) => handleInputChange('endDate', e.target.value)}
+                  className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
+                />
+              </div>
+            </div>
+            <div className="w-[24%] px-4 h-[80px] flex items-center relative">
+              <div className="flex flex-col justify-center h-full w-full">
+                <span className="text-[13px] text-gray-500 font-medium mb-1">{activeTab === 'Group' ? 'Members' : 'Travellers'}</span>
+                <TravellerSelector
+                  travellerDetails={formData.travellerDetails}
+                  onTravellerCountChange={handleTravellerCountChange}
+                  onUpdateTraveller={updateTraveller}
+                  showDropdown={showTravellerDropdown}
+                  setShowDropdown={setShowTravellerDropdown}
+                  label={activeTab === 'Group' ? 'Members' : 'Travellers'}
+                />
+              </div>
+            </div>
+          </>
+        );
+    }
+  };
+
+  return (
+    <div className="flex-1 flex flex-col mt-4 relative">
+      {/* MOBILE VIEW */}
+      <div className="flex flex-col relative md:hidden mt-2">
+        <div className="flex items-center gap-4 mb-4 overflow-x-auto pb-2">
+          {(['International', 'Annual Multi Trip', 'Students', 'Group'] as TabType[]).map((tab) => (
+            <label key={tab} className="flex items-center gap-2 cursor-pointer group whitespace-nowrap">
+              <div className="relative flex items-center justify-center">
+                <input
+                  type="radio"
+                  checked={activeTab === tab}
+                  onChange={() => setActiveTab(tab)}
+                  className="w-5 h-5 appearance-none border-2 border-gray-300 rounded-full checked:border-red-500 transition-all cursor-pointer"
+                />
+                {activeTab === tab && (
+                  <div className="absolute w-2.5 h-2.5 bg-red-500 rounded-full" />
+                )}
+              </div>
+              <span className={`text-sm font-medium transition-colors ${activeTab === tab ? 'text-gray-900' : 'text-gray-500'}`}>
+                {tab}
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+            {renderForm()}
+            <button
+                onClick={handleSearch}
+                disabled={isSubmitting}
+                className="w-full mt-4 bg-orange-500 hover:bg-orange-600 disabled:opacity-70 text-white font-bold py-3 rounded-xl flex justify-center items-center gap-2 shadow-lg transition-all active:scale-95"
             >
-              {tab}
-            </span>
-          </label>
-        ))}
+                {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
+                Search Insurance
+            </button>
+        </div>
       </div>
 
-      {renderForm()}
-
-      <div className="flex flex-col md:flex-row items-center justify-between mt-12 gap-4 border-t border-white/10 pt-8">
-        <div className="flex items-center gap-2 text-white/80 text-sm">
-          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-          Live prices • Best deals guaranteed
+      {/* DESKTOP VIEW */}
+      <div className="hidden md:flex flex-col items-center relative w-full h-full">
+        {/* Insurance Mode Selection */}
+        <div className="flex items-center gap-6 mb-2 w-[1050px] mx-auto mt-4">
+            {(['International', 'Annual Multi Trip', 'Students', 'Group'] as TabType[]).map((tab) => (
+                <label key={tab} className="flex items-center gap-2 cursor-pointer group">
+                    <div className="relative flex items-center justify-center">
+                        <input
+                            type="radio"
+                            checked={activeTab === tab}
+                            onChange={() => setActiveTab(tab)}
+                            className="w-4 h-4 appearance-none border border-gray-400 rounded-full checked:border-blue-600 transition-all cursor-pointer"
+                        />
+                        {activeTab === tab && (
+                            <div className="absolute w-2 h-2 bg-blue-600 rounded-full" />
+                        )}
+                    </div>
+                    <span className={`text-[13px] font-semibold transition-colors ${activeTab === tab ? 'text-[#2c3e50]' : 'text-gray-500 hover:text-gray-800'}`}>
+                        {tab}
+                    </span>
+                </label>
+            ))}
         </div>
-        <button
-          onClick={handleSearch}
-          disabled={isSubmitting}
-          className="bg-red-600 hover:bg-red-700 disabled:opacity-70 text-white font-bold py-4 px-12 rounded-2xl flex items-center gap-3 shadow-2xl transition-all active:scale-95"
+
+        <div
+            className="flex items-center justify-between bg-white relative mx-auto"
+            style={{
+                width: '1050px',
+                height: '140px',
+                borderRadius: '16px',
+                borderWidth: '0.67px',
+                borderColor: '#e5d9c5',
+                marginTop: '22px',
+                boxShadow: '0px 4px 20px rgba(0,0,0,0.05)'
+            }}
         >
-          {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
-          View Packages
+            <div className="w-full flex items-center h-[80px]">
+                {renderDesktopForm()}
+            </div>
+        </div>
+
+        {/* Search Button */}
+        <button
+            onClick={handleSearch}
+            disabled={isSubmitting}
+            className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-[12px] shadow-lg transition-all duration-200 mx-auto disabled:opacity-70 disabled:cursor-not-allowed"
+            style={{ width: '220px', height: '48px', marginTop: '-24px', position: 'relative', zIndex: 10 }}
+        >
+            {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
+            <span className="text-[16px]">Search Insurance</span>
         </button>
       </div>
     </div>

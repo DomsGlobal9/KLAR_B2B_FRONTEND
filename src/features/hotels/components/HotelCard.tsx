@@ -256,10 +256,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
       </div>
 
       {/* ── Main Content ── */}
-      <div className="flex-1 flex flex-col md:flex-row p-4 md:p-5 gap-4">
+      <div className="flex-1 flex flex-row p-3 md:p-5 gap-3 md:gap-4">
 
         {/* ── Left: Info ── */}
-        <div className="flex-1 flex flex-col gap-2">
+        <div className="flex-1 flex flex-col gap-1.5 md:gap-2 min-w-0">
 
           {/* Star Rating */}
           {rating > 0 && (
@@ -275,7 +275,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
             </div>
           )}
 
-          <h3 className="text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2">
+          <h3 className="text-[15px] md:text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 flex-wrap">
             {name}
             {source && (
               <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm ${
@@ -289,8 +289,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </h3>
 
           {/* Location */}
-          <div className="flex items-start gap-1.5 text-gray-500 text-[13px]">
-            <MapPin size={13} className="flex-shrink-0 mt-0.5" />
+          <div className="flex items-start gap-1.5 text-gray-500 text-[11px] md:text-[13px] leading-snug">
+            <MapPin size={11} className="flex-shrink-0 md:w-[13px] md:h-[13px]" />
             <span className="line-clamp-1">
               {address?.split(',')[0] || city || ''}
               {city ? `, ${city}` : ''}
@@ -300,10 +300,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
           {/* Check-in / out times */}
           {(checkInTime || checkOutTime) && (
-            <div className="flex items-center gap-3 text-[12px] text-gray-500">
-              <Clock size={12} />
-              {checkInTime && <span>Check-in: <strong className="text-gray-700">{checkInTime}</strong></span>}
-              {checkOutTime && <span>Check-out: <strong className="text-gray-700">{checkOutTime}</strong></span>}
+            <div className="flex flex-col lg:flex-row lg:items-center gap-1 md:gap-3 text-[10px] md:text-[12px] text-gray-500">
+              {checkInTime && <span className="flex items-center gap-1"><Clock size={10} /> In: <strong className="text-gray-700">{checkInTime}</strong></span>}
+              {checkOutTime && <span className="flex items-center gap-1"><Clock size={10} /> Out: <strong className="text-gray-700">{checkOutTime}</strong></span>}
             </div>
           )}
 
@@ -322,8 +321,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
           {/* Cancellation Policy */}
           <div className="mt-auto flex items-center gap-3">
             {cancellationPolicy && (
-              <div className={`flex items-center gap-1.5 text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
-                <ShieldCheck size={13} className="flex-shrink-0" />
+              <div className={`flex items-center gap-1.5 text-[10px] md:text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
+                <ShieldCheck size={11} className="flex-shrink-0 md:w-[13px] md:h-[13px]" />
                 <span>{cancellationPolicy}</span>
               </div>
             )}
@@ -331,7 +330,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         </div>
 
         {/* ── Right: Price & Review ── */}
-        <div className="flex flex-col items-end justify-between md:w-[200px] md:border-l md:border-gray-100 md:pl-4 gap-3">
+        <div className="flex flex-col items-end justify-between w-[125px] md:w-[200px] flex-shrink-0 md:border-l md:border-gray-100 md:pl-4 gap-2 md:gap-3">
 
           {/* Review Score */}
           {reviewScore && Number(reviewScore) > 0 ? (
@@ -371,16 +370,16 @@ const HotelCard: React.FC<HotelCardProps> = ({
             {/* Main price */}
             {perNightPrice > 0 ? (
               <>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-[28px] font-black text-gray-900 leading-none">
+                <div className="flex items-baseline gap-0.5 md:gap-1">
+                  <span className="text-[18px] md:text-[28px] font-black text-gray-900 leading-none">
                     ₹{perNightPrice.toLocaleString()}
                   </span>
-                  <span className="text-gray-500 text-[12px] font-bold">/ night</span>
+                  <span className="text-gray-500 text-[9px] md:text-[12px] font-bold">/ night</span>
                 </div>
                 {perNightApiPrice && (
                   <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-end">
-                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net Price: </span>
-                    <span className="text-[12px] font-black text-gray-700">₹{perNightApiPrice.toLocaleString()}</span>
+                    <span className="text-[8px] md:text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net: </span>
+                    <span className="text-[10px] md:text-[12px] font-black text-gray-700">₹{perNightApiPrice.toLocaleString()}</span>
                   </div>
                 )}
 
@@ -390,7 +389,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                       Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
                     </span>
                   )}
-                  <span className="text-gray-400 text-[11px] font-medium leading-tight text-right">
+                  <span className="text-gray-400 text-[9px] md:text-[11px] font-medium leading-tight text-right">
                     taxes & fees may apply
                     <br />
                   </span>
@@ -419,10 +418,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
               </div>
             )}
 
-            {/* Book CTA */}
             <button
               onClick={(e) => { e.stopPropagation(); handleClick(); }}
-              className="mt-2 w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[13px] font-bold px-4 py-2.5 rounded-xl transition-all duration-150 shadow-sm"
+              className="mt-1 md:mt-2 w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] md:text-[13px] font-bold px-3 py-2 md:py-2.5 rounded-lg md:rounded-xl transition-all duration-150 shadow-sm whitespace-nowrap"
             >
               View Deal
             </button>

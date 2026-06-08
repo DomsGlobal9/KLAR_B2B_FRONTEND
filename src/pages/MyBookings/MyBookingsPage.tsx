@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle, FaCheckCircle, FaFileContract, FaKey, FaMoneyBillWave, FaExclamationTriangle, FaPrint, FaDownload } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
@@ -856,6 +857,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
 // ============================================
 const MyBookingsPage = () => {
   // State
+  const navigate = useNavigate();
   const [mainTab, setMainTab] = useState('flight');
   const [subTab, setSubTab] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
@@ -1212,11 +1214,18 @@ const MyBookingsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <PackagesHeader activeService="flights" />
+      {/* Header with Logo as Back Button */}
+      <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center sticky top-0 z-50 shadow-sm">
+        <div className="container mx-auto max-w-5xl flex items-center">
+          <button onClick={() => navigate('/dashboard')} className="flex items-center cursor-pointer border-none bg-transparent p-0 hover:opacity-80 transition-opacity">
+            <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
+          </button>
+        </div>
+      </header>
 
-      <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
+    <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
         <div className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mt-30">My Bookings</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
           <p className="text-sm text-gray-500 mt-1">Manage and track all your flight bookings</p>
         </div>
 

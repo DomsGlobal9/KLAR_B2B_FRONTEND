@@ -1036,22 +1036,20 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full">
-        <div className="flex gap-6">
-          <div className="w-80 flex-shrink-0">
-            <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
-              <FlightFilterSidebar
-                searchQuery={searchPayload?.searchQuery || searchPayload}
-                onFilterChange={handleFilterChange}
-                onLoadingChange={(isLoading) => {
-                  setIsLoading(isLoading);
-                }}
-                onError={(error) => {
-                  console.error('Filter error:', error);
-                }}
-                flightType="multicity"
-              />
-            </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full relative z-30">
+        <div className="flex flex-col gap-6">
+          <div className="w-full">
+            <FlightFilterSidebar
+              searchQuery={searchPayload?.searchQuery || searchPayload}
+              onFilterChange={handleFilterChange}
+              onLoadingChange={(isLoading) => {
+                setIsLoading(isLoading);
+              }}
+              onError={(error) => {
+                console.error('Filter error:', error);
+              }}
+              flightType="multicity"
+            />
           </div>
 
           <div className="flex-1 min-w-0">

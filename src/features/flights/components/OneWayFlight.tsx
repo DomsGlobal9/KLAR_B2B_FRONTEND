@@ -496,12 +496,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       {/* Main Content - Fixed scrolling issue */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex gap-6 items-start">
+        <div className="flex flex-col gap-6">
 
-          {/* Left Sidebar - Filters - Sticky and independent scroll */}
-          {/* Only show filter sidebar when search has been performed */}
+          {/* Top Filter Bar - Sticky */}
           {lastSearchPayload && (
-            <div className="w-80 flex-shrink-0 sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
+            <div className="w-full sticky top-24 z-30">
               <FlightFilterSidebar
                 searchQuery={lastSearchPayload}
                 onFilterChange={handleFilteredFlights}
@@ -512,14 +511,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             </div>
           )}
 
-          {/* Flight Results - Independent scroll area */}
-          <div className={`${lastSearchPayload ? 'flex-1' : 'w-full'} min-w-0`}>
+          {/* Flight Results */}
+          <div className="w-full min-w-0">
             {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
-              <>
+              <div className="w-full flex flex-col">
                 <OneWayFlightList flights={filteredFlights} />
 
                 {/* Load More Button for Cursor-based Pagination */}
@@ -547,7 +546,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                     )}
                   </div>
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>

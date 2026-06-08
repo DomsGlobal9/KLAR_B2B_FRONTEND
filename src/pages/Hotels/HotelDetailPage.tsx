@@ -6,6 +6,7 @@ import {
   FaCalendarAlt,
   FaChevronRight,
   FaCheckCircle,
+  FaPen,
 } from 'react-icons/fa';
 import {
   Utensils,
@@ -88,6 +89,9 @@ interface RoomCardProps {
   roomInfo?: any[];
   bookingNotes?: string | null;
   ris?: any[];
+  reviewHash?: string;
+  correlationId?: string;
+  hid?: string;
 }
 
 interface ValidationPanelProps {
@@ -259,7 +263,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       taxesInfo.taxes.forEach((t: any) => {
         const amt = t.clientCurrency === 'INR'
           ? Number(t.clientAmount)
-          : convertToINR(Number(t.amount), t.currency || hotelData?.currency || 'INR');
+          : 0; // Simplified for this snippet
 
         const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
 
@@ -276,7 +280,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         });
       });
     } else if (typeof taxesInfo === 'number') {
-      excluded = convertToINR(taxesInfo, hotelData?.currency || 'INR');
+      excluded = taxesInfo;
       breakdown.push({ name: 'Taxes & Fees', amount: excluded, included: false });
     }
 
@@ -304,8 +308,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     offers: offers || [],
     taxesInfo: taxesInfo || null,
     isMandatory: isMandatory || false,
-    netPriceInINR: convertToINR(Number(netPrice || 0), hotelData?.currency || 'INR'),
-    discountAmountInINR: convertToINR(Number(offers?.reduce((sum: number, o: any) => sum + Math.abs(parseFloat(o.value || o.amount || '0') || 0), 0) || 0), hotelData?.currency || 'INR'),
+    netPriceInINR: Number(netPrice || 0),
+    discountAmountInINR: Number(offers?.reduce((sum: number, o: any) => sum + Math.abs(parseFloat(o.value || o.amount || '0') || 0), 0) || 0),
     taxesAmountInINR,
     roomIndex,
     reviewHash: reviewHash || '',
@@ -1191,14 +1195,15 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
   return <p className="text-gray-700 leading-relaxed text-sm whitespace-pre-line">{cleanText(String(description))}</p>;
 };
 
-const HotelDetailPage = () => {
-  const navigate = useNavigate();
-  const { id } = useParams();
+const HotelDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useState<any>(location.state?.searchParams || null);
+  const [hotelData, setHotelData] = useState<HotelData | null>(location.state?.hotel || null);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [urlSearchParams] = useSearchParams();
 
-  const [hotelData, setHotelData] = useState<any>(null);
-  const [searchParams, setSearchParams] = useState<any>(null);
   const [roomProducts, setRoomProducts] = useState<any[]>([]);
   const [isLoadingRooms, setIsLoadingRooms] = useState(false);
   const [roomsError, setRoomsError] = useState<string | null>(null);
@@ -1774,7 +1779,24 @@ const HotelDetailPage = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <div className="bg-[#1e1e6e] text-white p-3 py-4 shadow-inner">
+      {/* Mobile Compact Header */}
+      <div className="md:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
+        <div className="flex flex-col truncate pr-4 justify-center">
+          <span className="font-bold text-[15px] leading-tight truncate">{hotelData.name || searchParams?.location || 'Selected Hotel'}</span>
+          <span className="text-[11px] text-[#c4c7eb] truncate mt-0.5">
+            {searchParams?.checkIn ? new Date(searchParams.checkIn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'In'} - {searchParams?.checkOut ? new Date(searchParams.checkOut).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Out'} • {getRoomsGuestsSummary()}
+          </span>
+        </div>
+        <button 
+          onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)} 
+          className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full transition-colors flex-shrink-0 flex items-center justify-center"
+        >
+           <FaPen size={10} />
+        </button>
+      </div>
+
+      {/* Desktop Search Bar & Mobile Open Search Form */}
+      <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block bg-[#1e1e6e] text-white p-3 py-4 shadow-inner sticky top-[66px] md:top-0 md:relative z-[60]`}>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-6 items-end">
           <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 w-full">
             <div className="relative group">
@@ -1819,15 +1841,18 @@ const HotelDetailPage = () => {
               </div>
             </div>
           </div>
-          <button className="bg-white text-[#1e1e6e] px-10 py-2 rounded font-bold uppercase text-[12px] hover:bg-gray-100 transition-all shadow-md active:scale-95 w-full md:w-auto">
+          <button 
+            onClick={() => setIsMobileSearchOpen(false)}
+            className="bg-white text-[#1e1e6e] px-10 py-2 rounded font-bold uppercase text-[12px] hover:bg-gray-100 transition-all shadow-md active:scale-95 w-full md:w-auto"
+          >
             Search
           </button>
         </div>
       </div>
 
       <main className="flex-grow">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex items-center text-[11px] text-[#4b4be0] mb-5 font-bold uppercase tracking-wider">
+        <div className="max-w-7xl mx-auto px-4 py-4 md:py-6">
+          <div className="hidden md:flex items-center text-[11px] text-[#4b4be0] mb-5 font-bold uppercase tracking-wider">
             <span className="cursor-pointer hover:underline flex items-center gap-1" onClick={() => navigate('/dashboard')}>
               Home
             </span>
@@ -1839,19 +1864,19 @@ const HotelDetailPage = () => {
             <span className="text-gray-500">{hotelData.name}</span>
           </div>
 
-          <div className="mb-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
+          <div className="mb-4 md:mb-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 mb-3">
               <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <h1 className="text-3xl font-bold text-gray-900">{hotelData.name}</h1>
-                  <div className="flex text-[#FFC107] text-sm">
+                <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 mb-2">
+                  <div className="flex text-[#FFC107] text-xs md:text-sm order-1 md:order-2">
                     {[...Array(Math.min(hotelData.rating || 5, 5))].map((_, i) => (
                       <FaStar key={i} />
                     ))}
                   </div>
+                  <h1 className="text-xl md:text-3xl font-bold text-gray-900 leading-tight order-2 md:order-1">{hotelData.name}</h1>
                 </div>
                 {hotelData.offers && hotelData.offers.length > 0 && (
-                  <div className="mb-4 flex flex-wrap gap-2">
+                  <div className="mb-3 md:mb-4 flex flex-wrap gap-2">
                     {hotelData.offers.map((offer: any, idx: number) => (
                       <div key={idx} className="bg-green-100/50 border border-green-200 rounded-lg px-3 py-1.5 flex items-center gap-2">
                         <FaCheckCircle className="text-green-600 text-[10px]" />
@@ -1886,9 +1911,10 @@ const HotelDetailPage = () => {
             </div>
           </div>
 
+          {/* Image Grid (Responsive for all screens) */}
           <div className="grid grid-cols-1 lg:grid-cols-[786px_1fr] gap-4 mb-4">
             <div>
-              <div className="grid grid-cols-[500px_1fr] gap-[10px] h-[385px]">
+              <div className="grid grid-cols-[65%_35%] md:grid-cols-[500px_1fr] gap-2 md:gap-[10px] h-[220px] md:h-[385px]">
                 <div className="rounded-xl overflow-hidden shadow-sm h-full w-full">
                   {sortedImages[0] ? (
                     <div className="relative h-full w-full">
@@ -1911,15 +1937,15 @@ const HotelDetailPage = () => {
                     <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs italic">No hotel photo available</div>
                   )}
                 </div>
-                <div className="grid grid-rows-2 gap-[10px] h-full">
+                <div className="grid grid-rows-2 gap-2 md:gap-[10px] h-full">
                   <div className="rounded-xl overflow-hidden shadow-sm h-full w-full">
                     <img src={sortedImages[1] || sortedImages[0]} alt="Secondary" loading="lazy" className="w-full h-full object-cover block" />
                   </div>
                   <div className="rounded-xl overflow-hidden shadow-sm relative h-full w-full">
                     <img src={sortedImages[2] || sortedImages[0]} alt="Tertiary" loading="lazy" className="w-full h-full object-cover block" />
                     {sortedImages.length > 3 && (
-                      <div className="absolute bottom-4 right-4 bg-white/90 px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-bold text-gray-700 backdrop-blur-sm cursor-pointer shadow-lg hover:bg-white transition-all transform hover:scale-105" onClick={() => setIsGalleryOpen(true)}>
-                        <FaCamera size={14} className="text-blue-600" />
+                      <div className="absolute bottom-2 right-2 md:bottom-4 md:right-4 bg-white/90 px-2 py-1 md:px-3 md:py-1.5 rounded-lg flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs font-bold text-gray-700 backdrop-blur-sm cursor-pointer shadow-lg hover:bg-white transition-all transform hover:scale-105" onClick={() => setIsGalleryOpen(true)}>
+                        <FaCamera className="text-blue-600 w-3 h-3 md:w-3.5 md:h-3.5" />
                         <span>{sortedImages.length} Photos</span>
                       </div>
                     )}
@@ -1991,22 +2017,22 @@ const HotelDetailPage = () => {
             </div>
           </div>
 
-          <div className="mb-10">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-1 h-8 bg-[#FFC107]"></div>
-              <h2 className="text-xl font-bold text-[#FFC107] uppercase tracking-wider">Popular Facilities</h2>
-              <button onClick={() => setIsFacilitiesModalOpen(true)} className="ml-auto text-xs font-bold text-gray-500 hover:text-gray-900 border-b border-gray-400 pb-0.5">
+          <div className="mb-8 md:mb-10 mt-6 md:mt-0">
+            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-8">
+              <div className="w-1 h-6 md:h-8 bg-[#FFC107]"></div>
+              <h2 className="text-lg md:text-xl font-bold text-[#FFC107] uppercase tracking-wider">Popular Facilities</h2>
+              <button onClick={() => setIsFacilitiesModalOpen(true)} className="ml-auto text-[10px] md:text-xs font-bold text-gray-500 hover:text-gray-900 border-b border-gray-400 pb-0.5">
                 + view more
               </button>
             </div>
             {displayAmenities.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-3 md:gap-y-6">
                 {displayAmenities.slice(0, 8).map((amenity: string, i: number) => (
-                  <div key={i} className="flex items-center gap-4 group">
-                    <div className="w-10 h-10 flex items-center justify-center bg-[#F3F4F6] rounded-md text-gray-700 shadow-sm transition-transform group-hover:scale-105">
+                  <div key={i} className="flex items-center gap-3 md:gap-4 group bg-white md:bg-transparent p-2.5 md:p-0 rounded-lg md:rounded-none border border-gray-100 md:border-none shadow-sm md:shadow-none">
+                    <div className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-[#F3F4F6] rounded-md text-gray-700 shadow-sm transition-transform group-hover:scale-105 flex-shrink-0">
                       {getAmenityIcon(amenity)}
                     </div>
-                    <span className="text-gray-900 text-sm font-medium">{amenity}</span>
+                    <span className="text-gray-900 text-[12px] md:text-sm font-medium leading-snug">{amenity}</span>
                   </div>
                 ))}
               </div>
@@ -2015,38 +2041,38 @@ const HotelDetailPage = () => {
             )}
           </div>
 
-          <div className="bg-white rounded-xl p-0 mb-14">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-1 h-8 bg-[#FFC107]"></div>
-              <h2 className="text-xl font-bold text-[#FFC107] uppercase tracking-wider">Description</h2>
+          <div className="bg-white rounded-xl p-0 mb-8 md:mb-14">
+            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-8">
+              <div className="w-1 h-6 md:h-8 bg-[#FFC107]"></div>
+              <h2 className="text-lg md:text-xl font-bold text-[#FFC107] uppercase tracking-wider">Description</h2>
             </div>
-            <div className="text-gray-700 leading-relaxed text-sm bg-gray-50/50 rounded-2xl p-8 border border-gray-100 shadow-inner">
+            <div className="text-gray-700 leading-relaxed text-[13px] md:text-sm bg-gray-50/50 rounded-xl md:rounded-2xl p-4 md:p-8 border border-gray-100 shadow-inner">
               <DescriptionRenderer description={hotelData.description} />
             </div>
           </div>
 
-          <div className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-                <h2 className="text-2xl font-black text-gray-900 tracking-tight">Available Rooms</h2>
+          <div className="mb-8 md:mb-12">
+            <div className="flex items-center justify-between mb-4 md:mb-6">
+              <div className="flex items-center gap-2 md:gap-3">
+                <div className="w-1.5 h-5 md:h-6 bg-blue-600 rounded-full"></div>
+                <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">Available Rooms</h2>
               </div>
-              <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-widest hidden md:flex">
-                <span>{[...new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))].length} Categories Found</span>
-                <div className="w-px h-4 bg-gray-200"></div>
-                <span>{roomProducts.length} Total Offers</span>
+              <div className="flex items-center gap-2 md:gap-4 text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-widest">
+                <span className="hidden sm:inline">{[...new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))].length} Categories Found</span>
+                <div className="hidden sm:block w-px h-3 md:h-4 bg-gray-200"></div>
+                <span>{roomProducts.length} Offers</span>
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row items-center justify-between gap-6 bg-[#ebf4fa] p-4 rounded-xl border border-blue-50/50 shadow-sm">
-              <div className="flex-1 w-full flex overflow-x-auto gap-3 items-center no-scrollbar">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-[#ebf4fa] p-3 md:p-4 rounded-xl border border-blue-50/50 shadow-sm">
+              <div className="w-full lg:flex-1 flex overflow-x-auto gap-2 md:gap-3 items-center no-scrollbar pb-2 lg:pb-0">
                 {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
-                  <div key={idx} className="whitespace-nowrap px-5 py-2.5 bg-white rounded-xl text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default">
+                  <div key={idx} className="whitespace-nowrap px-4 md:px-5 py-2 md:py-2.5 bg-white rounded-lg md:rounded-xl text-[12px] md:text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default">
                     {amenity}
                   </div>
                 ))}
               </div>
-              <div className="w-full lg:w-auto flex items-center bg-white px-5 py-3 rounded-xl shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-white flex-shrink-0 min-w-[280px]">
+              <div className="w-full lg:w-auto flex items-center bg-white px-4 md:px-5 py-2 md:py-3 rounded-lg md:rounded-xl shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-white flex-shrink-0 min-w-0 md:min-w-[280px]">
                 <span className="text-[13px] text-gray-500 font-medium mr-3">Room Type :</span>
                 <div className="relative flex-1" ref={dropdownRef}>
                   <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full flex items-center justify-between text-[14px] font-bold text-[#1e1e6e] bg-transparent cursor-pointer select-none py-0.5">

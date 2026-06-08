@@ -13,6 +13,10 @@
     src: url('/fonts/Inter-SemiBold.woff2') format('woff2');
   }
   
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Playfair Display', serif;
+  }
+  
   h1 {
     @apply text-4xl font-bold tracking-tight;
   }
