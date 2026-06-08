@@ -346,6 +346,42 @@ const HotelReviewBooking = () => {
     fetchMarkups();
   }, [hotelData, selectedRoom, isHydrating, onHoldAllowed]); // Added dependencies for safety
 
+  const totalDiscount = useMemo(() => {
+    const total = roomsToBook.reduce((sum, room) => {
+      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
+        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
+        return oSum + convertToINR(val, hotelData?.currency || 'INR');
+      }, 0);
+    }, 0);
+    return total;
+  }, [roomsToBook, hotelData]);
+
+  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
+  const providerTotal = useMemo(() => {
+    // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
+    if (freshTotalNet) return Number(freshTotalNet);
+
+    if (hotelData?.id?.startsWith('TJ:')) {
+      return Number(roomsToBook[0]?.price || 0);
+    }
+
+    const rawNet = roomsToBook.reduce((sum, room) => {
+      return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
+    }, 0);
+    return rawNet - (totalDiscount || 0);
+  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
+
+  const totalAmount = useMemo(() => {
+    if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
+      return Number(providerTotal) * 0.65; // 35% Adjustment
+    }
+    return Number(providerTotal) +
+      Number(adminMarkup) +
+      Number(additionalMarkup) -
+      Number(additionalDiscount) -
+      Number(commissionTDS);
+  }, [providerTotal, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
+
   // Hydration Effect
   useEffect(() => {
     const hydrate = async () => {
@@ -386,7 +422,8 @@ const HotelReviewBooking = () => {
 
         const hotelIdStr = hotelId as string;
         const productsResponse: any = await getHotelProducts(hotelIdStr, {
-          PropertyCode: hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr,
+          PropertyCode: cachedHotel?.hotel?.propertyCode || (hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr),
+          BrandCode: cachedHotel?.hotel?.brandCode || '',
           checkin: checkIn as string,
           checkout: checkOut as string,
           Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }]
@@ -623,42 +660,6 @@ const HotelReviewBooking = () => {
 
     return `${datePart}, ${timePart}`;
   };
-
-  const totalDiscount = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
-        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
-        return oSum + convertToINR(val, hotelData?.currency || 'INR');
-      }, 0);
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
-
-  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
-  const providerTotal = useMemo(() => {
-    // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
-    if (freshTotalNet) return Number(freshTotalNet);
-
-    if (hotelData?.id?.startsWith('TJ:')) {
-      return Number(roomsToBook[0]?.price || 0);
-    }
-
-    const rawNet = roomsToBook.reduce((sum, room) => {
-      return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
-    }, 0);
-    return rawNet - (totalDiscount || 0);
-  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
-
-  const totalAmount = useMemo(() => {
-    if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
-      return Number(providerTotal) * 0.65; // 35% Adjustment
-    }
-    return Number(providerTotal) +
-      Number(adminMarkup) +
-      Number(additionalMarkup) -
-      Number(additionalDiscount) -
-      Number(commissionTDS);
-  }, [providerTotal, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
 
   const fetchMarkups = async () => {
     try {
