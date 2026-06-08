@@ -29,39 +29,49 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         }
     }, [step]);
 
-    // Function to validate international phone number
     const validatePhoneNumber = (phoneNumber: string): boolean => {
-        // Remove all spaces
         const cleaned = phoneNumber.replace(/\s/g, '');
 
-        // Regex for international phone numbers:
-        // ^\+ : Must start with plus sign
-        // [1-9] : First digit after + must be 1-9
-        // [0-9]{7,14} : Followed by 7 to 14 digits
-        // Total length: 8 to 15 digits (including country code)
-        const phoneRegex = /^\+\d{1,3}\d{7,14}$/;
-
-        return phoneRegex.test(cleaned);
+        // Check if phone number has country code (starts with +)
+        if (cleaned.startsWith('+')) {
+            // International format: + followed by 1-3 digit country code and 7-14 digits
+            const internationalRegex = /^\+\d{1,3}\d{7,14}$/;
+            return internationalRegex.test(cleaned);
+        } else {
+            // Indian format: 10 digits, may start with 6, 7, 8, 9
+            const indianRegex = /^[6-9][0-9]{9}$/;
+            return indianRegex.test(cleaned);
+        }
     };
 
-    // Function to format phone number as user types
     const formatPhoneNumber = (value: string): string => {
-        // Remove all non-digit characters except '+'
-        let cleaned = value.replace(/[^\d+]/g, '');
+        // Remove all spaces
+        let cleaned = value.replace(/\s/g, '');
 
-        // Ensure '+' is only at the beginning
-        if (cleaned.includes('+')) {
+        // If it starts with +, handle international format
+        if (cleaned.startsWith('+')) {
+            // Remove any extra '+' signs
             const parts = cleaned.split('+');
             if (parts.length > 2) {
                 cleaned = '+' + parts.slice(1).join('');
-            } else if (cleaned[0] !== '+') {
-                cleaned = '+' + cleaned.replace(/\+/g, '');
             }
-        }
 
-        // Limit total length to 15 characters (international standard)
-        if (cleaned.length > 15) {
-            cleaned = cleaned.slice(0, 15);
+            // Limit total length for international numbers (max 15 chars including +)
+            if (cleaned.length > 15) {
+                cleaned = cleaned.slice(0, 15);
+            }
+
+            // Allow only digits after +
+            const match = cleaned.match(/^\+(\d+)$/);
+            if (match) {
+                cleaned = '+' + match[1];
+            }
+        } else {
+            // For Indian numbers, only allow digits and limit to 10
+            cleaned = cleaned.replace(/[^\d]/g, '');
+            if (cleaned.length > 10) {
+                cleaned = cleaned.slice(0, 10);
+            }
         }
 
         return cleaned;
@@ -91,33 +101,31 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
             return;
         }
 
-        // Validate international phone number
         if (!validatePhoneNumber(mobile.trim())) {
-            setError('Please enter a valid phone number with country code (e.g., +919098789098)');
+            setError('Please enter a valid phone number (10-digit Indian number or international format with country code like +919876543210)');
             setIsLoading(false);
             return;
         }
 
         try {
+            // Send the phone number exactly as the user entered it
+            // The backend should handle matching with or without country code
             const response = await requestForgotPasswordOTP({
                 email: email.trim().toLowerCase(),
-                mobile: mobile.trim().replace(/\s/g, '') // Remove spaces before sending
+                mobile: mobile.trim().replace(/\s/g, '') // Just remove spaces, don't add country code
             });
 
             console.log('Full API Response:', response);
 
-            const isSuccess = response?.success || response?.data?.success || response?.status === 'success';
-
-            if (isSuccess) {
+            if (response.success) {
                 setStep('verify');
                 setSuccess('OTP sent to your registered email address');
 
-                const otpCode = response?.otp || response?.data?.otp;
-                if (otpCode) {
-                    console.log('Test OTP:', otpCode);
+                if (response.otp) {
+                    console.log('Test OTP:', response.otp);
                 }
             } else {
-                throw new Error(response?.message || response?.data?.message || 'Failed to send OTP');
+                throw new Error(response.message || 'Failed to send OTP');
             }
         } catch (err: any) {
             console.error('Full error object:', err);
@@ -169,22 +177,13 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
 
             console.log('Verify OTP Response:', response);
 
-            const responseData = response?.data || response;
-            const isSuccess = responseData?.success || response?.success;
-
-            if (isSuccess) {
-                const token = responseData?.resetToken || response?.resetToken;
-
-                if (token) {
-                    setResetToken(token);
-                    setStep('reset');
-                    setSuccess('OTP verified successfully. Please set your new password.');
-                    setOtp('');
-                } else {
-                    throw new Error('Reset token not received from server');
-                }
+            if (response.success && response.resetToken) {
+                setResetToken(response.resetToken);
+                setStep('reset');
+                setSuccess('OTP verified successfully. Please set your new password.');
+                setOtp('');
             } else {
-                throw new Error(responseData?.message || response?.message || 'Invalid OTP');
+                throw new Error(response.message || 'Invalid OTP');
             }
         } catch (err: any) {
             console.error('Verify OTP Error:', err);
@@ -237,16 +236,13 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
 
             console.log('Reset Password Response:', response);
 
-            const responseData = response?.data || response;
-            const isSuccess = responseData?.success || response?.success;
-
-            if (isSuccess) {
+            if (response.success) {
                 setSuccess('Password reset successful! Redirecting to login...');
                 setTimeout(() => {
                     onBackToLogin();
                 }, 2000);
             } else {
-                throw new Error(responseData?.message || response?.message || 'Failed to reset password');
+                throw new Error(response.message || 'Failed to reset password');
             }
         } catch (err: any) {
             console.error('Reset Password Error:', err);
@@ -354,7 +350,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
                                         const formattedValue = formatPhoneNumber(e.target.value);
                                         setMobile(formattedValue);
                                     }}
-                                    placeholder="+919098789098"
+                                    placeholder="9876543210 or +919876543210"
                                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
                                     required
                                     disabled={isLoading}
@@ -362,7 +358,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
                                 />
                             </div>
                             <p className="mt-1 text-xs text-gray-500">
-                                Enter phone number with country code (e.g., +919098789098)
+                                Enter your registered mobile number (with or without country code)
                             </p>
                         </div>
 

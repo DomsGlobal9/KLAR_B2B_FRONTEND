@@ -1,12 +1,14 @@
-import { B2BAuthResponse, B2BLoginPayload, B2BSignupPayload, 
-  Company, CreateCompanyPayload, CreateRMPayload, 
-  GetAllCompaniesResponse, GetAllRMsResponse, GetCompanyByIdResponse, 
-  GetRMByIdResponse, RequestLoginOTPPayload, RequestLoginOTPResponse, 
-  RequestSignupOTPPayload, RequestSignupOTPResponse, RMResponse, 
-  RMStatsResponse, UpdateCompanyPayload, UpdateCompanyResponse, 
-  UpdateRMPayload, UpdateRMResponse, VerifyCreateCompanyPayload, 
-  VerifyCreateRMOTPPayload, VerifyLoginOTPPayload, VerifyLoginOTPResponse, 
-  VerifySignupOTPPayload, VerifySignupOTPResponse } from '@/types/auth.type';
+import {
+  B2BAuthResponse, B2BLoginPayload, B2BSignupPayload,
+  Company, CreateCompanyPayload, CreateRMPayload,
+  GetAllCompaniesResponse, GetAllRMsResponse, GetCompanyByIdResponse,
+  GetRMByIdResponse, RequestLoginOTPPayload, RequestLoginOTPResponse,
+  RequestSignupOTPPayload, RequestSignupOTPResponse, RMResponse,
+  RMStatsResponse, UpdateCompanyPayload, UpdateCompanyResponse,
+  UpdateRMPayload, UpdateRMResponse, VerifyCreateCompanyPayload,
+  VerifyCreateRMOTPPayload, VerifyLoginOTPPayload, VerifyLoginOTPResponse,
+  VerifySignupOTPPayload, VerifySignupOTPResponse
+} from '@/types/auth.type';
 import API from './api';
 
 
@@ -152,23 +154,26 @@ export const updateCompany = (companyId: string, payload: UpdateCompanyPayload) 
 /**
  * Forgot Password APIs
  */
-export const requestForgotPasswordOTP = (payload: { email: string; mobile: string }) => {
-  return API.post<{ success: boolean; message: string; otp: string }>(
+export const requestForgotPasswordOTP = async (payload: { email: string; mobile: string }) => {
+  const response = await API.post<{ success: boolean; message: string; otp: string }>(
     '/user/auth/forgot-password/request-otp',
     payload
   );
+  return response.data;
 };
 
-export const verifyForgotPasswordOTP = (payload: { email: string; otp: string }) => {
-  return API.post<{ success: boolean; message: string; resetToken: string }>(
+export const verifyForgotPasswordOTP = async (payload: { email: string; otp: string }) => {
+  const response = await API.post<{ success: boolean; message: string; resetToken: string }>(
     '/user/auth/forgot-password/verify-otp',
     payload
   );
+  return response.data;
 };
 
-export const resetPassword = (payload: { resetToken: string; newPassword: string; confirmPassword: string }) => {
-  return API.post<{ success: boolean; message: string }>(
+export const resetPassword = async (payload: { resetToken: string; newPassword: string; confirmPassword: string }) => {
+  const response = await API.post<{ success: boolean; message: string }>(
     '/user/auth/forgot-password/reset',
     payload
   );
+  return response.data;
 };
