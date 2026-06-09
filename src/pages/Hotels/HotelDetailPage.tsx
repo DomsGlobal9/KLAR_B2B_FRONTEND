@@ -254,6 +254,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
     // Removed hover interval auto-scroll so it doesn't desync with native CSS snap scrolling
   }, []);
 
+  const dynamicUrgency = React.useMemo(() => {
+    const isScarce = (title.length % 3 === 0);
+    if (isScarce) {
+      const left = Math.max(1, title.length % 5);
+      return `Only ${left} room${left > 1 ? 's' : ''} left!`;
+    }
+    const views = (title.length * 5) % 25 + 3;
+    return `🔥 In High Demand - Booked ${views} times today!`;
+  }, [title]);
+
   const nights = React.useMemo(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const inDate = searchParams?.checkIn || searchParams?.checkin || urlParams.get('checkin') || urlParams.get('checkIn');
@@ -481,6 +491,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
               ))}
             </div>
           )}
+
+          <div className="mb-4 p-2 bg-red-50 border border-red-200 rounded-lg text-[11px] text-red-700 font-bold flex items-center gap-2">
+            <Bell size={14} className="animate-pulse shrink-0" />
+            {dynamicUrgency}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-6">
             {features.length > 0 ? features.slice(0, 6).map((feature: string, idx: number) => {
               const f = String(feature);
@@ -722,6 +738,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
             ))}
           </div>
         )}
+
+        <div className="mb-3 p-2 bg-red-50 border border-red-100 rounded text-[11px] text-red-700 font-bold flex items-center gap-1.5">
+          <Bell size={12} className="animate-pulse shrink-0" />
+          {dynamicUrgency}
+        </div>
 
         {bedConfig && (
           <div className="mb-3">
@@ -1284,6 +1305,11 @@ const HotelDetailPage = () => {
   const [hotelData, setHotelData] = useState<any>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
   const [roomProducts, setRoomProducts] = useState<any[]>([]);
+
+  const lowestPriceAvailable = React.useMemo(() => {
+    if (!roomProducts || roomProducts.length === 0) return 0;
+    return Math.min(...roomProducts.map((r: any) => Number(r.totalPriceInclusive || r.price || 0)));
+  }, [roomProducts]);
   const [isLoadingRooms, setIsLoadingRooms] = useState(false);
   const [roomsError, setRoomsError] = useState<string | null>(null);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -1737,7 +1763,7 @@ const HotelDetailPage = () => {
               optionType: rate.optionType || null,
               roomInfo: rate.roomInfo || [],
               bed_config: rate.bed_config || rate.bedConfig || room.bed_config || room.bedConfig || rate.roomInfo?.[0]?.bed_config || rate.roomInfo?.[0]?.bedConfig || null,
-              images: (rate.images && rate.images.length > 0) ? rate.images : ((room.images && room.images.length > 0) ? room.images : (hotelData?.images || [])),
+              images: (rate.images && rate.images.length > 0) ? rate.images : ((room.images && room.images.length > 0) ? room.images : []),
               bookingNotes: rate.bookingNotes || room.bookingNotes || null,
               compliance: rate.compliance || room.compliance || null,
               pricingBreakdown: rate.pricing || room.pricing || null,
@@ -1772,7 +1798,7 @@ const HotelDetailPage = () => {
             holdConfirm: room.holdConfirm ?? response.body?.holdConfirm ?? false,
             amenities: roomAmenities,
             bed_config: room.bed_config || room.bedConfig || room.roomInfo?.[0]?.bed_config || room.roomInfo?.[0]?.bedConfig || null,
-            images: (room.images && room.images.length > 0) ? room.images : (hotelData?.images || []),
+            images: (room.images && room.images.length > 0) ? room.images : [],
             features: extractFeatures({
               hotelBoard: room.boardName,
               amenities: roomAmenities,
@@ -2528,6 +2554,21 @@ const HotelDetailPage = () => {
             </div>
           </div>
         </div>
+
+        {/* Mobile Sticky CTA */}
+        {!isLoadingRooms && lowestPriceAvailable > 0 && !isMultiRoom && (
+          <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 p-4 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.1)] sm:hidden flex justify-between items-center animate-in slide-in-from-bottom-2">
+            <div className="flex flex-col">
+              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Starting from</span>
+              <span className="text-xl font-black text-gray-900 leading-none">
+                ₹{lowestPriceAvailable.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </span>
+            </div>
+            <a href="#rooms" className="bg-[#2C599D] hover:bg-blue-800 text-white px-8 py-3.5 rounded-xl font-black uppercase text-[12px] tracking-widest shadow-md transition-all active:scale-95">
+              Select Room
+            </a>
+          </div>
+        )}
       </main>
 
       <GalleryModal isOpen={isGalleryOpen} onClose={() => setIsGalleryOpen(false)} images={sortedImages} hotelName={hotelData.name} />

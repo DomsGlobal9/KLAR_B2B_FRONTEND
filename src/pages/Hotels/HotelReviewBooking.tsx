@@ -2278,7 +2278,7 @@ const HotelReviewBooking = () => {
                   {/* Fare Section */}
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Base Fare (Retail)</span>
+                      <span className="text-gray-500 font-medium">Base Fare</span>
                       <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(providerTotal + adminMarkup)}</span>
                     </div>
 
@@ -2338,17 +2338,17 @@ const HotelReviewBooking = () => {
                     {/* MANUAL DISCOUNT REMOVED FOR B2C */}
                     {/* Secret Coupon Field */}
                     <div className="flex flex-col gap-2 pt-2 border-t border-dashed border-gray-100">
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Promo Code</label>
+                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-widest">Have a Promo Code?</label>
                       <div className="relative">
                         <input
                           type="text"
                           value={couponCode}
                           onChange={(e) => setCouponCode(e.target.value)}
-                          className={`w-full px-4 py-2 border rounded-xl text-xs font-bold transition-all outline-none ${couponCode === import.meta.env.VITE_SECRET_COUPON
-                            ? 'bg-blue-50 border-blue-200 text-blue-700'
-                            : 'bg-gray-50 border-gray-100 focus:border-blue-200 focus:bg-white'
+                          className={`w-full px-4 py-3 border-2 rounded-xl text-sm font-bold transition-all outline-none uppercase placeholder:normal-case ${couponCode === import.meta.env.VITE_SECRET_COUPON
+                            ? 'bg-blue-50 border-blue-400 text-blue-700'
+                            : 'bg-white border-gray-200 focus:border-blue-400 focus:bg-blue-50/30'
                             }`}
-                          placeholder="Enter code"
+                          placeholder="Enter coupon code"
                         />
                         {couponCode === import.meta.env.VITE_SECRET_COUPON && (
                           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -2472,6 +2472,23 @@ const HotelReviewBooking = () => {
           </div>
         </div>
       )}
+
+      {/* Mobile Sticky CTA */}
+      <div className="fixed bottom-0 left-0 right-0 z-[900] bg-white border-t border-gray-200 p-4 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.1)] lg:hidden flex justify-between items-center animate-in slide-in-from-bottom-2">
+        <div className="flex flex-col">
+          <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Total Payable</span>
+          <span className="text-xl font-black text-gray-900 leading-none">
+            ₹{truncateToTwoDecimals(totalAmount)}
+          </span>
+        </div>
+        <button
+          onClick={() => handleContinueBooking(false)}
+          disabled={isBooking}
+          className={`px-8 py-3.5 rounded-xl font-black uppercase text-[12px] tracking-widest shadow-md transition-all active:scale-95 ${isBooking ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-[#E81919] hover:bg-red-700 text-white'}`}
+        >
+          {isBooking ? 'Processing...' : 'Book Now'}
+        </button>
+      </div>
     </div>
   );
 };

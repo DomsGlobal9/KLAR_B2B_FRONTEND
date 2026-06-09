@@ -284,7 +284,7 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
           <div>
             <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-0.5">Total Paid</p>
             <p className="text-lg font-black text-gray-900 tracking-tight">
-              {booking.currencyCode} {booking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              {booking.currencyCode} {Number(booking.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </div>
 
@@ -538,7 +538,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
                 <p className="text-sm font-medium text-blue-50">Includes all taxes and fees</p>
               </div>
               <p className="text-2xl font-black tracking-tight drop-shadow-sm">
-                {booking.currencyCode} {booking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                {booking.currencyCode} {Number(booking.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -598,221 +598,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
             </div>
           )}
 
-          {/* TripJack Specific Detailed Breakdown */}
-          {(() => {
-            try {
-              const findTjDetails = (obj: any): any => {
-                if (!obj || typeof obj !== 'object') return null;
-                if (obj.itemInfos?.HOTEL) return obj.itemInfos.HOTEL;
-                if (obj.HOTEL?.hInfo) return obj.HOTEL;
-
-                // standard paths first
-                if (obj.tripJackResponse?.itemInfos?.HOTEL) return obj.tripJackResponse.itemInfos.HOTEL;
-                if (obj.tripJackResponse?.body?.itemInfos?.HOTEL) return obj.tripJackResponse.body.itemInfos.HOTEL;
-                if (obj.tripJackRequest?.itemInfos?.HOTEL) return obj.tripJackRequest.itemInfos.HOTEL;
-
-                // try parsing strings
-                if (typeof obj.tripJackResponse === 'string') {
-                  try { const p = JSON.parse(obj.tripJackResponse); if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL; if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL; } catch (e) { }
-                }
-
-                // deep search limited levels to avoid infinite loops
-                for (const key of Object.keys(obj)) {
-                  const val = obj[key];
-                  if (typeof val === 'object' && val !== null) {
-                    if (val.itemInfos?.HOTEL) return val.itemInfos.HOTEL;
-                    if (val.HOTEL?.hInfo) return val.HOTEL;
-                  }
-                }
-                return null;
-              };
-
-              const tjItemInfo = findTjDetails(booking);
-
-              if (!tjItemInfo) return null;
-
-              const rawInst = tjItemInfo.inst || tjItemInfo.hInfo?.inst;
-              const inst = Array.isArray(rawInst) ? rawInst : [];
-
-              const rawOps = tjItemInfo.ops || tjItemInfo.hInfo?.ops;
-              const ops = Array.isArray(rawOps) ? rawOps : [];
-
-              const firstRoomRis = ops?.[0]?.ris?.[0] || tjItemInfo.ops?.[0]?.ris?.[0];
-
-              if (!firstRoomRis && inst.length === 0) return null;
-
-              const rawBenefits = firstRoomRis?.rexb?.BENEFIT?.[0]?.values;
-              const benefits = Array.isArray(rawBenefits) ? rawBenefits : [];
-              const ddt = firstRoomRis?.ddt;
-              const rawPis = firstRoomRis?.pis;
-              const pis = Array.isArray(rawPis) ? rawPis : [];
-              const tfcs = firstRoomRis?.tfcs || firstRoomRis?.fc || {};
-              const tafcs = firstRoomRis?.tafcs || firstRoomRis?.afc || {};
-
-              return (
-                <div className="space-y-6 mt-6 border-t border-gray-100 pt-6">
-                  <h4 className="text-sm font-black text-gray-900 uppercase tracking-widest flex items-center gap-2">
-                    <span className="w-4 h-[2px] bg-blue-600"></span> Detailed Booking Breakdown
-                  </h4>
-
-                  {/* Deadlines & Timings */}
-                  {Boolean(ddt) && (
-                    <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                        🕒
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">Cancellation Deadline (DDT)</p>
-                        <p className="font-bold text-gray-900">{typeof ddt === 'string' || typeof ddt === 'number' ? new Date(ddt).toLocaleString() : String(ddt)}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Taxes & Fares (TFCS/TAFCS) */}
-                  {Object.keys(tfcs).length > 0 && (
-                    <div className="bg-gray-50 border border-gray-100 p-5 rounded-xl">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Fare Breakdown</p>
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div className="flex justify-between border-b border-gray-200 pb-1">
-                          <span className="text-gray-600">Base Fare (BF)</span>
-                          <span className="font-bold">{Number(tfcs.BF || 0).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-gray-200 pb-1">
-                          <span className="text-gray-600">Net Fare (NF)</span>
-                          <span className="font-bold">{Number(tfcs.NF || 0).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-gray-200 pb-1">
-                          <span className="text-gray-600">Taxes & Fees (TAF)</span>
-                          <span className="font-bold">{Number(tfcs.TAF || 0).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-gray-200 pb-1 text-blue-700">
-                          <span className="font-bold">Total Fare (TF)</span>
-                          <span className="font-black">{Number(tfcs.TF || 0).toLocaleString()}</span>
-                        </div>
-                      </div>
-                      {tafcs?.TAF && typeof tafcs.TAF === 'object' && (
-                        <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
-                          <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2">Tax Details</p>
-                          <div className="flex flex-wrap gap-2 text-[10px] text-gray-600">
-                            {Object.entries(tafcs.TAF).map(([k, v]) => (
-                              <span key={k} className="bg-white border border-gray-200 px-2 py-0.5 rounded">{String(k)}: {Number(v).toLocaleString()}</span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Daily Price Information (PIS) */}
-                  {pis.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Daily Pricing (PIS)</p>
-                      <div className="max-h-40 overflow-y-auto custom-scrollbar border border-gray-100 rounded-xl bg-white divide-y divide-gray-50">
-                        {pis.map((dayObj: any, i: number) => (
-                          <div key={i} className="flex justify-between p-3 text-xs">
-                            <span className="font-medium text-gray-600">Day {typeof dayObj?.day === 'object' ? JSON.stringify(dayObj?.day) : String(dayObj?.day || (i + 1))}</span>
-                            <div className="flex gap-4">
-                              <span className="text-gray-500">BF: <strong className="text-gray-800">{Number(dayObj?.fc?.BF || 0).toLocaleString()}</strong></span>
-                              <span className="text-gray-500">TF: <strong className="text-blue-600">{Number(dayObj?.fc?.TF || 0).toLocaleString()}</strong></span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Benefits */}
-                  {benefits.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Included Benefits</p>
-                      <div className="flex flex-wrap gap-2">
-                        {benefits.slice(0, 15).map((ben: any, i: number) => (
-                          <span key={i} className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-[10px] px-2 py-1 rounded-md border border-green-100 font-medium">
-                            <FaCheckCircle size={10} /> {typeof ben === 'object' ? JSON.stringify(ben) : String(ben)}
-                          </span>
-                        ))}
-                        {benefits.length > 15 && (
-                          <span className="inline-flex items-center gap-1 bg-gray-50 text-gray-500 text-[10px] px-2 py-1 rounded-md border border-gray-100 font-medium">
-                            +{benefits.length - 15} more
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Hotel Instructions (INST) */}
-                  {inst.length > 0 && (
-                    <div className="space-y-4">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Hotel Policies & Instructions</p>
-                      {inst.map((instruction: any, i: number) => {
-                        if (!instruction) return null;
-                        try {
-                          const parsedMsg = typeof instruction.msg === 'string' ? JSON.parse(instruction.msg) : instruction.msg;
-                          if (!parsedMsg || typeof parsedMsg !== 'object') throw new Error("Not an object");
-
-                          const instType = typeof instruction.type === 'string' ? instruction.type.toUpperCase() : 'INFO';
-                          const displayType = instType.replace(/_/g, ' ');
-
-                          let Icon = FaInfoCircle;
-                          let bgClass = "bg-gray-50 border-gray-100";
-                          let iconColor = "text-gray-500";
-
-                          if (instType === 'POLICIES') { Icon = FaFileContract; bgClass = "bg-purple-50 border-purple-100"; iconColor = "text-purple-600"; }
-                          else if (instType === 'CHECKIN_INSTRUCTIONS') { Icon = FaKey; bgClass = "bg-blue-50 border-blue-100"; iconColor = "text-blue-600"; }
-                          else if (instType === 'FEES') { Icon = FaMoneyBillWave; bgClass = "bg-amber-50 border-amber-100"; iconColor = "text-amber-600"; }
-
-                          return (
-                            <div key={i} className={`p-4 rounded-xl border ${bgClass}`}>
-                              <h5 className={`font-bold ${iconColor} mb-3 flex items-center gap-2 text-sm`}>
-                                <Icon size={14} /> {displayType}
-                              </h5>
-                              <div className="space-y-3">
-                                {Object.entries(parsedMsg).map(([key, val]) => {
-                                  const displayKey = typeof key === 'string' ? key.replace(/_/g, ' ') : String(key);
-                                  const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
-
-                                  // Break long walls of text into bullet points for readability
-                                  const sentences = strVal.length > 150 && strVal.includes('. ')
-                                    ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
-                                    : [strVal];
-
-                                  return (
-                                    <div key={key} className="text-xs">
-                                      <span className="font-bold text-gray-800 capitalize block mb-1">{displayKey}:</span>
-                                      {sentences.length > 1 ? (
-                                        <ul className="list-disc pl-4 space-y-1 text-gray-700">
-                                          {sentences.map((s, sIdx) => <li key={sIdx}>{s}</li>)}
-                                        </ul>
-                                      ) : (
-                                        <span className="text-gray-700">{strVal}</span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        } catch (e) {
-                          return (
-                            <div key={i} className="bg-gray-50 p-4 rounded-xl border border-gray-100 text-xs text-gray-600 flex gap-2 items-start">
-                              <FaExclamationTriangle className="text-amber-500 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-bold text-gray-800">{typeof instruction.type === 'string' ? instruction.type : String(instruction.type || 'Info')}:</span>
-                                <p className="mt-1">{typeof instruction.msg === 'object' ? JSON.stringify(instruction.msg) : String(instruction.msg || '')}</p>
-                              </div>
-                            </div>
-                          );
-                        }
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            } catch (fatalErr) {
-              console.error("Fatal error rendering TJ details:", fatalErr);
-              return null;
-            }
-          })()}
+          {/* TripJack Specific Detailed Breakdown removed for B2C */}
         </div>
 
         <div className="p-5 border-t border-gray-100 bg-white flex flex-wrap gap-3">
@@ -1439,11 +1225,11 @@ const MyBookingsPage = () => {
                   <h4 className="text-sm font-bold text-orange-800 mb-2">Cancellation Summary</h4>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-sm text-gray-600">Total Paid:</span>
-                    <span className="text-sm font-semibold">{selectedBooking.currencyCode} {selectedBooking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-sm font-semibold">{selectedBooking.currencyCode} {Number(selectedBooking.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-sm text-red-600 font-medium">Cancellation Fee:</span>
-                    <span className="text-sm text-red-600 font-bold">{hotelCancelCharges.currency || selectedBooking.currencyCode} {hotelCancelCharges.applicableCharge?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-sm text-red-600 font-bold">{hotelCancelCharges.currency || selectedBooking.currencyCode} {Number(hotelCancelCharges.applicableCharge).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                   <div className="border-t border-orange-200 my-2 pt-2 flex justify-between items-center">
                     <span className="text-sm font-bold text-gray-900">Estimated Refund:</span>

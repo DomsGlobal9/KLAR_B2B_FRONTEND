@@ -134,16 +134,32 @@ export default function CabSearchResultsPage() {
 
                     <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
-                            <h1 className="text-2xl font-black text-gray-900 mb-1 flex items-center gap-3">
-                                Cabs in {searchParams?.to?.split(',')[0] || 'Delhi'}
-                                <span className="text-sm font-bold px-3 py-1 bg-blue-50 text-blue-600 rounded-full">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                <h1 className="text-xl md:text-2xl font-black text-gray-900">
+                                    {searchParams?.tripType === 'HOURLY' || searchParams?.tripType === 'LOCAL' 
+                                        ? `Hourly Rentals in ${searchParams?.from?.split(',')[0] || 'City'}` 
+                                        : searchParams?.tripType === 'ROUNDTRIP' 
+                                            ? `Round Trip to ${searchParams?.to?.split(',')[0] || 'Destination'}`
+                                            : searchParams?.tripType === 'ONEWAY' || searchParams?.tripType === 'OUTSTATION'
+                                                ? `Outstation Drop to ${searchParams?.to?.split(',')[0] || 'Destination'}`
+                                                : `Cabs in ${searchParams?.to?.split(',')[0] || 'Delhi'}`}
+                                </h1>
+                                {(searchParams?.tripType === 'OUTSTATION' || searchParams?.tripType === 'ONEWAY' || searchParams?.tripType === 'ROUNDTRIP') && (
+                                    <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-purple-200">Outstation</span>
+                                )}
+                                {(searchParams?.tripType === 'HOURLY' || searchParams?.tripType === 'LOCAL') && (
+                                    <span className="bg-orange-100 text-orange-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-orange-200">Hourly Rental</span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                                    <Clock className="w-4 h-4" />
+                                    {searchParams?.pickupDate || 'Sat, 24 May, 12:00 AM'} • {searchParams?.passengers || 1} Passenger
+                                </p>
+                                <span className="text-xs font-bold px-3 py-1 bg-blue-50 text-blue-600 rounded-full">
                                     {filteredCabs.length} Options Found
                                 </span>
-                            </h1>
-                            <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                                <Clock className="w-4 h-4" />
-                                {searchParams?.pickupDate || 'Sat, 24 May, 12:00 AM'} • {searchParams?.passengers || 1} Passenger
-                            </p>
+                            </div>
                         </div>
                         
                         <div className="flex items-center gap-2 bg-blue-50 p-3 rounded-xl border border-blue-100">
