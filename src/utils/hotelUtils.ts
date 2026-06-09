@@ -37,25 +37,79 @@ export const formatRateComments = (comments: string | null | undefined): string[
 };
 
 /**
- * Formats a given Hotel image filename or partial path into a fully qualified image URL.
- * RateGain/Hotelbeds returns partial identifiers like "014216a_hb_f_003.jpg".
+ * Extracts a usable image URL from any image format returned by TripJack or RateGain.
+ * - TripJack static-detail: { links: { original: { href: "..." }, "1000px": { href: "..." } } }
+ * - TripJack pricing/rooms: { links: { XXL: { href: "..." } } }
+ * - RateGain: plain strings or partial filenames like "014216a_hb_f_003.jpg"
  */
-export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
+export const formatHotelImageUrl = (imagePath: any): string => {
   if (!imagePath) return '';
-  // If it's a full URL, return as is
-  if (imagePath.startsWith('http')) return imagePath;
 
-  // If it's a TripJack property ID (e.g., "TJ:123" or just numeric), it's not an image URL
-  if (imagePath.startsWith('TJ:') || /^\d+$/.test(imagePath)) return '';
-  
-  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
-  // These need the Giata prefix
-  if (imagePath.includes('_hb_')) {
-    return `https://photos.hotelbeds.com/giata/${imagePath}`;
+  // --- TripJack object format: { links: { sizeName: { href: "url" } } } or sizeName: "url" ---
+  if (typeof imagePath === 'object' && imagePath !== null) {
+    if (imagePath.links && typeof imagePath.links === 'object') {
+      const links = imagePath.links;
+      // Prefer higher-resolution sizes first
+      const preferred = ['original', '1000px', 'XXL', 'XL', 'Large', 'large', 'default', 'Standard', 'standard', 'Medium', 'medium'];
+      for (const size of preferred) {
+        if (links[size]) {
+          if (typeof links[size] === 'string') return links[size];
+          if (links[size].href) return links[size].href;
+          if (links[size].url) return links[size].url;
+        }
+      }
+      // Fallback: take any href, url, or string from any size
+      for (const sizeKey of Object.keys(links)) {
+        if (links[sizeKey]) {
+          if (typeof links[sizeKey] === 'string') return links[sizeKey];
+          if (links[sizeKey].href) return links[sizeKey].href;
+          if (links[sizeKey].url) return links[sizeKey].url;
+        }
+      }
+    }
+
+    // Try common flat keys
+    const flatUrl = imagePath.url || imagePath.href || imagePath.link || imagePath.path || imagePath.image || imagePath.src || '';
+    if (flatUrl && typeof flatUrl === 'string') return flatUrl;
+
+    // Check direct keys if size keys are at root level of the object
+    const directKeys = ['original', 'XXL', 'Standard', 'standard', 'Large', 'large', 'Medium', 'medium'];
+    for (const key of directKeys) {
+      if (imagePath[key]) {
+        if (typeof imagePath[key] === 'string') return imagePath[key];
+        if (imagePath[key].href) return imagePath[key].href;
+        if (imagePath[key].url) return imagePath[key].url;
+      }
+    }
+
+    // Last resort: find any string value that looks like a URL
+    const foundUrl = (Object.values(imagePath) as any[]).find(
+      (v: any) => typeof v === 'string' && (v.startsWith('http') || v.startsWith('//'))
+    );
+    if (foundUrl) return foundUrl;
   }
-  
-  return imagePath;
+
+  let url = '';
+  if (typeof imagePath === 'string') {
+    url = imagePath;
+  }
+
+  if (!url || typeof url !== 'string') return '';
+
+  // Already a full URL — return as-is
+  if (url.startsWith('http') || url.startsWith('//')) return url;
+
+  // TripJack property ID (not an image)
+  if (url.startsWith('TJ:') || /^\d+$/.test(url)) return '';
+
+  // RateGain/Hotelbeds partial identifier → add Giata CDN prefix
+  if (url.includes('_hb_')) {
+    return `https://photos.hotelbeds.com/giata/${url}`;
+  }
+
+  return url;
 };
+
 /**
  * Calculates the number of nights between two dates.
  * Returns 1 if dates are missing, same, or invalid.

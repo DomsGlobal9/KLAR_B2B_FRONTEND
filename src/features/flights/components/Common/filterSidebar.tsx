@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ChevronDown, Sliders } from 'lucide-react';
 import { searchOneWayFilterFlights, searchReturnFilterFlights, searchMultiCityFilterFlights } from '@/api/flightService.api';
 
 interface FlightFilterSidebarProps {
@@ -17,12 +17,7 @@ export default function FlightFilterSidebar({
     onError,
     flightType = 'oneway'
 }: FlightFilterSidebarProps) {
-    const [openSections, setOpenSections] = useState({
-        sortBy: true,
-        stops: true,
-        priceRange: true,
-        arrivalTime: true,
-    });
+    const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
     const [primarySort, setPrimarySort] = useState<string>('');
     const [secondarySort, setSecondarySort] = useState<string>('');
@@ -32,6 +27,8 @@ export default function FlightFilterSidebar({
     const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
     const [isApplying, setIsApplying] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+
+    const filterBarRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const hasActiveFilters =
@@ -44,19 +41,23 @@ export default function FlightFilterSidebar({
         setHasChanges(hasActiveFilters);
     }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes]);
 
-    const toggleSection = (section: keyof typeof openSections) => {
-        setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
+                setActiveDropdown(null);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const toggleDropdown = (section: string) => {
+        setActiveDropdown(prev => prev === section ? null : section);
     };
 
     const handleStopChange = (stop: string) => {
         setSelectedStops(prev =>
             prev.includes(stop) ? prev.filter(s => s !== stop) : [...prev, stop]
-        );
-    };
-
-    const handleArrivalTimeChange = (time: string) => {
-        setSelectedArrivalTimes(prev =>
-            prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]
         );
     };
 
@@ -82,13 +83,10 @@ export default function FlightFilterSidebar({
 
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(resetPayload);
-                console.log("Return Response we get", JSON.stringify(response.data, null, 2));
             } else if (flightType === 'multicity') {
                 response = await searchMultiCityFilterFlights(resetPayload);
-                console.log("MultiCity Response we get", JSON.stringify(response.data, null, 2));
             } else {
                 response = await searchOneWayFilterFlights(resetPayload);
-                console.log("Oneway Response we get", JSON.stringify(response.data, null, 2));
             }
 
             if (response.success === true) {
@@ -100,7 +98,6 @@ export default function FlightFilterSidebar({
                             sessionId: response.data.sessionId
                         }
                     });
-                    console.log(`Reset filters, found ${response.data.flights.length} international itineraries`);
                 } else if (response.data?.flights?.roundTrips) {
                     onFilterChange({
                         type: 'international',
@@ -109,7 +106,6 @@ export default function FlightFilterSidebar({
                             sessionId: response.data.sessionId
                         }
                     });
-                    console.log(`Reset filters, found ${response.data.flights.roundTrips.length} international combinations`);
                 } else if (flightType === 'return') {
                     onFilterChange({
                         type: 'domestic',
@@ -118,7 +114,6 @@ export default function FlightFilterSidebar({
                             returnFlights: response.data?.flights?.return || []
                         }
                     });
-                    console.log(`Reset filters, found flights`);
                 } else {
                     onFilterChange(response.data?.flights || []);
                 }
@@ -135,6 +130,7 @@ export default function FlightFilterSidebar({
     };
 
     const applyFilters = async () => {
+        setActiveDropdown(null);
         if (!searchQuery) {
             onError?.('No search query available');
             return;
@@ -227,7 +223,6 @@ export default function FlightFilterSidebar({
                             sessionId: response.data.sessionId
                         }
                     });
-                    console.log(`Applied filters, found ${response.data.flights.length} international itineraries`);
                 } else if (response.data?.flights?.roundTrips) {
                     onFilterChange({
                         type: 'international',
@@ -236,7 +231,6 @@ export default function FlightFilterSidebar({
                             sessionId: response.data.sessionId
                         }
                     });
-                    console.log(`Applied filters, found ${response.data.flights.roundTrips.length} international combinations`);
                 } else if (flightType === 'return') {
                     onFilterChange({
                         type: 'domestic',
@@ -245,7 +239,6 @@ export default function FlightFilterSidebar({
                             returnFlights: response.data?.flights?.return || []
                         }
                     });
-                    console.log(`Applied filters, found flights`);
                 } else {
                     onFilterChange(response.data?.flights || []);
                 }
@@ -262,186 +255,151 @@ export default function FlightFilterSidebar({
     };
 
     return (
-        <div className="w-80 bg-white rounded-lg shadow-sm border border-gray-200 p-4 h-fit sticky top-24">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-200 mb-4">
-                <div className="flex items-center gap-2">
+        <div ref={filterBarRef} className="w-full bg-white rounded-lg shadow-sm border border-gray-200 p-3 h-fit flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 z-40 relative">
+            <div className="flex items-center gap-3 flex-wrap w-full sm:pr-4">
+                <div className="flex items-center gap-2 pr-3 border-r border-gray-200 shrink-0">
                     <Sliders className="w-5 h-5 text-gray-600" />
-                    <h2 className="text-lg font-semibold text-gray-900">Filters</h2>
+                    <h2 className="text-sm font-semibold text-gray-900 hidden sm:block">Filters</h2>
                 </div>
-                <button
-                    onClick={resetAllFilters}
-                    disabled={isApplying}
-                    className="text-sm text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+
+                {/* Sort By Dropdown */}
+                <div className="relative shrink-0">
+                    <button 
+                        onClick={() => toggleDropdown('sortBy')} 
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${primarySort ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                    >
+                        <span>Sort By</span>
+                        <ChevronDown className="w-4 h-4" />
+                    </button>
+                    {activeDropdown === 'sortBy' && (
+                        <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
+                            <div className="space-y-3">
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between cursor-pointer" onClick={() => {
+                                        if (primarySort === 'PRICE') {
+                                            setSecondarySort(prev => prev === 'LOW_TO_HIGH' ? 'HIGH_TO_LOW' : 'LOW_TO_HIGH');
+                                        } else {
+                                            setPrimarySort('PRICE');
+                                            setSecondarySort('LOW_TO_HIGH');
+                                        }
+                                    }}>
+                                        <div className="flex items-center gap-3">
+                                            <input type="radio" checked={primarySort === 'PRICE'} readOnly className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                            <span className="text-gray-700 text-sm">Price</span>
+                                        </div>
+                                        {primarySort === 'PRICE' && (
+                                            <div className="flex gap-1">
+                                                <button onClick={(e) => { e.stopPropagation(); setSecondarySort('LOW_TO_HIGH'); }} className={`px-2 py-0.5 text-xs rounded ${secondarySort === 'LOW_TO_HIGH' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>Asc</button>
+                                                <button onClick={(e) => { e.stopPropagation(); setSecondarySort('HIGH_TO_LOW'); }} className={`px-2 py-0.5 text-xs rounded ${secondarySort === 'HIGH_TO_LOW' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>Desc</button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="radio" checked={primarySort === 'STOPS_MINIMUM'} onChange={() => { setPrimarySort('STOPS_MINIMUM'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">Stops (Minimum)</span>
+                                </label>
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="radio" checked={primarySort === 'DURATION_MINIMUM'} onChange={() => { setPrimarySort('DURATION_MINIMUM'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">Duration (Minimum)</span>
+                                </label>
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="radio" checked={primarySort === 'ARRIVAL_EARLIEST'} onChange={() => { setPrimarySort('ARRIVAL_EARLIEST'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">Arrival (Earliest)</span>
+                                </label>
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="radio" checked={primarySort === 'DEPARTURE_EARLIEST'} onChange={() => { setPrimarySort('DEPARTURE_EARLIEST'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">Departure (Earliest)</span>
+                                </label>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Stops Dropdown */}
+                <div className="relative shrink-0">
+                    <button 
+                        onClick={() => toggleDropdown('stops')} 
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${selectedStops.length > 0 ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                    >
+                        <span>Stops {selectedStops.length > 0 && `(${selectedStops.length})`}</span>
+                        <ChevronDown className="w-4 h-4" />
+                    </button>
+                    {activeDropdown === 'stops' && (
+                        <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
+                            <div className="space-y-3">
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" checked={selectedStops.includes('NON_STOP')} onChange={() => handleStopChange('NON_STOP')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">Non-stop</span>
+                                </label>
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" checked={selectedStops.includes('ONE_STOP')} onChange={() => handleStopChange('ONE_STOP')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">1 Stop</span>
+                                </label>
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" checked={selectedStops.includes('TWO_PLUS_STOPS')} onChange={() => handleStopChange('TWO_PLUS_STOPS')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
+                                    <span className="text-gray-700 text-sm">2+ Stops</span>
+                                </label>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Price Range Dropdown */}
+                <div className="relative shrink-0">
+                    <button 
+                        onClick={() => toggleDropdown('priceRange')} 
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${(minPrice > 0 || maxPrice < 100000) ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                    >
+                        <span>Price Range</span>
+                        <ChevronDown className="w-4 h-4" />
+                    </button>
+                    {activeDropdown === 'priceRange' && (
+                        <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
+                            <div className="space-y-4">
+                                <div className="flex gap-3">
+                                    <div className="flex-1">
+                                        <label className="block text-xs text-gray-600 mb-1">Min (₹)</label>
+                                        <input type="number" value={minPrice} onChange={(e) => setMinPrice(Number(e.target.value))} className="w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <label className="block text-xs text-gray-600 mb-1">Max (₹)</label>
+                                        <input type="number" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm" />
+                                    </div>
+                                </div>
+                                <input type="range" min="0" max="100000" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full" />
+                                <div className="flex justify-between text-[10px] text-gray-500">
+                                    <span>₹0</span><span>₹50k</span><span>₹100k+</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0 sm:ml-auto sm:border-l pl-0 sm:pl-4 border-gray-200 w-full sm:w-auto justify-end mt-2 sm:mt-0">
+                {hasChanges && (
+                    <button
+                        onClick={resetAllFilters}
+                        disabled={isApplying}
+                        className="text-sm text-gray-500 hover:text-red-600 font-medium transition-colors"
+                    >
+                        Clear
+                    </button>
+                )}
+                <button 
+                    onClick={applyFilters} 
+                    disabled={isApplying || !hasChanges} 
+                    className="bg-blue-600 text-white px-5 py-1.5 rounded-full hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
                 >
-                    {isApplying ? 'Resetting...' : 'Reset All'}
+                    {isApplying ? (
+                        <>
+                            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-2"></div>
+                            Applying...
+                        </>
+                    ) : 'Apply'}
                 </button>
             </div>
-
-            <div className="mb-6 border-b border-gray-100 pb-4">
-                <button onClick={() => toggleSection('sortBy')} className="flex items-center justify-between w-full mb-3">
-                    <span className="font-medium text-gray-900">Sort By</span>
-                    {openSections.sortBy ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
-                </button>
-
-                {openSections.sortBy && (
-                    <div className="space-y-3">
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between cursor-pointer" onClick={() => {
-                                if (primarySort === 'PRICE') {
-                                    setSecondarySort(prev => prev === 'LOW_TO_HIGH' ? 'HIGH_TO_LOW' : 'LOW_TO_HIGH');
-                                } else {
-                                    setPrimarySort('PRICE');
-                                    setSecondarySort('LOW_TO_HIGH');
-                                }
-                            }}>
-                                <div className="flex items-center gap-3">
-                                    <input type="radio" name="primarySort" checked={primarySort === 'PRICE'} onChange={() => {
-                                        setPrimarySort('PRICE');
-                                        setSecondarySort('LOW_TO_HIGH');
-                                    }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                    <span className="text-gray-700">Price</span>
-                                </div>
-                                {primarySort === 'PRICE' && (
-                                    <div className="flex gap-2">
-                                        <button onClick={(e) => { e.stopPropagation(); setSecondarySort('LOW_TO_HIGH'); }} className={`px-2 py-1 text-xs rounded ${secondarySort === 'LOW_TO_HIGH' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>Low to High</button>
-                                        <button onClick={(e) => { e.stopPropagation(); setSecondarySort('HIGH_TO_LOW'); }} className={`px-2 py-1 text-xs rounded ${secondarySort === 'HIGH_TO_LOW' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>High to Low</button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="radio" name="primarySort" value="STOPS_MINIMUM" checked={primarySort === 'STOPS_MINIMUM'} onChange={(e) => { setPrimarySort(e.target.value); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                            <span className="text-gray-700">Stops (Minimum)</span>
-                        </label>
-
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="radio" name="primarySort" value="DURATION_MINIMUM" checked={primarySort === 'DURATION_MINIMUM'} onChange={(e) => { setPrimarySort(e.target.value); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                            <span className="text-gray-700">Duration (Minimum)</span>
-                        </label>
-
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="radio" name="primarySort" value="ARRIVAL_EARLIEST" checked={primarySort === 'ARRIVAL_EARLIEST'} onChange={(e) => { setPrimarySort(e.target.value); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                            <span className="text-gray-700">Arrival (Earliest)</span>
-                        </label>
-
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="radio" name="primarySort" value="DEPARTURE_EARLIEST" checked={primarySort === 'DEPARTURE_EARLIEST'} onChange={(e) => { setPrimarySort(e.target.value); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                            <span className="text-gray-700">Departure (Earliest)</span>
-                        </label>
-
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between cursor-pointer" onClick={() => {
-                                if (primarySort === 'AIRLINE') {
-                                    setSecondarySort(prev => prev === 'A_TO_Z' ? 'Z_TO_A' : 'A_TO_Z');
-                                } else {
-                                    setPrimarySort('AIRLINE');
-                                    setSecondarySort('A_TO_Z');
-                                }
-                            }}>
-                                <div className="flex items-center gap-3">
-                                    <input type="radio" name="primarySort" checked={primarySort === 'AIRLINE'} onChange={() => { setPrimarySort('AIRLINE'); setSecondarySort('A_TO_Z'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                    <span className="text-gray-700">Airline</span>
-                                </div>
-                                {primarySort === 'AIRLINE' && (
-                                    <div className="flex gap-2">
-                                        <button onClick={(e) => { e.stopPropagation(); setSecondarySort('A_TO_Z'); }} className={`px-2 py-1 text-xs rounded ${secondarySort === 'A_TO_Z' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>A to Z</button>
-                                        <button onClick={(e) => { e.stopPropagation(); setSecondarySort('Z_TO_A'); }} className={`px-2 py-1 text-xs rounded ${secondarySort === 'Z_TO_A' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>Z to A</button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            <div className="mb-6 border-b border-gray-100 pb-4">
-                <button onClick={() => toggleSection('stops')} className="flex items-center justify-between w-full mb-3">
-                    <span className="font-medium text-gray-900">Stops</span>
-                    {openSections.stops ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
-                </button>
-                {openSections.stops && (
-                    <div className="space-y-3">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedStops.includes('NON_STOP')} onChange={() => handleStopChange('NON_STOP')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">Non-stop</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedStops.includes('ONE_STOP')} onChange={() => handleStopChange('ONE_STOP')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">1 Stop</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedStops.includes('TWO_PLUS_STOPS')} onChange={() => handleStopChange('TWO_PLUS_STOPS')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">2+ Stops</span>
-                        </label>
-                    </div>
-                )}
-            </div>
-
-            <div className="mb-6 border-b border-gray-100 pb-4">
-                <button onClick={() => toggleSection('priceRange')} className="flex items-center justify-between w-full mb-3">
-                    <span className="font-medium text-gray-900">Price Range</span>
-                    {openSections.priceRange ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
-                </button>
-                {openSections.priceRange && (
-                    <div className="space-y-4">
-                        <div className="flex gap-3">
-                            <div className="flex-1">
-                                <label className="block text-xs text-gray-600 mb-1">Min Price (₹)</label>
-                                <input type="number" value={minPrice} onChange={(e) => setMinPrice(Number(e.target.value))} placeholder="0" className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" />
-                            </div>
-                            <div className="flex-1">
-                                <label className="block text-xs text-gray-600 mb-1">Max Price (₹)</label>
-                                <input type="number" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} placeholder="100000" className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" />
-                            </div>
-                        </div>
-                        <input type="range" min="0" max="100000" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full" />
-                        <div className="flex justify-between text-xs text-gray-500">
-                            <span>₹0</span><span>₹25,000</span><span>₹50,000</span><span>₹75,000</span><span>₹100,000</span>
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            {/* <div className="mb-6">
-                <button onClick={() => toggleSection('arrivalTime')} className="flex items-center justify-between w-full mb-3">
-                    <span className="font-medium text-gray-900">Arrival Time</span>
-                    {openSections.arrivalTime ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
-                </button>
-                {openSections.arrivalTime && (
-                    <div className="space-y-3">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedArrivalTimes.includes('BEFORE_6AM')} onChange={() => handleArrivalTimeChange('BEFORE_6AM')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">Before 6 AM</span>
-                            <span className="text-xs text-gray-500 ml-auto">00:00 - 06:00</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedArrivalTimes.includes('6AM_TO_12PM')} onChange={() => handleArrivalTimeChange('6AM_TO_12PM')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">6 AM - 12 PM</span>
-                            <span className="text-xs text-gray-500 ml-auto">06:00 - 12:00</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedArrivalTimes.includes('12PM_TO_6PM')} onChange={() => handleArrivalTimeChange('12PM_TO_6PM')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">12 PM - 6 PM</span>
-                            <span className="text-xs text-gray-500 ml-auto">12:00 - 18:00</span>
-                        </label>
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" checked={selectedArrivalTimes.includes('AFTER_6PM')} onChange={() => handleArrivalTimeChange('AFTER_6PM')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                            <span className="text-gray-700">After 6 PM</span>
-                            <span className="text-xs text-gray-500 ml-auto">18:00 - 24:00</span>
-                        </label>
-                    </div>
-                )}
-            </div> */}
-
-            <button onClick={applyFilters} disabled={isApplying || !hasChanges} className="w-full mt-4 bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed">
-                {isApplying ? (
-                    <div className="flex items-center justify-center gap-2">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        <span>Applying...</span>
-                    </div>
-                ) : 'Apply Filters'}
-            </button>
         </div>
     );
 }

@@ -1,0 +1,265 @@
+    const renderOneWayReturnContent = () => (
+        <>
+            {/* MOBILE VIEW */}
+            <div className="space-y-4 md:hidden">
+                <div className="grid grid-cols-1 gap-4 items-start">
+                    <div>
+                        <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError('from') && touchedFields.has('from') ? errorInputClass : ''}`}>
+                            <LocationAutocomplete
+                                value={from}
+                                onChange={(value) => {
+                                    setFrom(value);
+                                    markFieldAsTouched('from');
+                                }}
+                                placeholder="Where from?"
+                                className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
+                            />
+                            <Plane className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                        </div>
+                        {renderFieldError('from')}
+                    </div>
+
+                    <button
+                        onClick={() => { const tmp = from; setFrom(to); setTo(tmp); }}
+                        className="p-2.5 rounded-full bg-gray-100 hover:bg-blue-600 text-gray-600 hover:text-white shadow-sm transition-all duration-200 mx-auto mt-0"
+                    >
+                        <ArrowRightLeft className="w-4 h-4" />
+                    </button>
+
+                    <div>
+                        <div className={`bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200 ${getFieldError('to') && touchedFields.has('to') ? errorInputClass : ''}`}>
+                            <LocationAutocomplete
+                                value={to}
+                                onChange={(value) => {
+                                    setTo(value);
+                                    markFieldAsTouched('to');
+                                }}
+                                placeholder="Where to?"
+                                className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
+                            />
+                            <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                        </div>
+                        {renderFieldError('to')}
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('departureDate') && touchedFields.has('departureDate') ? errorInputClass : ''}`}>
+                            <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                            <input
+                                type="date"
+                                value={departureDate}
+                                min={today}
+                                onChange={(e) => {
+                                    setDepartureDate(e.target.value);
+                                    markFieldAsTouched('departureDate');
+                                }}
+                                onBlur={() => markFieldAsTouched('departureDate')}
+                                className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+                                placeholder="Depart"
+                            />
+                        </div>
+                        {renderFieldError('departureDate')}
+                    </div>
+
+                    {tripType === 'return' && (
+                        <div>
+                            <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('returnDate') && touchedFields.has('returnDate') ? errorInputClass : ''}`}>
+                                <Calendar className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                                <input
+                                    type="date"
+                                    value={returnDate}
+                                    min={departureDate || today}
+                                    onChange={(e) => {
+                                        setReturnDate(e.target.value);
+                                        markFieldAsTouched('returnDate');
+                                        setTripType('return');
+                                    }}
+                                    onBlur={() => markFieldAsTouched('returnDate')}
+                                    className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+                                    placeholder="Return"
+                                />
+                            </div>
+                            {renderFieldError('returnDate')}
+                        </div>
+                    )}
+
+                    <div className="relative">
+                        <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''}`}>
+                            <button
+                                ref={travelerButtonRef}
+                                onClick={() => setShowTravelerCard(!showTravelerCard)}
+                                className="w-full text-left flex items-center"
+                            >
+                                <Users className="w-5 h-5 text-gray-400 shrink-0 mr-3" />
+                                <span className="text-sm font-medium text-gray-700">
+                                    {totalTravelers} Pax · {classPretty || 'Select Class'}
+                                </span>
+                            </button>
+                        </div>
+                        {renderFieldError('travelers')}
+
+                        {/* Traveler Card */}
+                        {showTravelerCard && (
+                            <div
+                                ref={travelerCardRef}
+                                className="absolute bottom-full left-0 mb-16 z-50 w-80"
+                            >
+                                <TravelerDropdown
+                                    adults={adults}
+                                    children={children}
+                                    infants={infants}
+                                    travelClass={travelClass}
+                                    fareType={fareType}
+                                    onAddAdult={() => { setAdults((a) => Math.min(a + 1, 9)); markFieldAsTouched('travelers'); }}
+                                    onRemoveAdult={() => { setAdults((a) => Math.max(a - 1, 1)); markFieldAsTouched('travelers'); }}
+                                    onAddChild={() => { setChildren((c) => c + 1); markFieldAsTouched('travelers'); }}
+                                    onRemoveChild={() => { setChildren((c) => Math.max(c - 1, 0)); markFieldAsTouched('travelers'); }}
+                                    onAddInfant={() => { setInfants((i) => i + 1); markFieldAsTouched('travelers'); }}
+                                    onRemoveInfant={() => { setInfants((i) => Math.max(i - 1, 0)); markFieldAsTouched('travelers'); }}
+                                    onClassChange={setTravelClass}
+                                    onFareTypeChange={setFareType}
+                                    onClose={() => setShowTravelerCard(false)}
+                                    validateTravelerCounts={validateTravelerCounts}
+                                    maxTravelers={9}
+                                    minAdults={1}
+                                />
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* DESKTOP VIEW */}
+            <div className="hidden md:flex flex-col items-center relative w-full h-full pb-10">
+                <div
+                    className="flex items-center justify-between bg-white relative mx-auto"
+                    style={{
+                        width: '1050px',
+                        height: '140px',
+                        borderRadius: '16px',
+                        borderWidth: '0.67px',
+                        borderColor: '#e5d9c5',
+                        marginTop: '22px',
+                        boxShadow: '0px 4px 20px rgba(0,0,0,0.05)'
+                    }}
+                >
+                    {/* From */}
+                    <div className="w-[26%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
+                        <div className="flex flex-col justify-center h-full w-full">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1">From</span>
+                            <LocationAutocomplete
+                                value={from}
+                                onChange={(value) => { setFrom(value); markFieldAsTouched('from'); }}
+                                placeholder="Where from?"
+                                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Swap Arrow */}
+                    <button
+                        onClick={() => { const tmp = from; setFrom(to); setTo(tmp); }}
+                        className="absolute left-[26%] transform -translate-x-1/2 top-[50%] -translate-y-1/2 w-10 h-10 bg-white rounded-full border border-[#e5d9c5] shadow-sm flex items-center justify-center hover:bg-gray-50 hover:shadow transition-all z-20 group"
+                    >
+                        <ArrowLeftRight className="w-4 h-4 text-[#7A1315] group-hover:scale-110 transition-transform" />
+                    </button>
+
+                    {/* To */}
+                    <div className="w-[26%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative pl-8">
+                        <div className="flex flex-col justify-center h-full w-full">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1">To</span>
+                            <LocationAutocomplete
+                                value={to}
+                                onChange={(value) => { setTo(value); markFieldAsTouched('to'); }}
+                                placeholder="Where to?"
+                                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Departure Date */}
+                    <div className="w-[16%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative cursor-pointer">
+                        <div className="flex flex-col justify-center h-full min-w-0">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1">Departure Date</span>
+                            <span className="text-[16px] font-semibold text-[#2c3e50] whitespace-nowrap truncate">
+                                {departureDate ? new Date(departureDate).toLocaleDateString('en-GB') : 'Select Date'}
+                            </span>
+                        </div>
+                        <input
+                            type="date"
+                            value={departureDate}
+                            min={today}
+                            onChange={(e) => { setDepartureDate(e.target.value); markFieldAsTouched('departureDate'); }}
+                            onBlur={() => markFieldAsTouched('departureDate')}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                    </div>
+
+                    {/* Return Date */}
+                    <div className="w-[16%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative cursor-pointer">
+                        <div className="flex flex-col justify-center h-full min-w-0">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1">Return Date</span>
+                            <span className={`text-[16px] font-semibold whitespace-nowrap truncate ${returnDate ? 'text-[#2c3e50]' : tripType === 'oneway' ? 'text-gray-400' : 'text-[#2c3e50]'}`}>
+                                {returnDate ? new Date(returnDate).toLocaleDateString('en-GB') : tripType === 'oneway' ? 'Add Return' : 'Select Date'}
+                            </span>
+                        </div>
+                        <input
+                            type="date"
+                            value={returnDate}
+                            min={departureDate || today}
+                            onChange={(e) => { setReturnDate(e.target.value); markFieldAsTouched('returnDate'); setTripType('return'); }}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                    </div>
+
+                    {/* Travellers & Class */}
+                    <div
+                        className="w-[16%] px-6 h-[80px] flex items-center relative cursor-pointer"
+                        onClick={() => setShowTravelerCard(!showTravelerCard)}
+                    >
+                        <div className="flex flex-col justify-center h-full min-w-0">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1 truncate">Travellers & Class</span>
+                            <span className="text-[16px] font-semibold text-[#2c3e50] whitespace-nowrap">{totalTravelers} Pax</span>
+                            <span className="text-[13px] text-gray-400 mt-1 truncate">{classPretty || 'Economy'}</span>
+                        </div>
+                        
+                        {showTravelerCard && (
+                            <div ref={travelerCardRef} className="absolute top-[80px] left-0 mt-2 z-50 w-80">
+                                <TravelerDropdown
+                                    adults={adults}
+                                    children={children}
+                                    infants={infants}
+                                    travelClass={travelClass}
+                                    fareType={fareType}
+                                    onAddAdult={() => { setAdults((a) => Math.min(a + 1, 9)); markFieldAsTouched('travelers'); }}
+                                    onRemoveAdult={() => { setAdults((a) => Math.max(a - 1, 1)); markFieldAsTouched('travelers'); }}
+                                    onAddChild={() => { setChildren((c) => c + 1); markFieldAsTouched('travelers'); }}
+                                    onRemoveChild={() => { setChildren((c) => Math.max(c - 1, 0)); markFieldAsTouched('travelers'); }}
+                                    onAddInfant={() => { setInfants((i) => i + 1); markFieldAsTouched('travelers'); }}
+                                    onRemoveInfant={() => { setInfants((i) => Math.max(i - 1, 0)); markFieldAsTouched('travelers'); }}
+                                    onClassChange={setTravelClass}
+                                    onFareTypeChange={setFareType}
+                                    onClose={() => setShowTravelerCard(false)}
+                                    validateTravelerCounts={validateTravelerCounts}
+                                    maxTravelers={9}
+                                    minAdults={1}
+                                />
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <button
+                    onClick={handleFlightSearch}
+                    className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-[12px] shadow-lg transition-all duration-200 mx-auto"
+                    style={{ width: '220px', height: '48px', marginTop: '-24px', position: 'relative', zIndex: 10 }}
+                >
+                    <Search className="w-5 h-5" />
+                    <span className="text-[16px]">Search Flights</span>
+                </button>
+            </div>
+        </>
+    );
+

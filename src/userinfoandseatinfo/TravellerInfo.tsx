@@ -637,7 +637,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
         <div className="flex flex-col lg:flex-row gap-6">
-          <div className="flex-1 max-w-3xl ml-44">
+          <div className="flex-1 max-w-3xl w-full lg:ml-44">
             <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Fill Traveller Details</h2>
             {/* <FlightSummaryCard flightDetails={flightDetails} /> */}
 

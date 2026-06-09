@@ -5,32 +5,33 @@ export default function FlightsContent() {
   return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-5 gap-4 mb-12">
-          <div className="bg-gradient-to-br from-pink-50 to-white p-4 rounded-xl border border-pink-200 hover:shadow-lg transition-shadow cursor-pointer">
+        <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-5 hide-scrollbar">
+          <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-pink-50 to-white p-4 rounded-xl border border-pink-200 hover:shadow-lg transition-shadow cursor-pointer">
             <Bell className="w-8 h-8 text-pink-500 mb-2" />
             <div className="text-sm font-semibold text-gray-900">Price Drop Alert</div>
             <div className="text-xs text-gray-500 mt-1">Never miss a great deal</div>
           </div>
-          <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-xl border border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
+          <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-purple-50 to-white p-4 rounded-xl border border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
             <Tag className="w-8 h-8 text-purple-500 mb-2" />
             <div className="text-sm font-semibold text-gray-900">Bundle of Saver</div>
             <div className="text-xs text-gray-500 mt-1">Save up to 40% with a flight + hotel</div>
           </div>
-          <div className="bg-gradient-to-br from-blue-50 to-white p-4 rounded-xl border border-blue-200 hover:shadow-lg transition-shadow cursor-pointer">
+          <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-blue-50 to-white p-4 rounded-xl border border-blue-200 hover:shadow-lg transition-shadow cursor-pointer">
             <Star className="w-8 h-8 text-blue-500 mb-2" />
             <div className="text-sm font-semibold text-gray-900">Best Deal</div>
             <div className="text-xs text-gray-500 mt-1">Get the lowest prices ever seen</div>
           </div>
-          <div className="bg-gradient-to-br from-red-50 to-white p-4 rounded-xl border border-red-200 hover:shadow-lg transition-shadow cursor-pointer">
+          <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-red-50 to-white p-4 rounded-xl border border-red-200 hover:shadow-lg transition-shadow cursor-pointer">
             <MapPin className="w-8 h-8 text-red-500 mb-2" />
             <div className="text-sm font-semibold text-gray-900">Smart Travel</div>
             <div className="text-xs text-gray-500 mt-1">Seamless planning, easy going</div>
           </div>
-          <div className="bg-gradient-to-br from-orange-50 to-white p-4 rounded-xl border border-orange-200 hover:shadow-lg transition-shadow cursor-pointer">
+          <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-orange-50 to-white p-4 rounded-xl border border-orange-200 hover:shadow-lg transition-shadow cursor-pointer">
             <Plane className="w-8 h-8 text-orange-500 mb-2" />
             <div className="text-sm font-semibold text-gray-900">Smooth Journeys</div>
             <div className="text-xs text-gray-500 mt-1">Effortless travel end to end</div>
           </div>
+          <div className="w-1 shrink-0 md:hidden" />
         </div>
 
         <div className="mb-12">
@@ -40,8 +41,8 @@ export default function FlightsContent() {
               Clear all
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-3 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <div className="h-48 bg-gradient-to-br from-orange-400 to-pink-500 relative">
                 <img
                   src="https://images.pexels.com/photos/1603650/pexels-photo-1603650.jpeg?auto=compress&cs=tinysrgb&w=800"
@@ -54,7 +55,7 @@ export default function FlightsContent() {
                 <div className="text-sm text-gray-600">April 7, Economy • 2 Pass</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <div className="h-48 bg-gradient-to-br from-blue-400 to-cyan-500 relative">
                 <img
                   src="https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=800"
@@ -67,7 +68,7 @@ export default function FlightsContent() {
                 <div className="text-sm text-gray-600">April 14, Economy • 2 Pass</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <div className="h-48 bg-gradient-to-br from-green-400 to-emerald-500 relative">
                 <img
                   src="https://images.pexels.com/photos/2041556/pexels-photo-2041556.jpeg?auto=compress&cs=tinysrgb&w=800"
@@ -80,6 +81,7 @@ export default function FlightsContent() {
                 <div className="text-sm text-gray-600">April 5, Economy • 2 Pass</div>
               </div>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
 
@@ -90,8 +92,8 @@ export default function FlightsContent() {
               View All
             </button>
           </div>
-          <div className="grid grid-cols-4 gap-4">
-            <div className="bg-gradient-to-br from-red-600 to-red-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[180px] sm:w-[220px] md:w-auto bg-gradient-to-br from-red-600 to-red-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3">
                 <Heart className="w-5 h-5 text-white" />
               </div>
@@ -108,7 +110,7 @@ export default function FlightsContent() {
                 <span className="text-3xl font-bold">2,400</span>
               </div>
             </div>
-            <div className="bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
+            <div className="shrink-0 snap-start w-[180px] sm:w-[220px] md:w-auto bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3">
                 <Heart className="w-5 h-5 text-white" />
               </div>
@@ -125,7 +127,7 @@ export default function FlightsContent() {
                 <span className="text-3xl font-bold">2,200</span>
               </div>
             </div>
-            <div className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
+            <div className="shrink-0 snap-start w-[180px] sm:w-[220px] md:w-auto bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3">
                 <Heart className="w-5 h-5 text-white" />
               </div>
@@ -142,7 +144,7 @@ export default function FlightsContent() {
                 <span className="text-3xl font-bold">2,800</span>
               </div>
             </div>
-            <div className="bg-gradient-to-br from-pink-600 to-pink-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
+            <div className="shrink-0 snap-start w-[180px] sm:w-[220px] md:w-auto bg-gradient-to-br from-pink-600 to-pink-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3">
                 <Heart className="w-5 h-5 text-white" />
               </div>
@@ -157,13 +159,14 @@ export default function FlightsContent() {
                 <span className="text-3xl font-bold">2,100</span>
               </div>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
 
         <div className="mb-12">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Choose Your Space</h2>
-          <div className="grid grid-cols-6 gap-4">
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-6 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[140px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=400"
                 alt="Resorts"
@@ -173,7 +176,7 @@ export default function FlightsContent() {
                 <div className="font-semibold text-gray-900">Resorts</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[140px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/1732414/pexels-photo-1732414.jpeg?auto=compress&cs=tinysrgb&w=400"
                 alt="Villas"
@@ -183,7 +186,7 @@ export default function FlightsContent() {
                 <div className="font-semibold text-gray-900">Villas</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[140px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=400"
                 alt="Apartments"
@@ -193,7 +196,7 @@ export default function FlightsContent() {
                 <div className="font-semibold text-gray-900">Apartments</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[140px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/1268871/pexels-photo-1268871.jpeg?auto=compress&cs=tinysrgb&w=400"
                 alt="Cabins"
@@ -203,7 +206,7 @@ export default function FlightsContent() {
                 <div className="font-semibold text-gray-900">Cabins</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[140px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/994605/pexels-photo-994605.jpeg?auto=compress&cs=tinysrgb&w=400"
                 alt="Beachfront"
@@ -213,7 +216,7 @@ export default function FlightsContent() {
                 <div className="font-semibold text-gray-900">Beachfront</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[140px] md:w-auto rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/338504/pexels-photo-338504.jpeg?auto=compress&cs=tinysrgb&w=400"
                 alt="Luxury"
@@ -223,6 +226,7 @@ export default function FlightsContent() {
                 <div className="font-semibold text-gray-900">Luxury</div>
               </div>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
 
@@ -256,26 +260,26 @@ export default function FlightsContent() {
               <h2 className="text-2xl font-bold text-gray-900">Explore Travel Styles</h2>
               <p className="text-gray-600 text-sm">Let us make your travel planning hassle free</p>
             </div>
-            <div className="flex gap-4">
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
+            <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2 w-full">
+              <button className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
                 Beach
               </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
+              <button className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
                 Culture
               </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
+              <button className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
                 Family
               </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
+              <button className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
                 Wellness
               </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
+              <button className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
                 Adventure
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3 z-10 flex gap-2">
                 <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
                   <Heart className="w-4 h-4 text-gray-700" />
@@ -294,7 +298,7 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3 z-10 flex gap-2">
                 <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
                   <Heart className="w-4 h-4 text-gray-700" />
@@ -313,7 +317,7 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3 z-10 flex gap-2">
                 <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
                   <Heart className="w-4 h-4 text-gray-700" />
@@ -332,7 +336,7 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
+            <div className="shrink-0 snap-start w-[240px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
               <div className="absolute top-3 right-3 z-10 flex gap-2">
                 <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
                   <Heart className="w-4 h-4 text-gray-700" />
@@ -351,13 +355,14 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
 
         <div className="mb-12">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Popular Bundles</h2>
-          <div className="grid grid-cols-3 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-3 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[280px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <div className="h-48 bg-gray-800 relative">
                 <img
                   src="https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=600"
@@ -387,7 +392,7 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[280px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <div className="h-48 bg-gray-800 relative">
                 <img
                   src="https://images.pexels.com/photos/1024967/pexels-photo-1024967.jpeg?auto=compress&cs=tinysrgb&w=600"
@@ -417,7 +422,7 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[280px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <div className="h-48 bg-gray-800 relative">
                 <img
                   src="https://images.pexels.com/photos/1697912/pexels-photo-1697912.jpeg?auto=compress&cs=tinysrgb&w=600"
@@ -447,13 +452,14 @@ export default function FlightsContent() {
                 </div>
               </div>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
 
         <div className="mb-12">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Stay Somewhere Unique</h2>
-          <div className="grid grid-cols-4 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[220px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Glass Villa"
@@ -465,7 +471,7 @@ export default function FlightsContent() {
                 <div className="text-xl font-bold text-gray-900">₹33000</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[220px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/1268871/pexels-photo-1268871.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Treehouse"
@@ -477,7 +483,7 @@ export default function FlightsContent() {
                 <div className="text-xl font-bold text-gray-900">₹37000</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[220px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/189296/pexels-photo-189296.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Water Villa"
@@ -489,7 +495,7 @@ export default function FlightsContent() {
                 <div className="text-xl font-bold text-gray-900">₹82000</div>
               </div>
             </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
+            <div className="shrink-0 snap-start w-[220px] md:w-auto rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
               <img
                 src="https://images.pexels.com/photos/262047/pexels-photo-262047.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Cave Hotel"
@@ -501,11 +507,12 @@ export default function FlightsContent() {
                 <div className="text-xl font-bold text-gray-900">₹37000</div>
               </div>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-12">
-          <div className="grid grid-cols-2 gap-12 items-center">
+        <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-8 md:p-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
             <div>
               <h2 className="text-4xl font-bold text-gray-900 mb-4">
                 Start your journey by one click, explore beautiful world!
