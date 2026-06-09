@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
 import { MapPin, Calendar, Users, Briefcase, Search, ArrowLeftRight, ChevronDown, Minus, Plus, X } from 'lucide-react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CabLocationAutocomplete from '@/features/cabs/components/CabLocationAutocomplete';
 
@@ -16,7 +16,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
     const [toPoints, setToPoints] = useState<{ lat: number, long: number, city?: string, country?: string } | null>(null);
     const [fromCity, setFromCity] = useState<string | undefined>(undefined);
     const [showGlobalError, setShowGlobalError] = useState(false);
-    
+
     // Initialize with a date in the future (e.g., tomorrow at 10 AM)
     const getLocalISOString = (date: Date) => {
         const offset = date.getTimezoneOffset() * 60000;
@@ -55,9 +55,8 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
         }).replace(/,/g, '');
     };
 
-    const inputWrapperClass = (fieldName: string) => `bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border transition-all ${
-        focusedField === fieldName ? "border-blue-500 ring-2 ring-blue-50" : (errors[fieldName] && touched[fieldName] ? "border-red-300 bg-red-50" : "border-gray-100 hover:border-blue-400")
-    }`;
+    const inputWrapperClass = (fieldName: string) => `bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border transition-all ${focusedField === fieldName ? "border-blue-500 ring-2 ring-blue-50" : (errors[fieldName] && touched[fieldName] ? "border-red-300 bg-red-50" : "border-gray-100 hover:border-blue-400")
+        }`;
 
     const validate = () => {
         const newErrors: Record<string, string> = {};
@@ -109,7 +108,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
             setShowGlobalError(true);
         }
     };
-    
+
     const handleSwap = (e: React.MouseEvent) => {
         e.stopPropagation();
         const temp = from;
@@ -124,6 +123,22 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
 
     return (
         <div className="flex-1 flex flex-col mt-4 relative">
+            <input
+                type="datetime-local"
+                ref={pickupInputRef}
+                style={{ position: 'absolute', opacity: 0, width: '1px', height: '1px', zIndex: -1 }}
+                value={pickupDateRaw}
+                onChange={(e) => setPickupDateRaw(e.target.value)}
+                min={getLocalISOString(new Date())}
+            />
+            <input
+                type="datetime-local"
+                ref={returnInputRef}
+                style={{ position: 'absolute', opacity: 0, width: '1px', height: '1px', zIndex: -1 }}
+                value={returnDateRaw}
+                onChange={(e) => setReturnDateRaw(e.target.value)}
+                min={pickupDateRaw || getLocalISOString(new Date())}
+            />
             {/* Global Error Toast */}
             {showGlobalError && (
                 <div className="absolute -top-12 right-0 bg-red-100 border border-red-200 text-red-600 px-4 py-2 rounded-lg flex items-center gap-3 shadow-md z-50 animate-in slide-in-from-top-2 duration-300">
@@ -166,7 +181,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 <div className="grid grid-cols-1 gap-2 items-start mb-2 relative z-[60]">
                     <div className="flex flex-col gap-1 w-full">
                         <div className={inputWrapperClass('from')}>
-                            <CabLocationAutocomplete 
+                            <CabLocationAutocomplete
                                 value={from}
                                 onFocus={() => setFocusedField('from')}
                                 onBlur={() => setFocusedField(null)}
@@ -185,9 +200,9 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                             <p className="text-[11px] text-red-500 font-medium ml-1">{errors.from}</p>
                         )}
                     </div>
-                    
+
                     <div className="flex justify-center -my-3 relative z-10">
-                        <button 
+                        <button
                             onClick={handleSwap}
                             className="bg-white p-1.5 rounded-full border border-gray-200 shadow-sm text-gray-500"
                         >
@@ -197,7 +212,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
 
                     <div className="flex flex-col gap-1 w-full">
                         <div className={inputWrapperClass('to')}>
-                            <CabLocationAutocomplete 
+                            <CabLocationAutocomplete
                                 value={to}
                                 contextCity={fromCity}
                                 onFocus={() => setFocusedField('to')}
@@ -217,7 +232,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 mb-2 relative z-10">
-                    <div 
+                    <div
                         onClick={() => (pickupInputRef.current as any)?.showPicker?.()}
                         className={`${inputWrapperClass('pickupDate')} flex-col items-start py-2 h-auto`}
                     >
@@ -229,7 +244,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                         </span>
                     </div>
 
-                    <div 
+                    <div
                         onClick={() => (returnInputRef.current as any)?.showPicker?.()}
                         className={`${inputWrapperClass('returnDate')} flex-col items-start py-2 h-auto`}
                     >
@@ -243,7 +258,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                 </div>
 
                 <div className="relative mb-4">
-                    <button 
+                    <button
                         onClick={() => setShowPaxDropdown(!showPaxDropdown)}
                         className={`${inputWrapperClass('passengers')} justify-between text-left`}
                     >
@@ -341,7 +356,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                     <div className="w-[26%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
                         <div className="flex flex-col justify-center h-full w-full">
                             <span className="text-[13px] text-gray-500 font-medium mb-1">From</span>
-                            <CabLocationAutocomplete 
+                            <CabLocationAutocomplete
                                 value={from}
                                 onFocus={() => setFocusedField('from')}
                                 onBlur={() => setFocusedField(null)}
@@ -370,7 +385,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                     <div className="w-[26%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative pl-8">
                         <div className="flex flex-col justify-center h-full w-full">
                             <span className="text-[13px] text-gray-500 font-medium mb-1">To</span>
-                            <CabLocationAutocomplete 
+                            <CabLocationAutocomplete
                                 value={to}
                                 contextCity={fromCity}
                                 onFocus={() => setFocusedField('to')}
@@ -419,17 +434,17 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-bold text-gray-900">Pax</span>
                                         <div className="flex items-center gap-3">
-                                            <button onClick={() => setPassengers(Math.max(1, passengers - 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Minus className="w-3 h-3"/></button>
+                                            <button onClick={() => setPassengers(Math.max(1, passengers - 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Minus className="w-3 h-3" /></button>
                                             <span className="w-4 text-center font-bold">{passengers}</span>
-                                            <button onClick={() => setPassengers(Math.min(10, passengers + 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Plus className="w-3 h-3"/></button>
+                                            <button onClick={() => setPassengers(Math.min(10, passengers + 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Plus className="w-3 h-3" /></button>
                                         </div>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-bold text-gray-900">Bags</span>
                                         <div className="flex items-center gap-3">
-                                            <button onClick={() => setBags(Math.max(0, bags - 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Minus className="w-3 h-3"/></button>
+                                            <button onClick={() => setBags(Math.max(0, bags - 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Minus className="w-3 h-3" /></button>
                                             <span className="w-4 text-center font-bold">{bags}</span>
-                                            <button onClick={() => setBags(Math.min(10, bags + 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Plus className="w-3 h-3"/></button>
+                                            <button onClick={() => setBags(Math.min(10, bags + 1))} className="w-6 h-6 rounded-full border flex justify-center items-center"><Plus className="w-3 h-3" /></button>
                                         </div>
                                     </div>
                                     <button onClick={() => setShowPaxDropdown(false)} className="w-full bg-[#7A1315] text-white py-2 rounded-lg text-sm font-bold">Done</button>
