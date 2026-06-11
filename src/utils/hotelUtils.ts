@@ -45,69 +45,44 @@ export const formatRateComments = (comments: string | null | undefined): string[
 export const formatHotelImageUrl = (imagePath: any): string => {
   if (!imagePath) return '';
 
-  // --- TripJack object format: { links: { sizeName: { href: "url" } } } or sizeName: "url" ---
-  if (typeof imagePath === 'object' && imagePath !== null) {
-    if (imagePath.links && typeof imagePath.links === 'object') {
-      const links = imagePath.links;
-      // Prefer higher-resolution sizes first
-      const preferred = ['original', '1000px', 'XXL', 'XL', 'Large', 'large', 'default', 'Standard', 'standard', 'Medium', 'medium'];
-      for (const size of preferred) {
-        if (links[size]) {
-          if (typeof links[size] === 'string') return links[size];
-          if (links[size].href) return links[size].href;
-          if (links[size].url) return links[size].url;
-        }
-      }
-      // Fallback: take any href, url, or string from any size
-      for (const sizeKey of Object.keys(links)) {
-        if (links[sizeKey]) {
-          if (typeof links[sizeKey] === 'string') return links[sizeKey];
-          if (links[sizeKey].href) return links[sizeKey].href;
-          if (links[sizeKey].url) return links[sizeKey].url;
-        }
-      }
-    }
+  let pathStr = '';
 
-    // Try common flat keys
-    const flatUrl = imagePath.url || imagePath.href || imagePath.link || imagePath.path || imagePath.image || imagePath.src || '';
-    if (flatUrl && typeof flatUrl === 'string') return flatUrl;
-
-    // Check direct keys if size keys are at root level of the object
-    const directKeys = ['original', 'XXL', 'Standard', 'standard', 'Large', 'large', 'Medium', 'medium'];
-    for (const key of directKeys) {
-      if (imagePath[key]) {
-        if (typeof imagePath[key] === 'string') return imagePath[key];
-        if (imagePath[key].href) return imagePath[key].href;
-        if (imagePath[key].url) return imagePath[key].url;
-      }
-    }
-
-    // Last resort: find any string value that looks like a URL
-    const foundUrl = (Object.values(imagePath) as any[]).find(
-      (v: any) => typeof v === 'string' && (v.startsWith('http') || v.startsWith('//'))
-    );
-    if (foundUrl) return foundUrl;
-  }
-
-  let url = '';
   if (typeof imagePath === 'string') {
-    url = imagePath;
+    pathStr = imagePath;
+  } else if (typeof imagePath === 'object') {
+    if (imagePath instanceof String) {
+      pathStr = imagePath.toString();
+    } else {
+      // Try to extract URL from common object structures
+      pathStr = imagePath.href || imagePath.url || imagePath.src || imagePath.link || imagePath['1000px']?.href || imagePath.default?.href || '';
+    }
+  } else {
+    // Number, boolean, etc.
+    pathStr = String(imagePath);
   }
 
-  if (!url || typeof url !== 'string') return '';
+  // Trim whitespace
+  const trimmed = pathStr.trim();
+  if (!trimmed) return '';
 
-  // Already a full URL — return as-is
-  if (url.startsWith('http') || url.startsWith('//')) return url;
+  // If it's already a full URL, return as is
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
 
-  // TripJack property ID (not an image)
-  if (url.startsWith('TJ:') || /^\d+$/.test(url)) return '';
+  // If it's a TripJack property ID (e.g., "TJ:" or just numeric), it's not an image URL
+  if (trimmed.startsWith('TJ:') || trimmed.startsWith('RG:') || /^\d+$/.test(trimmed)) return '';
 
-  // RateGain/Hotelbeds partial identifier → add Giata CDN prefix
-  if (url.includes('_hb_')) {
-    return `https://photos.hotelbeds.com/giata/${url}`;
+  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
+  if (trimmed.includes('_hb_')) {
+    return `https://photos.hotelbeds.com/giata/${trimmed}`;
   }
 
-  return url;
+  // If it looks like an image filename/path (has an image extension),
+  // assume it's a Hotelbeds/Giata partial path
+  if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(trimmed)) {
+    return `https://photos.hotelbeds.com/giata/${trimmed}`;
+  }
+
+  return trimmed;
 };
 
 /**
