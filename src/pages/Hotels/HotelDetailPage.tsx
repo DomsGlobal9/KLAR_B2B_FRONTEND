@@ -7,6 +7,7 @@ import {
   FaChevronRight,
   FaCheckCircle,
   FaInfoCircle,
+  FaPen,
 } from 'react-icons/fa';
 import {
   Utensils,

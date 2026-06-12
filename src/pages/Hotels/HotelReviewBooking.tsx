@@ -1317,7 +1317,7 @@ const HotelReviewBooking = () => {
                 <div className="flex gap-4">
                   <img
                     src={
-                      selectedRooms?.[0]?.images?.[0] || selectedRooms?.[0]?.image || hotelData.images?.[0] || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'
+                      selectedRoomsState?.[0]?.images?.[0] || selectedRoomsState?.[0]?.image || hotelData.images?.[0] || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'
                     }
                     alt={hotelData.name}
                     className="w-24 h-24 rounded object-cover"
