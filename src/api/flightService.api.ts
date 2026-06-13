@@ -491,3 +491,47 @@ export const searchMultiCityFilterFlights = async (
     throw error;
   }
 };
+
+export const searchOneWayFlightsPrint = async (
+  payload: any
+) => {
+  try {
+    let url = "/search/oneway?printData=true";
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("One-way search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchReturnFlightsPrint = async (
+  payload: any
+) => {
+  try {
+    let url = "/search/return?printData=true";
+
+    console.log('With payload:', payload);
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Return flight search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchMultiCityFlightsPrint = async (
+  payload: any
+) => {
+  try {
+    let url = "/search/multicity?printData=true";
+
+    const response = await apiClient.post(url, payload);
+    return response.data;
+  } catch (error: any) {
+    console.error("Multi-city flight search failed:", error?.response || error);
+    throw error;
+  }
+};

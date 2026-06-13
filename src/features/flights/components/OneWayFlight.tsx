@@ -5,7 +5,6 @@ import CommonSearchBar from './Common/CommonSearchBar';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
-import DateSelector from './Common/DateSelector';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
@@ -23,30 +22,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [sortBy, setSortBy] = useState('cheapest');
-  const [earliestSort, setEarliestSort] = useState('departure');
   const [searchMetadata, setSearchMetadata] = useState({
     searchParams: null,
     searchType: '',
     totalFlights: 0,
     routeCount: 0,
   });
-  const [filters, setFilters] = useState({
-    refundable: false,
-    nonRefundable: false,
-    holdAvailable: false,
-    nonStop: false,
-    oneStop: false,
-    twoPlus: false,
-    priceMin: 0,
-    priceMax: 100000,
-    arrivalBefore6: false,
-    arrival6to12: false,
-    arrivalAfter6: false,
-    arrival12to6: false,
-    airIndia: false,
-    indigo: false,
-    indigoAlt: false,
-  });
+
+  
   const [flights, setFlights] = useState<FlightData[]>([]);
   const [filteredFlights, setFilteredFlights] = useState<FlightData[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -70,7 +53,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const { toasts, removeToast, error, warning } = useToast();
 
-  // State for filter sidebar
+  
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
 
@@ -91,16 +74,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       initialFetchDone.current = true;
     }
   }, []);
-
-  // Commented out filter toast notification
-  // useEffect(() => {
-  //   if (flights.length > 0 && filteredFlights.length === 0 && !isFetching && !isFilterLoading) {
-  //     warning(
-  //       'No flights match your current filters. Try adjusting your search criteria.',
-  //       'No Matching Flights'
-  //     );
-  //   }
-  // }, [filteredFlights.length, flights.length, isFetching, isFilterLoading]);
 
   /**
    * Fetch flight from API
