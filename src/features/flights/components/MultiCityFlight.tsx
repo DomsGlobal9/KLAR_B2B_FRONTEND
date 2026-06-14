@@ -55,6 +55,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
   const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
   const [isInternationalFlight, setIsInternationalFlight] = useState(false);
+  const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
@@ -228,6 +229,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     try {
       const response = await searchMultiCityFlights(payload.searchQuery);
       sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
+
+      if (response.data?.airlineStats) {
+        setAirlineStats(response.data.airlineStats);
+      }
 
       if (response.success && response.data) {
         if (response.data.flights && Array.isArray(response.data.flights) && response.data.flights.length > 0) {
@@ -894,7 +899,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     // Helper function to map flights while preserving searchId and id
     const mapFlightsWithSearchId = (leg: any, legIndex: number) => {
       const flightOptions = leg.flights || [];
-      
+
       // Get original flights for this leg to preserve searchId
       const originalFlights = legFlights.get(legIndex) || [];
       const originalFlightMap = new Map(
@@ -904,7 +909,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       return flightOptions.map((flight: any, idx: number) => {
         const flightId = `${flight.flightKey}-${idx}`;
         const originalFlight = originalFlightMap.get(flightId);
-        
+
         return {
           flightId: flightId,
           segmentId: flight.flightKey,
@@ -1049,6 +1054,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 console.error('Filter error:', error);
               }}
               flightType="multicity"
+              availableAirlines={airlineStats}
             />
           </div>
 
