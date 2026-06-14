@@ -14,6 +14,7 @@ interface FlightFilterSidebarProps {
     onLoadingChange?: (isLoading: boolean) => void;
     onError?: (error: string) => void;
     flightType?: 'oneway' | 'return' | 'multicity';
+    availableAirlines?: { airline: string, flights: number }[];
 }
 
 export default function FlightFilterSidebar({
@@ -21,7 +22,8 @@ export default function FlightFilterSidebar({
     onFilterChange,
     onLoadingChange,
     onError,
-    flightType = 'oneway'
+    flightType = 'oneway',
+    availableAirlines = []
 }: FlightFilterSidebarProps) {
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -34,6 +36,8 @@ export default function FlightFilterSidebar({
     const [isApplying, setIsApplying] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
     const [showPrintModal, setShowPrintModal] = useState(false);
+    const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
+
 
     const filterBarRef = useRef<HTMLDivElement>(null);
 
@@ -44,9 +48,10 @@ export default function FlightFilterSidebar({
             selectedStops.length > 0 ||
             minPrice > 0 ||
             maxPrice < 100000 ||
-            selectedArrivalTimes.length > 0;
+            selectedArrivalTimes.length > 0 ||
+            selectedAirlines.length > 0;
         setHasChanges(hasActiveFilters);
-    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes]);
+    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -68,6 +73,12 @@ export default function FlightFilterSidebar({
         );
     };
 
+    const handleAirlineChange = (airline: string) => {
+        setSelectedAirlines(prev =>
+            prev.includes(airline) ? prev.filter(a => a !== airline) : [...prev, airline]
+        );
+    };
+
     const resetAllFilters = async () => {
         setPrimarySort('');
         setSecondarySort('');
@@ -75,6 +86,7 @@ export default function FlightFilterSidebar({
         setMinPrice(0);
         setMaxPrice(100000);
         setSelectedArrivalTimes([]);
+        setSelectedAirlines([]);
 
         if (!searchQuery) {
             onError?.('No search query available');
@@ -186,6 +198,10 @@ export default function FlightFilterSidebar({
 
             if (minPrice > 0 || maxPrice < 100000) {
                 filters.priceRange = { min: minPrice, max: maxPrice };
+            }
+
+            if (selectedAirlines.length > 0) {
+                filters.airlines = selectedAirlines;
             }
 
             if (selectedArrivalTimes.length > 0) {
@@ -393,15 +409,34 @@ export default function FlightFilterSidebar({
                     <div className="relative shrink-0">
                         <button
                             onClick={() => toggleDropdown('airlines')}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium transition-colors"
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${selectedAirlines.length > 0 ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
                         >
-                            <span>Airlines</span>
+                            <span>Airlines {selectedAirlines.length > 0 && `(${selectedAirlines.length})`}</span>
                             <ChevronDown className="w-4 h-4" />
                         </button>
                         {activeDropdown === 'airlines' && (
-                            <div className="absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
-                                <div className="text-sm text-gray-500 text-center py-2">
-                                    Airline filter coming soon
+                            <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50 max-h-64 overflow-y-auto">
+                                <div className="space-y-2">
+                                    {availableAirlines.length === 0 ? (
+                                        <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
+                                    ) : (
+                                        availableAirlines.map((airlineData) => (
+                                            <label key={airlineData.airline} className="flex items-center justify-between cursor-pointer hover:bg-gray-50 px-2 py-1.5 rounded transition-colors">
+                                                <div className="flex items-center gap-3">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedAirlines.includes(airlineData.airline)}
+                                                        onChange={() => handleAirlineChange(airlineData.airline)}
+                                                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                                    />
+                                                    <span className="text-gray-700 text-sm">{airlineData.airline}</span>
+                                                </div>
+                                                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                                                    {airlineData.flights}
+                                                </span>
+                                            </label>
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         )}

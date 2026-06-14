@@ -27,6 +27,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     searchType: '',
     totalFlights: 0,
     routeCount: 0,
+    airlineStats: []
   });
 
   
@@ -174,6 +175,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           searchType: response.data.searchType,
           totalFlights: response.data.totalCount || flightsData.length,
           routeCount: response.data.routeCount || 1,
+          airlineStats: response.data.airlineStats || []
         });
       } else {
         // API returned success = false
@@ -480,6 +482,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                 onLoadingChange={setIsFilterLoading}
                 onError={(errorMsg) => error(errorMsg, 'Filter Error')}
                 flightType="oneway"
+                availableAirlines={searchMetadata.airlineStats || []}
               />
             </div>
           )}
