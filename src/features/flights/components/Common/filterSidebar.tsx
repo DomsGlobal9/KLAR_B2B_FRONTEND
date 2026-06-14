@@ -388,6 +388,24 @@ export default function FlightFilterSidebar({
                             </div>
                         )}
                     </div>
+
+                    {/* Airlines Dropdown */}
+                    <div className="relative shrink-0">
+                        <button
+                            onClick={() => toggleDropdown('airlines')}
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium transition-colors"
+                        >
+                            <span>Airlines</span>
+                            <ChevronDown className="w-4 h-4" />
+                        </button>
+                        {activeDropdown === 'airlines' && (
+                            <div className="absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
+                                <div className="text-sm text-gray-500 text-center py-2">
+                                    Airline filter coming soon
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 sm:ml-auto sm:border-l pl-0 sm:pl-4 border-gray-200 w-full sm:w-auto justify-end mt-2 sm:mt-0">
