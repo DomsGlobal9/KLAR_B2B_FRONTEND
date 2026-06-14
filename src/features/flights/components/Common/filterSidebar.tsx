@@ -4,8 +4,10 @@ import {
     searchOneWayFilterFlights,
     searchReturnFilterFlights,
     searchMultiCityFilterFlights,
+    searchReturnFlightsPrint,
+    searchMultiCityFlightsPrint,
+    searchOneWayFlightsPrint,
 } from '@/api/flightService.api';
-import PrintDataModal from './PrintDataModalProps';
 
 
 interface FlightFilterSidebarProps {
@@ -37,6 +39,7 @@ export default function FlightFilterSidebar({
     const [hasChanges, setHasChanges] = useState(false);
     const [showPrintModal, setShowPrintModal] = useState(false);
     const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
+    const [isPrinting, setIsPrinting] = useState(false);
 
 
     const filterBarRef = useRef<HTMLDivElement>(null);
@@ -277,11 +280,49 @@ export default function FlightFilterSidebar({
         }
     };
 
-    const handlePrintData = () => {
-        // Just open the modal - the modal will handle the API call
-        setShowPrintModal(true);
-    };
+    const handlePrintData = async () => {
+        if (!searchQuery) {
+            onError?.('No search query available');
+            return;
+        }
 
+        setIsPrinting(true);
+
+        try {
+            let response;
+
+            if (flightType === 'return') {
+                response = await searchReturnFlightsPrint(searchQuery);
+            } else if (flightType === 'multicity') {
+                response = await searchMultiCityFlightsPrint(searchQuery);
+            } else {
+                response = await searchOneWayFlightsPrint(searchQuery);
+            }
+
+            // Get the blob from response.data
+            const blob = response?.data;
+
+            // Check if blob exists and has size
+            if (blob && blob.size > 0) {
+                // Create download link directly
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `flight-search-results-${Date.now()}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            } else {
+                onError?.('Failed to generate PDF: Empty response');
+            }
+        } catch (error: any) {
+            console.error('Error generating PDF:', error);
+            onError?.(error.message || 'Failed to generate PDF');
+        } finally {
+            setIsPrinting(false);
+        }
+    };
     return (
         <>
             <div ref={filterBarRef} className="w-full bg-white rounded-lg shadow-sm border border-gray-200 p-3 h-fit flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 z-40 relative">
@@ -457,10 +498,20 @@ export default function FlightFilterSidebar({
                     {/* Print Data Button */}
                     <button
                         onClick={handlePrintData}
-                        className="bg-gray-600 text-white px-5 py-1.5 rounded-full hover:bg-gray-700 transition-colors text-sm font-medium flex items-center gap-2"
+                        disabled={isPrinting}
+                        className="bg-gray-600 text-white px-5 py-1.5 rounded-full hover:bg-gray-700 transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <Printer className="w-4 h-4" />
-                        Print Data
+                        {isPrinting ? (
+                            <>
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                Generating PDF...
+                            </>
+                        ) : (
+                            <>
+                                <Printer className="w-4 h-4" />
+                                Print Data
+                            </>
+                        )}
                     </button>
 
                     <button
@@ -477,14 +528,6 @@ export default function FlightFilterSidebar({
                     </button>
                 </div>
             </div>
-
-            {/* Print Data Modal */}
-            <PrintDataModal
-                isOpen={showPrintModal}
-                onClose={() => setShowPrintModal(false)}
-                searchQuery={searchQuery}
-                flightType={flightType}
-            />
         </>
     );
 }

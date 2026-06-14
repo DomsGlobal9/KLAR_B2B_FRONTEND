@@ -504,8 +504,10 @@ export const searchOneWayFlightsPrint = async (
       url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
     }
 
-    const response = await apiClient.post(url, payload);
-    return response.data;
+    const response = await apiClient.post(url, payload, {
+      responseType: 'blob'
+    });
+    return response;
   } catch (error: any) {
     console.error("One-way search failed:", error?.response || error);
     throw error;
@@ -526,8 +528,10 @@ export const searchReturnFlightsPrint = async (
 
     console.log('With payload:', payload);
 
-    const response = await apiClient.post(url, payload);
-    return response.data;
+    const response = await apiClient.post(url, payload, {
+      responseType: 'blob'
+    });
+    return response;
   } catch (error: any) {
     console.error("Return flight search failed:", error?.response || error);
     throw error;
@@ -546,8 +550,10 @@ export const searchMultiCityFlightsPrint = async (
       url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
     }
 
-    const response = await apiClient.post(url, payload);
-    return response.data;
+    const response = await apiClient.post(url, payload, {
+      responseType: 'blob'
+    });
+    return response;
   } catch (error: any) {
     console.error("Multi-city flight search failed:", error?.response || error);
     throw error;
