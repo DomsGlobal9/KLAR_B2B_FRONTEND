@@ -66,6 +66,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [isLoadingMoreReturn, setIsLoadingMoreReturn] = useState(false);
   const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
   const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
+  const [airlineStats, setAirlineStats] = useState<{airline: string, flights: number}[]>([]);
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId?: string) => {
     if (flightType === 'departure') {
@@ -165,6 +166,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       const response = await searchReturnFlights(payload);
       sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
+
+       if (response.data?.airlineStats) {
+            setAirlineStats(response.data.airlineStats);
+        }
 
       if (response && response.success !== false) {
 
@@ -586,6 +591,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               onLoadingChange={setIsFilterLoading}
               onError={(errorMsg) => error(errorMsg, 'Filter Error')}
               flightType="return"
+              availableAirlines={airlineStats}
             />
           </div>
 
