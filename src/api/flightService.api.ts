@@ -493,10 +493,16 @@ export const searchMultiCityFilterFlights = async (
 };
 
 export const searchOneWayFlightsPrint = async (
-  payload: any
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
 ) => {
   try {
     let url = "/search/oneway?printData=true";
+
+    if (sortBy && sortOrder) {
+      url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
 
     const response = await apiClient.post(url, payload);
     return response.data;
@@ -507,10 +513,16 @@ export const searchOneWayFlightsPrint = async (
 };
 
 export const searchReturnFlightsPrint = async (
-  payload: any
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
 ) => {
   try {
     let url = "/search/return?printData=true";
+
+    if (sortBy && sortOrder) {
+      url += `&sortTarget=both&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
 
     console.log('With payload:', payload);
 
@@ -523,10 +535,16 @@ export const searchReturnFlightsPrint = async (
 };
 
 export const searchMultiCityFlightsPrint = async (
-  payload: any
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
 ) => {
   try {
     let url = "/search/multicity?printData=true";
+
+    if (sortBy && sortOrder) {
+      url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
 
     const response = await apiClient.post(url, payload);
     return response.data;
