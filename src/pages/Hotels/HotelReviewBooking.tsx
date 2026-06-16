@@ -346,6 +346,42 @@ const HotelReviewBooking = () => {
     fetchMarkups();
   }, [hotelData, selectedRoom, isHydrating, onHoldAllowed]); // Added dependencies for safety
 
+  const totalDiscount = useMemo(() => {
+    const total = roomsToBook.reduce((sum, room) => {
+      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
+        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
+        return oSum + convertToINR(val, hotelData?.currency || 'INR');
+      }, 0);
+    }, 0);
+    return total;
+  }, [roomsToBook, hotelData]);
+
+  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
+  const providerTotal = useMemo(() => {
+    // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
+    if (freshTotalNet) return Number(freshTotalNet);
+
+    if (hotelData?.id?.startsWith('TJ:')) {
+      return Number(roomsToBook[0]?.price || 0);
+    }
+
+    const rawNet = roomsToBook.reduce((sum, room) => {
+      return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
+    }, 0);
+    return rawNet - (totalDiscount || 0);
+  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
+
+  const totalAmount = useMemo(() => {
+    if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
+      return Number(providerTotal) * 0.65; // 35% Adjustment
+    }
+    return Number(providerTotal) +
+      Number(adminMarkup) +
+      Number(additionalMarkup) -
+      Number(additionalDiscount) -
+      Number(commissionTDS);
+  }, [providerTotal, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
+
   // Hydration Effect
   useEffect(() => {
     const hydrate = async () => {
@@ -386,7 +422,8 @@ const HotelReviewBooking = () => {
 
         const hotelIdStr = hotelId as string;
         const productsResponse: any = await getHotelProducts(hotelIdStr, {
-          PropertyCode: hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr,
+          PropertyCode: cachedHotel?.hotel?.propertyCode || (hotelIdStr.includes(':') ? (hotelIdStr.split(':')[1] || hotelIdStr) : hotelIdStr),
+          BrandCode: cachedHotel?.hotel?.brandCode || '',
           checkin: checkIn as string,
           checkout: checkOut as string,
           Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }]
@@ -624,42 +661,6 @@ const HotelReviewBooking = () => {
     return `${datePart}, ${timePart}`;
   };
 
-  const totalDiscount = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
-        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
-        return oSum + convertToINR(val, hotelData?.currency || 'INR');
-      }, 0);
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
-
-  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
-  const providerTotal = useMemo(() => {
-    // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
-    if (freshTotalNet) return Number(freshTotalNet);
-
-    if (hotelData?.id?.startsWith('TJ:')) {
-      return Number(roomsToBook[0]?.price || 0);
-    }
-
-    const rawNet = roomsToBook.reduce((sum, room) => {
-      return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
-    }, 0);
-    return rawNet - (totalDiscount || 0);
-  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
-
-  const totalAmount = useMemo(() => {
-    if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
-      return Number(providerTotal) * 0.65; // 35% Adjustment
-    }
-    return Number(providerTotal) +
-      Number(adminMarkup) +
-      Number(additionalMarkup) -
-      Number(additionalDiscount) -
-      Number(commissionTDS);
-  }, [providerTotal, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
-
   const fetchMarkups = async () => {
     try {
       const response = await getMyMarkups('HOTELS');
@@ -721,86 +722,86 @@ const HotelReviewBooking = () => {
 
       const bookingPayload: any = hotelData?.id?.startsWith('TJ:')
         ? {
-            optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || roomsToBook[0]?.RoomSelectionKey || '',
-            reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
-            correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
-            hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
-          }
+          optionId: roomsToBook[0]?.optionId || roomsToBook[0]?.rateKey || roomsToBook[0]?.RoomSelectionKey || '',
+          reviewHash: roomsToBook[0]?.reviewHash || roomsToBook[0]?.ReviewHash || roomsToBook[0]?.review_hash || '',
+          correlationId: roomsToBook[0]?.correlationId || roomsToBook[0]?.CorrelationId || roomsToBook[0]?._correlationId || '',
+          hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
+        }
         : {
-            ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
-        DemandBookingId: demandBookingId,
-        TimeStamp: timestamp,
-        ReservationDate: timestamp,
-        CurrencyCode: roomsToBook[0]?.currency || roomsToBook[0]?.pricing?.currency || hotelData.currency || 'INR',
-        Currency: roomsToBook[0]?.currency || roomsToBook[0]?.pricing?.currency || hotelData.currency || 'INR',
-        CountryCode: nationality || 'IN',
-        checkin: searchParams?.checkIn || searchParams?.checkin || '',
-        checkout: searchParams?.checkOut || searchParams?.checkout || '',
-        propertyID: hotelData.id || hotelData.propertyID || hotelData.propertyId || '',
-        PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
-        BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
-        EchoToken: `klar-${Date.now()}`,
-        BookingRate: hotelData?.id?.startsWith('TJ:') 
-          ? Number(providerTotal) 
-          : Number(roomsToBook.reduce((s: any, r: any) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0)),
-        sellingRate: Number(providerTotal),
-        Session: sessionId,
-        RoomSelection: roomsToBook.map((room, roomIdx) => {
-          const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
-          const roomRateKey = room.rateKey || room.RoomSelectionKey || room.rateSelectionKey;
-          if (!roomRateKey) {
-            throw new Error(`Room ${roomIdx + 1} has an expired or invalid rate. Please go back and re-select.`);
-          }
-          // Use ?? not || so that Children:0 (no children) is never overridden by the
-          // TripJack option's roomInfo child count — 0 is a valid, meaningful value.
-          const childCount = searchRoom?.Children ?? 0;
-          const childAges = searchRoom?.childrenAges ?? [];
-          const childrenArray: ChildInfo[] = Array.from({ length: childCount }, (_, i) => ({
-            type: 'child',
-            age: childAges[i] || 5,
-          }));
-          const cleanAlphaNumeric = (str: string) => str.replace(/[^a-zA-Z0-9]/g, '');
-          const cleanFirstName = cleanAlphaNumeric(firstName) || 'Guest';
-          const cleanLastName = cleanAlphaNumeric(lastName || 'Guest');
+          ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
+          DemandBookingId: demandBookingId,
+          TimeStamp: timestamp,
+          ReservationDate: timestamp,
+          CurrencyCode: roomsToBook[0]?.currency || roomsToBook[0]?.pricing?.currency || hotelData.currency || 'INR',
+          Currency: roomsToBook[0]?.currency || roomsToBook[0]?.pricing?.currency || hotelData.currency || 'INR',
+          CountryCode: nationality || 'IN',
+          checkin: searchParams?.checkIn || searchParams?.checkin || '',
+          checkout: searchParams?.checkOut || searchParams?.checkout || '',
+          propertyID: hotelData.id || hotelData.propertyID || hotelData.propertyId || '',
+          PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
+          BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
+          EchoToken: `klar-${Date.now()}`,
+          BookingRate: hotelData?.id?.startsWith('TJ:')
+            ? Number(providerTotal)
+            : Number(roomsToBook.reduce((s: any, r: any) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0)),
+          sellingRate: Number(providerTotal),
+          Session: sessionId,
+          RoomSelection: roomsToBook.map((room, roomIdx) => {
+            const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
+            const roomRateKey = room.rateKey || room.RoomSelectionKey || room.rateSelectionKey;
+            if (!roomRateKey) {
+              throw new Error(`Room ${roomIdx + 1} has an expired or invalid rate. Please go back and re-select.`);
+            }
+            // Use ?? not || so that Children:0 (no children) is never overridden by the
+            // TripJack option's roomInfo child count — 0 is a valid, meaningful value.
+            const childCount = searchRoom?.Children ?? 0;
+            const childAges = searchRoom?.childrenAges ?? [];
+            const childrenArray: ChildInfo[] = Array.from({ length: childCount }, (_, i) => ({
+              type: 'child',
+              age: childAges[i] || 5,
+            }));
+            const cleanAlphaNumeric = (str: string) => str.replace(/[^a-zA-Z0-9]/g, '');
+            const cleanFirstName = cleanAlphaNumeric(firstName) || 'Guest';
+            const cleanLastName = cleanAlphaNumeric(lastName || 'Guest');
 
-          return {
-            RoomTypeCode: room.roomTypeCode || room.RoomTypeCode || 'Standard',
-            NumberOfRooms: 1,
-            NumberOfAdults: searchRoom?.Adults || room.adults || 1,
-            NumberOfChild: childCount,
-            // Only include allocationDetails if it's truthy to avoid schema errors
-            ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
-            RoomSelectionKey: roomRateKey,
-            // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
-            RoomRate: hotelData?.id?.startsWith('TJ:')
-              ? (Number(providerTotal) / Math.max(nights, 1)) / Math.max(roomsToBook.length, 1)
-              : Number(room.price || room.totalPrice || room.RoomRate || 0) / Math.max(nights, 1),
-            BoardName: room.boardName || hotelData.boardName || '',
-            Guest: [
-              {
-                FirstName: cleanFirstName,
-                // Append "RoomX" (alphanumeric only) to the last name for 2nd room onwards to prevent RateGain duplicate name error (ErrorCode 1019)
-                LastName: cleanLastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : ''),
-                Primary: true,
-                Email: email,
-                Phone: mobile,
-                EmailType: 1,
-                ProfileType: 1,
-                Line1: addressLine1,
-                City: city,
-                StateCode: stateCode,
-                CountryCode: profileCountryCode,
-                PostalCode: postalCode,
-              },
-            ],
-            ...(childrenArray.length > 0 && { Children: childrenArray }),
-            paxes: childrenArray.length > 0 ? childrenArray.map(c => ({ age: c.age || 5 })) : [],
-            ...(selectedRequests.length > 0 && roomIdx === 0 && { SpecialRequest: selectedRequests.join(',') }),
-            ...(customRemark && roomIdx === 0 && { Comment: customRemark }),
-            ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
-          };
-        })
-      };
+            return {
+              RoomTypeCode: room.roomTypeCode || room.RoomTypeCode || 'Standard',
+              NumberOfRooms: 1,
+              NumberOfAdults: searchRoom?.Adults || room.adults || 1,
+              NumberOfChild: childCount,
+              // Only include allocationDetails if it's truthy to avoid schema errors
+              ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
+              RoomSelectionKey: roomRateKey,
+              // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
+              RoomRate: hotelData?.id?.startsWith('TJ:')
+                ? (Number(providerTotal) / Math.max(nights, 1)) / Math.max(roomsToBook.length, 1)
+                : Number(room.price || room.totalPrice || room.RoomRate || 0) / Math.max(nights, 1),
+              BoardName: room.boardName || hotelData.boardName || '',
+              Guest: [
+                {
+                  FirstName: cleanFirstName,
+                  // Append "RoomX" (alphanumeric only) to the last name for 2nd room onwards to prevent RateGain duplicate name error (ErrorCode 1019)
+                  LastName: cleanLastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : ''),
+                  Primary: true,
+                  Email: email,
+                  Phone: mobile,
+                  EmailType: 1,
+                  ProfileType: 1,
+                  Line1: addressLine1,
+                  City: city,
+                  StateCode: stateCode,
+                  CountryCode: profileCountryCode,
+                  PostalCode: postalCode,
+                },
+              ],
+              ...(childrenArray.length > 0 && { Children: childrenArray }),
+              paxes: childrenArray.length > 0 ? childrenArray.map(c => ({ age: c.age || 5 })) : [],
+              ...(selectedRequests.length > 0 && roomIdx === 0 && { SpecialRequest: selectedRequests.join(',') }),
+              ...(customRemark && roomIdx === 0 && { Comment: customRemark }),
+              ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
+            };
+          })
+        };
 
       if (hotelData?.id?.startsWith('TJ:')) {
         console.log('--- TRIPJACK DEBUG ---');
@@ -934,7 +935,7 @@ const HotelReviewBooking = () => {
           hotelId: hotelData.id,
           hotelName: hotelData.name,
           hotelAddress: hotelData.address || '',
-          hotelImage: hotelData.images?.[0] || selectedRoom?.images?.[0] || selectedRoom?.image || (hotelData as any).imageUrl || '',
+          hotelImage: selectedRoom?.images?.[0] || selectedRoom?.image || hotelData.images?.[0] || (hotelData as any).imageUrl || '',
           starRating: hotelData.starRating || hotelData.rating || 0,
           city: hotelData.city || '',
           currency: hotelData.currency || 'INR',
@@ -1028,7 +1029,7 @@ const HotelReviewBooking = () => {
 
         console.log('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
 
-        const selectedOptionPrice = 
+        const selectedOptionPrice =
           roomsToBook[0]?.pricing?.totalPrice ||
           roomsToBook[0]?.price ||
           roomsToBook[0]?.totalPrice;
@@ -1316,7 +1317,7 @@ const HotelReviewBooking = () => {
                 <div className="flex gap-4">
                   <img
                     src={
-                      hotelData.images?.[0]
+                      selectedRoomsState?.[0]?.images?.[0] || selectedRoomsState?.[0]?.image || hotelData.images?.[0] || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'
                     }
                     alt={hotelData.name}
                     className="w-24 h-24 rounded object-cover"
@@ -1578,7 +1579,7 @@ const HotelReviewBooking = () => {
                     ) : (
                       <p className="text-gray-500 italic">No specific tariff notes provided by the property.</p>
                     )}
-                    
+
                     {/* Additional Static Details */}
                     {hotelData?.checkInInstructions && (
                       <div className="bg-orange-50/50 p-4 rounded-xl border border-orange-200 text-orange-900 shadow-sm mt-3">

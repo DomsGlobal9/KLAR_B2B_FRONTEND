@@ -66,6 +66,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [isLoadingMoreReturn, setIsLoadingMoreReturn] = useState(false);
   const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
   const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
+  const [airlineStats, setAirlineStats] = useState<{airline: string, flights: number}[]>([]);
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId?: string) => {
     if (flightType === 'departure') {
@@ -165,6 +166,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       const response = await searchReturnFlights(payload);
       sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
+
+       if (response.data?.airlineStats) {
+            setAirlineStats(response.data.airlineStats);
+        }
 
       if (response && response.success !== false) {
 
@@ -578,17 +583,16 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex gap-6">
-          <div className="w-80 flex-shrink-0">
-            <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
-              <FlightFilterSidebar
-                searchQuery={lastSearchPayload}
-                onFilterChange={handleFilteredFlights}
-                onLoadingChange={setIsFilterLoading}
-                onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-                flightType="return"
-              />
-            </div>
+        <div className="flex flex-col gap-6">
+          <div className="w-full sticky top-24 z-30">
+            <FlightFilterSidebar
+              searchQuery={lastSearchPayload}
+              onFilterChange={handleFilteredFlights}
+              onLoadingChange={setIsFilterLoading}
+              onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+              flightType="return"
+              availableAirlines={airlineStats}
+            />
           </div>
 
           <div className="flex-1 min-w-0">

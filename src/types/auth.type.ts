@@ -224,6 +224,7 @@ export interface CreateCompanyPayload {
     address: string;
     city: string;
     country: string;
+    limit?: number;
 }
 
 export interface VerifyCreateCompanyPayload {
@@ -239,6 +240,7 @@ export interface VerifyCreateCompanyPayload {
     city: string;
     country: string;
     otp: string;
+    limit?: number;
 }
 
 export interface Company {
@@ -248,6 +250,7 @@ export interface Company {
     role: string;
     blockReason?: string;
     status: 'ACTIVE' | 'INACTIVE' | 'BLOCKED';
+    limit?: number;
     businessProfile: {
         businessName: string;
         businessType: string;
@@ -281,6 +284,7 @@ export interface Company {
         status: string;
         emailAlerts?: boolean;
         smsAlerts?: boolean;
+        limit?: number;
     };
 }
 
@@ -318,6 +322,8 @@ export interface UpdateCompanyPayload {
     country?: string;
     status?: 'ACTIVE' | 'INACTIVE' | 'BLOCKED';
     blockReason?: string;
+    limit?: number;
+    settlementAmount?: number;
 }
 
 export interface UpdateCompanyResponse {

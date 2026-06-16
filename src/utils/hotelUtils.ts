@@ -37,25 +37,54 @@ export const formatRateComments = (comments: string | null | undefined): string[
 };
 
 /**
- * Formats a given Hotel image filename or partial path into a fully qualified image URL.
- * RateGain/Hotelbeds returns partial identifiers like "014216a_hb_f_003.jpg".
+ * Extracts a usable image URL from any image format returned by TripJack or RateGain.
+ * - TripJack static-detail: { links: { original: { href: "..." }, "1000px": { href: "..." } } }
+ * - TripJack pricing/rooms: { links: { XXL: { href: "..." } } }
+ * - RateGain: plain strings or partial filenames like "014216a_hb_f_003.jpg"
  */
-export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
+export const formatHotelImageUrl = (imagePath: any): string => {
   if (!imagePath) return '';
-  // If it's a full URL, return as is
-  if (imagePath.startsWith('http')) return imagePath;
 
-  // If it's a TripJack property ID (e.g., "TJ:123" or just numeric), it's not an image URL
-  if (imagePath.startsWith('TJ:') || /^\d+$/.test(imagePath)) return '';
-  
-  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
-  // These need the Giata prefix
-  if (imagePath.includes('_hb_')) {
-    return `https://photos.hotelbeds.com/giata/${imagePath}`;
+  let pathStr = '';
+
+  if (typeof imagePath === 'string') {
+    pathStr = imagePath;
+  } else if (typeof imagePath === 'object') {
+    if (imagePath instanceof String) {
+      pathStr = imagePath.toString();
+    } else {
+      // Try to extract URL from common object structures
+      pathStr = imagePath.href || imagePath.url || imagePath.src || imagePath.link || imagePath['1000px']?.href || imagePath.default?.href || '';
+    }
+  } else {
+    // Number, boolean, etc.
+    pathStr = String(imagePath);
   }
-  
-  return imagePath;
+
+  // Trim whitespace
+  const trimmed = pathStr.trim();
+  if (!trimmed) return '';
+
+  // If it's already a full URL, return as is
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+
+  // If it's a TripJack property ID (e.g., "TJ:" or just numeric), it's not an image URL
+  if (trimmed.startsWith('TJ:') || trimmed.startsWith('RG:') || /^\d+$/.test(trimmed)) return '';
+
+  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
+  if (trimmed.includes('_hb_')) {
+    return `https://photos.hotelbeds.com/giata/${trimmed}`;
+  }
+
+  // If it looks like an image filename/path (has an image extension),
+  // assume it's a Hotelbeds/Giata partial path
+  if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(trimmed)) {
+    return `https://photos.hotelbeds.com/giata/${trimmed}`;
+  }
+
+  return trimmed;
 };
+
 /**
  * Calculates the number of nights between two dates.
  * Returns 1 if dates are missing, same, or invalid.

@@ -313,12 +313,67 @@ export default function CommonSearchBarEnhanced({
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  // Helper for MMT mobile summary card
+  const getCode = (loc: string) => loc?.match(/\(([^)]+)\)/)?.[1] || loc?.split('(')[0].trim() || 'Select';
+
   // Render editable vs view mode
   return (
     <>
       <div className={`w-full ${className}`}>
-        {/* Compact Horizontal Display */}
-        <div className={`${isEditing ? 'bg-white border-2 border-blue-400' : 'bg-[#E3F2FD]'} px-6 py-4 rounded-lg transition-shadow`}>
+        
+        {/* MOBILE READ-ONLY MMT CARD (Only visible on mobile when NOT editing) */}
+        {!isEditing && (
+          <div
+            onClick={() => setIsEditing(true)}
+            className="md:hidden bg-white px-4 py-3 rounded-xl shadow-sm border border-gray-200 cursor-pointer flex justify-between items-center hover:shadow-md transition-shadow group mb-2"
+          >
+            <div className="flex flex-col min-w-0 pr-4">
+              {tripType === 'multicity' ? (
+                <div className="font-bold text-gray-900 text-base truncate">
+                  Multi-City • {segments.length} Flights
+                </div>
+              ) : (
+                <div className="font-bold text-gray-900 text-base flex items-center gap-2 truncate">
+                  <span className="truncate">{getCode(from)}</span>
+                  {tripType === 'return' ? (
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  ) : (
+                    <span className="text-gray-400 shrink-0">→</span>
+                  )}
+                  <span className="truncate">{getCode(to)}</span>
+                </div>
+              )}
+
+              <div className="text-xs text-gray-500 mt-1 flex items-center gap-1.5 flex-wrap">
+                {tripType === 'multicity' ? (
+                  <span>
+                    {formatDisplayDate(segments[0]?.date)}
+                    {segments.length > 1 && ` - ${formatDisplayDate(segments[segments.length - 1]?.date)}`}
+                  </span>
+                ) : (
+                  <>
+                    <span>{formatDisplayDate(departureDate)}</span>
+                    {tripType === 'return' && returnDate && (
+                      <>
+                        <span className="text-gray-300">•</span>
+                        <span>{formatDisplayDate(returnDate)}</span>
+                      </>
+                    )}
+                  </>
+                )}
+                <span className="text-gray-300">•</span>
+                <span className="truncate">{travelersLabel}</span>
+              </div>
+            </div>
+
+            <div className="p-2 bg-blue-50 text-blue-600 rounded-full shrink-0">
+              <Edit2 className="w-4 h-4" />
+            </div>
+          </div>
+        )}
+
+        {/* MAIN FORM (Desktop always, Mobile only when editing) */}
+        <div className={`relative ${!isEditing ? 'hidden md:block' : 'block'} ${isEditing ? 'bg-white border-2 border-blue-400' : 'bg-[#E3F2FD]'} px-6 py-4 rounded-lg transition-shadow`}>
 
           {/* Edit Mode Header */}
           {isEditing && (
@@ -341,7 +396,7 @@ export default function CommonSearchBarEnhanced({
             </div>
           )}
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
             {/* Trip Type - NON-EDITABLE (Display only) */}
             <div className="flex-shrink-0">
               <div className="text-xs font-medium text-gray-600 mb-2">Trip Type</div>
@@ -354,7 +409,8 @@ export default function CommonSearchBarEnhanced({
               </div>
             </div>
 
-            <div className="h-12 w-px bg-gray-300"></div>
+            <div className="hidden md:block h-12 w-px bg-gray-300"></div>
+            <div className="md:hidden w-full h-px bg-gray-300"></div>
 
             {/* Route Information */}
             {tripType === 'multicity' ? (
@@ -463,7 +519,8 @@ export default function CommonSearchBarEnhanced({
               </>
             )}
 
-            <div className="h-12 w-px bg-gray-300"></div>
+            <div className="hidden md:block h-12 w-px bg-gray-300"></div>
+            <div className="md:hidden w-full h-px bg-gray-300"></div>
 
             {/* Date Information */}
             {tripType === 'multicity' ? (
@@ -509,7 +566,8 @@ export default function CommonSearchBarEnhanced({
                     <div className="text-sm font-medium">{formatDisplayDate(departureDate)}</div>
                   )}
                 </div>
-                <div className="h-12 w-px bg-gray-300"></div>
+                <div className="hidden md:block h-12 w-px bg-gray-300"></div>
+                <div className="md:hidden w-full h-px bg-gray-300"></div>
                 <div className="flex-shrink-0 w-24">
                   <div className="text-xs font-medium text-gray-600 mb-2">Return</div>
                   {isEditing ? (
@@ -544,7 +602,8 @@ export default function CommonSearchBarEnhanced({
               </div>
             )}
 
-            <div className="h-12 w-px bg-gray-300"></div>
+            <div className="hidden md:block h-12 w-px bg-gray-300"></div>
+            <div className="md:hidden w-full h-px bg-gray-300"></div>
 
             {/* Travelers / Class / Fare */}
             <div className="flex-1 relative" ref={travelerRef}>

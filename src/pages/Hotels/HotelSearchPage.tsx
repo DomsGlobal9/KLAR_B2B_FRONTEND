@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import HotelFilters, { getPropertyTypeLabel } from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
-import { FaChevronRight } from 'react-icons/fa';
+import { FaChevronRight, FaFilter, FaTimes, FaPen } from 'react-icons/fa';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
@@ -44,6 +44,8 @@ const HotelSearchPage = () => {
   const [totalHotels, setTotalHotels] = useState(0);
 
   const [sortBy, setSortBy] = useState<string>('');
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   // Active filter state
   const [activeFilters, setActiveFilters] = useState<FilterState>({
@@ -426,9 +428,25 @@ const HotelSearchPage = () => {
         />
       )}
 
-      <div className="min-h-screen bg-gray-50 pb-10">
-        {/* Search Header */}
-        <div className="bg-[#1e1e6e] px-4 py-8 sticky top-0 z-[60] shadow-md border-b border-[#2a2a8a]">
+      <div className="min-h-screen bg-gray-50 pb-20 md:pb-10">
+        {/* Mobile Compact Header */}
+        <div className="md:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
+          <div className="flex flex-col truncate pr-4 justify-center">
+            <span className="font-bold text-[15px] leading-tight truncate">{searchParams?.location || 'Selected Location'}</span>
+            <span className="text-[11px] text-[#c4c7eb] truncate mt-0.5">
+              {searchParams?.checkIn ? new Date(searchParams.checkIn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'In'} - {searchParams?.checkOut ? new Date(searchParams.checkOut).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Out'} • {searchParams?.rooms?.reduce((acc, r) => acc + (r.Adults || 0) + (r.Children || 0), 0) || 2} Guests
+            </span>
+          </div>
+          <button 
+            onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)} 
+            className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full transition-colors flex-shrink-0 flex items-center justify-center"
+          >
+             <FaPen size={10} />
+          </button>
+        </div>
+
+        {/* Search Header - Hidden on mobile unless opened */}
+        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block bg-[#1e1e6e] px-4 py-6 md:py-8 sticky top-[66px] md:top-0 z-[60] shadow-md border-b border-[#2a2a8a]`}>
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 md:gap-4 items-end pb-2">
 
             {/* Destination */}
@@ -502,9 +520,12 @@ const HotelSearchPage = () => {
             </div>
 
             {/* Search Button inline right */}
-            <div className="w-full md:w-[12%] md:pl-4 mb-[2px]">
+            <div className="w-full md:w-[12%] md:pl-4 mb-[2px] mt-2 md:mt-0">
               <button
-                onClick={() => handleSearch(1)}
+                onClick={() => {
+                  handleSearch(1);
+                  setIsMobileSearchOpen(false);
+                }}
                 disabled={isLoading}
                 className="w-full h-[38px] bg-white text-[#1e1e6e] rounded font-bold text-[13px] hover:bg-gray-100 transition-all disabled:opacity-75 disabled:cursor-not-allowed uppercase tracking-wide"
               >
@@ -525,8 +546,8 @@ const HotelSearchPage = () => {
           </div>
 
           <div className="flex flex-col md:flex-row gap-6">
-            {/* Sidebar */}
-            <div className="w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
+            {/* Sidebar - Hidden on mobile */}
+            <div className="hidden md:block w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
 
 
               <HotelFilters
@@ -544,6 +565,64 @@ const HotelSearchPage = () => {
                 SCROLL TO TOP <span className="ml-2">↑</span>
               </button>
             </div>
+
+            {/* Mobile Filter Toggle Button */}
+            {!isLoading && allHotels.length > 0 && (
+              <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[80]">
+                <button
+                  onClick={() => setIsMobileFilterOpen(true)}
+                  className="bg-[#0b58e6] text-white px-5 py-2.5 rounded-full shadow-[0_8px_16px_rgba(11,88,230,0.4)] font-bold flex items-center gap-1.5 text-[11px] uppercase tracking-wider border-[1.5px] border-white whitespace-nowrap active:scale-95 transition-transform"
+                >
+                  <FaFilter size={11} /> Sort & Filter
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Filter Modal */}
+            {isMobileFilterOpen && (
+              <div className="fixed inset-0 z-[100] bg-gray-50 flex flex-col md:hidden animate-in slide-in-from-bottom-full duration-300">
+                <div className="bg-white p-4 flex justify-between items-center border-b shadow-sm sticky top-0 z-10">
+                  <h2 className="font-bold text-lg text-gray-900">Sort & Filter</h2>
+                  <button 
+                    onClick={() => setIsMobileFilterOpen(false)}
+                    className="p-2 bg-gray-100 rounded-full text-gray-600 hover:bg-gray-200"
+                  >
+                    <FaTimes size={18} />
+                  </button>
+                </div>
+                <div className="flex-grow overflow-y-auto p-4 pb-24">
+                  <div className="mb-6 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                     <h3 className="font-bold text-gray-900 mb-3 text-sm">Sort By</h3>
+                     <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        className="w-full bg-gray-50 border border-gray-200 px-3 py-2.5 rounded-lg text-sm text-gray-700 outline-none focus:border-blue-500"
+                      >
+                        <option value="">Recommended</option>
+                        <option value="price_asc">Price ( Low to High )</option>
+                        <option value="price_desc">Price ( High to Low )</option>
+                        <option value="rating_desc">Rating ( High to Low )</option>
+                        <option value="rating_asc">Rating ( Low to High )</option>
+                      </select>
+                  </div>
+                  <HotelFilters
+                    hotels={allHotels}
+                    isLoading={isLoading}
+                    filteredHotels={filteredHotels}
+                    onFilterChange={setActiveFilters}
+                    activeFilters={activeFilters}
+                  />
+                </div>
+                <div className="bg-white p-4 border-t sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+                  <button
+                    onClick={() => setIsMobileFilterOpen(false)}
+                    className="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl uppercase text-sm tracking-wide active:scale-95 transition-transform"
+                  >
+                    Apply & Show Results
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Main Content */}
             <div className="flex-grow">

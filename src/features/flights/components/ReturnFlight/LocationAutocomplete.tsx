@@ -25,15 +25,10 @@ export default function LocationAutocomplete({
   placeholder = 'City or Airport',
   className = '',
 }: LocationAutocompleteProps) {
-  const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<Location[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setQuery(value);
-  }, [value]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -76,21 +71,19 @@ export default function LocationAutocomplete({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
-    setQuery(newValue);
     onChange(newValue);
     fetchSuggestions(newValue);
   };
 
   const handleSelectLocation = (location: Location) => {
     const displayValue = `${location.city} (${location.code}), ${location.country}`;
-    setQuery(displayValue);
     onChange(displayValue);
     setShowSuggestions(false);
   };
 
   const handleFocus = () => {
-    if (query.length >= 2) {
-      fetchSuggestions(query);
+    if (value.length >= 2) {
+      fetchSuggestions(value);
     }
     setShowSuggestions(true);
   };
@@ -100,7 +93,7 @@ export default function LocationAutocomplete({
       <div className="relative">
         <input
           type="text"
-          value={query}
+          value={value}
           onChange={handleInputChange}
           onFocus={handleFocus}
           placeholder={placeholder}
@@ -170,7 +163,7 @@ export default function LocationAutocomplete({
                 </li>
               ))}
             </ul>
-          ) : query.length >= 2 ? (
+          ) : value.length >= 2 ? (
             <div className="p-4 text-center text-gray-500">No locations found</div>
           ) : null}
         </div>

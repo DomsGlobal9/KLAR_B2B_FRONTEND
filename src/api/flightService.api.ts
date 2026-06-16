@@ -491,3 +491,71 @@ export const searchMultiCityFilterFlights = async (
     throw error;
   }
 };
+
+export const searchOneWayFlightsPrint = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/oneway?printData=true";
+
+    if (sortBy && sortOrder) {
+      url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    const response = await apiClient.post(url, payload, {
+      responseType: 'blob'
+    });
+    return response;
+  } catch (error: any) {
+    console.error("One-way search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchReturnFlightsPrint = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/return?printData=true";
+
+    if (sortBy && sortOrder) {
+      url += `&sortTarget=both&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    console.log('With payload:', payload);
+
+    const response = await apiClient.post(url, payload, {
+      responseType: 'blob'
+    });
+    return response;
+  } catch (error: any) {
+    console.error("Return flight search failed:", error?.response || error);
+    throw error;
+  }
+};
+
+export const searchMultiCityFlightsPrint = async (
+  payload: any,
+  sortBy?: string,
+  sortOrder?: string
+) => {
+  try {
+    let url = "/search/multicity?printData=true";
+
+    if (sortBy && sortOrder) {
+      url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    }
+
+    const response = await apiClient.post(url, payload, {
+      responseType: 'blob'
+    });
+    return response;
+  } catch (error: any) {
+    console.error("Multi-city flight search failed:", error?.response || error);
+    throw error;
+  }
+};

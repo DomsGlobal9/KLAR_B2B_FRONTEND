@@ -55,6 +55,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
   const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
   const [isInternationalFlight, setIsInternationalFlight] = useState(false);
+  const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
@@ -228,6 +229,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     try {
       const response = await searchMultiCityFlights(payload.searchQuery);
       sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
+
+      if (response.data?.airlineStats) {
+        setAirlineStats(response.data.airlineStats);
+      }
 
       if (response.success && response.data) {
         if (response.data.flights && Array.isArray(response.data.flights) && response.data.flights.length > 0) {
@@ -894,7 +899,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     // Helper function to map flights while preserving searchId and id
     const mapFlightsWithSearchId = (leg: any, legIndex: number) => {
       const flightOptions = leg.flights || [];
-      
+
       // Get original flights for this leg to preserve searchId
       const originalFlights = legFlights.get(legIndex) || [];
       const originalFlightMap = new Map(
@@ -904,7 +909,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       return flightOptions.map((flight: any, idx: number) => {
         const flightId = `${flight.flightKey}-${idx}`;
         const originalFlight = originalFlightMap.get(flightId);
-        
+
         return {
           flightId: flightId,
           segmentId: flight.flightKey,
@@ -1036,22 +1041,21 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full">
-        <div className="flex gap-6">
-          <div className="w-80 flex-shrink-0">
-            <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
-              <FlightFilterSidebar
-                searchQuery={searchPayload?.searchQuery || searchPayload}
-                onFilterChange={handleFilterChange}
-                onLoadingChange={(isLoading) => {
-                  setIsLoading(isLoading);
-                }}
-                onError={(error) => {
-                  console.error('Filter error:', error);
-                }}
-                flightType="multicity"
-              />
-            </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full relative z-30">
+        <div className="flex flex-col gap-6">
+          <div className="w-full">
+            <FlightFilterSidebar
+              searchQuery={searchPayload?.searchQuery || searchPayload}
+              onFilterChange={handleFilterChange}
+              onLoadingChange={(isLoading) => {
+                setIsLoading(isLoading);
+              }}
+              onError={(error) => {
+                console.error('Filter error:', error);
+              }}
+              flightType="multicity"
+              availableAirlines={airlineStats}
+            />
           </div>
 
           <div className="flex-1 min-w-0">

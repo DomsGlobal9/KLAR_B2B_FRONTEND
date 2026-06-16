@@ -153,6 +153,7 @@ export default function FlightsContent() {
                 Your payment information is always safe with us.
               </p>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </div>
       </div>

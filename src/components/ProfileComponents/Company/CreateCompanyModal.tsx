@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Mail, Lock, User, Phone, Building2, MapPin, Briefcase, Loader2, Send, Building } from 'lucide-react';
-import { createCompany, verifyCreateCompany  } from '@/api/auth.api';
-import { CreateCompanyPayload,VerifyCreateCompanyPayload } from '@/types/auth.type';
+import { X, Mail, Lock, User, Phone, Building2, MapPin, Briefcase, Loader2, Send, Building, CreditCard } from 'lucide-react';
+import { createCompany, verifyCreateCompany } from '@/api/auth.api';
+import { CreateCompanyPayload, VerifyCreateCompanyPayload } from '@/types/auth.type';
 
 interface CreateCompanyModalProps {
     isOpen: boolean;
@@ -28,6 +28,7 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
         address: '',
         city: '',
         country: 'India',
+        limit: '',
     });
     const [otp, setOtp] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -92,6 +93,14 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
             newErrors.confirmPassword = 'Passwords do not match';
         }
 
+        // Validate limit if provided
+        if (formData.limit) {
+            const limitNum = parseFloat(formData.limit);
+            if (isNaN(limitNum) || limitNum < 0) {
+                newErrors.limit = 'Please enter a valid positive number';
+            }
+        }
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -110,11 +119,21 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                 businessEmail: formData.businessEmail,
                 businessMobile: formData.businessMobile,
                 password: formData.password,
-                gstNumber: formData.gstNumber || undefined,
-                panNumber: formData.panNumber || undefined,
                 address: formData.address,
                 city: formData.city,
                 country: formData.country,
+
+                ...(formData.gstNumber?.trim() && {
+                    gstNumber: formData.gstNumber.trim(),
+                }),
+
+                ...(formData.panNumber?.trim() && {
+                    panNumber: formData.panNumber.trim(),
+                }),
+
+                ...(formData.limit && {
+                    limit: parseFloat(formData.limit),
+                }),
             };
 
             const response = await createCompany(payload);
@@ -153,12 +172,22 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                 businessEmail: formData.businessEmail,
                 businessMobile: formData.businessMobile,
                 password: formData.password,
-                gstNumber: formData.gstNumber || undefined,
-                panNumber: formData.panNumber || undefined,
                 address: formData.address,
                 city: formData.city,
                 country: formData.country,
                 otp: otp.trim(),
+
+                ...(formData.gstNumber && {
+                    gstNumber: formData.gstNumber,
+                }),
+
+                ...(formData.panNumber && {
+                    panNumber: formData.panNumber,
+                }),
+
+                ...(formData.limit && {
+                    limit: parseFloat(formData.limit),
+                }),
             };
 
             const response = await verifyCreateCompany(payload);
@@ -196,6 +225,7 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
             address: '',
             city: '',
             country: 'India',
+            limit: '',
         });
         setOtp('');
         setErrors({});
@@ -260,8 +290,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="Enter business name"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessName
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -283,8 +313,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="e.g., IT Services, Retail, Manufacturing"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessType
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -307,8 +337,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                         onChange={handleChange}
                                         placeholder="Full name of contact person"
                                         className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.contactPerson
-                                                ? 'border-red-400 focus:border-red-400'
-                                                : 'border-gray-200 focus:border-[#FF5A5F]'
+                                            ? 'border-red-400 focus:border-red-400'
+                                            : 'border-gray-200 focus:border-[#FF5A5F]'
                                             }`}
                                     />
                                 </div>
@@ -331,8 +361,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="company@example.com"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessEmail
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -354,8 +384,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="9876543210"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessMobile
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -406,8 +436,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                     rows={2}
                                     placeholder="Full address"
                                     className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 resize-none ${errors.address
-                                            ? 'border-red-400 focus:border-red-400'
-                                            : 'border-gray-200 focus:border-[#FF5A5F]'
+                                        ? 'border-red-400 focus:border-red-400'
+                                        : 'border-gray-200 focus:border-[#FF5A5F]'
                                         }`}
                                 />
                                 {errors.address && (
@@ -429,8 +459,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="City"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.city
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -450,14 +480,44 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                         onChange={handleChange}
                                         placeholder="Country"
                                         className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.country
-                                                ? 'border-red-400 focus:border-red-400'
-                                                : 'border-gray-200 focus:border-[#FF5A5F]'
+                                            ? 'border-red-400 focus:border-red-400'
+                                            : 'border-gray-200 focus:border-[#FF5A5F]'
                                             }`}
                                     />
                                     {errors.country && (
                                         <p className="text-xs text-red-500 mt-1">{errors.country}</p>
                                     )}
                                 </div>
+                            </div>
+
+                            {/* Add Limit Field */}
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                                    Credit/Wallet Limit (Optional)
+                                </label>
+                                <div className="relative">
+                                    <CreditCard size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="number"
+                                        name="limit"
+                                        value={formData.limit}
+                                        onChange={handleChange}
+                                        onWheel={(e) => e.currentTarget.blur()}
+                                        placeholder="Enter credit limit in INR"
+                                        min="0"
+                                        step="1000"
+                                        className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.limit
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
+                                            }`}
+                                    />
+                                </div>
+                                <p className="text-xs text-gray-400 mt-1">
+                                    Set a credit limit for this sub-company. Leave empty for no limit.
+                                </p>
+                                {errors.limit && (
+                                    <p className="text-xs text-red-500 mt-1">{errors.limit}</p>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -474,8 +534,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="Create a password"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.password
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -497,8 +557,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                             onChange={handleChange}
                                             placeholder="Confirm password"
                                             className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.confirmPassword
-                                                    ? 'border-red-400 focus:border-red-400'
-                                                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                                                ? 'border-red-400 focus:border-red-400'
+                                                : 'border-gray-200 focus:border-[#FF5A5F]'
                                                 }`}
                                         />
                                     </div>
@@ -529,8 +589,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                                     }}
                                     placeholder="Enter 6-digit OTP"
                                     className={`w-full px-4 py-3 text-center text-2xl tracking-widest bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.otp
-                                            ? 'border-red-400'
-                                            : 'border-gray-200 focus:border-[#FF5A5F]'
+                                        ? 'border-red-400'
+                                        : 'border-gray-200 focus:border-[#FF5A5F]'
                                         }`}
                                     maxLength={6}
                                 />
