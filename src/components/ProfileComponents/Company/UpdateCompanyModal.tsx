@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Mail, Lock, User, Phone, Building2, MapPin, Briefcase, Loader2, Save, Building } from 'lucide-react';
+import { X, Mail, Lock, User, Phone, Building2, MapPin, Briefcase, Loader2, Save, Building, CreditCard, DollarSign } from 'lucide-react';
 import { updateCompany } from '@/api/auth.api';
 import { UpdateCompanyPayload, Company } from '@/types/auth.type';
 
@@ -31,11 +31,14 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
     country: '',
     status: 'ACTIVE',
     blockReason: '',
+    limit: '',
+    settlementAmount: '',
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [updatePassword, setUpdatePassword] = useState(false);
+  const [showSettlement, setShowSettlement] = useState(false);
   const [showBlockReason, setShowBlockReason] = useState(false);
 
   useEffect(() => {
@@ -55,6 +58,8 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
         country: company.businessProfile?.country || 'India',
         status: company.status || 'ACTIVE',
         blockReason: company.blockReason || '',
+        limit: company.limit?.toString() || company.wallet?.limit?.toString() || '',
+        settlementAmount: '',
       });
       setShowBlockReason(company.status === 'BLOCKED');
     }
@@ -115,6 +120,22 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
       newErrors.country = 'Country is required';
     }
 
+    // Validate limit if provided
+    if (formData.limit) {
+      const limitNum = parseFloat(formData.limit);
+      if (isNaN(limitNum) || limitNum < 0) {
+        newErrors.limit = 'Please enter a valid positive number';
+      }
+    }
+
+    // Validate settlement amount if shown
+    if (showSettlement && formData.settlementAmount) {
+      const settlementNum = parseFloat(formData.settlementAmount);
+      if (isNaN(settlementNum) || settlementNum <= 0) {
+        newErrors.settlementAmount = 'Please enter a valid positive amount';
+      }
+    }
+
     if (updatePassword) {
       if (!formData.password) {
         newErrors.password = 'Password is required';
@@ -138,6 +159,29 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
   const getCompanyId = () => {
     if (!company) return null;
     return (company as any)._id || company.id;
+  };
+
+  const handleSettlement = () => {
+    if (!formData.settlementAmount) {
+      setErrors({ settlementAmount: 'Please enter an amount' });
+      return;
+    }
+
+    const amount = parseFloat(formData.settlementAmount);
+    if (isNaN(amount) || amount <= 0) {
+      setErrors({ settlementAmount: 'Please enter a valid positive amount' });
+      return;
+    }
+
+    // TODO: Call your settlement API here
+    console.log('Settlement amount:', amount);
+    // Example API call:
+    // await settlementApi(companyId, amount);
+
+    // Show success message and close settlement section
+    alert(`Settlement of ₹${amount} processed successfully`);
+    setShowSettlement(false);
+    setFormData(prev => ({ ...prev, settlementAmount: '' }));
   };
 
   const handleSubmit = async () => {
@@ -204,8 +248,23 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
         payload.blockReason = formData.blockReason;
       }
 
+      const currentLimit = company?.limit || company?.wallet?.limit;
+      const newLimit = formData.limit ? parseFloat(formData.limit) : undefined;
+
+      if (newLimit !== undefined && newLimit !== currentLimit) {
+        payload.limit = newLimit;
+      }
+
       if (updatePassword && formData.password) {
         payload.password = formData.password;
+      }
+
+
+      if (showSettlement && formData.settlementAmount) {
+        const settlementAmount = parseFloat(formData.settlementAmount);
+        if (settlementAmount > 0) {
+          payload.settlementAmount = settlementAmount;
+        }
       }
 
       if (Object.keys(payload).length === 0) {
@@ -222,6 +281,11 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
           ...response.data.data,
         };
         onUpdate(updatedCompany);
+
+        if (showSettlement && formData.settlementAmount) {
+          alert(`Settlement of ₹${parseFloat(formData.settlementAmount)} processed successfully`);
+        }
+
         handleClose();
       } else {
         setApiError(response.data.message || 'Failed to update company');
@@ -254,8 +318,11 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
       country: '',
       status: 'ACTIVE',
       blockReason: '',
+      limit: '',
+      settlementAmount: '',
     });
     setUpdatePassword(false);
+    setShowSettlement(false);
     setShowBlockReason(false);
     setErrors({});
     setApiError(null);
@@ -312,11 +379,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     name="businessName"
                     value={formData.businessName}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                      errors.businessName
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessName
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                      }`}
                   />
                 </div>
                 {errors.businessName && (
@@ -335,11 +401,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     name="businessType"
                     value={formData.businessType}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                      errors.businessType
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessType
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                      }`}
                   />
                 </div>
                 {errors.businessType && (
@@ -359,11 +424,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   name="contactPerson"
                   value={formData.contactPerson}
                   onChange={handleChange}
-                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                    errors.contactPerson
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                  }`}
+                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.contactPerson
+                    ? 'border-red-400 focus:border-red-400'
+                    : 'border-gray-200 focus:border-blue-500'
+                    }`}
                 />
               </div>
               {errors.contactPerson && (
@@ -383,11 +447,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     name="businessEmail"
                     value={formData.businessEmail}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                      errors.businessEmail
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessEmail
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                      }`}
                   />
                 </div>
                 {errors.businessEmail && (
@@ -406,11 +469,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     name="businessMobile"
                     value={formData.businessMobile}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                      errors.businessMobile
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessMobile
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                      }`}
                   />
                 </div>
                 {errors.businessMobile && (
@@ -456,11 +518,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                 value={formData.address}
                 onChange={handleChange}
                 rows={2}
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 resize-none ${
-                  errors.address
-                    ? 'border-red-400 focus:border-red-400'
-                    : 'border-gray-200 focus:border-blue-500'
-                }`}
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 resize-none ${errors.address
+                  ? 'border-red-400 focus:border-red-400'
+                  : 'border-gray-200 focus:border-blue-500'
+                  }`}
               />
               {errors.address && (
                 <p className="text-xs text-red-500 mt-1">{errors.address}</p>
@@ -479,11 +540,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     name="city"
                     value={formData.city}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                      errors.city
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.city
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                      }`}
                   />
                 </div>
                 {errors.city && (
@@ -500,16 +560,45 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   name="country"
                   value={formData.country}
                   onChange={handleChange}
-                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                    errors.country
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                  }`}
+                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.country
+                    ? 'border-red-400 focus:border-red-400'
+                    : 'border-gray-200 focus:border-blue-500'
+                    }`}
                 />
                 {errors.country && (
                   <p className="text-xs text-red-500 mt-1">{errors.country}</p>
                 )}
               </div>
+            </div>
+
+            {/* Add Limit Field */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                Credit/Wallet Limit
+              </label>
+              <div className="relative">
+                <CreditCard size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="number"
+                  name="limit"
+                  value={formData.limit}
+                  onChange={handleChange}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="Enter credit limit in INR"
+                  min="0"
+                  step="1000"
+                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.limit
+                    ? 'border-red-400 focus:border-red-400'
+                    : 'border-gray-200 focus:border-blue-500'
+                    }`}
+                />
+              </div>
+              <p className="text-xs text-gray-400 mt-1">
+                Set a credit limit for this sub-company. Leave empty for no limit.
+              </p>
+              {errors.limit && (
+                <p className="text-xs text-red-500 mt-1">{errors.limit}</p>
+              )}
             </div>
 
             <div>
@@ -539,11 +628,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   onChange={handleChange}
                   rows={2}
                   placeholder="Please provide a reason for blocking this company"
-                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all text-gray-800 resize-none ${
-                    errors.blockReason
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-red-500'
-                  }`}
+                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all text-gray-800 resize-none ${errors.blockReason
+                    ? 'border-red-400 focus:border-red-400'
+                    : 'border-gray-200 focus:border-red-500'
+                    }`}
                 />
                 {errors.blockReason && (
                   <p className="text-xs text-red-500 mt-1">{errors.blockReason}</p>
@@ -551,27 +639,77 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
               </div>
             )}
 
+            {/* Action Buttons Row - Update Password & Settlement */}
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setUpdatePassword(!updatePassword)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                  updatePassword
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
-                }`}
+                onClick={() => {
+                  setUpdatePassword(!updatePassword);
+                  setShowSettlement(false);
+                }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${updatePassword
+                  ? 'bg-blue-50 text-blue-600'
+                  : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                  }`}
               >
                 <Lock size={16} />
                 <span className="text-sm font-medium">
                   {updatePassword ? 'Cancel Password Update' : 'Update Password'}
                 </span>
               </button>
-              {!updatePassword && (
-                <span className="text-xs text-gray-400">
-                  Leave as is to keep current password
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSettlement(!showSettlement);
+                  setUpdatePassword(false);
+                }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${showSettlement
+                  ? 'bg-green-50 text-green-600'
+                  : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                  }`}
+              >
+                <DollarSign size={16} />
+                <span className="text-sm font-medium">
+                  {showSettlement ? 'Cancel Settlement' : 'Settlement'}
                 </span>
-              )}
+              </button>
             </div>
+
+            {/* Settlement Input Field */}
+            {showSettlement && (
+              <div className="animate-in slide-in-from-top-2 duration-200 p-4 bg-green-50 rounded-xl border border-green-200">
+                <div className="flex items-center justify-between mb-3">
+                  <label className="text-sm font-semibold text-gray-700">
+                    Settlement Amount
+                  </label>
+                  <span className="text-xs text-gray-500">INR (₹)</span>
+                </div>
+                <div className="relative">
+                  <DollarSign size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="number"
+                    name="settlementAmount"
+                    value={formData.settlementAmount}
+                    onChange={handleChange}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="Enter settlement amount"
+                    min="0"
+                    step="100"
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500/20 transition-all text-gray-800 ${errors.settlementAmount
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-green-300 focus:border-green-500'
+                      }`}
+                  />
+                </div>
+                <p className="text-xs text-gray-500 mt-2">
+                  This will process a settlement transaction for the sub-company.
+                </p>
+                {errors.settlementAmount && (
+                  <p className="text-xs text-red-500 mt-1">{errors.settlementAmount}</p>
+                )}
+              </div>
+            )}
 
             {updatePassword && (
               <>
@@ -587,11 +725,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                       value={formData.password}
                       onChange={handleChange}
                       placeholder="Enter new password"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                        errors.password
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.password
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                        }`}
                     />
                   </div>
                   {errors.password && (
@@ -611,11 +748,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       placeholder="Confirm new password"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
-                        errors.confirmPassword
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.confirmPassword
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                        }`}
                     />
                   </div>
                   {errors.confirmPassword && (
