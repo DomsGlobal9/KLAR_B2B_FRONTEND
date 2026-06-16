@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
 import BackGroundImage from '../../../public/images/LandingPage.png';
+import LuxuryFeatures from '@/features/flights/components/LuxuryFeatures';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -187,6 +188,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                 >
                   Handpicked luxury travel experiences crafted around you
                 </p>
+              </div>
+              <div className="mt-8 pb-5 pt-5 mb-8">
+                <LuxuryFeatures />
               </div>
 
               <DashboardSearchCard

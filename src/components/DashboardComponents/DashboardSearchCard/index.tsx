@@ -27,16 +27,12 @@ export default function DashboardSearchCard({
 }: DashboardSearchCardProps) {
   return (
     <div
-      className="relative z-20 mx-auto w-full flex flex-col backdrop-blur-md md:max-w-5xl"
+      className="relative z-20 mx-auto w-full max-w-[1100px] flex flex-col backdrop-blur-md p-4 md:p-[18px] gap-4 md:gap-[24px]"
       style={{
-        minHeight: '357px',
-        maxWidth: '991px', // Increased from 791px to 991px
-        width: '100%',
+        minHeight: '150px',
         borderRadius: '19.18px',
         borderWidth: '0.8px',
-        padding: '18px',
-        gap: '24px',
-        background: '#FFFFFF26',
+        background: '#FFFFFF',
         borderTop: '0.8px solid #FFFFFF4D',
         borderColor: 'rgba(255,255,255,0.2)',
         boxShadow: '0px 15.99px 47.96px 0px #0000004D',
@@ -44,8 +40,10 @@ export default function DashboardSearchCard({
         transition: 'transform 0.3s ease-in-out',
       }}
     >
-      {/* Tab bar - combining both responsive designs */}
-      <div className="flex items-center justify-center flex-wrap gap-3 md:gap-3 overflow-x-auto md:overflow-visible no-scrollbar thin-scrollbar">
+      {/* Tab bar */}
+      <div
+        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar pb-1 bg-[#FAF5F5] border border-[#D4AF37] rounded-xl p-2 gap-3 md:gap-[60px]"
+      >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           const Icon = tab.icon;
@@ -53,13 +51,13 @@ export default function DashboardSearchCard({
             <button
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                  ? 'bg-white text-blue-600 shadow-md transform scale-105'
-                  : 'bg-transparent text-white border border-white/40 hover:bg-white/10 hover:border-white/60'
+              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
+                  ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
+                  : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
                 }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-blue-600' : 'text-white/80'}`} />
-              {tab.label}
+              <Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isActive ? 'text-white' : 'text-black'}`} />
+              <span>{tab.label}</span>
             </button>
           );
         })}
