@@ -1,530 +1,158 @@
-import { Bell, Plane, MapPin, Tag, Star, Heart } from 'lucide-react';
+import { Bell, Plane, MapPin, Tag, Star, Heart, Award, Headphones, CreditCard, Shield } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
+import Calender from '../../../../public/logo/Calender.png';
+import Headset from '../../../../public/logo/HeadSet.png';
+import Lock from '../../../../public/logo/Lock.png';
+import Pentagon2 from '../../../../public/logo/Pentagon2.png';
+
 
 export default function FlightsContent() {
   return (
     <div className="bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-5 gap-4 mb-12">
-          <div className="bg-gradient-to-br from-pink-50 to-white p-4 rounded-xl border border-pink-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Bell className="w-8 h-8 text-pink-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Price Drop Alert</div>
-            <div className="text-xs text-gray-500 mt-1">Never miss a great deal</div>
-          </div>
-          <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-xl border border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Tag className="w-8 h-8 text-purple-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Bundle of Saver</div>
-            <div className="text-xs text-gray-500 mt-1">Save up to 40% with a flight + hotel</div>
-          </div>
-          <div className="bg-gradient-to-br from-blue-50 to-white p-4 rounded-xl border border-blue-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Star className="w-8 h-8 text-blue-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Best Deal</div>
-            <div className="text-xs text-gray-500 mt-1">Get the lowest prices ever seen</div>
-          </div>
-          <div className="bg-gradient-to-br from-red-50 to-white p-4 rounded-xl border border-red-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <MapPin className="w-8 h-8 text-red-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Smart Travel</div>
-            <div className="text-xs text-gray-500 mt-1">Seamless planning, easy going</div>
-          </div>
-          <div className="bg-gradient-to-br from-orange-50 to-white p-4 rounded-xl border border-orange-200 hover:shadow-lg transition-shadow cursor-pointer">
-            <Plane className="w-8 h-8 text-orange-500 mb-2" />
-            <div className="text-sm font-semibold text-gray-900">Smooth Journeys</div>
-            <div className="text-xs text-gray-500 mt-1">Effortless travel end to end</div>
-          </div>
-        </div>
+      {/* Curated Collection Section */}
+      <div className="text-center mt-16 mb-8">
 
-        <div className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Recent searches</h2>
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-              Clear all
-            </button>
-          </div>
-          <div className="grid grid-cols-3 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gradient-to-br from-orange-400 to-pink-500 relative">
-                <img
-                  src="https://images.pexels.com/photos/1603650/pexels-photo-1603650.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="India Gate"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 bg-white">
-                <div className="font-semibold text-gray-900 mb-2">Delhi to Mumbai</div>
-                <div className="text-sm text-gray-600">April 7, Economy • 2 Pass</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gradient-to-br from-blue-400 to-cyan-500 relative">
-                <img
-                  src="https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="Dubai"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 bg-white">
-                <div className="font-semibold text-gray-900 mb-2">Mumbai to Dubai</div>
-                <div className="text-sm text-gray-600">April 14, Economy • 2 Pass</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gradient-to-br from-green-400 to-emerald-500 relative">
-                <img
-                  src="https://images.pexels.com/photos/2041556/pexels-photo-2041556.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="Singapore"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 bg-white">
-                <div className="font-semibold text-gray-900 mb-2">Bangalore to Singapore</div>
-                <div className="text-sm text-gray-600">April 5, Economy • 2 Pass</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Trending Flights</h2>
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-              View All
-            </button>
-          </div>
-          <div className="grid grid-cols-4 gap-4">
-            <div className="bg-gradient-to-br from-red-600 to-red-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3">
-                <Heart className="w-5 h-5 text-white" />
-              </div>
-              <div className="mb-2">
-                <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
-                  POPULAR
-                </span>
-              </div>
-              <div className="mb-3">
-                <div className="text-sm opacity-90">Delhi to Bangalore</div>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xs">₹</span>
-                <span className="text-3xl font-bold">2,400</span>
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3">
-                <Heart className="w-5 h-5 text-white" />
-              </div>
-              <div className="mb-2">
-                <span className="bg-purple-500 text-white text-xs px-2 py-1 rounded-full">
-                  POPULAR
-                </span>
-              </div>
-              <div className="mb-3">
-                <div className="text-sm opacity-90">Chennai to Bangalore</div>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xs">₹</span>
-                <span className="text-3xl font-bold">2,200</span>
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3">
-                <Heart className="w-5 h-5 text-white" />
-              </div>
-              <div className="mb-2">
-                <span className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
-                  POPULAR
-                </span>
-              </div>
-              <div className="mb-3">
-                <div className="text-sm opacity-90">Delhi to Kochi</div>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xs">₹</span>
-                <span className="text-3xl font-bold">2,800</span>
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-pink-600 to-pink-800 rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3">
-                <Heart className="w-5 h-5 text-white" />
-              </div>
-              <div className="mb-2">
-                <span className="bg-pink-500 text-white text-xs px-2 py-1 rounded-full">SALE</span>
-              </div>
-              <div className="mb-3">
-                <div className="text-sm opacity-90">Bangalore to Hyderabad</div>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xs">₹</span>
-                <span className="text-3xl font-bold">2,100</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">Choose Your Space</h2>
-          <div className="grid grid-cols-6 gap-4">
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=400"
-                alt="Resorts"
-                className="w-full h-32 object-cover"
-              />
-              <div className="p-3 bg-white text-center">
-                <div className="font-semibold text-gray-900">Resorts</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/1732414/pexels-photo-1732414.jpeg?auto=compress&cs=tinysrgb&w=400"
-                alt="Villas"
-                className="w-full h-32 object-cover"
-              />
-              <div className="p-3 bg-white text-center">
-                <div className="font-semibold text-gray-900">Villas</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=400"
-                alt="Apartments"
-                className="w-full h-32 object-cover"
-              />
-              <div className="p-3 bg-white text-center">
-                <div className="font-semibold text-gray-900">Apartments</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/1268871/pexels-photo-1268871.jpeg?auto=compress&cs=tinysrgb&w=400"
-                alt="Cabins"
-                className="w-full h-32 object-cover"
-              />
-              <div className="p-3 bg-white text-center">
-                <div className="font-semibold text-gray-900">Cabins</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/994605/pexels-photo-994605.jpeg?auto=compress&cs=tinysrgb&w=400"
-                alt="Beachfront"
-                className="w-full h-32 object-cover"
-              />
-              <div className="p-3 bg-white text-center">
-                <div className="font-semibold text-gray-900">Beachfront</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/338504/pexels-photo-338504.jpeg?auto=compress&cs=tinysrgb&w=400"
-                alt="Luxury"
-                className="w-full h-32 object-cover"
-              />
-              <div className="p-3 bg-white text-center">
-                <div className="font-semibold text-gray-900">Luxury</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-12 bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl overflow-hidden relative">
+        <div className="flex justify-center mb-4">
           <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-30"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#1A1F4D] bg-transparent"
             style={{
-              backgroundImage:
-                'url(https://images.pexels.com/photos/46148/aircraft-jet-landing-cloud-46148.jpeg?auto=compress&cs=tinysrgb&w=1200)',
+              background: 'radial-gradient(50% 100% at 50% 50%, rgba(255, 255, 255, 0.217) 0%, rgba(212, 175, 55, 0.175) 100%)'
             }}
-          />
-          <div className="relative z-10 p-12">
-            <div className="max-w-2xl">
-              <div className="inline-block bg-red-600 text-white text-xs px-3 py-1 rounded-full mb-4">
-                LIMITED TIME OFFER
-              </div>
-              <h2 className="text-4xl font-bold mb-4 text-white">Fly To Australia</h2>
-              <p className="text-white/90 mb-6 text-lg">
-                Enjoy exclusive flight deals that combine the best deals with a relaxing atmosphere.
-              </p>
-              <button className="bg-white text-blue-700 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
-                Book Now
-              </button>
-            </div>
+          >
+            <img
+              src="/logo/Flight.png"
+              alt="Flight"
+              className="w-5 h-5 object-contain"
+            />
+            <span className="text-[#1A1F4D] text-md font-semibold tracking-wider">FLIGHT BOOKINGS</span>
           </div>
         </div>
 
-        <div className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Explore Travel Styles</h2>
-              <p className="text-gray-600 text-sm">Let us make your travel planning hassle free</p>
-            </div>
-            <div className="flex gap-4">
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
-                Beach
-              </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
-                Culture
-              </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
-                Family
-              </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
-                Wellness
-              </button>
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-900">
-                Adventure
-              </button>
-            </div>
-          </div>
-          <div className="grid grid-cols-4 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3 z-10 flex gap-2">
-                <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
-                  <Heart className="w-4 h-4 text-gray-700" />
-                </button>
-              </div>
-              <img
-                src="https://images.pexels.com/photos/3250613/pexels-photo-3250613.jpeg?auto=compress&cs=tinysrgb&w=600"
-                alt="Maldives"
-                className="w-full h-56 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Maldives</div>
-                <div className="text-sm text-gray-600 mb-2">4 Nights • Flight • Hotel</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-lg font-bold text-gray-900">From ₹25000</div>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3 z-10 flex gap-2">
-                <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
-                  <Heart className="w-4 h-4 text-gray-700" />
-                </button>
-              </div>
-              <img
-                src="https://images.pexels.com/photos/2166559/pexels-photo-2166559.jpeg?auto=compress&cs=tinysrgb&w=600"
-                alt="Bali"
-                className="w-full h-56 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Bali</div>
-                <div className="text-sm text-gray-600 mb-2">5 Nights • Flight • Hotel</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-lg font-bold text-gray-900">From ₹33000</div>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3 z-10 flex gap-2">
-                <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
-                  <Heart className="w-4 h-4 text-gray-700" />
-                </button>
-              </div>
-              <img
-                src="https://images.pexels.com/photos/164336/pexels-photo-164336.jpeg?auto=compress&cs=tinysrgb&w=600"
-                alt="Greece"
-                className="w-full h-56 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Greece</div>
-                <div className="text-sm text-gray-600 mb-2">6 Nights • Flight • Hotel</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-lg font-bold text-gray-900">From ₹75000</div>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer relative">
-              <div className="absolute top-3 right-3 z-10 flex gap-2">
-                <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
-                  <Heart className="w-4 h-4 text-gray-700" />
-                </button>
-              </div>
-              <img
-                src="https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=600"
-                alt="Paris"
-                className="w-full h-56 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Paris</div>
-                <div className="text-sm text-gray-600 mb-2">4 Nights • Flight • Hotel</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-lg font-bold text-gray-900">From ₹86500</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <h3
+          className="text-center mb-3"
+          style={{
+            fontFamily: "'Playfair Display', serif",
+            fontWeight: 600,
+            fontStyle: 'normal',
+            fontSize: '36px',
+            lineHeight: '60px',
+            letterSpacing: '-1px',
+            textAlign: 'center',
+            color: '#1A1F4D'
+          }}
+        >
+          BOOK YOUR FLIGHTS
+        </h3>
+        <p
+          className="text-center mb-6"
+          style={{
+            fontFamily: "'Inter', sans-serif",
+            fontWeight: 400,
+            fontSize: '20px',
+            lineHeight: '24px',
+            color: '#45556C'
+          }}
+        >
+          Choose your trip. Find the best flights and experience the journey in comfort
+        </p>
 
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">Popular Bundles</h2>
-          <div className="grid grid-cols-3 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gray-800 relative">
-                <img
-                  src="https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=600"
-                  alt="London"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute bottom-3 left-3 bg-gray-900/80 backdrop-blur-sm px-3 py-1 rounded-lg">
-                  <span className="text-white text-sm font-semibold">Business Verified</span>
-                </div>
-              </div>
-              <div className="p-5 bg-white">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <div className="font-bold text-lg text-gray-900 mb-1">London Corporate</div>
-                    <div className="text-sm text-gray-600">5 Nights • Business Class • 5 Star</div>
-                  </div>
-                  <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-semibold">
-                    +50.00%
-                  </span>
-                </div>
-                <div className="text-sm text-gray-600 mb-3">British Airways • 4 Travelers</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-2xl font-bold text-gray-900">₹42000</div>
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
-                    View Details
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gray-800 relative">
-                <img
-                  src="https://images.pexels.com/photos/1024967/pexels-photo-1024967.jpeg?auto=compress&cs=tinysrgb&w=600"
-                  alt="Paris"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute bottom-3 left-3 bg-gray-900/80 backdrop-blur-sm px-3 py-1 rounded-lg">
-                  <span className="text-white text-sm font-semibold">Romantic Getaway</span>
-                </div>
-              </div>
-              <div className="p-5 bg-white">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <div className="font-bold text-lg text-gray-900 mb-1">Paris for Two</div>
-                    <div className="text-sm text-gray-600">6 Nights • Economy • 4 Star</div>
-                  </div>
-                  <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-semibold">
-                    +80.00%
-                  </span>
-                </div>
-                <div className="text-sm text-gray-600 mb-3">Air France • 2 Travelers</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-2xl font-bold text-gray-900">₹72000</div>
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
-                    View Details
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <div className="h-48 bg-gray-800 relative">
-                <img
-                  src="https://images.pexels.com/photos/1697912/pexels-photo-1697912.jpeg?auto=compress&cs=tinysrgb&w=600"
-                  alt="Manali"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute bottom-3 left-3 bg-gray-900/80 backdrop-blur-sm px-3 py-1 rounded-lg">
-                  <span className="text-white text-sm font-semibold">Hill Station Romance</span>
-                </div>
-              </div>
-              <div className="p-5 bg-white">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <div className="font-bold text-lg text-gray-900 mb-1">Manali Hills</div>
-                    <div className="text-sm text-gray-600">4 Nights • Economy • 3 Star</div>
-                  </div>
-                  <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-semibold">
-                    +50.00%
-                  </span>
-                </div>
-                <div className="text-sm text-gray-600 mb-3">IndiGo • 2 Travelers</div>
-                <div className="flex justify-between items-center">
-                  <div className="text-2xl font-bold text-gray-900">₹76000</div>
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
-                    View Details
-                  </button>
-                </div>
-              </div>
-            </div>
+        <div className="flex items-center justify-center gap-4 mb-10">
+          <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
+          <div className="flex flex-col items-center gap-0">
+            <Star className="w-4 h-4" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
+            <Star className="w-2.5 h-2.5" style={{ color: '#D4AF37', fill: '#D4AF37' }} />
           </div>
-        </div>
-
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">Stay Somewhere Unique</h2>
-          <div className="grid grid-cols-4 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=500"
-                alt="Glass Villa"
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Glass Villa</div>
-                <div className="text-sm text-gray-600 mb-3">London</div>
-                <div className="text-xl font-bold text-gray-900">₹33000</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/1268871/pexels-photo-1268871.jpeg?auto=compress&cs=tinysrgb&w=500"
-                alt="Treehouse"
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Treehouse</div>
-                <div className="text-sm text-gray-600 mb-3">Kerala</div>
-                <div className="text-xl font-bold text-gray-900">₹37000</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/189296/pexels-photo-189296.jpeg?auto=compress&cs=tinysrgb&w=500"
-                alt="Water Villa"
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Water Villa</div>
-                <div className="text-sm text-gray-600 mb-3">Maldives</div>
-                <div className="text-xl font-bold text-gray-900">₹82000</div>
-              </div>
-            </div>
-            <div className="rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer">
-              <img
-                src="https://images.pexels.com/photos/262047/pexels-photo-262047.jpeg?auto=compress&cs=tinysrgb&w=500"
-                alt="Cave Hotel"
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4 bg-white">
-                <div className="font-bold text-lg text-gray-900 mb-1">Cave Hotel</div>
-                <div className="text-sm text-gray-600 mb-3">Turkey</div>
-                <div className="text-xl font-bold text-gray-900">₹37000</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-12">
-          <div className="grid grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                Start your journey by one click, explore beautiful world!
-              </h2>
-              <p className="text-gray-700 mb-6">
-                Use our tools and you can find the best travel insurance, there are also a number of
-                different tour packages and attractive offers.
-              </p>
-            </div>
-            <div className="flex justify-end">
-              <img
-                src="https://images.pexels.com/photos/1371360/pexels-photo-1371360.jpeg?auto=compress&cs=tinysrgb&w=600"
-                alt="Travel"
-                className="w-full max-w-md rounded-2xl shadow-2xl"
-              />
-            </div>
-          </div>
+          <div className="h-px w-16" style={{ background: '#D4AF37' }}></div>
         </div>
       </div>
+<div className="max-w-7xl mx-auto px-4 pb-16">
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 max-w-3xl mx-auto">
+    {/* Best Price Guarantee */}
+    <div className="rounded-xl p-4 text-left hover:shadow-lg transition-shadow duration-300 flex items-start gap-4">
+      <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#DBEAFE' }}>
+        <img src={Pentagon2} alt="Best Price" className="w-5 h-5 object-contain" />
+      </div>
+      <div>
+        <h4
+          className="text-[#1A1F4D] font-semibold text-base mb-1"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Best Price Guarantee
+        </h4>
+        <p
+          className="text-[#45556C] text-sm"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Get the best rates for your next journey.
+        </p>
+      </div>
+    </div>
+
+    {/* 24/7 Support */}
+    <div className="rounded-xl p-4 text-left hover:shadow-lg transition-shadow duration-300 flex items-start gap-4">
+      <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#FEF9C3' }}>
+        <img src={Calender} alt="24/7 Support" className="w-5 h-5 object-contain" />
+      </div>
+      <div>
+        <h4
+          className="text-[#1A1F4D] font-semibold text-base mb-1"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          24/7 Support
+        </h4>
+        <p
+          className="text-[#45556C] text-sm"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Round-the-clock assistance for your travel.
+        </p>
+      </div>
+    </div>
+
+    {/* Flexible Booking */}
+    <div className="rounded-xl p-4 text-left hover:shadow-lg transition-shadow duration-300 flex items-start gap-4">
+      <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#DCFCE7' }}>
+        <img src={Headset} alt="Flexible Booking" className="w-5 h-5 object-contain" />
+      </div>
+      <div>
+        <h4
+          className="text-[#1A1F4D] font-semibold text-base mb-1"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Flexible Booking
+        </h4>
+        <p
+          className="text-[#45556C] text-sm"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Change or cancel with flexible options.
+        </p>
+      </div>
+    </div>
+
+    {/* Secure Payments */}
+    <div className="rounded-xl p-4 text-left hover:shadow-lg transition-shadow duration-300 flex items-start gap-4">
+      <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#FEE2E2' }}>
+        <img src={Lock} alt="Secure Payments" className="w-5 h-5 object-contain" />
+      </div>
+      <div>
+        <h4
+          className="text-[#1A1F4D] font-semibold text-base mb-1"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Secure Payments
+        </h4>
+        <p
+          className="text-[#45556C] text-sm"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          Your payment information is always safe with us.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
       <Footer />
     </div>
   );
