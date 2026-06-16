@@ -51,7 +51,8 @@ export default function HotelSearchSection() {
         };
 
         const apiParams: any = {
-            destination: hotelLocation,
+            destination: hotelId || hotelLocation,   // send TJ ID directly when hotel selected
+            hotelId: hotelId || undefined,
             destinationCode: hotelDestCode,
             checkin: checkIn,
             checkout: checkOut,

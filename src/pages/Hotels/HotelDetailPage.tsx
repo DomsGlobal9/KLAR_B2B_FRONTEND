@@ -605,7 +605,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         )}
 
         {allImages.length > 1 && (
-          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
+          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-100 md:opacity-0 md:group-hover/room:opacity-100 transition-opacity z-20">
             <button
               onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(prev => (prev - 1 + maxImages) % maxImages); }}
               className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"

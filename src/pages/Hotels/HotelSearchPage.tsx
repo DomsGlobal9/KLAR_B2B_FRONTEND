@@ -167,7 +167,8 @@ const HotelSearchPage = () => {
         return;
       }
       const apiParams = {
-        destination: params.location,
+        destination: params.hotelId || params.location,
+        hotelId: params.hotelId,
         destinationCode: params.destinationCode,
         checkin: params.checkIn,
         checkout: params.checkOut,
@@ -232,7 +233,8 @@ const HotelSearchPage = () => {
 
     try {
       const apiParams = {
-        destination: searchParams.location,
+        destination: searchParams.hotelId || searchParams.location,
+        hotelId: searchParams.hotelId,
         destinationCode: searchParams.destinationCode,
         checkin: searchParams.checkIn,
         checkout: searchParams.checkOut,
