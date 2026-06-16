@@ -1682,33 +1682,41 @@ const HotelDetailPage: React.FC = () => {
 
         if (rates.length > 0) {
           rates.forEach((rate: any) => {
+            // ── Price resolution: TJ uses rate.pricing.totalPrice, RG uses rate.price ─────
+            const pricingObj = rate.pricing || null; // Present for TJ; null for RG
+
+            // Total price (gross, what customer pays)
+            const totalPrice = pricingObj
+              ? (pricingObj.totalPrice ?? 0)          // TJ: totalPrice includes everything
+              : (rate.price || rate.net || rate.rate || rate.totalPrice || 0);
+
+            // Base/net price (room cost before taxes) — per-night denominator
+            const baseNetPrice = pricingObj
+              ? (pricingObj.basePrice ?? pricingObj.totalPrice ?? 0)   // TJ: basePrice is pre-tax
+              : (rate.netPrice || rate.net || rate.rate || 0);          // RG: net field
+
+            // Taxes on top of base (excluded from baseNetPrice)
+            const taxOnTop = pricingObj
+              ? ((pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0))
+              : (rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0);
+
+            // Discount from offers
+            const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
+              const val = parseFloat(offer.value || offer.amount || '0');
+              if (!isNaN(val)) return sum + Math.abs(val);
+              return sum;
+            }, 0);
+
             flattenedRooms.push({
               ...room,
               rateKey: rate.rateKey || rate.RoomSelectionKey,
-              price: (() => {
-                const net = Number(rate.price || rate.net || rate.rate || rate.totalPrice || 0);
-                const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
-                  const val = parseFloat(offer.value || offer.amount || '0');
-                  if (!isNaN(val)) return sum + Math.abs(val);
-                  return sum;
-                }, 0);
-                return net + discount;
-              })(),
-              netPrice: Number(rate.netPrice || rate.net || rate.rate || rate.totalPrice || 0),
-              taxes: Number(rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || rate.fees || (rate.totalPrice && rate.net && rate.totalPrice > rate.net ? (rate.totalPrice - rate.net) : 0) || 0),
+              price: totalPrice + discount,   // gross including any offers
+              netPrice: baseNetPrice,          // ✅ base price (for per-night display)
+              taxes: taxOnTop,
               totalPriceInclusive: (() => {
                 const currency = rate.currency || hotelData.currency || 'INR';
-                const baseInINR = convertToINR(Number(rate.net || rate.rate || 0), currency);
-                const itemizedTaxes = rate.taxesInfo?.taxes || [];
-                let taxTotalInINR = 0;
-                if (itemizedTaxes.length > 0) {
-                  itemizedTaxes.forEach((t: any) => {
-                    taxTotalInINR += convertToINR(Number(t.amount), t.currency || 'INR');
-                  });
-                } else {
-                  taxTotalInINR = convertToINR(Number(rate.taxes || rate.taxAmount || 0), currency);
-                }
-                return baseInINR + taxTotalInINR; // no rounding
+                const baseInINR = convertToINR(Number(baseNetPrice), currency);
+                return baseInINR + convertToINR(Number(taxOnTop), currency);
               })(),
               boardName: rate.boardName || room.boardName || '',
               adults: rate.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
@@ -1719,7 +1727,10 @@ const HotelDetailPage: React.FC = () => {
               rateComments: rate.rateComments || rate.RateComments || room.rateComments || room.RateComments || '',
               cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies || [],
               offers: rate.offers || room.offers || [],
-              taxesInfo: rate.taxesInfo || rate.taxes || room.taxes || null,
+              // taxesInfo: for RoomCard tax display — TJ uses pricing breakdown, RG uses taxesInfo
+              taxesInfo: pricingObj
+                ? { taxes: taxOnTop > 0 ? [{ description: 'Taxes & Fees', clientAmount: taxOnTop, clientCurrency: 'INR', included: false }] : [] }
+                : (rate.taxesInfo || rate.taxes || room.taxes || null),
               isMandatory: rate.isMandatory || room.isMandatory || false,
               reviewHash: rate.reviewHash || rate.ReviewHash || rate.review_hash || response.body?.reviewHash || '',
               correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || response.body?.correlationId || '',
@@ -1735,6 +1746,9 @@ const HotelDetailPage: React.FC = () => {
               onHoldAllowed: rate.onHoldAllowed ?? room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
               holdConfirm: rate.holdConfirm ?? room.holdConfirm ?? response.body?.holdConfirm ?? false,
               amenities: roomAmenities,
+              images: (room.images && room.images.length > 0)
+                ? room.images.map(safeGetImageUrl).filter(Boolean)
+                : [],
               features: extractFeatures({
                 hotelBoard: rate.boardName || room.boardName || rate.mealBasis || room.mealBasis,
                 cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies,

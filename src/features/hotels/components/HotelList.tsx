@@ -12,7 +12,6 @@ interface HotelListProps {
   onPageChange?: (page: number) => void;
 }
 
-// Map API Hotel data to HotelCard props
 const mapHotelToCardProps = (hotel: Hotel, index: number) => {
   return {
     id: hotel.id || `hotel-${index}`,
@@ -25,6 +24,11 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
     reviewLabel: hotel.reviewLabel || '',
     price: hotel.price || 0,
     apiPrice: (hotel as any).apiPrice || hotel.price || 0,
+    // ── New pricing fields for MMT-style display ────────────────────────
+    basePrice: hotel.basePrice ?? hotel.price ?? 0,
+    taxAmount: hotel.taxAmount ?? 0,
+    taxesIncluded: hotel.taxesIncluded ?? (hotel.taxAmount === 0 || hotel.taxAmount == null),
+    // ─────────────────────────────────────────────────────────────────
     originalPrice: hotel.originalPrice ?? null,
     discount: hotel.discount ?? null,
     image: hotel.images?.[0] ?? '',
@@ -107,6 +111,8 @@ const HotelList = ({
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
   const lastFetchTimeRef = useRef<number>(0);
+  // Guard: don\'t trigger pagination on initial mount — only after user starts scrolling
+  const hasScrolledRef = useRef<boolean>(false);
 
   const lastHotelElementRef = useCallback(
     (node: HTMLDivElement) => {
@@ -117,14 +123,20 @@ const HotelList = ({
         // Compare against unfiltered count if provided, otherwise fallback to hotels.length
         const currentLoadedCount = unfilteredCount || (hotels?.length || 0);
 
-        // Throttling: only allow one trigger every 1000ms
+        // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
+        if (!hasScrolledRef.current) {
+          hasScrolledRef.current = true;
+          return; // Skip the first intersection (mount)
+        }
+
+        // Throttling: only allow one trigger every 800ms
         const now = Date.now();
-        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 1000)) {
+        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 800)) {
           lastFetchTimeRef.current = now;
           onPageChange?.(currentPage + 1);
         }
       }, {
-        rootMargin: '1800px' // Fetch ahead threshold
+        rootMargin: '400px' // Load next page when within 400px of the bottom (fast but not over-eager)
       });
 
       if (node) observer.current.observe(node);
