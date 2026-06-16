@@ -140,12 +140,37 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         </div>
                       </div>
                     ) : (
-                      <button
-                        onClick={onLogout}
-                        className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
-                      >
-                        Login | Create Account
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => navigate(ROUTES.LOGIN)}
+                          className="px-6 py-2 rounded-md font-medium transition-colors"
+                          style={{
+                            backgroundColor: 'transparent',
+                            color: '#1A1F4D',
+                            // border: '1px solid #1A1F4D',
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 700,
+                            fontSize: '14px',
+                            lineHeight: '20px'
+                          }}
+                        >
+                          Login
+                        </button>
+                        <button
+                          onClick={() => navigate(ROUTES.SIGNUP)} // Make sure ROUTES.SIGNUP is defined
+                          className="px-6 py-2 rounded-md font-medium transition-colors"
+                          style={{
+                            backgroundColor: '#600505',
+                            color: '#FFFFFF',
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 600,
+                            fontSize: '14px',
+                            lineHeight: '20px'
+                          }}
+                        >
+                          Sign Up
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
