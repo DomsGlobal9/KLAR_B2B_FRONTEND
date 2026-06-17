@@ -22,6 +22,8 @@ export interface CancellationPolicy {
 // Hotel search request parameters
 export interface HotelSearchParams {
   destination: string;
+  hotelId?: string;           // TJ hotel ID when searching by hotel name (e.g. "TJ:100000001234")
+  destinationCode?: string;   // RateGain destination code
   checkin: string; // Format: YYYY-MM-DD
   checkout: string; // Format: YYYY-MM-DD
   rooms: RoomOccupancy[];
@@ -29,6 +31,7 @@ export interface HotelSearchParams {
   currency?: string;
   pageNo?: number;
 }
+
 
 // Destination from API
 export interface Destination {
@@ -72,7 +75,10 @@ export interface Hotel {
   reviews?: number;
   reviewScore?: number;
   reviewLabel?: string;
-  price?: number;
+  price?: number;              // Total stay price (base + taxes)
+  basePrice?: number;          // Base net price (room cost without taxes) — use for per-night display
+  taxAmount?: number;          // Taxes & fees on top of base (0 if taxes included)
+  taxesIncluded?: boolean;     // true = price already incl. all taxes; false = taxes added on top
   originalPrice?: number;
   discount?: string;
   features?: string[];
@@ -83,6 +89,7 @@ export interface Hotel {
   allotment?: number;
   source?: "RG" | "TJ";
   isRefundable?: boolean;
+  onHoldAllowed?: boolean;
   mealBasis?: string;
   hotelSegment?: string;
   hotelSegments?: string[];

@@ -11,7 +11,10 @@ interface HotelCardProps {
   reviews: number;
   reviewScore: string;
   reviewLabel: string;
-  price: number;
+  price: number;              // Total stay price
+  basePrice?: number;         // Base net price excl. taxes — use for per-night display
+  taxAmount?: number;         // Taxes on top of base (0 if included)
+  taxesIncluded?: boolean;    // true = all taxes included in price
   apiPrice?: number;
   originalPrice?: number | null;
   discount?: string | null;
@@ -35,14 +38,17 @@ interface HotelCardProps {
   altDeal?: { source: string; price: number };
   correlationId?: string;
   rawPayload?: any;
+  showSourceBadge?: boolean;  // B2B = true (default), B2C = false
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({
   id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
-  price, apiPrice, originalPrice, discount, image, images = [], propertyCode, brandCode,
+  price, basePrice, taxAmount = 0, taxesIncluded,
+  apiPrice, originalPrice, discount, image, images = [], propertyCode, brandCode,
   city, address, amenities, allotment, cancellationPolicy, description,
   checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = [],
-  source, isRefundable, altDeal, correlationId, rawPayload
+  source, isRefundable, altDeal, correlationId, rawPayload,
+  showSourceBadge = true, // default true for B2B
 }) => {
   const navigate = useNavigate();
 
@@ -60,16 +66,35 @@ const HotelCard: React.FC<HotelCardProps> = ({
     return calculateNights(searchParams?.checkIn, searchParams?.checkOut);
   }, [searchParams]);
 
-  const perNightPrice = React.useMemo(() => {
-    return Math.round(price / nights);
+  // ── Per-night pricing (MMT-style) ─────────────────────────────────────
+  // Use basePrice (net room cost without taxes) as the prominent per-night number,
+  // exactly like MMT which shows base rate and adds taxes separately.
+  const effectiveBasePrice = basePrice ?? price; // fall back to total if no breakdown
+  const effectiveTaxAmount = taxAmount ?? 0;
+  const effectiveTaxesIncluded = taxesIncluded ?? (effectiveTaxAmount === 0);
+
+  const perNightBasePrice = React.useMemo(() => {
+    const n = nights || 1;
+    return Math.round(effectiveBasePrice / n);
+  }, [effectiveBasePrice, nights]);
+
+  // total per night (base + tax) for showing "total incl. taxes" line
+  const perNightTotal = React.useMemo(() => {
+    const n = nights || 1;
+    return Math.round(price / n);
   }, [price, nights]);
 
-  const perNightApiPrice = React.useMemo(() => {
-    return apiPrice ? Math.round(apiPrice / nights) : null;
-  }, [apiPrice, nights]);
+  const perNightTaxAmount = React.useMemo(() => {
+    const n = nights || 1;
+    return Math.round(effectiveTaxAmount / n);
+  }, [effectiveTaxAmount, nights]);
+
+  // Legacy — kept for backward compat with altDeal calculation
+  const perNightPrice = perNightBasePrice;
+  // ───────────────────────────────────────────────────────────────────
 
   const perNightOriginalPrice = React.useMemo(() => {
-    return originalPrice ? Math.round(originalPrice / nights) : null;
+    return originalPrice ? Math.round(originalPrice / (nights || 1)) : null;
   }, [originalPrice, nights]);
 
   const allImages = React.useMemo(() => {
@@ -201,18 +226,18 @@ const HotelCard: React.FC<HotelCardProps> = ({
               <>
                 <button
                   onClick={handlePrevImage}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-0 group-hover/carousel:opacity-100 transition-opacity z-20"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20"
                 >
                   <ChevronLeft size={18} />
                 </button>
                 <button
                   onClick={handleNextImage}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-0 group-hover/carousel:opacity-100 transition-opacity z-20"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20"
                 >
                   <ChevronRight size={18} />
                 </button>
                 {/* Dots */}
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 opacity-0 group-hover/carousel:opacity-100 transition-opacity z-20">
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
                   {allImages.slice(0, 5).map((_, idx) => (
                     <div
                       key={idx}
@@ -278,7 +303,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
           <h3 className="text-[15px] md:text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 flex-wrap">
             {name}
-            {source && (
+            {/* Source badge: only shown in B2B (showSourceBadge=true). Hidden in B2C. */}
+            {showSourceBadge && source && (
               <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm ${
                 source === 'RG' 
                   ? 'bg-orange-50 text-orange-600 border-orange-100' 
@@ -319,15 +345,21 @@ const HotelCard: React.FC<HotelCardProps> = ({
             </div>
           )}
 
-          {/* Cancellation Policy */}
-          <div className="mt-auto flex items-center gap-3">
-            {cancellationPolicy && (
+          {/* Cancellation Policy / Availability */}
+          <div className="mt-auto flex flex-wrap items-center gap-2">
+            {cancellationPolicy ? (
               <div className={`flex items-center gap-1.5 text-[10px] md:text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
                 <ShieldCheck size={11} className="flex-shrink-0 md:w-[13px] md:h-[13px]" />
                 <span>{cancellationPolicy}</span>
               </div>
-            )}
+            ) : isRefundable !== undefined ? (
+              <div className={`flex items-center gap-1.5 text-[10px] md:text-[12px] font-semibold px-2 py-0.5 rounded-full ${isRefundable ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                <ShieldCheck size={11} className="flex-shrink-0" />
+                <span>{isRefundable ? 'Free Cancellation' : 'Non-Refundable'}</span>
+              </div>
+            ) : null}
           </div>
+
         </div>
 
         {/* ── Right: Price & Review ── */}
@@ -362,38 +394,44 @@ const HotelCard: React.FC<HotelCardProps> = ({
             )}
 
             {/* Striking original price */}
-            {perNightOriginalPrice && perNightOriginalPrice > perNightPrice && (
+            {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
               <span className="text-gray-400 text-[14px] line-through font-medium">
                 ₹{perNightOriginalPrice.toLocaleString()}
               </span>
             )}
 
-            {/* Main price */}
-            {perNightPrice > 0 ? (
+            {/* ── Main Price (MMT-style) ───────────────────────────── */}
+            {perNightBasePrice > 0 ? (
               <>
+                {/* Base price per night — prominent */}
                 <div className="flex items-baseline gap-0.5 md:gap-1">
                   <span className="text-[18px] md:text-[28px] font-black text-gray-900 leading-none">
-                    ₹{perNightPrice.toLocaleString()}
+                    ₹{perNightBasePrice.toLocaleString()}
                   </span>
                   <span className="text-gray-500 text-[9px] md:text-[12px] font-bold">/ night</span>
                 </div>
-                {perNightApiPrice && (
-                  <div className="flex items-baseline gap-1 mt-0.5 mb-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 self-end">
-                    <span className="text-[8px] md:text-[10px] text-gray-500 font-bold uppercase tracking-wider">Net: </span>
-                    <span className="text-[10px] md:text-[12px] font-black text-gray-700">₹{perNightApiPrice.toLocaleString()}</span>
-                  </div>
+
+                {/* Tax line — like MMT: either "Incl. taxes" or "+ ₹X taxes" */}
+                {effectiveTaxesIncluded ? (
+                  <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    Incl. all taxes
+                  </span>
+                ) : perNightTaxAmount > 0 ? (
+                  <span className="text-[10px] md:text-[11px] font-bold text-blue-600">
+                    + ₹{perNightTaxAmount.toLocaleString()} taxes &amp; fees
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-gray-400 font-medium">taxes may apply</span>
                 )}
 
+                {/* Total stay summary */}
                 <div className="flex flex-col items-end">
                   {nights > 1 && (
-                    <span className="text-blue-600 text-[12px] font-bold">
-                      Total ₹{price.toLocaleString()} for {nights} night{nights > 1 ? 's' : ''}
+                    <span className="text-blue-600 text-[11px] font-bold">
+                      Total ₹{price.toLocaleString()} · {nights} night{nights > 1 ? 's' : ''}
                     </span>
                   )}
-                  <span className="text-gray-400 text-[9px] md:text-[11px] font-medium leading-tight text-right">
-                    taxes & fees may apply
-                    <br />
-                  </span>
                 </div>
               </>
             ) : (

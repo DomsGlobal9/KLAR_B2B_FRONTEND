@@ -33,7 +33,7 @@ import { getHotelProducts, flattenFacilities, extractFeatures } from '../../feat
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import LoginForm from '../../features/authentication/components/LoginForm';
 import Footer from '../../components/layout/Footer';
-import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl, encodeRoomsToUrl } from '../../utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl, encodeRoomsToUrl, formatBedConfig } from '../../utils/hotelUtils';
 import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
@@ -214,6 +214,7 @@ interface RoomCardProps {
   reviewHash?: string;
   correlationId?: string;
   hid?: string;
+  bed_config?: string;
 }
 
 interface ValidationPanelProps {
@@ -288,6 +289,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   roomInfo,
   bookingNotes,
   ris,
+  bed_config,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -300,6 +302,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const totalAdults = roomInfo?.reduce((sum, room) => sum + (room.adt || room.adults || 0), 0) || adults || 0;
   const totalChildren = roomInfo?.reduce((sum, room) => sum + (room.chd || room.children || 0), 0) || children || 0;
   const totalRooms = roomInfo?.length || 1;
+
+  const hasValidBedConfig = typeof bed_config === 'string' &&
+    bed_config.trim() !== '' &&
+    bed_config.toLowerCase() !== 'null' &&
+    bed_config.toLowerCase() !== 'undefined';
 
   // Enforce capacity limits (mga, maa, mca) from radi object
   const capacityErrors = React.useMemo(() => {
@@ -419,8 +426,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }, [netPrice, nights]);
 
   const perNightTotalPrice = React.useMemo(() => {
-    return Number(price) / nights;
-  }, [price, nights]);
+    return Number(netPrice) / nights;
+  }, [netPrice, nights]);
 
   const perNightOldPrice = React.useMemo(() => {
     return oldPrice ? Number(oldPrice) / nights : null;
@@ -600,13 +607,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 ))}
               </div>
             )}
-            {roomInfo && roomInfo.length > 1 ? (
-              <p className="text-xs text-gray-500 mt-1">
-                <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
-              </p>
-            ) : (
-              <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
-            )}
+            {/* Bed Config & Capacity Badges */}
+            <div className="flex flex-wrap gap-1.5 mt-2 mb-3">
+              {hasValidBedConfig && (
+                <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200">
+                  🛏️ {bed_config}
+                </span>
+              )}
+              {roomInfo && roomInfo.length > 1 ? (
+                <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                  👥 Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+                </span>
+              ) : (
+                (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
+                  <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                    👥 Max Capacity: {roomInfo?.[0]?.adults ?? adults} Adults {(roomInfo?.[0]?.children ?? children) > 0 ? `, ${(roomInfo?.[0]?.children ?? children)} Children` : ''}
+                  </span>
+                )
+              )}
+            </div>
 
             {/* Check-in / Check-out Times */}
             {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
@@ -763,7 +782,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         )}
 
         {allImages.length > 1 && (
-          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
+          <div className="absolute inset-0 flex items-center justify-between px-2 opacity-100 md:opacity-0 md:group-hover/room:opacity-100 transition-opacity z-20">
             <button
               onClick={handlePrevImage}
               className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
@@ -817,14 +836,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
 
-          {/* Guest Capacity */}
-          {roomInfo && roomInfo.length > 1 ? (
-            <p className="text-xs text-gray-500 mt-2">
-              <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
-            </p>
-          ) : (
-            <p className="text-xs text-gray-400 mt-2">Fits {adults} Adult - {children} Child</p>
-          )}
+          {/* Bed Config & Capacity Badges */}
+          <div className="flex flex-wrap gap-1.5 mt-2 mb-3">
+            {hasValidBedConfig && (
+              <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200">
+                🛏️ {bed_config}
+              </span>
+            )}
+            {roomInfo && roomInfo.length > 1 ? (
+              <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                👥 Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+              </span>
+            ) : (
+              (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
+                <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                  👥 Max Capacity: {roomInfo?.[0]?.adults ?? adults} Adults {(roomInfo?.[0]?.children ?? children) > 0 ? `, ${(roomInfo?.[0]?.children ?? children)} Children` : ''}
+                </span>
+              )
+            )}
+          </div>
 
           {/* Check-in / Check-out Times */}
           {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
@@ -1989,33 +2019,41 @@ const HotelDetailPage: React.FC = () => {
 
         if (rates.length > 0) {
           rates.forEach((rate: any) => {
+            // ── Price resolution: TJ uses rate.pricing.totalPrice, RG uses rate.price ─────
+            const pricingObj = rate.pricing || null; // Present for TJ; null for RG
+
+            // Total price (gross, what customer pays)
+            const totalPrice = pricingObj
+              ? (pricingObj.totalPrice ?? 0)          // TJ: totalPrice includes everything
+              : (rate.price || rate.net || rate.rate || rate.totalPrice || 0);
+
+            // Base/net price (room cost before taxes) — per-night denominator
+            const baseNetPrice = pricingObj
+              ? (pricingObj.basePrice ?? pricingObj.totalPrice ?? 0)   // TJ: basePrice is pre-tax
+              : (rate.netPrice || rate.net || rate.rate || 0);          // RG: net field
+
+            // Taxes on top of base (excluded from baseNetPrice)
+            const taxOnTop = pricingObj
+              ? ((pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0))
+              : (rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0);
+
+            // Discount from offers
+            const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
+              const val = parseFloat(offer.value || offer.amount || '0');
+              if (!isNaN(val)) return sum + Math.abs(val);
+              return sum;
+            }, 0);
+
             flattenedRooms.push({
               ...room,
               rateKey: rate.rateKey || rate.RoomSelectionKey,
-              price: (() => {
-                const net = Number(rate.price || rate.net || rate.rate || rate.totalPrice || 0);
-                const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
-                  const val = parseFloat(offer.value || offer.amount || '0');
-                  if (!isNaN(val)) return sum + Math.abs(val);
-                  return sum;
-                }, 0);
-                return net + discount;
-              })(),
-              netPrice: Number(rate.netPrice || rate.net || rate.rate || rate.totalPrice || 0),
-              taxes: Number(rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || rate.fees || (rate.totalPrice && rate.net && rate.totalPrice > rate.net ? (rate.totalPrice - rate.net) : 0) || 0),
+              price: totalPrice + discount,   // gross including any offers
+              netPrice: baseNetPrice,          // ✅ base price (for per-night display)
+              taxes: taxOnTop,
               totalPriceInclusive: (() => {
                 const currency = rate.currency || hotelData.currency || 'INR';
-                const baseInINR = convertToINR(Number(rate.net || rate.rate || 0), currency);
-                const itemizedTaxes = rate.taxesInfo?.taxes || [];
-                let taxTotalInINR = 0;
-                if (itemizedTaxes.length > 0) {
-                  itemizedTaxes.forEach((t: any) => {
-                    taxTotalInINR += convertToINR(Number(t.amount), t.currency || 'INR');
-                  });
-                } else {
-                  taxTotalInINR = convertToINR(Number(rate.taxes || rate.taxAmount || 0), currency);
-                }
-                return baseInINR + taxTotalInINR; // no rounding
+                const baseInINR = convertToINR(Number(baseNetPrice), currency);
+                return baseInINR + convertToINR(Number(taxOnTop), currency);
               })(),
               boardName: rate.boardName || room.boardName || '',
               adults: rate.adults || (searchParams?.rooms?.[0]?.Adults ?? 0),
@@ -2026,7 +2064,10 @@ const HotelDetailPage: React.FC = () => {
               rateComments: rate.rateComments || rate.RateComments || room.rateComments || room.RateComments || '',
               cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies || [],
               offers: rate.offers || room.offers || [],
-              taxesInfo: rate.taxesInfo || rate.taxes || room.taxes || null,
+              // taxesInfo: for RoomCard tax display — TJ uses pricing breakdown, RG uses taxesInfo
+              taxesInfo: pricingObj
+                ? { taxes: taxOnTop > 0 ? [{ description: 'Taxes & Fees', clientAmount: taxOnTop, clientCurrency: 'INR', included: false }] : [] }
+                : (rate.taxesInfo || rate.taxes || room.taxes || null),
               isMandatory: rate.isMandatory || room.isMandatory || false,
               reviewHash: rate.reviewHash || rate.ReviewHash || rate.review_hash || response.body?.reviewHash || '',
               correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || response.body?.correlationId || '',
@@ -2051,7 +2092,8 @@ const HotelDetailPage: React.FC = () => {
                 allotment: rate.allotment,
                 amenities: roomAmenities,
                 ...rate
-              })
+              }),
+              bed_config: formatBedConfig(rate.bed_config || room.bed_config || null),
             });
           });
         } else {
@@ -2078,14 +2120,19 @@ const HotelDetailPage: React.FC = () => {
               hotelBoard: room.boardName,
               amenities: roomAmenities,
               ...room
-            })
+            }),
+            bed_config: formatBedConfig(room.bed_config || null),
           });
         }
       });
 
+      // Sort by price ascending to keep the cheapest option
+      const sortedFlattened = [...flattenedRooms].sort((a: any, b: any) => a.price - b.price);
       const seen = new Set<string>();
-      const uniqueRooms = flattenedRooms.filter((r: any) => {
-        const key = `${r.roomTypeName}-${r.price}-${r.boardName}`;
+      const uniqueRooms = sortedFlattened.filter((r: any) => {
+        const bedConfig = r.bed_config || '';
+        const capacity = `${r.adults || 0}-${r.children || 0}`;
+        const key = `${r.roomTypeName}-${r.boardName}-${bedConfig}-${capacity}`.toLowerCase().trim();
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -2376,207 +2423,67 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Price Card - Right Side */}
-            <div
-              className="w-full lg:w-auto flex-shrink-0"
-              style={{ maxWidth: '407px', width: '100%' }}
-            >
-              <div
-                className="h-full bg-[#F5F5F5] flex flex-col"
-                style={{
-                  borderRadius: '20px',
-                  padding: '10px 20px',
-                  minHeight: '300px',
-                  maxHeight: '385px',
-                }}
-              >
-                {(() => {
-                  const availableRooms = selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType);
-                  if (availableRooms.length > 0) {
-                    const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
-                    const rawFeatured = availableRooms[0];
-                    const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
-                    // Exact pricing – no rounding
-                    const retailTotal = apiTotal;
-                    const featuredRoom = {
-                      ...rawFeatured,
-                      apiPrice: rawFeatured.price || 0,
-                      apiTotalPriceInclusive: apiTotal,
-                      totalPriceInclusive: retailTotal,
-                      price: retailTotal,
-                    };
-
-                    const perNightPrice = Number(featuredRoom.price) / nights;
-                    const featuredFeatures = extractFeatures({
-                      hotelBoard: featuredRoom.boardName,
-                      cancellationPolicies: featuredRoom.cancellationPolicies,
-                      allotment: featuredRoom.allotment,
-                      amenities: featuredRoom.amenities,
-                      ...featuredRoom
-                    });
-
-                    // Extract tax info
-                    const taxesInfo = featuredRoom.taxesInfo;
-                    let taxAmount = 0;
-                    if (taxesInfo?.taxes && Array.isArray(taxesInfo.taxes)) {
-                      taxesInfo.taxes.forEach((t: any) => {
-                        if (!t.included) taxAmount += Number(t.clientAmount || t.amount || 0);
-                      });
-                    } else if (typeof taxesInfo === 'number') {
-                      taxAmount = taxesInfo;
-                    }
-
-                    const isNonRefundable = featuredFeatures.some((f: string) =>
-                      f.includes('Non Refundable') || f.includes('Non-Refundable')
-                    );
-                    const isRefundable = featuredFeatures.some((f: string) =>
-                      (f.includes('Refundable') || f.includes('Free Cancellation')) && !f.includes('Non')
-                    );
-
-                    return (
-                      <div className="flex flex-col justify-between h-full" style={{ gap: '12px' }}>
-                        {/* Room Info Section */}
-                        <div className="flex-1">
-                          <h3 className="text-[18px] sm:text-[20px] font-bold text-gray-900 mb-2 leading-tight">
-                            {featuredRoom.roomTypeName || 'Twin Room'}
-                          </h3>
-                          <p className="text-[13px] text-gray-500 mb-3">
-                            Fits {featuredRoom.adults || 2} Adult - {featuredRoom.children || 0} Child
-                          </p>
-
-                          {/* Features/Amenities */}
-                          <div className="space-y-1.5 mb-3">
-                            {featuredFeatures.slice(0, 3).map((feature: string, idx: number) => {
-                              const f = String(feature);
-                              const isCancellation = f.includes('Cancellation') || f.includes('Refundable');
-                              const isMeal = f.includes('Breakfast') || f.includes('Board') || f.includes('Meal') || f.includes('Inclusive') || f.includes('Only');
-                              return (
-                                <div key={idx} className="flex items-center gap-2 text-[12px] sm:text-[13px] text-gray-700 font-medium">
-                                  {isMeal ? (
-                                    <Utensils size={13} className="flex-shrink-0 text-gray-500" />
-                                  ) : isCancellation ? (
-                                    <FaCheckCircle size={12} className="flex-shrink-0 text-gray-500" />
-                                  ) : (
-                                    <span className="flex-shrink-0 text-gray-500">🏨</span>
-                                  )}
-                                  <span className="line-clamp-1">{f}</span>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          {/* Refundable/Non-refundable badge */}
-                          {isNonRefundable && (
-                            <div className="flex items-center gap-1.5 text-[13px] font-semibold text-red-500 mb-2">
-                              <X size={14} className="flex-shrink-0" />
-                              <span>Non Refundable</span>
-                            </div>
-                          )}
-                          {isRefundable && !isNonRefundable && (
-                            <div className="flex items-center gap-1.5 text-[13px] font-semibold text-green-600 mb-2">
-                              <CheckCircle2 size={14} className="flex-shrink-0" />
-                              <span>Free Cancellation</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Price Section */}
-                        <div>
-                          <p className="text-[11px] text-gray-400 mb-1">Per Room / Night :</p>
-                          <p className="text-[16px] sm:text-[18px] font-bold text-gray-900 leading-tight">
-                            INR {truncateToTwoDecimals(perNightPrice)}
-                            {taxAmount > 0 && (
-                              <span className="text-[12px] font-normal text-gray-500 ml-1">
-                                + INR {truncateToTwoDecimals(taxAmount)} taxes & fees
-                              </span>
-                            )}
-                          </p>
-
-                          {/* Book Now Button */}
-                          <button
-                            onClick={() => {
-                              const localToken = localStorage.getItem('token') || localStorage.getItem('authToken');
-                              const isReallyAuthenticated = !!(localToken);
-                              if (!isReallyAuthenticated) {
-                                setShowLoginModal(true);
-                                return;
-                              }
-
-                              const roomData = {
-                                title: featuredRoom.roomTypeName || 'Twin Room',
-                                price: featuredRoom.price,
-                                image: formatHotelImageUrl(featuredRoom.images?.[0]) || '',
-                                rateKey: featuredRoom.rateKey,
-                                boardName: featuredRoom.boardName || featuredRoom.mealBasis || '',
-                                mealBasis: featuredRoom.mealBasis || featuredRoom.boardName || '',
-                                adults: featuredRoom.adults,
-                                children: featuredRoom.children,
-                                roomTypeCode: featuredRoom.roomTypeCode,
-                                rateComments: featuredRoom.rateComments,
-                                cancellationPolicies: featuredRoom.cancellationPolicies,
-                                amenities: featuredFeatures,
-                                checkInTime: hotelData.checkInTime,
-                                checkOutTime: hotelData.checkOutTime,
-                                offers: featuredRoom.offers || [],
-                                taxesInfo: featuredRoom.taxesInfo || null,
-                                isMandatory: featuredRoom.isMandatory || false,
-                                netPriceInINR: Number(featuredRoom.apiTotalPriceInclusive || 0),
-                                discountAmountInINR: 0,
-                                taxesAmountInINR: taxAmount,
-                                roomIndex: 0,
-                                reviewHash: featuredRoom.reviewHash || '',
-                                correlationId: featuredRoom.correlationId || '',
-                                hid: featuredRoom.hid || '',
-                                pricing: featuredRoom.pricing || featuredRoom.pricingBreakdown || null,
-                                onHoldAllowed: featuredRoom.onHoldAllowed,
-                                optionType: featuredRoom.optionType,
-                                roomInfo: featuredRoom.roomInfo,
-                                optionId: featuredRoom.rateKey,
-                              };
-
-                              const searchParamsUrl = new URLSearchParams();
-                              searchParamsUrl.set('hotelId', hotelData?.id || '');
-                              searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
-                              searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
-                              searchParamsUrl.set('optionId', featuredRoom.rateKey || '');
-                              searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
-                              if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
-
-                              if (hotelData?.id?.startsWith('TJ:')) {
-                                if (roomData.reviewHash) searchParamsUrl.set('reviewHash', roomData.reviewHash);
-                                if (roomData.correlationId) searchParamsUrl.set('correlationId', roomData.correlationId);
-                                if (roomData.hid) searchParamsUrl.set('hid', roomData.hid);
-                                if (roomData.onHoldAllowed) searchParamsUrl.set('hold', '1');
-                              }
-
-                              navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
-                                state: {
-                                  hotelData,
-                                  searchParams,
-                                  selectedRoom: roomData,
-                                  selectedRooms: [roomData],
-                                },
-                              });
-                            }}
-                            className="w-full mt-4 py-3 rounded-lg font-bold text-[14px] uppercase tracking-wide transition-all active:scale-95 hover:shadow-lg"
-                            style={{
-                              backgroundColor: '#E81919',
-                              color: '#fff',
-                            }}
-                          >
-                            BOOK NOW
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  }
+            <div className="h-full">
+              {(() => {
+                const availableRooms = selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType);
+                if (availableRooms.length > 0) {
+                  const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
+                  const rawFeatured = availableRooms[0];
+                  const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
+                  // Exact pricing – no rounding
+                  const retailTotal = apiTotal;
+                  const featuredRoom = {
+                    ...rawFeatured,
+                    apiPrice: rawFeatured.price || 0,
+                    apiTotalPriceInclusive: apiTotal,
+                    totalPriceInclusive: retailTotal,
+                    price: retailTotal,
+                  };
                   return (
-                    <div className="h-full flex items-center justify-center text-gray-400 text-sm ">
-                      {roomProducts.length === 0 ? 'Loading best room option...' : 'No rooms match this filter.'}
-                    </div>
+                    <RoomCard
+                      onRequireLogin={() => setShowLoginModal(true)}
+                      title={featuredRoom.roomTypeName || 'Twin Room'}
+                      price={featuredRoom.totalPriceInclusive || featuredRoom.price || 0}
+                      netPrice={featuredRoom.apiTotalPriceInclusive || featuredRoom.apiPrice || 0}
+                      image={formatHotelImageUrl(featuredRoom.images?.[0]) || ''}
+                      images={(featuredRoom.images || []).map(formatHotelImageUrl).filter(Boolean)}
+                      features={extractFeatures({
+                        hotelBoard: featuredRoom.boardName,
+                        cancellationPolicies: featuredRoom.cancellationPolicies,
+                        allotment: featuredRoom.allotment,
+                        amenities: featuredRoom.amenities,
+                        ...featuredRoom
+                      })}
+                      rateKey={featuredRoom.rateKey}
+                      boardName={featuredRoom.boardName}
+                      adults={featuredRoom.adults}
+                      children={featuredRoom.children}
+                      roomTypeCode={featuredRoom.roomTypeCode}
+                      hotelData={hotelData}
+                      searchParams={searchParams}
+                      rateComments={featuredRoom.rateComments}
+                      taxesInfo={featuredRoom.taxesInfo}
+                      cancellationPolicies={featuredRoom.cancellationPolicies}
+                      offers={featuredRoom.offers || []}
+                      roomInfo={featuredRoom.roomInfo}
+                      variant="featured"
+                      reviewHash={featuredRoom.reviewHash}
+                      correlationId={featuredRoom.correlationId}
+                      hid={featuredRoom.hid}
+                      mealBasis={featuredRoom.mealBasis}
+                      compliance={featuredRoom.compliance}
+                      pricingBreakdown={featuredRoom.pricing || featuredRoom.pricingBreakdown}
+                      onHoldAllowed={featuredRoom.onHoldAllowed}
+                      bed_config={featuredRoom.bed_config}
+                    />
                   );
-                })()}
-              </div>
+                }
+                return (
+                  <div className="h-full bg-white rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-400">
+                    {roomProducts.length === 0 ? 'Loading best room option...' : 'No rooms match this filter.'}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -3064,6 +2971,7 @@ const HotelDetailPage: React.FC = () => {
                                           pricingBreakdown={room.pricing || room.pricingBreakdown}
                                           onHoldAllowed={room.onHoldAllowed}
                                           bookingNotes={room.bookingNotes}
+                                          bed_config={room.bed_config}
                                         />
                                       </div>
                                     );
@@ -3170,6 +3078,7 @@ const HotelDetailPage: React.FC = () => {
                               onHoldAllowed={room.onHoldAllowed}
                               optionType={room.optionType}
                               bookingNotes={room.bookingNotes}
+                              bed_config={room.bed_config}
                             />
                           ))}
                         </div>
@@ -3195,7 +3104,7 @@ const HotelDetailPage: React.FC = () => {
               <h2 className="text-2xl font-black text-gray-900 tracking-tight">Location & Map</h2>
             </div>
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 overflow-hidden flex flex-col lg:flex-row" style={{ minHeight: '400px' }}>
-              
+
               {/* Landmarks / POI Pane */}
               <div className="w-full lg:w-[380px] border-r border-gray-100 flex flex-col bg-white">
                 {/* Tabs */}
@@ -3214,9 +3123,8 @@ const HotelDetailPage: React.FC = () => {
                           setLandmarkTab(tab);
                           setSelectedPoi(null); // Clear selected landmark on tab change
                         }}
-                        className={`pb-3 text-[13px] font-bold transition-all border-b-2 mr-5 whitespace-nowrap ${
-                          active ? 'border-[#3771D4] text-[#3771D4]' : 'border-transparent text-gray-500 hover:text-gray-800'
-                        }`}
+                        className={`pb-3 text-[13px] font-bold transition-all border-b-2 mr-5 whitespace-nowrap ${active ? 'border-[#3771D4] text-[#3771D4]' : 'border-transparent text-gray-500 hover:text-gray-800'
+                          }`}
                         style={{ background: 'none', borderTop: 'none', borderLeft: 'none', borderRight: 'none', cursor: 'pointer' }}
                       >
                         {labels[tab]}
@@ -3235,11 +3143,11 @@ const HotelDetailPage: React.FC = () => {
                   {(() => {
                     const city = (hotelData?.city || '').toLowerCase().trim();
                     const data = city.includes('hyderabad') ? landmarksData.hyderabad :
-                                 city.includes('chennai') ? landmarksData.chennai :
-                                 city.includes('delhi') ? landmarksData.delhi :
-                                 city.includes('mumbai') ? landmarksData.mumbai :
-                                 defaultLandmarks;
-                    
+                      city.includes('chennai') ? landmarksData.chennai :
+                        city.includes('delhi') ? landmarksData.delhi :
+                          city.includes('mumbai') ? landmarksData.mumbai :
+                            defaultLandmarks;
+
                     const items = data[landmarkTab] || [];
                     if (items.length === 0) {
                       return <div className="p-4 text-xs text-gray-400 italic">No landmarks available</div>;
@@ -3251,21 +3159,19 @@ const HotelDetailPage: React.FC = () => {
                         <div
                           key={idx}
                           onClick={() => setSelectedPoi(isPoiSelected ? null : poi.name)}
-                          className={`flex items-center justify-between px-4 py-3 border-b border-gray-50 cursor-pointer transition-colors ${
-                            isPoiSelected ? 'bg-blue-50/40' : 'hover:bg-gray-50/80'
-                          }`}
+                          className={`flex items-center justify-between px-4 py-3 border-b border-gray-50 cursor-pointer transition-colors ${isPoiSelected ? 'bg-blue-50/40' : 'hover:bg-gray-50/80'
+                            }`}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <input
                               type="checkbox"
                               checked={isPoiSelected}
-                              onChange={() => {}} // event handled by parent row click
+                              onChange={() => { }} // event handled by parent row click
                               className="w-4 h-4 border-gray-300 rounded text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
                             />
                             <span
-                              className={`text-[13px] font-semibold truncate ${
-                                isPoiSelected ? 'text-[#3771D4]' : 'text-gray-700'
-                              }`}
+                              className={`text-[13px] font-semibold truncate ${isPoiSelected ? 'text-[#3771D4]' : 'text-gray-700'
+                                }`}
                             >
                               {poi.name}
                             </span>

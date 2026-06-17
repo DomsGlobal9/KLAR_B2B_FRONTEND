@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
-// import { tokenStore } from '@/utils/tokenStore';
+import { tokenStore } from '@/utils/tokenStore';
+import { formatBedConfig } from '@/utils/hotelUtils';
 import type {
   HotelSearchParams,
   HotelSearchResponse,
@@ -21,8 +22,6 @@ const api = axios.create({
 let activeSearchPromise: Promise<HotelSearchResponse> | null = null;
 let activeSearchParams: string | null = null;
 
-// Auth removed for search as requested
-/*
 api.interceptors.request.use(
   (config) => {
     const token = tokenStore.getToken();
@@ -33,7 +32,6 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
-*/
 
 console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
 
@@ -125,8 +123,11 @@ export const getHotelSuggestions = async (query: string, signal?: AbortSignal): 
 export const searchHotels = async (params: HotelSearchParams): Promise<HotelSearchResponse> => {
   try {
     const searchPayload = {
-      destination: params.destination,
+      // If a specific hotel was selected (hotel name search), send its TJ ID as destination
+      // so the backend treats it as a direct hotel search (TJ only, no RG needed)
+      destination: params.hotelId || params.destination,
       destinationCode: params.destinationCode,
+      hotelId: params.hotelId,
       checkin: params.checkin,
       checkout: params.checkout,
       countryCode: params.countryCode || 'IN',
@@ -139,9 +140,11 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       }))
     };
 
-    // Check if we already have an active search for these normalized parameters
+    // Each unique paramKey (includes pageNo) gets its own request.
+    // IMPORTANT: Clear the singleton after success so re-searches and refreshes always go fresh.
     const paramKey = JSON.stringify(searchPayload);
     if (activeSearchPromise && activeSearchParams === paramKey) {
+      console.log('[searchHotels] Returning cached active promise for same params');
       return activeSearchPromise;
     }
 
@@ -178,9 +181,15 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             amenities: hotel.amenities || hotel.hotelAmenities || [],
             minPrice: price,
             price,
+            // ── Pricing breakdown (new fields) ───────────────────────────────
+            basePrice: hotel.basePrice ?? (hotel.taxAmount ? price - hotel.taxAmount : price),
+            taxAmount: hotel.taxAmount ?? 0,
+            taxesIncluded: hotel.taxesIncluded ?? (hotel.taxAmount === 0 || hotel.taxAmount == null),
+            // ─────────────────────────────────────────────────────────────────
             currency,
             source: hotel.source,
             isRefundable: hotel.isRefundable,
+            onHoldAllowed: hotel.onHoldAllowed ?? false,
             mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
             cancellationPolicy: hotel.isRefundable ? "Free Cancellation" : "Non-Refundable",
             longitude: hotel.longitude,
@@ -214,12 +223,15 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
           };
         });
 
-        // Cache the result
         const result = {
           hotels,
           meta: response.data.meta,
           total: response.data.total || hotels.length,
         };
+
+        // ✅ Clear singleton after success so next search/page always fires a fresh request
+        activeSearchPromise = null;
+        activeSearchParams = null;
 
         return result;
       } catch (error) {
@@ -370,6 +382,18 @@ export const extractFeatures = (hotel: any): string[] => {
   // 4. Allotment / Urgency
   if (hotel.allotment && Number(hotel.allotment) < 5) {
     features.push(`Only ${hotel.allotment} rooms left!`);
+  }
+
+  // 5. Room Inclusions (e.g. Free WiFi, Welcome Drink)
+  if (hotel.inclusions && Array.isArray(hotel.inclusions)) {
+    hotel.inclusions.forEach((inc: any) => {
+      if (inc && typeof inc === 'string') {
+        const cleanInc = inc.trim();
+        if (cleanInc && !features.includes(cleanInc)) {
+          features.push(cleanInc);
+        }
+      }
+    });
   }
 
   return features;
