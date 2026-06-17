@@ -25,7 +25,7 @@ import {
 } from '@/features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
 import { Country, State, City } from 'country-state-city';
-import { formatRateComments, calculateNights } from '@/utils/hotelUtils';
+import { formatRateComments, calculateNights, formatBedConfig } from '@/utils/hotelUtils';
 import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
@@ -371,16 +371,56 @@ const HotelReviewBooking = () => {
     return rawNet - (totalDiscount || 0);
   }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
 
+  // Pricing Helpers
+  const isTJ = useMemo(() => Boolean(hotelData?.id?.startsWith('TJ:')), [hotelData]);
+
+  const isTaxesIncluded = useMemo(() => {
+    if (isTJ) return false;
+    return Boolean(roomsToBook[0]?.taxesIncluded ?? (taxesFees === 0));
+  }, [isTJ, roomsToBook, taxesFees]);
+
+  const providerTaxes = useMemo(() => {
+    if (isTJ) {
+      if (freshPricingBreakdown) {
+        return Number(freshPricingBreakdown.taxes ?? freshPricingBreakdown.tax ?? 0);
+      }
+      return Number(roomsToBook[0]?.taxAmount || roomsToBook[0]?.taxes || 0);
+    } else {
+      return isTaxesIncluded ? 0 : taxesFees;
+    }
+  }, [isTJ, freshPricingBreakdown, roomsToBook, isTaxesIncluded, taxesFees]);
+
+  const providerMF = useMemo(() => {
+    if (!isTJ) return 0;
+    return Number(freshPricingBreakdown?.mf || roomsToBook[0]?.pricing?.mf || 0);
+  }, [isTJ, freshPricingBreakdown, roomsToBook]);
+
+  const providerMFT = useMemo(() => {
+    if (!isTJ) return 0;
+    return Number(freshPricingBreakdown?.mft || roomsToBook[0]?.pricing?.mft || 0);
+  }, [isTJ, freshPricingBreakdown, roomsToBook]);
+
+  const providerBasePrice = useMemo(() => {
+    if (isTJ) {
+      return providerTotal - providerTaxes - providerMF - providerMFT;
+    }
+    return providerTotal;
+  }, [isTJ, providerTotal, providerTaxes, providerMF, providerMFT]);
+
+  const netPayableBeforeMarkup = useMemo(() => {
+    return isTJ || isTaxesIncluded ? providerTotal : (providerTotal + taxesFees);
+  }, [isTJ, isTaxesIncluded, providerTotal, taxesFees]);
+
   const totalAmount = useMemo(() => {
     if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
-      return Number(providerTotal) * 0.65; // 35% Adjustment
+      return Number(netPayableBeforeMarkup) * 0.65; // 35% Adjustment
     }
-    return Number(providerTotal) +
+    return Number(netPayableBeforeMarkup) +
       Number(adminMarkup) +
       Number(additionalMarkup) -
       Number(additionalDiscount) -
       Number(commissionTDS);
-  }, [providerTotal, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
+  }, [netPayableBeforeMarkup, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
 
   // Hydration Effect
   useEffect(() => {
@@ -435,6 +475,25 @@ const HotelReviewBooking = () => {
           const rates = Array.isArray(room.rate) ? room.rate : (room.rates ? (Array.isArray(room.rates) ? room.rates : [room.rates]) : []);
           if (rates.length > 0) {
             rates.forEach((rate: any) => {
+              const pricingObj = rate.pricing || null;
+              const totalPrice = pricingObj
+                ? (pricingObj.totalPrice ?? 0)
+                : (rate.price || rate.net || rate.rate || rate.totalPrice || 0);
+
+              const baseNetPrice = pricingObj
+                ? (pricingObj.basePrice ?? pricingObj.totalPrice ?? 0)
+                : (rate.netPrice || rate.net || rate.rate || 0);
+
+              const taxOnTop = pricingObj
+                ? ((pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0))
+                : (rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0);
+
+              const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
+                const val = parseFloat(offer.value || offer.amount || '0');
+                if (!isNaN(val)) return sum + Math.abs(val);
+                return sum;
+              }, 0);
+
               flattenedRooms.push({
                 ...room,
                 rateKey: rate.rateKey || rate.RoomSelectionKey || room.optionId || room.RoomSelectionKey,
@@ -442,10 +501,18 @@ const HotelReviewBooking = () => {
                 reviewHash: rate.reviewHash || rate.ReviewHash || rate.review_hash || productsResponse.body?.reviewHash || '',
                 correlationId: rate.correlationId || rate.CorrelationId || rate._correlationId || productsResponse.body?.correlationId || '',
                 hid: rate.hid || rate.tjHotelId || productsResponse.body?.hid || '',
-                price: rate.price || rate.net || rate.rate || 0,
+                price: totalPrice + discount,
+                netPrice: baseNetPrice,
+                netPriceInINR: Number(baseNetPrice),
+                taxes: taxOnTop,
                 boardName: rate.boardName || room.boardName || '',
                 adults: rate.adults || adults,
                 children: rate.children || children,
+                pricing: pricingObj,
+                taxesInfo: pricingObj
+                  ? { taxes: taxOnTop > 0 ? [{ description: 'Taxes & Fees', clientAmount: taxOnTop, clientCurrency: 'INR', included: false }] : [] }
+                  : (rate.taxesInfo || rate.taxes || room.taxes || null),
+                bed_config: formatBedConfig(rate.bed_config || room.bed_config || null),
               });
             });
           } else {
@@ -456,6 +523,7 @@ const HotelReviewBooking = () => {
               reviewHash: room.reviewHash || room.ReviewHash || room.review_hash || productsResponse.body?.reviewHash || '',
               correlationId: room.correlationId || room.CorrelationId || room._correlationId || productsResponse.body?.correlationId || '',
               hid: room.hid || room.tjHotelId || productsResponse.body?.hid || '',
+              bed_config: formatBedConfig(room.bed_config || null),
             });
           }
         });
@@ -741,10 +809,10 @@ const HotelReviewBooking = () => {
           PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
           BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
           EchoToken: `klar-${Date.now()}`,
-          BookingRate: hotelData?.id?.startsWith('TJ:')
-            ? Number(providerTotal)
-            : Number(roomsToBook.reduce((s: any, r: any) => s + Number(r.price || r.totalPrice || r.RoomRate || 0), 0)),
-          sellingRate: Number(providerTotal),
+          BookingRate: Number(
+            roomsToBook.reduce((s: any, r: any) => s + Number(r.netPrice || r.price || 0), 0).toFixed(2)
+          ),
+          sellingRate: Number(providerTotal.toFixed(2)),
           Session: sessionId,
           RoomSelection: roomsToBook.map((room, roomIdx) => {
             const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -773,9 +841,7 @@ const HotelReviewBooking = () => {
               ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
               RoomSelectionKey: roomRateKey,
               // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
-              RoomRate: hotelData?.id?.startsWith('TJ:')
-                ? (Number(providerTotal) / Math.max(nights, 1)) / Math.max(roomsToBook.length, 1)
-                : Number(room.price || room.totalPrice || room.RoomRate || 0) / Math.max(nights, 1),
+              RoomRate: Number((Number(room.netPrice || room.price || 0) / Math.max(nights, 1)).toFixed(2)),
               BoardName: room.boardName || hotelData.boardName || '',
               Guest: [
                 {
@@ -928,7 +994,7 @@ const HotelReviewBooking = () => {
         }
 
         // --- UNIFIED PAYLOAD MAPPING ---
-        const finalNetPrice = Number(freshNet || providerTotal);
+        const finalNetPrice = Number(freshNet || netPayableBeforeMarkup);
         const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
 
         const bookingFormData = {
@@ -2238,64 +2304,64 @@ const HotelReviewBooking = () => {
                   <div className="space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Base Fare (Retail)</span>
-                      <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(providerTotal + adminMarkup)}</span>
+                      <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(providerBasePrice + adminMarkup)}</span>
                     </div>
 
                     {/* DETAILED PRICE BREAKUP */}
-                    <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
-                      {/* Section 1: Provider Costs */}
-                      <div className="space-y-2">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Provider Cost Details</p>
+                    {isTJ ? (
+                      <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
+                        <div className="space-y-2">
+                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Provider Cost Details (TripJack)</p>
 
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="text-gray-500 font-medium">Room Net (Base)</span>
-                          <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown?.basePrice || (freshPricingBreakdown?.totalPrice ? (freshPricingBreakdown.totalPrice - (freshPricingBreakdown.mf || 0) - (freshPricingBreakdown.mft || 0)) : providerTotal)))}</span>
-                        </div>
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500 font-medium">Room Net (Base)</span>
+                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerBasePrice)}</span>
+                          </div>
 
-                        {/* Force show MF and MFT if they exist in state */}
-                        {(freshPricingBreakdown?.mf > 0 || freshPricingBreakdown?.mft > 0) ? (
-                          <>
-                            {freshPricingBreakdown?.mf > 0 && (
-                              <div className="flex justify-between items-center text-xs">
-                                <span className="text-gray-500 font-medium">Service Fees (MF)</span>
-                                <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown.mf))}</span>
-                              </div>
-                            )}
-                            {freshPricingBreakdown?.mft > 0 && (
-                              <div className="flex justify-between items-center text-xs">
-                                <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
-                                <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(Number(freshPricingBreakdown.mft))}</span>
-
-                              </div>
-
-                            )}
+                          {providerMF > 0 && (
                             <div className="flex justify-between items-center text-xs">
-                              <span className="text-gray-500 font-medium">Admin Markup</span>
-                              <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
+                              <span className="text-gray-500 font-medium">Service Fees (MF)</span>
+                              <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMF)}</span>
                             </div>
-                          </>
-                        ) : (
-                          <p className="text-[9px] text-gray-400 italic">Breakup details will sync on booking...</p>
-                        )}
+                          )}
 
-                        {/* <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-200">
-                          <span className="text-blue-600 font-bold text-[11px] uppercase tracking-tight">Total Provider Net</span>
-                          <span className="font-black text-blue-700">INR {Number(freshPricingBreakdown?.totalPrice || freshTotalNet || providerTotal).toLocaleString()}</span>
-                        </div> */}
+                          {providerMFT > 0 && (
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
+                              <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMFT)}</span>
+                            </div>
+                          )}
+
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500 font-medium">Admin Markup</span>
+                            <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
+                          </div>
+                        </div>
                       </div>
+                    ) : (
+                      <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
+                        <div className="space-y-2">
+                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Provider Cost Details (RateGain)</p>
 
-                      {/* Section 2: Klar Earnings */}
-                      {/* <div className="space-y-2 pt-2 border-t border-dashed border-gray-200">
-                        <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-3">Klar Earnings</p>
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500 font-medium">Room Net (Base)</span>
+                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerBasePrice)}</span>
+                          </div>
 
-                      </div> */}
-                    </div>
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500 font-medium">Admin Markup</span>
+                            <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
+                          </div>
 
-                    {/* RETAIL SUMMARY ROW (Optional/Small) */}
-                    {/* <div className="flex justify-between items-center px-2 py-1 text-[10px] bg-blue-50/50 rounded border border-dashed border-blue-100">
-                      <span className="text-blue-400 font-mono uppercase">Retail Subtotal (Net + Markup)</span>
-                      <span className="font-mono text-blue-600 font-bold">INR {truncateToTwoDecimals((freshTotalNet || providerTotal) + adminMarkup)}</span>
-                    </div> */}
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500 font-medium">Tax Mode</span>
+                            <span className={`font-bold text-[10px] px-1.5 py-0.5 rounded-full ${isTaxesIncluded ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
+                              {isTaxesIncluded ? 'Inclusive' : 'Exclusive'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Savings Section */}
@@ -2324,44 +2390,34 @@ const HotelReviewBooking = () => {
                   )}
 
                   {/* Taxes & Fees Section */}
-                  <div className="border-t border-gray-50">
+                  <div className="border-t border-gray-50 pt-3 space-y-2">
                     <div className="flex justify-between items-start text-sm">
-                      <div className="flex flex-col">
-                        <span className="text-gray-500 font-medium">Taxes & Fees</span>
-                        {taxesFees > 0 && (
-                          <span className="text-[10px] text-green-600 font-bold uppercase tracking-tighter">
-
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(taxesFees)}</span>
-                        {includedTaxes > 0 && (
-                          <p className="text-[9px] text-green-600 font-bold leading-none mt-1">
-                            (Incl. INR {truncateToTwoDecimals(includedTaxes)} in Fare)
-                          </p>
-                        )}
-                      </div>
+                      <span className="text-gray-500 font-medium">Taxes & Fees</span>
+                      <span className="font-bold text-gray-900 tracking-tight">
+                        {isTaxesIncluded ? 'Included' : `INR ${truncateToTwoDecimals(providerTaxes)}`}
+                      </span>
                     </div>
+
+                    {isTJ && providerMF > 0 && (
+                      <div className="flex justify-between items-start text-sm">
+                        <span className="text-gray-500 font-medium">Service Fees (MF)</span>
+                        <span className="font-bold text-gray-900 tracking-tight">
+                          INR {truncateToTwoDecimals(providerMF)}
+                        </span>
+                      </div>
+                    )}
+
+                    {isTJ && providerMFT > 0 && (
+                      <div className="flex justify-between items-start text-sm">
+                        <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
+                        <span className="font-bold text-gray-900 tracking-tight">
+                          INR {truncateToTwoDecimals(providerMFT)}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Inclusive Price Note */}
-
                   <div className="mt-4 pt-4 border-t border-gray-50 space-y-3">
-                    {/* <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Markup</span>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={additionalMarkup === 0 ? '' : additionalMarkup}
-                          onChange={(e) => setAdditionalMarkup(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div> */}
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-medium">Discount (%)</span>
                       <div className="relative">
@@ -2410,7 +2466,7 @@ const HotelReviewBooking = () => {
                           INR {truncateToTwoDecimals(totalAmount)}
                         </div>
                         <div className="text-blue-200 text-[10px] font-bold">
-                          {taxesFees > 0 ? 'Taxes & fees paid on website' : 'Inclusive of all taxes'}
+                          {isTaxesIncluded ? 'Inclusive of all taxes' : 'Taxes & fees paid on website'}
                         </div>
                       </div>
                     </div>

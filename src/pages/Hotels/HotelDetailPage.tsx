@@ -33,7 +33,7 @@ import { getHotelProducts, flattenFacilities, extractFeatures } from '../../feat
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import LoginForm from '../../features/authentication/components/LoginForm';
 import Footer from '../../components/layout/Footer';
-import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl, encodeRoomsToUrl } from '../../utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, decodeRoomsFromUrl, encodeRoomsToUrl, formatBedConfig } from '../../utils/hotelUtils';
 import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
@@ -116,6 +116,7 @@ interface RoomCardProps {
   reviewHash?: string;
   correlationId?: string;
   hid?: string;
+  bed_config?: string;
 }
 
 interface ValidationPanelProps {
@@ -190,6 +191,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   roomInfo,
   bookingNotes,
   ris,
+  bed_config,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -202,6 +204,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const totalAdults = roomInfo?.reduce((sum, room) => sum + (room.adt || room.adults || 0), 0) || adults || 0;
   const totalChildren = roomInfo?.reduce((sum, room) => sum + (room.chd || room.children || 0), 0) || children || 0;
   const totalRooms = roomInfo?.length || 1;
+
+  const hasValidBedConfig = typeof bed_config === 'string' &&
+    bed_config.trim() !== '' &&
+    bed_config.toLowerCase() !== 'null' &&
+    bed_config.toLowerCase() !== 'undefined';
 
   // Enforce capacity limits (mga, maa, mca) from radi object
   const capacityErrors = React.useMemo(() => {
@@ -321,8 +328,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }, [netPrice, nights]);
 
   const perNightTotalPrice = React.useMemo(() => {
-    return Number(price) / nights;
-  }, [price, nights]);
+    return Number(netPrice) / nights;
+  }, [netPrice, nights]);
 
   const perNightOldPrice = React.useMemo(() => {
     return oldPrice ? Number(oldPrice) / nights : null;
@@ -502,13 +509,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 ))}
               </div>
             )}
-            {roomInfo && roomInfo.length > 1 ? (
-              <p className="text-xs text-gray-500 mt-1">
-                <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
-              </p>
-            ) : (
-              <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
-            )}
+            {/* Bed Config & Capacity Badges */}
+            <div className="flex flex-wrap gap-1.5 mt-2 mb-3">
+              {hasValidBedConfig && (
+                <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200">
+                  🛏️ {bed_config}
+                </span>
+              )}
+              {roomInfo && roomInfo.length > 1 ? (
+                <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                  👥 Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+                </span>
+              ) : (
+                (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
+                  <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                    👥 Max Capacity: {roomInfo?.[0]?.adults ?? adults} Adults {(roomInfo?.[0]?.children ?? children) > 0 ? `, ${(roomInfo?.[0]?.children ?? children)} Children` : ''}
+                  </span>
+                )
+              )}
+            </div>
 
             {/* Check-in / Check-out Times */}
             {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
@@ -719,14 +738,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
 
-          {/* Guest Capacity */}
-          {roomInfo && roomInfo.length > 1 ? (
-            <p className="text-xs text-gray-500 mt-2">
-              <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
-            </p>
-          ) : (
-            <p className="text-xs text-gray-400 mt-2">Fits {adults} Adult - {children} Child</p>
-          )}
+          {/* Bed Config & Capacity Badges */}
+          <div className="flex flex-wrap gap-1.5 mt-2 mb-3">
+            {hasValidBedConfig && (
+              <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200">
+                🛏️ {bed_config}
+              </span>
+            )}
+            {roomInfo && roomInfo.length > 1 ? (
+              <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                👥 Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+              </span>
+            ) : (
+              (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
+                <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                  👥 Max Capacity: {roomInfo?.[0]?.adults ?? adults} Adults {(roomInfo?.[0]?.children ?? children) > 0 ? `, ${(roomInfo?.[0]?.children ?? children)} Children` : ''}
+                </span>
+              )
+            )}
+          </div>
 
           {/* Check-in / Check-out Times */}
           {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
@@ -1825,7 +1855,8 @@ const HotelDetailPage: React.FC = () => {
                 allotment: rate.allotment,
                 amenities: roomAmenities,
                 ...rate
-              })
+              }),
+              bed_config: formatBedConfig(rate.bed_config || room.bed_config || null),
             });
           });
         } else {
@@ -1852,14 +1883,19 @@ const HotelDetailPage: React.FC = () => {
               hotelBoard: room.boardName,
               amenities: roomAmenities,
               ...room
-            })
+            }),
+            bed_config: formatBedConfig(room.bed_config || null),
           });
         }
       });
 
+      // Sort by price ascending to keep the cheapest option
+      const sortedFlattened = [...flattenedRooms].sort((a: any, b: any) => a.price - b.price);
       const seen = new Set<string>();
-      const uniqueRooms = flattenedRooms.filter((r: any) => {
-        const key = `${r.roomTypeName}-${r.price}-${r.boardName}`;
+      const uniqueRooms = sortedFlattened.filter((r: any) => {
+        const bedConfig = r.bed_config || '';
+        const capacity = `${r.adults || 0}-${r.children || 0}`;
+        const key = `${r.roomTypeName}-${r.boardName}-${bedConfig}-${capacity}`.toLowerCase().trim();
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -2164,6 +2200,7 @@ const HotelDetailPage: React.FC = () => {
                       compliance={featuredRoom.compliance}
                       pricingBreakdown={featuredRoom.pricing || featuredRoom.pricingBreakdown}
                       onHoldAllowed={featuredRoom.onHoldAllowed}
+                      bed_config={featuredRoom.bed_config}
                     />
                   );
                 }
@@ -2537,6 +2574,7 @@ const HotelDetailPage: React.FC = () => {
                                           pricingBreakdown={room.pricing || room.pricingBreakdown}
                                           onHoldAllowed={room.onHoldAllowed}
                                           bookingNotes={room.bookingNotes}
+                                          bed_config={room.bed_config}
                                         />
                                       </div>
                                     );
@@ -2548,17 +2586,17 @@ const HotelDetailPage: React.FC = () => {
                           {allSlotsSelected && (() => {
                             const matchedTjCombo = isTJ && isMultiRoom && allTjOptions && allTjOptions.length > 0
                               ? allTjOptions.find(opt => {
-                                  if (!opt.roomInfo || opt.roomInfo.length !== totalSlots) return false;
-                                  return opt.roomInfo.every((ri: any, idx: number) => {
-                                    const sel = selectedRooms[idx];
-                                    if (!sel) return false;
-                                    const selBoard = (sel.boardName || sel.mealBasis || '').trim().toLowerCase();
-                                    const optBoard = (ri.mealBasis || opt.mealBasis || '').trim().toLowerCase();
-                                    const selCode = sel.roomTypeCode || '';
-                                    const optCode = ri.roomCode || '';
-                                    return selCode === optCode && selBoard === optBoard;
-                                  });
-                                })
+                                if (!opt.roomInfo || opt.roomInfo.length !== totalSlots) return false;
+                                return opt.roomInfo.every((ri: any, idx: number) => {
+                                  const sel = selectedRooms[idx];
+                                  if (!sel) return false;
+                                  const selBoard = (sel.boardName || sel.mealBasis || '').trim().toLowerCase();
+                                  const optBoard = (ri.mealBasis || opt.mealBasis || '').trim().toLowerCase();
+                                  const selCode = sel.roomTypeCode || '';
+                                  const optCode = ri.roomCode || '';
+                                  return selCode === optCode && selBoard === optBoard;
+                                });
+                              })
                               : null;
 
                             const isComboUnavailable = isTJ && isMultiRoom && !matchedTjCombo;
@@ -2643,6 +2681,7 @@ const HotelDetailPage: React.FC = () => {
                               onHoldAllowed={room.onHoldAllowed}
                               optionType={room.optionType}
                               bookingNotes={room.bookingNotes}
+                              bed_config={room.bed_config}
                             />
                           ))}
                         </div>

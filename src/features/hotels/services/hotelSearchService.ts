@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
-// import { tokenStore } from '@/utils/tokenStore';
+import { tokenStore } from '@/utils/tokenStore';
+import { formatBedConfig } from '@/utils/hotelUtils';
 import type {
   HotelSearchParams,
   HotelSearchResponse,
@@ -21,8 +22,6 @@ const api = axios.create({
 let activeSearchPromise: Promise<HotelSearchResponse> | null = null;
 let activeSearchParams: string | null = null;
 
-// Auth removed for search as requested
-/*
 api.interceptors.request.use(
   (config) => {
     const token = tokenStore.getToken();
@@ -33,7 +32,6 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
-*/
 
 console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
 
@@ -384,6 +382,18 @@ export const extractFeatures = (hotel: any): string[] => {
   // 4. Allotment / Urgency
   if (hotel.allotment && Number(hotel.allotment) < 5) {
     features.push(`Only ${hotel.allotment} rooms left!`);
+  }
+
+  // 5. Room Inclusions (e.g. Free WiFi, Welcome Drink)
+  if (hotel.inclusions && Array.isArray(hotel.inclusions)) {
+    hotel.inclusions.forEach((inc: any) => {
+      if (inc && typeof inc === 'string') {
+        const cleanInc = inc.trim();
+        if (cleanInc && !features.includes(cleanInc)) {
+          features.push(cleanInc);
+        }
+      }
+    });
   }
 
   return features;

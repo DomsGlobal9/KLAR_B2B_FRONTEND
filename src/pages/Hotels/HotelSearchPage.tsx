@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import HotelFilters, { getPropertyTypeLabel } from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
-import { FaChevronRight, FaFilter, FaTimes, FaPen } from 'react-icons/fa';
+import { FaChevronRight, FaFilter, FaTimes, FaPen, FaFilePdf } from 'react-icons/fa';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
@@ -13,8 +15,8 @@ import DestinationAutocomplete from '@/features/hotels/components/DestinationAut
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { encodeRoomsToUrl, decodeRoomsFromUrl } from '@/utils/hotelUtils';
 import { config } from '@/config/env.config';
-
 import SearchLoader from '@/features/hotels/components/SearchLoader';
+import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
 
 const HotelSearchPage = () => {
   const { applyMarkup } = useMarkup('HOTELS');
@@ -42,6 +44,11 @@ const HotelSearchPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [totalHotels, setTotalHotels] = useState(0);
+
+  // Track only the LATEST batch of hotels fetched (page-specific, not cumulative)
+  const [currentBatchHotels, setCurrentBatchHotels] = useState<Hotel[]>([]);
+  const [isPdfGenerating, setIsPdfGenerating] = useState(false);
+  const pdfTemplateRef = useRef<HTMLDivElement>(null);
 
   const [sortBy, setSortBy] = useState<string>('');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -186,6 +193,7 @@ const HotelSearchPage = () => {
 
       const response = await searchHotels(apiParams);
       setAllHotels(response.hotels);
+      setCurrentBatchHotels(response.hotels); // page 1 batch = all hotels from page 1
       setTotalHotels(response.total || response.hotels.length);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
     } catch (error) {
@@ -261,6 +269,7 @@ const HotelSearchPage = () => {
 
       if (page === 1) {
         setAllHotels(response.hotels);
+        setCurrentBatchHotels(response.hotels); // page 1 batch
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
       } else {
         console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
@@ -278,14 +287,17 @@ const HotelSearchPage = () => {
           return [...prev, ...newUniqueHotels];
         });
 
+        // For PDF: track exactly the hotels from this page's API response (not cumulative)
+        setCurrentBatchHotels(response.hotels);
+
         const storedResults = sessionStorage.getItem('hotelSearchResults');
         if (storedResults) {
           try {
             const parsed = JSON.parse(storedResults);
             // Also deduplicate for storage
             const existingIds = new Set(parsed.hotels.map((h: any) => h.id));
-            const newUniqueHotels = response.hotels.filter((h: any) => !existingIds.has(h.id));
-            parsed.hotels = [...parsed.hotels, ...newUniqueHotels];
+            const uniqueForStorage = response.hotels.filter((h: any) => !existingIds.has(h.id));
+            parsed.hotels = [...parsed.hotels, ...uniqueForStorage];
             sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
           } catch (e) { }
         }
@@ -313,6 +325,54 @@ const HotelSearchPage = () => {
       isFetchingRef.current = false;
     }
   };
+
+  // ── PDF Generation ──────────────────────────────────────────────────────────
+  const handleDownloadPdf = useCallback(async () => {
+    if (!pdfTemplateRef.current || isPdfGenerating) return;
+    setIsPdfGenerating(true);
+    try {
+      const canvas = await html2canvas(pdfTemplateRef.current, {
+        scale: 1.8,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a3',
+      });
+
+      const pdfW = pdf.internal.pageSize.getWidth();
+      const pdfH = pdf.internal.pageSize.getHeight();
+      const ratio = canvas.height / canvas.width;
+      const imgH = pdfW * ratio;
+
+      let yPos = 0;
+      let heightLeft = imgH;
+
+      pdf.addImage(imgData, 'PNG', 0, yPos, pdfW, imgH);
+      heightLeft -= pdfH;
+
+      while (heightLeft > 0) {
+        yPos -= pdfH;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, yPos, pdfW, imgH);
+        heightLeft -= pdfH;
+      }
+
+      const dest = searchParams?.location?.replace(/\s+/g, '_') || 'Results';
+      const dateStr = new Date().toISOString().slice(0, 10);
+      pdf.save(`Klar_Hotels_${dest}_Page${currentPage}_${dateStr}.pdf`);
+    } catch (err) {
+      console.error('PDF generation failed:', err);
+    } finally {
+      setIsPdfGenerating(false);
+    }
+  }, [pdfTemplateRef, isPdfGenerating, searchParams, currentPage]);
 
   const handleAutocompleteChange = (loc: string, code: string, hId?: string) => {
     setSearchParams(prev => {
@@ -641,6 +701,30 @@ const HotelSearchPage = () => {
                 </div>
                 {!isLoading && (
                   <div className="flex items-center gap-2">
+                    {/* PDF Download Button - B2B Only */}
+                    {currentBatchHotels.length > 0 && (
+                      <button
+                        onClick={handleDownloadPdf}
+                        disabled={isPdfGenerating}
+                        title={`Download PDF for Page ${currentPage} (${currentBatchHotels.length} hotels)`}
+                        className="flex items-center gap-1.5 bg-[#1e1e6e] hover:bg-[#2d2d8e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded text-xs font-semibold shadow-sm transition-all duration-200 active:scale-95"
+                      >
+                        {isPdfGenerating ? (
+                          <>
+                            <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                            </svg>
+                            <span>Generating…</span>
+                          </>
+                        ) : (
+                          <>
+                            <FaFilePdf size={11} />
+                            <span>PDF (Page {currentPage})</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
@@ -683,6 +767,35 @@ const HotelSearchPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Hidden PDF Template - rendered off-screen for capture */}
+      {currentBatchHotels.length > 0 && searchParams && (
+        <SearchResultsPdfTemplate
+          ref={pdfTemplateRef}
+          hotels={currentBatchHotels.map(h => ({
+            name: h.name,
+            city: h.city || '',
+            address: h.address || '',
+            starRating: h.starRating || h.rating || 0,
+            price: applyMarkup(h.price || 0),
+            basePrice: applyMarkup((h as any).basePrice || h.price || 0),
+            taxAmount: (h as any).taxAmount || 0,
+            currency: (h as any).currency || 'INR',
+            mealBasis: (h as any).mealBasis || '',
+            isRefundable: (h as any).isRefundable,
+            allotment: (h as any).allotment ?? null,
+            source: (h as any).source,
+          }))}
+          searchInfo={{
+            location: searchParams.location,
+            checkIn: searchParams.checkIn,
+            checkOut: searchParams.checkOut,
+            rooms: searchParams.rooms,
+          }}
+          pageNo={currentPage}
+          generatedAt={new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+        />
+      )}
     </>
   );
 };
