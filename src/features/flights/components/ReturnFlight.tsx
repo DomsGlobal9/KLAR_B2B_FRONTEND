@@ -1,5 +1,5 @@
 import { parseLocation } from '../utils/utils';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
 import { useToast } from '../components/useToast';
 import FlightList from './ReturnFlight/FlightList';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -11,6 +11,14 @@ import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Flight, ReturnFlightProps, PairedFlight } from '../types/types.returnFlight';
 import { getReviewDetails, searchReturnFlights } from '../../../api/flightService.api';
 import InternationalReturnFlightComboList from './ReturnFlight/InternationalReturnFlightComboList';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../../@/components/ui/breadcrumb";
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
@@ -540,10 +548,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       <div className="sticky top-0 z-30 bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
-            <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-              <ArrowLeft className="w-5 h-5 mt-24 text-gray-700" />
-            </button>
-            <h1 className="text-xl font-bold mt-22 text-gray-900">Search Results</h1>
+            <h1 className="text-xl font-bold mt-22 text-gray-900"></h1>
           </div>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 pb-2">
             <CommonSearchBar
@@ -579,6 +584,27 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 })(),
               }}
             />
+            {/* Breadcrumbs under search box */}
+          <div className="mt-3">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="/">
+                    <Home className="h-4 w-4" />
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator>
+                  <ChevronRight className="h-4 w-4" />
+                </BreadcrumbSeparator>
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="flex items-center gap-1">
+                    <Plane className="h-4 w-4" />
+                    Return Flight
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
           </div>
         </div>
       </div>
