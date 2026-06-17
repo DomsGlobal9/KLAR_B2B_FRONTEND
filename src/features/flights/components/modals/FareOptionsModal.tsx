@@ -232,10 +232,10 @@ export default function FareOptionsModal({
             <h2 className="text-xl font-bold text-gray-900">{title || 'Fare Options'}</h2>
             <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
               <span className="font-medium">
-                {modalFlight.departure.airport} → {modalFlight.arrival.airport}
+                {modalFlight.departure?.airport || 'N/A'} → {modalFlight.arrival?.airport || 'N/A'}
               </span>
               <span>
-                {modalFlight.airline} • {modalFlight.departure.time} - {modalFlight.arrival.time}
+                {typeof modalFlight.airline === 'string' ? modalFlight.airline : modalFlight.airline?.name || 'N/A'} • {modalFlight.departure?.time || '--:--'} - {modalFlight.arrival?.time || '--:--'}
               </span>
             </div>
           </div>
@@ -271,8 +271,8 @@ export default function FareOptionsModal({
                   key={fareClass}
                   onClick={() => setSelectedFareClass(fareClass)}
                   className={`flex-1 px-6 py-4 text-left transition-colors ${selectedFareClass === fareClass
-                      ? 'border-b-4 border-blue-600 bg-blue-50'
-                      : 'border-b-4 border-transparent hover:bg-gray-50'
+                    ? 'border-b-4 border-blue-600 bg-blue-50'
+                    : 'border-b-4 border-transparent hover:bg-gray-50'
                     }`}
                 >
                   <div className="font-semibold text-gray-900 capitalize">{fareClass}</div>
@@ -287,9 +287,9 @@ export default function FareOptionsModal({
 
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-240px)]">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {mappedFareOptions[selectedFareClass].map((fare: any) => renderFareCard(fare))}
+            {mappedFareOptions[selectedFareClass]?.map((fare: any) => renderFareCard(fare))}
           </div>
-          {mappedFareOptions[selectedFareClass].length === 0 && (
+          {mappedFareOptions[selectedFareClass]?.length === 0 && (
             <div className="text-center py-10 text-gray-500">
               No options available for this class.
             </div>
