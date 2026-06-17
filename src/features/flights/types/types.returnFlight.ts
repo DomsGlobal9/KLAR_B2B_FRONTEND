@@ -1,6 +1,7 @@
 export interface FlightDepartureArrival {
   airportCode: string;
   airport: string;
+  city?: string;
   time: string;
   date: string;
   day?: string | number;
@@ -39,9 +40,14 @@ export interface Flight {
   class?: string;
   searchId?: string;
   segmentId?: string;
+  flightKey?: string;
   isRefundable: boolean;
   baggage?: FlightBaggage | null;
   fareOptions?: FlightFareOption[];
+  stopDetails?: {
+    count: number;
+    stopCities?: string[];
+  };
 }
 
 export interface TravelerDetails {

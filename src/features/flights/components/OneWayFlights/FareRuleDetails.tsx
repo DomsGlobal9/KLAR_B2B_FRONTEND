@@ -102,6 +102,8 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
 
             const reviewData = await getReviewDetails(payload);
 
+            console.log("************ Review data we got\n", reviewData);
+
             if (reviewData && reviewData.success === false) {
                 let errorMessage = reviewData.message || "Failed to get review details";
 
@@ -174,6 +176,8 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
             sessionStorage.setItem("onewayReviewData", JSON.stringify(reviewData.data));
             sessionStorage.setItem("ancillarySessionId", reviewData.data.sessionId);
             sessionStorage.setItem("bookingId", reviewData.data.mappedData.bookingId);
+
+            console.log("***************** THE REVIEW DATA WE GOT\n", JSON.stringify(reviewData.data, null, 2));
 
             // Verify data was stored correctly
             const verifyBookingId = sessionStorage.getItem("bookingId");
