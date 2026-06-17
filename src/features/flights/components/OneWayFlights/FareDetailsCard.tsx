@@ -468,7 +468,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                         {sortedCabinNames.map((cabinName) => {
                             const fares = groupedFares[cabinName] || [];
                             const color = getCabinColor(cabinName);
-                            const minFare = fares.length > 0 
+                            const minFare = fares.length > 0
                                 ? Math.min(...fares.map((f: any) => f?.priceSummary?.AdultFare?.total || 0))
                                 : 0;
                             const isActive = activeTab === cabinName;
@@ -514,16 +514,17 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 {/* ── Fare Options by Active Tab ─────────────────────────── */}
                 <div className="flex-1 px-6 py-4">
                     {activeTab && groupedFares[activeTab] && groupedFares[activeTab].length > 0 && (
-                        <div>
-                            {/* Fare Options for this cabin class - vertical layout */}
-                            <div className="flex flex-col gap-3">
+                        <div className="w-full">
+                            {/* Fare Options for this cabin class - HORIZONTAL LAYOUT */}
+                            <div className="flex gap-4 overflow-x-auto pb-2">
                                 {groupedFares[activeTab].map((fareOption: any) => (
-                                    <FareOptionRow
-                                        key={fareOption.fareId}
-                                        fareOption={fareOption}
-                                        cabinColor={getCabinColor(activeTab)}
-                                        isSelected={selectedFareId === fareOption.fareId}
-                                    />
+                                    <div key={fareOption.fareId} className="min-w-[320px] max-w-[380px] flex-shrink-0">
+                                        <FareOptionRow
+                                            fareOption={fareOption}
+                                            cabinColor={getCabinColor(activeTab)}
+                                            isSelected={selectedFareId === fareOption.fareId}
+                                        />
+                                    </div>
                                 ))}
                             </div>
                         </div>
