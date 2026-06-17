@@ -85,29 +85,29 @@ const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: Airline
   const cabinClassDisplay = getCabinClassDisplay(cabinClass);
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
+    <div className="flex items-center gap-2"> {/* Reduced gap from gap-4 to gap-2 */}
+      <div className="w-8 h-8 flex items-center justify-center flex-shrink-0"> {/* Reduced from w-12 h-12 to w-8 h-8 */}
         {airlineLogo ? (
           <img
             src={airlineLogo}
             alt={airline}
-            className="w-10 h-10 object-contain"
+            className="w-7 h-7 object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
               e.currentTarget.parentElement!.innerHTML =
-                `<span className="text-lg font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
+                `<span className="text-base font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
             }}
           />
         ) : (
-          <span className="text-lg font-bold text-blue-600">
+          <span className="text-base font-bold text-blue-600"> {/* Reduced from text-lg */}
             {airlineCode || airline?.substring(0, 2) || 'NA'}
           </span>
         )}
       </div>
-      <div className="flex flex-col gap-0.5">
-        <p className="font-semibold text-sm">{airline || 'N/A'}</p>
-        <p className="text-xs text-gray-500">{flightNumber || 'N/A'}</p>
-        <p className="text-xs text-gray-500">{cabinClassDisplay}</p>
+      <div className="flex flex-col gap-0"> {/* Reduced gap from gap-0.5 to gap-0 */}
+        <p className="font-semibold text-xs">{airline || 'N/A'}</p> {/* Reduced from text-sm */}
+        <p className="text-[10px] text-gray-500">{flightNumber || 'N/A'}</p> {/* Reduced from text-xs */}
+        <p className="text-[10px] text-gray-500">{cabinClassDisplay}</p>
       </div>
     </div>
   );
@@ -122,9 +122,9 @@ interface FlightPointProps {
 const FlightPoint = ({ time, airportCode, date }: FlightPointProps) => {
   return (
     <div className="text-center">
-      <p className="text-lg font-bold">{airportCode || 'N/A'}</p>
-      <p className="text-sm font-medium">{formatTime(time)}</p>
-      <p className="text-xs text-gray-500">{formatDateDisplay(date)}</p>
+      <p className="text-base font-bold">{airportCode || 'N/A'}</p> {/* Reduced from text-lg */}
+      <p className="text-xs font-medium">{formatTime(time)}</p> {/* Reduced from text-sm */}
+      <p className="text-[10px] text-gray-500">{formatDateDisplay(date)}</p> {/* Reduced from text-xs */}
     </div>
   );
 };
@@ -140,13 +140,13 @@ const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
   return (
     <div className="flex flex-col items-center">
       <div className="relative w-full flex items-center justify-center px-2">
-        <div className="w-full border-t-2 border-gray-300 border-dashed"></div>
-        <div className="absolute bg-white px-2 flex items-center gap-1 text-xs text-gray-600 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5" />
+        <div className="w-full border-t border-gray-300 border-dashed"></div> {/* Reduced from border-t-2 */}
+        <div className="absolute bg-white px-2 flex items-center gap-1 text-[10px] text-gray-600 whitespace-nowrap"> {/* Reduced from text-xs */}
+          <Clock className="w-3 h-3" /> {/* Reduced from w-3.5 h-3.5 */}
           <span>{duration || '0h 0m'}</span>
         </div>
       </div>
-      <p className="text-xs text-gray-500 mt-1">{stopDisplay}</p>
+      <p className="text-[10px] text-gray-500 mt-0.5">{stopDisplay}</p> {/* Reduced from mt-1 and text-xs */}
     </div>
   );
 };
@@ -161,16 +161,17 @@ interface PriceActionProps {
 
 const PriceAction = ({ price, isLoading, isSelected, onSelect, onDeselect }: PriceActionProps) => {
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex flex-col items-end gap-1"> {/* Reduced from gap-2 */}
       <div className="text-right">
-        <p className="text-xl font-bold text-black">₹ {price?.toFixed(0) || '0'}</p>
-        <p className="text-[10px] text-gray-500 uppercase tracking-wide">PER ADULT</p>
+        <p className="text-base font-bold text-black">₹ {price?.toFixed(0) || '0'}</p> {/* Reduced from text-xl */}
+        <p className="text-[8px] text-gray-500 uppercase tracking-wide">PER ADULT</p> {/* Reduced from text-[10px] */}
       </div>
       <div className="flex flex-col items-end gap-1 w-full">
         <button
           onClick={isSelected ? onDeselect : onSelect}
           disabled={isLoading}
-          className={`px-8 py-1.5 rounded text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${isSelected
+          className={`px-4 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${ // Reduced padding and text size
+            isSelected
               ? 'bg-gray-900 text-white hover:bg-gray-800'
               : 'bg-blue-950 text-white hover:bg-blue-800'
             }`}
@@ -190,9 +191,9 @@ interface FooterInfoProps {
 const FooterInfo = ({ onViewDetails }: FooterInfoProps) => {
   return (
     <div
-      className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t border-amber-200/60 flex items-center justify-between text-xs bg-gradient-to-r from-rose-50 to-amber-100"
+      className="mt-1 pb-1.5 pt-1.5 px-3 -mx-3 border-t border-amber-200/60 flex items-center justify-between text-[10px] bg-gradient-to-r from-rose-50 to-amber-100" // Reduced padding and text size
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3"> {/* Reduced from gap-4 */}
         <span className="text-green-600 font-medium">REFUNDABLE</span>
         <span className="text-gray-400">|</span>
         <span className="text-gray-600">15 KG / 7 KG</span>
@@ -200,7 +201,7 @@ const FooterInfo = ({ onViewDetails }: FooterInfoProps) => {
 
       <button
         onClick={onViewDetails}
-        className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+        className="text-blue-600 hover:text-blue-800 hover:underline font-medium text-[10px]"
       >
         Flight Details
       </button>
@@ -344,11 +345,10 @@ export default function FlightCard({
 
   return (
     <>
-      <div className={`bg-white border rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 border-gray-100 overflow-hidden ${isSelected ? 'border-blue-500 shadow-lg ring-2 ring-blue-200' : 'border-gray-100'
+      <div className={`bg-white border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 border-gray-100 overflow-hidden ${isSelected ? 'border-blue-500 shadow-md ring-2 ring-blue-200' : 'border-gray-100'
         }`}>
-        {/* Main Flight Info - Same layout as one-way card */}
-        <div className="p-4 pb-0">
-          <div className="flex items-center justify-between gap-4">
+        <div className="p-3">
+          <div className="flex items-center justify-between gap-2">
             {/* Airline Info */}
             <div className="flex-1">
               <AirlineInfo
@@ -369,10 +369,10 @@ export default function FlightCard({
             </div>
 
             {/* Duration & Stops */}
-            <div className="flex-[1.5]">
+            <div className="flex-[1.2]">
               <DurationStops
                 duration={duration}
-                stopDetails={flight.stopDetails}
+                stopDetails={flight.stopDetails || { count: flight.stops || 0 }}
               />
             </div>
 
@@ -397,7 +397,7 @@ export default function FlightCard({
             </div>
           </div>
 
-          {/* Footer */}
+          {/* Footer - Only one footer */}
           <FooterInfo
             onViewDetails={onViewDetails}
             flightType={type}
