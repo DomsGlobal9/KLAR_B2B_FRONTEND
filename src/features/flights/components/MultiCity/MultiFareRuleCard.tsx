@@ -233,11 +233,11 @@ export default function MultiFareRuleCard({
 
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60] p-4 pt-24">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="bg-white shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
 
                 {/* ── Header ────────────────────────────────────────────── */}
-                <div className="bg-white/95 backdrop-blur-sm border-b border-gray-100 px-6 py-4 rounded-t-2xl">
-                    <div className="flex items-center justify-between mb-3">
+                <div className="bg-white/95 backdrop-blur-sm border-b border-gray-100 px-6 py-4">
+                    {/* <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                             <RefreshCw className="w-4 h-4 text-blue-600" />
                             <h2 className="text-lg font-bold text-gray-900">
@@ -250,10 +250,10 @@ export default function MultiFareRuleCard({
                         >
                             <X className="w-4 h-4 text-gray-600" />
                         </button>
-                    </div>
+                    </div> */}
 
                     {/* Route strip */}
-                    {fromLocation && toLocation && (
+                    {/* {fromLocation && toLocation && (
                         <div className="flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-3">
                             <Shield className="w-3 h-3 text-gray-400" />
                             <span className="font-semibold text-gray-800">{fromLocation.city}</span>
@@ -267,18 +267,18 @@ export default function MultiFareRuleCard({
                                 </span>
                             )}
                         </div>
-                    )}
+                    )} */}
 
                     {/* Tabs */}
-                    <div className="flex gap-1.5 flex-wrap">
-                        {tabs.map(({ key, label, icon, active }) => (
+                    <div className="flex flex-wrap">
+                        {tabs.map(({ key, label, icon, active }, index) => (
                             <button
                                 key={key}
                                 onClick={() => setActiveTab(key)}
-                                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key
-                                    ? active
-                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                                    }`}
+                                className={`flex items-center justify-center gap-1 px-4 py-2 text-xs font-semibold uppercase transition-all flex-1 min-w-[80px] ${activeTab === key
+                                    ? 'bg-[#FF0004] text-white'
+                                    : 'bg-white text-[#4A5565] hover:bg-gray-50'
+                                    } ${index > 0 ? 'border-l border-gray-200' : ''}`}
                             >
                                 {icon}
                                 {label}
