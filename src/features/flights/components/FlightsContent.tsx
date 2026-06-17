@@ -160,18 +160,69 @@ export default function FlightsContent() {
 
       {/* Images Section - 2 images per row */}
       <div className="max-w-7xl mx-auto px-4 pb-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 max-w-5xl mx-auto">
-          <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
-            <img src={Flight1} alt="Flight 1" className="w-full h-56 object-cover" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl mx-auto">
+          {/* Domestic Flights */}
+          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+            <img src={Flight1} alt="Domestic Flights" className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold bg-blue-500 px-3 py-1 rounded-full">POPULAR</span>
+                <span className="text-xs opacity-80">Domestic Flights</span>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Explore top destinations across the country.</h3>
+              <button className="text-white font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1">
+                View Flights →
+              </button>
+            </div>
           </div>
-          <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
-            <img src={Flight2} alt="Flight 2" className="w-full h-56 object-cover" />
+
+          {/* International Flights */}
+          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+            <img src={Flight2} alt="International Flights" className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold bg-blue-500 px-3 py-1 rounded-full">POPULAR</span>
+                <span className="text-xs opacity-80">International Flights</span>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Fly to your favorite international destinations with ease.</h3>
+              <button className="text-white font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1">
+                View Flights →
+              </button>
+            </div>
           </div>
-          <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
-            <img src={Flight3} alt="Flight 3" className="w-full h-56 object-cover" />
+
+          {/* Business Class */}
+          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+            <img src={Flight3} alt="Business Class" className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold bg-purple-500 px-3 py-1 rounded-full">PREMIUM</span>
+                <span className="text-xs opacity-80">Business Class</span>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Experience luxury and comfort in every journey with us.</h3>
+              <button className="text-white font-medium text-sm hover:text-purple-300 transition-colors flex items-center gap-1">
+                View Flights →
+              </button>
+            </div>
           </div>
-          <div className="rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
-            <img src={Flight4} alt="Flight 4" className="w-full h-56 object-cover" />
+
+          {/* Last Minute Deals */}
+          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+            <img src={Flight4} alt="Last Minute Deals" className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold bg-orange-500 px-3 py-1 rounded-full">DEALS</span>
+                <span className="text-xs opacity-80">Last Minute Deals</span>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Grab exclusive last-minute deals on popular routes.</h3>
+              <button className="text-white font-medium text-sm hover:text-orange-300 transition-colors flex items-center gap-1">
+                View Flights →
+              </button>
+            </div>
           </div>
         </div>
       </div>
