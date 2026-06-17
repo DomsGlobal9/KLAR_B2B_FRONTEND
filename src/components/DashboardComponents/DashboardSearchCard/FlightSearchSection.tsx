@@ -277,8 +277,12 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
             }}
         >
-            {/* Labels row */}
-            <div className="hidden md:grid grid-cols-1 md:grid-cols-4 gap-4 mb-2">
+            {/* Labels row - dynamic columns based on trip type */}
+            <div className="hidden md:grid mb-2" style={{
+                gridTemplateColumns: tripType === 'return'
+                    ? '1fr 1fr 1fr 1fr 1fr'  // 5 columns for return
+                    : '1fr 1fr 1fr 1fr'       // 4 columns for one-way
+            }}>
                 <div>
                     <span className="text-sm font-semibold text-gray-700">From</span>
                 </div>
@@ -298,7 +302,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 </div>
             </div>
 
-            {/* Inputs row */}
+            {/* Inputs row - dynamic columns based on trip type */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
                 {/* From */}
                 <div>
@@ -339,13 +343,12 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     <div className="text-xs text-gray-400 mt-1">City or airport</div>
                     {renderFieldError('to')}
                 </div>
-                </div>
 
                 {/* Departure Date */}
                 <div>
                     <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('departureDate') && touchedFields.has('departureDate') ? errorInputClass : ''
                         }`}>
-                       <Calendar className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
+                        <Calendar className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
                         <input
                             type="date"
                             value={departureDate}
@@ -363,9 +366,9 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     {renderFieldError('departureDate')}
                 </div>
 
-                {/* Return Date (only for round trip) */}
+                {/* Return Date (only for round trip) - uses md:flex to show/hide */}
                 {tripType === 'return' && (
-                    <div className="w-full lg:w-44 xl:w-48 relative z-20">
+                    <div className="md:col-span-1">
                         <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('returnDate') && touchedFields.has('returnDate') ? errorInputClass : ''
                             }`}>
                             <Calendar className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
@@ -391,7 +394,6 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
                                     const result = FlightSearchValidator.validate(validationParams);
                                     setValidationErrors(result.errors);
-
                                     setTouchedFields(prev => new Set(prev).add('returnDate'));
                                 }}
                                 onBlur={() => markFieldAsTouched('returnDate')}
@@ -404,50 +406,52 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     </div>
                 )}
 
-                {/* Travellers & Class */}
-                <div className="relative">
-                    <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
-                        }`}>
-                        <button
-                            ref={travelerMobileButtonRef}
-                            onClick={() => setShowTravelerCard(!showTravelerCard)}
-                            className="w-full text-left flex items-center"
-                        >
-                            <Users className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
-                            <span className="text-sm font-medium text-gray-700">
-                                {totalTravelers} Traveller · {classPretty || 'Economy'}
-                            </span>
-                        </button>
-                    </div>
-                    <div className="text-xs text-gray-400 mt-1">Economy</div>
-                    {renderFieldError('travelers')}
-
-                    {showTravelerCard && (
-                        <div
-                            ref={travelerCardRef}
-                            className="absolute top-full left-0 mt-2 z-50 w-80 lg:-right-4 lg:left-auto"
-                        >
-                            <TravelerDropdown
-                                adults={adults}
-                                children={children}
-                                infants={infants}
-                                travelClass={travelClass}
-                                fareType={fareType}
-                                onAddAdult={() => { setAdults((a) => Math.min(a + 1, 9)); markFieldAsTouched('travelers'); }}
-                                onRemoveAdult={() => { setAdults((a) => Math.max(a - 1, 1)); markFieldAsTouched('travelers'); }}
-                                onAddChild={() => { setChildren((c) => c + 1); markFieldAsTouched('travelers'); }}
-                                onRemoveChild={() => { setChildren((c) => Math.max(c - 1, 0)); markFieldAsTouched('travelers'); }}
-                                onAddInfant={() => { setInfants((i) => i + 1); markFieldAsTouched('travelers'); }}
-                                onRemoveInfant={() => { setInfants((i) => Math.max(i - 1, 0)); markFieldAsTouched('travelers'); }}
-                                onClassChange={setTravelClass}
-                                onFareTypeChange={setFareType}
-                                onClose={() => setShowTravelerCard(false)}
-                                validateTravelerCounts={validateTravelerCounts}
-                                maxTravelers={9}
-                                minAdults={1}
-                            />
+                {/* Travellers & Class - spans remaining columns */}
+                <div className={tripType === 'return' ? 'md:col-span-1' : 'md:col-span-1'}>
+                    <div className="relative">
+                        <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 ${getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
+                            }`}>
+                            <button
+                                ref={travelerMobileButtonRef}
+                                onClick={() => setShowTravelerCard(!showTravelerCard)}
+                                className="w-full text-left flex items-center"
+                            >
+                                <Users className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
+                                <span className="text-sm font-medium text-gray-700 truncate">
+                                    {totalTravelers} Traveller · {classPretty || 'Economy'}
+                                </span>
+                            </button>
                         </div>
-                    )}
+                        <div className="text-xs text-gray-400 mt-1">Economy</div>
+                        {renderFieldError('travelers')}
+
+                        {showTravelerCard && (
+                            <div
+                                ref={travelerCardRef}
+                                className="absolute top-full left-0 mt-2 z-50 w-80 lg:-right-4 lg:left-auto"
+                            >
+                                <TravelerDropdown
+                                    adults={adults}
+                                    children={children}
+                                    infants={infants}
+                                    travelClass={travelClass}
+                                    fareType={fareType}
+                                    onAddAdult={() => { setAdults((a) => Math.min(a + 1, 9)); markFieldAsTouched('travelers'); }}
+                                    onRemoveAdult={() => { setAdults((a) => Math.max(a - 1, 1)); markFieldAsTouched('travelers'); }}
+                                    onAddChild={() => { setChildren((c) => c + 1); markFieldAsTouched('travelers'); }}
+                                    onRemoveChild={() => { setChildren((c) => Math.max(c - 1, 0)); markFieldAsTouched('travelers'); }}
+                                    onAddInfant={() => { setInfants((i) => i + 1); markFieldAsTouched('travelers'); }}
+                                    onRemoveInfant={() => { setInfants((i) => Math.max(i - 1, 0)); markFieldAsTouched('travelers'); }}
+                                    onClassChange={setTravelClass}
+                                    onFareTypeChange={setFareType}
+                                    onClose={() => setShowTravelerCard(false)}
+                                    validateTravelerCounts={validateTravelerCounts}
+                                    maxTravelers={9}
+                                    minAdults={1}
+                                />
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>
@@ -575,7 +579,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                     <div className={`${inputWrapperClass} hover:border-blue-400 transition-colors duration-200 md:w-[300px] ${getFieldError('travelers') && touchedFields.has('travelers') ? errorInputClass : ''
                         }`}>
                         <button
-                            ref={travelerButtonRef}
+                            ref={travelerMobileButtonRef}
                             onClick={() => setShowTravelerCard(!showTravelerCard)}
                             className="w-full text-left flex items-center"
                         >
