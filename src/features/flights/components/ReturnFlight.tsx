@@ -673,7 +673,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   />
                 ) : (
                   /* Domestic flights - Fixed height container */
-                  <div className="h-[calc(100vh-200px)]">
+                  <div className="flex-1 min-h-0">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-full">
                       {/* Departure Flights */}
                       <div className="overflow-y-auto pr-2 scrollbar-hide h-full">
