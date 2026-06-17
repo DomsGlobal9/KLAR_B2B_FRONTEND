@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
-import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
+import { getHotelSuggestions } from '../services/hotelSearchService';
 import { getRecentSearches } from '@/utils/hotelUtils';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
@@ -23,13 +23,7 @@ export default function HotelAutocomplete({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const [popularDestinations, setPopularDestinations] = useState<HotelSuggestion[]>([]);
 
-  useEffect(() => {
-    getPopularDestinations().then(data => {
-      if (data && data.length > 0) setPopularDestinations(data);
-    });
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -105,13 +99,13 @@ export default function HotelAutocomplete({
         )}
       </div>
 
-      {isOpen && (
+      {isOpen && (value.length >= 2 || recentSearches.length > 0) && (
         <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[400px] overflow-y-auto overflow-x-hidden thin-scrollbar">
           {value.length < 2 ? (
             <div className="py-2">
               {/* Recent Searches */}
               {recentSearches.length > 0 && (
-                <div className="mb-4">
+                <div className="mb-0">
                   <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                     Recent Searches
                   </div>
@@ -135,25 +129,6 @@ export default function HotelAutocomplete({
                   ))}
                 </div>
               )}
-
-              {/* Popular Destinations */}
-              <div>
-                <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Popular Destinations
-                </div>
-                {popularDestinations.map((dest) => (
-                  <button
-                    key={`pop-${dest.id}`}
-                    onClick={() => handleSelect(dest)}
-                    className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <TrendingUp className="w-4 h-4 text-blue-500" />
-                      <span className="font-medium text-gray-700 text-sm">{dest.name}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             <div className="py-1">

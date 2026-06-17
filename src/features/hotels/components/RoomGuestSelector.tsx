@@ -113,7 +113,7 @@ const RoomGuestSelector = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full flex items-center text-left transition-all ${className}`}
-        style={{ minHeight: '52px' }}
+        style={{ minHeight: (className.includes('h-') || className.includes('min-h-')) ? 'unset' : '52px' }}
       >
         <span className="truncate">
           {getSummaryText()}
