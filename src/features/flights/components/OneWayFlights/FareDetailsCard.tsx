@@ -247,7 +247,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                 onClick={() => handleFareSelect(fareOption.fareId, fareOption)}
             >
                 {/* Price and Fare Name */}
-                <div className="flex flex-col items-start gap-2 mb-6">
+                <div className="flex flex-col items-start gap-2 mb-4 pb-4 border-b border-gray-200">
                     <div className="flex items-center gap-3 flex-wrap">
                         <span className="text-2xl font-bold text-gray-900">
                             {formatCurrency(totalFare)}
@@ -350,7 +350,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                         <h2 className="text-xl font-bold text-gray-900">
                             Flight Details and Fare Options available for you!
                         </h2>
-                        <p className="text-sm text-gray-600 mt-1">
+                        <p className="text-sm font-bold text-gray-600 mt-1">
                             {firstSegment?.DepartureAirport?.city || 'New Delhi'} → {lastSegment?.ArrivalAirport?.city || 'Bengaluru'}
                             <span className="text-xs text-gray-400 ml-2">
                                 {data.airlines?.[0]?.name || 'Air India'} • {firstSegment?.DepartureTime ? new Date(firstSegment.DepartureTime).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: '2-digit' }) : ''}
@@ -367,7 +367,7 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
 
                 {/* ── Cabin Class Tabs ─────────────────────────────────────── */}
                 <div className="px-6 pt-4">
-                    <div className="flex gap-6 overflow-x-auto border-b border-gray-200">
+                    <div className="flex gap-1 overflow-x-auto border-b-2 border-[#27407C]">
                         {sortedCabinNames.map((cabinName) => {
                             const fares = groupedFares[cabinName] || [];
                             const color = getCabinColor(cabinName);
@@ -376,36 +376,28 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                                 : 0;
                             const isActive = activeTab === cabinName;
 
-                            // Color mapping for active tabs
-                            const activeColorMap: { [key: string]: string } = {
-                                amber: 'border-amber-500 text-amber-700',
-                                purple: 'border-purple-500 text-purple-700',
-                                blue: 'border-blue-500 text-blue-700',
-                                green: 'border-green-500 text-green-700',
-                                gray: 'border-gray-500 text-gray-700'
-                            };
-
-                            const inactiveColorMap: { [key: string]: string } = {
-                                amber: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                purple: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                blue: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                green: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                gray: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                            };
-
-                            const colorClass = isActive ? activeColorMap[color] : inactiveColorMap[color];
-
                             return (
                                 <button
                                     key={cabinName}
                                     onClick={() => setActiveTab(cabinName)}
-                                    className={`pb-3 text-left border-b-2 transition-colors ${colorClass}`}
+                                    className={`px-4 py-3 text-left transition-all ${isActive
+                                        ? 'border-[#27407C] bg-white text-gray-900'
+                                        : 'border-transparent bg-white text-gray-500 hover:text-gray-700'
+                                        }`}
+                                    style={{
+                                        borderWidth: isActive ? '3px 2px 0px 2px' : '0px',
+                                        borderStyle: 'solid',
+                                        borderColor: isActive ? '#27407C' : 'transparent',
+                                        borderRadius: '8px 8px 0px 0px'
+                                    }}
                                 >
-                                    <div className="font-semibold text-sm">{cabinName}</div>
-                                    <div className="text-xs text-gray-400">
+                                    <div className={`font-semibold text-sm ${isActive ? 'text-gray-900' : 'text-gray-500'}`}>
+                                        {cabinName}
+                                    </div>
+                                    <div className={`text-xs ${isActive ? 'text-[#001289]' : 'text-gray-400'}`}>
                                         Starting at {formatCurrency(minFare)}
                                     </div>
-                                    <div className="text-xs text-gray-400">
+                                    <div className={`text-xs ${isActive ? 'text-gray-500' : 'text-gray-400'}`}>
                                         {getCabinDescription(cabinName)}
                                     </div>
                                 </button>
