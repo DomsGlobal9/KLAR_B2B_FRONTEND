@@ -41,6 +41,11 @@ export const ROUTES = {
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
   PRIVACY_POLICY: '/privacy-policy',
   AGENT_DASHBOARD: '/agent-dashboard',
+  CUSTOMER_SUPPORT: '/customer-support',
+  PAYMENT_SECURITY: '/payment-security',
+  COOKIE_POLICY: '/cookie-policy', 
+  ESCALATION: '/escalation',
+  REPORT_SECURITY: '/report-security',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',
