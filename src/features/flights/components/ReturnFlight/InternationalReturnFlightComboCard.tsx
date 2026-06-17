@@ -235,7 +235,7 @@ export default function InternationalReturnFlightComboCard({
     // Create display data object for onward flight
     const onwardDisplayData: DisplayFlightData = {
         airlineCode: onward.airlineCode || 'Unknown',
-        airlineName: onward.airline || 'Unknown Airline',
+        airlineName: typeof onward.airline === 'string' ? onward.airline : onward.airline?.name || 'Unknown Airline',
         flightNumber: onward.flightNumber || 'Unknown',
         departureTime: onward.departure?.time || '--:--',
         departureAirportCode: onward.departure?.airportCode || 'Unknown',
@@ -243,7 +243,7 @@ export default function InternationalReturnFlightComboCard({
         arrivalTime: onward.arrival?.time || '--:--',
         arrivalAirportCode: onward.arrival?.airportCode || 'Unknown',
         arrivalCity: onward.arrival?.city || onward.arrival?.airport || 'Unknown',
-        duration: onward.duration || 'Unknown',
+        duration: String(onward.duration || 'Unknown'),
         stops: onward.stops ?? 0,
         stopsText: onward.stops === 0 ? 'Non-stop' : `${onward.stops} Stop${onward.stops > 1 ? 's' : ''}`
     };
@@ -251,7 +251,7 @@ export default function InternationalReturnFlightComboCard({
     // Create display data object for return flight
     const returnDisplayData: DisplayFlightData = {
         airlineCode: returnFlight.airlineCode || 'Unknown',
-        airlineName: returnFlight.airline || 'Unknown Airline',
+        airlineName: typeof returnFlight.airline === 'string' ? returnFlight.airline : returnFlight.airline?.name || 'Unknown Airline',
         flightNumber: returnFlight.flightNumber || 'Unknown',
         departureTime: returnFlight.departure?.time || '--:--',
         departureAirportCode: returnFlight.departure?.airportCode || 'Unknown',
@@ -259,7 +259,7 @@ export default function InternationalReturnFlightComboCard({
         arrivalTime: returnFlight.arrival?.time || '--:--',
         arrivalAirportCode: returnFlight.arrival?.airportCode || 'Unknown',
         arrivalCity: returnFlight.arrival?.city || returnFlight.arrival?.airport || 'Unknown',
-        duration: returnFlight.duration || 'Unknown',
+        duration: String(returnFlight.duration || 'Unknown'),
         stops: returnFlight.stops ?? 0,
         stopsText: returnFlight.stops === 0 ? 'Non-stop' : `${returnFlight.stops} Stop${returnFlight.stops > 1 ? 's' : ''}`
     };
