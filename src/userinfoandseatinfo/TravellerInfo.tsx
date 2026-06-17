@@ -11,6 +11,7 @@ import Loader from './TravellerInfo/Loader';
 import GSTInfoForm from './TravellerInfo/GSTInfoForm';
 import EmergencyContactForm from './TravellerInfo/EmergencyContactForm';
 import { initLocalBooking } from '@/api/flightService.api';
+import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -641,50 +642,78 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Fill Traveller Details</h2>
             {/* <FlightSummaryCard flightDetails={flightDetails} /> */}
 
-            <div className="space-y-3 sm:space-y-4">
-              {travelers.map((traveler, index) => (
-                <TravellerFormCard
-                  key={index}
-                  traveler={traveler}
-                  index={index}
-                  travelers={travelers}
-                  updateTraveler={updateTraveler}
-                  getDateRangeForType={getDateRangeForType}
-                  isDateValidForType={isDateValidForType}
-                  validateNameInput={validateNameInput}
+            {/* Flight Summary Card */}
+            <TravellerInfoCard
+              flightDetails={flightDetails}
+              baggageInfo={flightDetails?.baggage}
+              priceInfo={{
+                baseFare: 10284.72,
+                seatMealExtra: 0,
+                insurance: 0,
+                taxesFees: 1503,
+                markup: 0,
+                commission: 210.67,
+                commissionTDS: 4.21,
+                additionalMarkup: 0,
+                additionalDiscount: 0,
+                totalAmount: 11787.72
+              }}
+              onContinue={(travellerData) => {
+                // Handle traveller data from the card
+                console.log('Traveller data from card:', travellerData);
+                // You can update your state here if needed
+              }}
+            />
+
+            {/* Traveller Information Section - Separated from the card */}
+            <div className="mt-8">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Traveller Information</h2>
+
+              <div className="space-y-3 sm:space-y-4">
+                {travelers.map((traveler, index) => (
+                  <TravellerFormCard
+                    key={index}
+                    traveler={traveler}
+                    index={index}
+                    travelers={travelers}
+                    updateTraveler={updateTraveler}
+                    getDateRangeForType={getDateRangeForType}
+                    isDateValidForType={isDateValidForType}
+                    validateNameInput={validateNameInput}
+                    nameErrors={nameErrors}
+                    setNameErrors={setNameErrors}
+                  />
+                ))}
+
+                <ContactDetailsForm
+                  email={email}
+                  setEmail={setEmail}
+                  countryCode={countryCode}
+                  setCountryCode={setCountryCode}
+                  mobileNumber={mobileNumber}
+                  setMobileNumber={setMobileNumber}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
                 />
-              ))}
 
-              <ContactDetailsForm
-                email={email}
-                setEmail={setEmail}
-                countryCode={countryCode}
-                setCountryCode={setCountryCode}
-                mobileNumber={mobileNumber}
-                setMobileNumber={setMobileNumber}
-                nameErrors={nameErrors}
-                setNameErrors={setNameErrors}
-              />
+                <GSTInfoForm
+                  showGST={showGST}
+                  setShowGST={setShowGST}
+                  gstInfo={gstInfo}
+                  setGstInfo={setGstInfo}
+                  nameErrors={nameErrors}
+                  setNameErrors={setNameErrors}
+                />
 
-              <GSTInfoForm
-                showGST={showGST}
-                setShowGST={setShowGST}
-                gstInfo={gstInfo}
-                setGstInfo={setGstInfo}
-                nameErrors={nameErrors}
-                setNameErrors={setNameErrors}
-              />
+                <EmergencyContactForm
+                  emergencyContact={emergencyContact}
+                  setEmergencyContact={setEmergencyContact}
+                  nameErrors={nameErrors}
+                  setNameErrors={setNameErrors}
+                />
 
-              <EmergencyContactForm
-                emergencyContact={emergencyContact}
-                setEmergencyContact={setEmergencyContact}
-                nameErrors={nameErrors}
-                setNameErrors={setNameErrors}
-              />
-
-              <ActionButtons onCancel={() => navigate('/')} onContinue={handleContinue} />
+                <ActionButtons onCancel={() => navigate('/')} onContinue={handleContinue} />
+              </div>
             </div>
           </div>
         </div>
