@@ -4,6 +4,7 @@ import OneWayFlightCard from './OnewayFlightcard';
 
 interface OneWayFlightListProps {
   flights?: FlightData[] | any;
+  onViewFareRules?: (flight: FlightData, fare: any) => void;
 }
 
 export default function OneWayFlightList({

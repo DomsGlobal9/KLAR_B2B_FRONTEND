@@ -12,6 +12,7 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
 import { searchOneWayFlights } from '@/api/flightService.api';
 import SessionStorageService from '../utils/sessionStorage.service';
+import FareRulesPage from '../../flights/components/OneWayFlights/FareRuleDetails';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -30,7 +31,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     airlineStats: []
   });
 
-  
+
   const [flights, setFlights] = useState<FlightData[]>([]);
   const [filteredFlights, setFilteredFlights] = useState<FlightData[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -54,7 +55,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const { toasts, removeToast, error, warning } = useToast();
 
-  
+  const [showFareRulesPopup, setShowFareRulesPopup] = useState(false);
+  const [fareRulesData, setFareRulesData] = useState<any>(null);
+
+
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
 
@@ -333,6 +337,57 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
+  const handleViewFareRules = (flight: FlightData, fare: any) => {
+    // Prepare data for FareRulesPage
+    const fareData = {
+      fareRuleData: fare?.fareRuleData || flight?.fareRuleData || {
+        fareRule: {
+          'ROUTE1': {
+            tfr: {
+              CANCELLATION: [{ st: '0', et: '24', amount: 500, additionalFee: 0, policyInfo: 'Cancel up to 24 hours before departure' }],
+              DATECHANGE: [{ st: '0', et: '48', amount: 300, additionalFee: 0, policyInfo: 'Change date up to 48 hours before departure' }],
+              NO_SHOW: [{ policyInfo: 'No show penalty applies - 100% of fare' }],
+              SEAT_CHARGEABLE: [{ policyInfo: 'Seat selection available for a fee' }]
+            }
+          }
+        }
+      },
+      flightDetails: {
+        flightNumber: flight?.flightNumber || 'N/A',
+        airline: flight?.airline || 'N/A',
+        origin: flight?.origin || searchParams?.from || 'N/A',
+        destination: flight?.destination || searchParams?.to || 'N/A',
+        departureTime: flight?.departureTime || 'N/A',
+        arrivalTime: flight?.arrivalTime || 'N/A'
+      },
+      selectedFare: fare || {
+        FareIdentifierType: 'Economy',
+        FareDetails: {
+          AdultFare: {
+            RefundableType: 1,
+            CabinClass: 'Economy',
+            BaggageInfo: {
+              ClassCode: '15 KG',
+              CheckInBaggage: '25 KG'
+            }
+          }
+        },
+        priceSummary: {
+          AdultFare: {
+            total: flight?.price || 5000,
+            baseFare: flight?.basePrice || 4500,
+            tax: flight?.tax || 500
+          }
+        }
+      },
+      fareId: fare?.id || flight?.id || 'FARE-123'
+    };
+
+    setFareRulesData(fareData);
+    setShowFareRulesPopup(true);
+  };
+
+
   const loadMoreFlights = async () => {
     if (!hasMore || isLoadingMore || !nextCursor) {
       if (!hasMore) {
@@ -495,7 +550,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               </div>
             ) : (
               <div className="w-full flex flex-col">
-                <OneWayFlightList flights={filteredFlights} />
+                <OneWayFlightList
+                  flights={filteredFlights}
+                  onViewFareRules={handleViewFareRules}
+                />
 
                 {/* Load More Button for Cursor-based Pagination */}
                 {!isFetching && !isFilterApplied && filteredFlights.length > 0 && (
@@ -549,6 +607,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           }}
           setShowFareOptionsModal={setShowFareOptionsModal}
           onBookNow={onBookNow ?? (() => { })}
+        />
+      )}
+
+      {showFareRulesPopup && fareRulesData && (
+        <FareRulesPage
+          isOpen={showFareRulesPopup}
+          onClose={() => setShowFareRulesPopup(false)}
         />
       )}
 
