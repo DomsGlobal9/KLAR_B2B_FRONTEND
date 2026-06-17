@@ -229,8 +229,25 @@ export const formatBedConfig = (bed: any): string => {
       }
     }
 
-    // 2. If configuration is a single object
+    // 2. If configuration is an object
     if (bed.configuration && typeof bed.configuration === 'object') {
+      const isNumericKeys = Object.keys(bed.configuration).some(k => !isNaN(Number(k)));
+      if (isNumericKeys) {
+        const keys = Object.keys(bed.configuration).filter(k => !isNaN(Number(k)));
+        const formatted = keys.map(k => {
+          const c = bed.configuration[k];
+          if (!c) return '';
+          const count = c.quantity || c.count || 1;
+          const bedType = formatSingleBedType(c.type || c.bed_type);
+          return `${count} ${bedType}`;
+        }).filter(Boolean).join(', ');
+        
+        if (formatted && !formatted.includes('[object Object]')) {
+          return formatted;
+        }
+      }
+      
+      // Fallback for single object structure
       const c = bed.configuration;
       const count = c.count || c.bed_count || 1;
       const bedType = formatSingleBedType(c.type || c.bed_type);
