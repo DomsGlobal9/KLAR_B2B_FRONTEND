@@ -55,7 +55,7 @@ export default function ContactDetailsForm({
                                 });
                             }
                         }}
-                        className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['email'] ? 'border-red-500' : 'border-gray-300'
+                        className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['email'] ? 'border-red-500' : 'border-gray-300'
                             }`}
                         placeholder="Enter email address"
                     />
@@ -91,7 +91,7 @@ export default function ContactDetailsForm({
                                     });
                                 }
                             }}
-                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['countryCode'] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['countryCode'] ? 'border-red-500' : 'border-gray-300'
                                 }`}
                         />
                         {nameErrors['countryCode'] && (
@@ -126,7 +126,7 @@ export default function ContactDetailsForm({
                                     });
                                 }
                             }}
-                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-gray-300'
                                 }`}
                             placeholder="Enter mobile number"
                             maxLength={10}

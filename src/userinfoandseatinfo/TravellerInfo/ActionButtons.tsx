@@ -1,24 +1,27 @@
 interface ActionButtonsProps {
     onCancel: () => void;
     onContinue: () => void;
+    isLoading?: boolean;
 }
 
-export default function ActionButtons({ onCancel, onContinue }: ActionButtonsProps) {
+export default function ActionButtons({ onCancel, onContinue, isLoading = false }: ActionButtonsProps) {
     return (
-        <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-4 sm:p-6">
-                <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3">
-                    <button
-                        onClick={onCancel}
-                        className="w-full sm:w-auto px-4 sm:px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors text-sm sm:text-base"
-                    >
-                        Cancel
-                    </button>
+        <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200">
+            <div className="p-4">
+                <div className="flex flex-col gap-3">
                     <button
                         onClick={onContinue}
-                        className="w-full sm:w-auto px-4 sm:px-6 py-2 bg-[#234977] hover:bg-[#1a3a5c] text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
+                        disabled={isLoading}
+                        className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition-colors duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Continue
+                        {isLoading ? 'Processing...' : 'Continue'}
+                    </button>
+                    <button
+                        onClick={onCancel}
+                        disabled={isLoading}
+                        className="w-full py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Cancel
                     </button>
                 </div>
             </div>

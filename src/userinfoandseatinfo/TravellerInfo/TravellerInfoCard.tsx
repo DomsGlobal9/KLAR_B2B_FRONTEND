@@ -1,21 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Plane, Clock, Luggage } from 'lucide-react';
 
 interface TravellerInfoCardProps {
   flightDetails?: {
     origin: string;
     destination: string;
+    originAirport: string;
+    destinationAirport: string;
     departureDate: string;
     departureTime: string;
     arrivalDate: string;
     arrivalTime: string;
-    stops: number;
     duration: string;
+    stops: number;
     airline: string;
     flightNumber: string;
-    originAirport: string;
-    destinationAirport: string;
-    isRefundable?: boolean;
+    refundableType?: number;
   };
   baggageInfo?: {
     checkIn: string;
@@ -24,16 +24,50 @@ interface TravellerInfoCardProps {
   onContinue?: (travellerData: any) => void;
 }
 
-export default function TravellerInfoCard({ 
+export default function TravellerInfoCard({
   flightDetails,
   baggageInfo,
-  onContinue 
+  onContinue
 }: TravellerInfoCardProps) {
+
+  if (!flightDetails) {
+    return null;
+  }
+
+  const hasRequiredData = flightDetails.origin && flightDetails.destination &&
+    flightDetails.airline && flightDetails.flightNumber;
+
+  if (!hasRequiredData) {
+    return null;
+  }
+
+  const refundableType = flightDetails.refundableType ?? 0;
+
+  const getBadgeConfig = (type: number) => {
+    switch (type) {
+      case 1:
+        return {
+          text: 'REFUNDABLE',
+          className: 'bg-green-500 text-white'
+        };
+      case 2:
+        return {
+          text: 'PARTIAL REFUND',
+          className: 'bg-yellow-500 text-white'
+        };
+      default:
+        return {
+          text: 'NON-REFUNDABLE',
+          className: 'bg-red-500 text-white'
+        };
+    }
+  };
+
+  const badge = getBadgeConfig(refundableType);
+
   return (
     <div className="bg-white rounded-lg shadow-lg overflow-hidden max-w-4xl mx-auto border border-gray-200">
-      {/* Flight Info */}
       <div className="p-5">
-        {/* Your Flight departs from - with background color */}
         <div
           className="p-3 text-black -mx-5 -mt-5 mb-4"
           style={{
@@ -45,74 +79,74 @@ export default function TravellerInfoCard({
               <Plane className="w-4 h-4 shrink-0" />
               <h2 className="text-xs font-medium opacity-90 whitespace-nowrap">Your Flight departs from</h2>
               <p className="text-sm font-medium truncate">
-                {flightDetails?.originAirport || 'Kempegowda International Airport, Bengaluru, India'}
+                {flightDetails.originAirport || flightDetails.origin}
               </p>
             </div>
-            {/* Refundable Badge - Top Right */}
-            <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase shrink-0 ml-2 ${
-              flightDetails?.isRefundable ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-            }`}>
-              {flightDetails?.isRefundable ? 'REFUNDABLE' : 'NON-REFUNDABLE'}
+            <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase shrink-0 ml-2 ${badge.className}`}>
+              {badge.text}
             </div>
           </div>
         </div>
 
-        {/* Flight Route - without background */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-gray-800">
-              {flightDetails?.origin || 'Bengaluru'} To {flightDetails?.destination || 'Goa'}
+              {flightDetails.origin} To {flightDetails.destination}
             </h1>
-            {/* Date below the route */}
             <span className="text-sm text-gray-600">
-              {flightDetails?.departureDate || '8th May 2026'}
+              {flightDetails.departureDate}
             </span>
           </div>
+          {flightDetails.airline && (
+            <div className="text-right">
+              <p className="text-sm font-semibold text-gray-700">{flightDetails.airline}</p>
+              <p className="text-xs text-gray-500">Flight {flightDetails.flightNumber}</p>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Flight Details Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 border-t border-gray-200">
-        {/* Departure */}
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-gray-500" />
           <div>
             <p className="text-xs text-gray-500">Departure</p>
-            <p className="text-sm font-semibold">{flightDetails?.departureTime || '02:45 PM'}</p>
-            <p className="text-xs text-gray-500">{flightDetails?.departureDate || 'Fri, 05-12-2025'}</p>
+            <p className="text-sm font-semibold">{flightDetails.departureTime}</p>
+            <p className="text-xs text-gray-500">{flightDetails.departureDate}</p>
           </div>
         </div>
 
-        {/* Stops */}
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 flex items-center justify-center">
             <div className="w-2 h-2 rounded-full bg-gray-400"></div>
           </div>
           <div>
             <p className="text-xs text-gray-500">Stops</p>
-            <p className="text-sm font-semibold">{flightDetails?.stops || 1} Stop</p>
-            <p className="text-xs text-gray-500">{flightDetails?.duration || '2 Hrs 5 Mins'}</p>
+            <p className="text-sm font-semibold">
+              {flightDetails.stops === 0 ? 'Non-stop' :
+                `${flightDetails.stops} Stop${flightDetails.stops > 1 ? 's' : ''}`}
+            </p>
+            <p className="text-xs text-gray-500">{flightDetails.duration}</p>
           </div>
         </div>
 
-        {/* Arrival */}
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-gray-500" />
           <div>
             <p className="text-xs text-gray-500">Arrival</p>
-            <p className="text-sm font-semibold">{flightDetails?.arrivalTime || '02:45 PM'}</p>
-            <p className="text-xs text-gray-500">{flightDetails?.arrivalDate || 'Fri, 05-12-2025'}</p>
+            <p className="text-sm font-semibold">{flightDetails.arrivalTime}</p>
+            <p className="text-xs text-gray-500">{flightDetails.arrivalDate}</p>
           </div>
         </div>
 
-        {/* Baggage */}
         <div className="flex items-center gap-2">
           <Luggage className="w-4 h-4 text-gray-500" />
           <div>
             <p className="text-xs text-gray-500">Baggage</p>
             <p className="text-sm font-semibold">Adult</p>
             <p className="text-xs text-gray-500">
-              Check in & Cabin {baggageInfo?.checkIn || '20 Kg'}
+              {baggageInfo?.checkIn ? `Check in ${baggageInfo.checkIn}` : 'Check in N/A'}
+              {baggageInfo?.cabin ? ` & Cabin ${baggageInfo.cabin}` : ''}
             </p>
           </div>
         </div>

@@ -77,7 +77,7 @@ export default function GSTInfoForm({
                                             });
                                         }
                                     }}
-                                    className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['gst_number'] ? 'border-red-500' : 'border-gray-300'
+                                    className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_number'] ? 'border-red-500' : 'border-gray-300'
                                         }`}
                                     placeholder="Enter GST number"
                                 />
@@ -94,7 +94,7 @@ export default function GSTInfoForm({
                                     type="text"
                                     value={gstInfo.registeredName}
                                     onChange={(e) => updateGSTField('registeredName', e.target.value)}
-                                    className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['gst_name'] ? 'border-red-500' : 'border-gray-300'
+                                    className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_name'] ? 'border-red-500' : 'border-gray-300'
                                         }`}
                                     placeholder="Enter registered business name"
                                 />
@@ -113,7 +113,7 @@ export default function GSTInfoForm({
                                     type="email"
                                     value={gstInfo.email}
                                     onChange={(e) => updateGSTField('email', e.target.value)}
-                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
                                     placeholder="GST email address"
                                 />
                             </div>
@@ -126,7 +126,7 @@ export default function GSTInfoForm({
                                     type="tel"
                                     value={gstInfo.mobile}
                                     onChange={(e) => updateGSTField('mobile', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
                                     placeholder="GST mobile number"
                                     maxLength={10}
                                 />
@@ -141,7 +141,7 @@ export default function GSTInfoForm({
                                 value={gstInfo.address}
                                 onChange={(e) => updateGSTField('address', e.target.value)}
                                 rows={2}
-                                className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
                                 placeholder="Enter registered business address"
                             />
                         </div>
