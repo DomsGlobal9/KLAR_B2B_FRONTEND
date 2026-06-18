@@ -529,11 +529,11 @@ const HotelSearchPage = () => {
         {/* Search Header - Hidden on mobile unless opened */}
         <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block bg-gray-50/50 py-6 sticky top-[66px] md:top-0 z-[60] shadow-sm border-b border-gray-200/50 backdrop-blur-md px-4`}>
           <div 
-            className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
+            className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-4 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
             style={{ minHeight: '98px' }}
           >
             {/* Inside Box holding single input fields */}
-            <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center w-full md:w-[1035px] md:h-[46.52px]">
+            <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center w-full md:flex-1 md:max-w-[1035px] md:h-[46.52px]">
 
               {/* Destination */}
               <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
