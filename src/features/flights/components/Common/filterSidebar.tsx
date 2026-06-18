@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
-import { searchOneWayFilterFlights, searchReturnFilterFlights, searchMultiCityFilterFlights } from '@/api/flightService.api';
+import { searchOneWayFilterFlights, searchReturnFilterFlights, searchMultiCityFilterFlights, searchOneWayFlightsPrint, searchMultiCityFlightsPrint, searchReturnFlightsPrint } from '@/api/flightService.api';
+import { Printer } from 'lucide-react';
 
 interface FlightFilterSidebarProps {
     searchQuery: any;
@@ -8,6 +9,7 @@ interface FlightFilterSidebarProps {
     onLoadingChange?: (isLoading: boolean) => void;
     onError?: (error: string) => void;
     flightType?: 'oneway' | 'return' | 'multicity';
+    availableAirlines?: { airline: string, flights: number }[]; // Added
 }
 
 export default function FlightFilterSidebar({
@@ -15,13 +17,15 @@ export default function FlightFilterSidebar({
     onFilterChange,
     onLoadingChange,
     onError,
-    flightType = 'oneway'
+    flightType = 'oneway',
+    availableAirlines = [] // Added with default
 }: FlightFilterSidebarProps) {
     const [openSections, setOpenSections] = useState({
         priceRange: true,
         sortBy: true,
         stops: true,
         arrivalTime: true,
+        airlines: true, // Added new section
     });
 
     const [primarySort, setPrimarySort] = useState<string>('');
@@ -30,8 +34,12 @@ export default function FlightFilterSidebar({
     const [minPrice, setMinPrice] = useState<number>(0);
     const [maxPrice, setMaxPrice] = useState<number>(100000);
     const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
+    const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]); // Added
     const [isApplying, setIsApplying] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+    const [showPrintModal, setShowPrintModal] = useState(false);
+    const [isPrinting, setIsPrinting] = useState(false);
+    const filterBarRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const hasActiveFilters =
@@ -40,9 +48,10 @@ export default function FlightFilterSidebar({
             selectedStops.length > 0 ||
             minPrice > 0 ||
             maxPrice < 100000 ||
-            selectedArrivalTimes.length > 0;
+            selectedArrivalTimes.length > 0 ||
+            selectedAirlines.length > 0; // Added
         setHasChanges(hasActiveFilters);
-    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes]);
+    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
 
     const toggleSection = (section: keyof typeof openSections) => {
         setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -51,6 +60,12 @@ export default function FlightFilterSidebar({
     const handleStopChange = (stop: string) => {
         setSelectedStops(prev =>
             prev.includes(stop) ? prev.filter(s => s !== stop) : [...prev, stop]
+        );
+    };
+
+    const handleAirlineChange = (airline: string) => { // Added
+        setSelectedAirlines(prev =>
+            prev.includes(airline) ? prev.filter(a => a !== airline) : [...prev, airline]
         );
     };
 
@@ -67,6 +82,7 @@ export default function FlightFilterSidebar({
         setMinPrice(0);
         setMaxPrice(100000);
         setSelectedArrivalTimes([]);
+        setSelectedAirlines([]); // Added
 
         if (!searchQuery) {
             onError?.('No search query available');
@@ -185,6 +201,10 @@ export default function FlightFilterSidebar({
                 filters.priceRange = { min: minPrice, max: maxPrice };
             }
 
+            if (selectedAirlines.length > 0) { // Added
+                filters.airlines = selectedAirlines;
+            }
+
             if (selectedArrivalTimes.length > 0) {
                 const timeRanges = selectedArrivalTimes.map(time => {
                     switch (time) {
@@ -261,13 +281,83 @@ export default function FlightFilterSidebar({
         }
     };
 
+    const handlePrintData = async () => {
+        if (!searchQuery) {
+            onError?.('No search query available');
+            return;
+        }
+
+        setIsPrinting(true);
+
+        try {
+            let response;
+
+            if (flightType === 'return') {
+                response = await searchReturnFlightsPrint(searchQuery);
+            } else if (flightType === 'multicity') {
+                response = await searchMultiCityFlightsPrint(searchQuery);
+            } else {
+                response = await searchOneWayFlightsPrint(searchQuery);
+            }
+
+            const blob = response?.data;
+
+            if (blob && blob.size > 0) {
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `flight-search-results-${Date.now()}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            } else {
+                onError?.('Failed to generate PDF: Empty response');
+            }
+        } catch (error: any) {
+            console.error('Error generating PDF:', error);
+            onError?.(error.message || 'Failed to generate PDF');
+        } finally {
+            setIsPrinting(false);
+        }
+    };
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
+                setActiveDropdown(null);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     return (
-        <div className="w-80 bg-white rounded-lg shadow-sm border border-gray-200 p-4 h-fit sticky top-24">
+        <div ref={filterBarRef} className="w-80 bg-white rounded-lg shadow-sm border border-gray-200 p-4 h-fit sticky top-24">
             <div className="flex items-center justify-between pb-4 border-b border-gray-200 mb-4">
                 <div className="flex items-center gap-2">
                     <Sliders className="w-5 h-5 text-gray-600" />
                     <h2 className="text-lg font-semibold text-gray-900">Filters</h2>
                 </div>
+
+                {/* Print Data Button - Add this */}
+                <button
+                    onClick={handlePrintData}
+                    disabled={isPrinting}
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {isPrinting ? (
+                        <>
+                            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                            <span>Printing...</span>
+                        </>
+                    ) : (
+                        <>
+                            <Printer className="w-4 h-4" />
+                            <span>Print</span>
+                        </>
+                    )}
+                </button>
                 <button
                     onClick={resetAllFilters}
                     disabled={isApplying}
@@ -288,32 +378,32 @@ export default function FlightFilterSidebar({
                         <div className="flex gap-3">
                             <div className="flex-1">
                                 <label className="block text-xs text-gray-600 mb-1">Min Price (₹)</label>
-                                <input 
-                                    type="number" 
-                                    value={minPrice} 
-                                    onChange={(e) => setMinPrice(Number(e.target.value))} 
-                                    placeholder="0" 
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" 
+                                <input
+                                    type="number"
+                                    value={minPrice}
+                                    onChange={(e) => setMinPrice(Number(e.target.value))}
+                                    placeholder="0"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                                 />
                             </div>
                             <div className="flex-1">
                                 <label className="block text-xs text-gray-600 mb-1">Max Price (₹)</label>
-                                <input 
-                                    type="number" 
-                                    value={maxPrice} 
-                                    onChange={(e) => setMaxPrice(Number(e.target.value))} 
-                                    placeholder="100000" 
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" 
+                                <input
+                                    type="number"
+                                    value={maxPrice}
+                                    onChange={(e) => setMaxPrice(Number(e.target.value))}
+                                    placeholder="100000"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                                 />
                             </div>
                         </div>
-                        <input 
-                            type="range" 
-                            min="0" 
-                            max="100000" 
-                            value={maxPrice} 
-                            onChange={(e) => setMaxPrice(Number(e.target.value))} 
-                            className="w-full" 
+                        <input
+                            type="range"
+                            min="0"
+                            max="100000"
+                            value={maxPrice}
+                            onChange={(e) => setMaxPrice(Number(e.target.value))}
+                            className="w-full"
                         />
                         <div className="flex justify-between text-xs text-gray-500">
                             <span>₹0</span><span>₹25,000</span><span>₹50,000</span><span>₹75,000</span><span>₹100,000</span>
@@ -322,7 +412,7 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            {/* SORT BY - Button Style (ONLY UI CHANGE) */}
+            {/* SORT BY - Button Style */}
             <div className="mb-6 border-b border-gray-100 pb-4">
                 <button onClick={() => toggleSection('sortBy')} className="flex items-center justify-between w-full mb-3">
                     <span className="font-medium text-gray-900">Sort By</span>
@@ -331,7 +421,7 @@ export default function FlightFilterSidebar({
 
                 {openSections.sortBy && (
                     <div className="space-y-3">
-                        {/* Sort buttons grid - ONLY UI CHANGE */}
+                        {/* Sort buttons grid */}
                         <div className="grid grid-cols-3 gap-2">
                             {/* Price Button */}
                             <button
@@ -345,8 +435,8 @@ export default function FlightFilterSidebar({
                                 }}
                                 className={`
                                     px-3 py-2 text-sm font-medium rounded-md transition-colors
-                                    ${primarySort === 'PRICE' 
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                    ${primarySort === 'PRICE'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }
                                 `}
@@ -362,8 +452,8 @@ export default function FlightFilterSidebar({
                                 }}
                                 className={`
                                     px-3 py-2 text-sm font-medium rounded-md transition-colors
-                                    ${primarySort === 'STOPS_MINIMUM' 
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                    ${primarySort === 'STOPS_MINIMUM'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }
                                 `}
@@ -379,8 +469,8 @@ export default function FlightFilterSidebar({
                                 }}
                                 className={`
                                     px-3 py-2 text-sm font-medium rounded-md transition-colors
-                                    ${primarySort === 'DURATION_MINIMUM' 
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                    ${primarySort === 'DURATION_MINIMUM'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }
                                 `}
@@ -396,8 +486,8 @@ export default function FlightFilterSidebar({
                                 }}
                                 className={`
                                     px-3 py-2 text-sm font-medium rounded-md transition-colors
-                                    ${primarySort === 'ARRIVAL_EARLIEST' 
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                    ${primarySort === 'ARRIVAL_EARLIEST'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }
                                 `}
@@ -413,8 +503,8 @@ export default function FlightFilterSidebar({
                                 }}
                                 className={`
                                     px-3 py-2 text-sm font-medium rounded-md transition-colors
-                                    ${primarySort === 'DEPARTURE_EARLIEST' 
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                    ${primarySort === 'DEPARTURE_EARLIEST'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }
                                 `}
@@ -434,8 +524,8 @@ export default function FlightFilterSidebar({
                                 }}
                                 className={`
                                     px-3 py-2 text-sm font-medium rounded-md transition-colors
-                                    ${primarySort === 'AIRLINE' 
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                    ${primarySort === 'AIRLINE'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }
                                 `}
@@ -444,7 +534,7 @@ export default function FlightFilterSidebar({
                             </button>
                         </div>
 
-                        {/* Secondary options for Price and Airline - ONLY UI CHANGE */}
+                        {/* Secondary options for Price and Airline */}
                         {primarySort === 'PRICE' && (
                             <div className="mt-3 pt-3 border-t border-gray-200">
                                 <div className="flex gap-2">
@@ -558,9 +648,43 @@ export default function FlightFilterSidebar({
                 )}
             </div>
 
-            <button 
-                onClick={applyFilters} 
-                disabled={isApplying || !hasChanges} 
+            {/* AIRLINES - New Section */}
+            <div className="mb-6 border-b border-gray-100 pb-4">
+                <button onClick={() => toggleSection('airlines')} className="flex items-center justify-between w-full mb-3">
+                    <span className="font-medium text-gray-900">Airlines {selectedAirlines.length > 0 && `(${selectedAirlines.length})`}</span>
+                    {openSections.airlines ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+                </button>
+                {openSections.airlines && (
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {availableAirlines.length === 0 ? (
+                            <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
+                        ) : (
+                            availableAirlines.map((airlineData) => (
+                                <button
+                                    key={airlineData.airline}
+                                    onClick={() => handleAirlineChange(airlineData.airline)}
+                                    className={`
+                                        w-full flex items-center justify-between px-3 py-2 rounded-md transition-colors text-sm
+                                        ${selectedAirlines.includes(airlineData.airline)
+                                            ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                                            : 'hover:bg-gray-50 text-gray-700'
+                                        }
+                                    `}
+                                >
+                                    <span>{airlineData.airline}</span>
+                                    <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                                        {airlineData.flights}
+                                    </span>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+
+            <button
+                onClick={applyFilters}
+                disabled={isApplying || !hasChanges}
                 className="w-full mt-4 bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {isApplying ? (
@@ -572,4 +696,8 @@ export default function FlightFilterSidebar({
             </button>
         </div>
     );
+}
+
+function setActiveDropdown(arg0: null) {
+    throw new Error('Function not implemented.');
 }
