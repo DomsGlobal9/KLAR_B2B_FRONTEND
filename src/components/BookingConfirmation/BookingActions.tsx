@@ -1,16 +1,50 @@
-// components/BookingActions.tsx
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Home, Download, Printer, Share2 } from 'lucide-react';
+import { downloadFlightVoucher } from '@/api/flightService.api';
 
-export default function BookingActions() {
+interface BookingActionsProps {
+  bookingId?: string;
+}
+
+export default function BookingActions({ bookingId }: BookingActionsProps) {
   const navigate = useNavigate();
 
-  const handlePrint = (e: React.MouseEvent) => {
+  const handlePrint = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log('🖨️ Download Voucher button clicked - Printing voucher...');
-    window.print();
+
+    if (!bookingId) {
+      console.error('❌ No booking ID available for voucher download');
+      alert('Booking ID is required to download the voucher. Please try again.');
+      return;
+    }
+
+    try {
+      console.log('📥 Downloading voucher for booking ID:', bookingId);
+
+      const response = await downloadFlightVoucher(bookingId);
+
+      // Create a blob URL for the PDF
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+
+      // Create a temporary link element and trigger download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Voucher_${bookingId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+
+      // Clean up
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      console.log('✅ Voucher downloaded successfully');
+    } catch (error: any) {
+      console.error('❌ Voucher download failed:', error);
+      alert(error?.response?.data?.message || 'Failed to download voucher. Please try again.');
+    }
   };
 
   const handleDownload = (e: React.MouseEvent) => {

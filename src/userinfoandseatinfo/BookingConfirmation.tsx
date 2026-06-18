@@ -4,21 +4,35 @@ import PriceInformation from '../components/BookingConfirmation/PriceInformation
 import BookingActions from '../components/BookingConfirmation/BookingActions';
 import Success from '../../public/logo/book.png';
 import { useState, useEffect } from 'react';
-import { useSearchParams, useLocation } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
-import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api'; 
+import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api';
+import { Plane, Hotel, FileText, Shield, User } from 'lucide-react';
 
 export default function BookingConfirmation() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  
+  const navigate = useNavigate();
+  const [activeMainTab, setActiveMainTab] = useState('flights');
+
   // Get bookingId from URL params or state
   const bookingId = searchParams.get('bookingId') || location.state?.bookingId;
-  
+
   const [bookingData, setBookingData] = useState<any>(null);
   const [tripjackData, setTripjackData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Steps for progress bar
+  const steps = [
+    { id: 1, name: 'Flights' },
+    { id: 2, name: 'Traveller Information' },
+    { id: 3, name: 'Seat & Meal' },
+    { id: 4, name: 'Payment method' },
+    { id: 5, name: 'Booking Confirmed' },
+  ];
+
+  const currentStep = 5; // Booking Confirmed step
 
   useEffect(() => {
     console.log('🔍 URL Search Params:', searchParams.toString());
@@ -37,7 +51,7 @@ export default function BookingConfirmation() {
     const fetchBookingData = async () => {
       try {
         console.log('🚀 Fetching booking data for ID:', bookingId);
-        
+
         // Call both APIs in parallel
         const [localBooking, tripjackBooking] = await Promise.all([
           getFlightBookingsByBookingId(bookingId),
@@ -103,7 +117,7 @@ export default function BookingConfirmation() {
           <h2 className="text-2xl font-bold text-gray-800 mb-2">Error Loading Booking</h2>
           <p className="text-gray-600">{error}</p>
           <p className="text-sm text-gray-400 mt-2">Booking ID: {bookingId || 'Not provided'}</p>
-          <button 
+          <button
             onClick={() => window.location.reload()}
             className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
           >
@@ -117,7 +131,7 @@ export default function BookingConfirmation() {
   // Get data from tripjack response (which has the full structure)
   const tripjackResponse = tripjackData?.data;
   const localResponse = bookingData?.data;
-  
+
   // Extract trip information from tripjack response
   const tripInfo = tripjackResponse?.itemInfos?.AIR?.TripInformation?.[0];
   const segmentInfo = tripInfo?.SegmentInformation?.[0];
@@ -149,9 +163,9 @@ export default function BookingConfirmation() {
   // Prepare guest data from local response
   const localData = localResponse || {};
   const guestData = {
-    name: localData?.travellers?.[0]?.firstName 
-      ? `${localData.travellers[0].firstName} ${localData.travellers[0].lastName || ''}` 
-      : travellerInfo?.FirstName 
+    name: localData?.travellers?.[0]?.firstName
+      ? `${localData.travellers[0].firstName} ${localData.travellers[0].lastName || ''}`
+      : travellerInfo?.FirstName
         ? `${travellerInfo.FirstName} ${travellerInfo.LastName || ''}`
         : 'Guest',
     email: localData?.email || tripjackResponse?.order?.DeliveryInformation?.Emails?.[0] || 'guest@email.com',
@@ -169,14 +183,112 @@ export default function BookingConfirmation() {
   };
 
   // Calculate commission rate (percentage)
-  const commissionRate = pricingData.total > 0 
-    ? Math.round((pricingData.commission / pricingData.total) * 100) 
+  const commissionRate = pricingData.total > 0
+    ? Math.round((pricingData.commission / pricingData.total) * 100)
     : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-12 px-4 md:px-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Page Header */}
+    <div className="min-h-screen bg-gray-50">
+      {/* Header - Same as SeatSelection */}
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-8">
+              <h1
+                onClick={() => navigate('/')}
+                className="text-2xl font-bold text-blue-600 cursor-pointer hover:text-blue-700 transition-colors"
+              >
+                Klar
+              </h1>
+              <nav className="flex gap-6">
+                <button
+                  onClick={() => setActiveMainTab('flights')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                >
+                  <Plane className="w-4 h-4" />
+                  <span className="text-sm font-medium">Flights</span>
+                </button>
+                <button
+                  onClick={() => setActiveMainTab('hotels')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                >
+                  <Hotel className="w-4 h-4" />
+                  <span className="text-sm font-medium">Hotels</span>
+                </button>
+                <button
+                  onClick={() => setActiveMainTab('visa')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                >
+                  <FileText className="w-4 h-4" />
+                  <span className="text-sm font-medium">Visa</span>
+                </button>
+                <button
+                  onClick={() => setActiveMainTab('insurance')}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                >
+                  <Shield className="w-4 h-4" />
+                  <span className="text-sm font-medium">Insurance</span>
+                </button>
+              </nav>
+            </div>
+            <button className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
+              <User className="w-5 h-5 text-white" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Progress Steps - Same as SeatSelection */}
+      <div className="bg-white border-b border-gray-200 py-6">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex items-center justify-between">
+            {steps.map((step, index) => (
+              <div key={step.id} className="flex items-center flex-1">
+                <div className="flex flex-col items-center flex-1">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${step.id < currentStep
+                        ? 'bg-orange-500 text-white'
+                        : step.id === currentStep
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-gray-200 text-gray-600'
+                      }`}
+                  >
+                    {step.id < currentStep ? '✓' : step.id}
+                  </div>
+                  <span
+                    className={`text-xs mt-2 text-center ${step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
+                      }`}
+                  >
+                    {step.name}
+                  </span>
+                </div>
+                {index < steps.length - 1 && (
+                  <div
+                    className={`flex-1 h-1 mx-2 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                      }`}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Success Header */}
         <div className="mb-8 text-center bg-green-50 rounded-2xl p-8 border border-green-100">
           <div className="flex justify-center mb-4">
             <img
@@ -199,15 +311,10 @@ export default function BookingConfirmation() {
         </div>
 
         <div>
-          <BookingActions />
+          <BookingActions bookingId={bookingId} />
         </div>
 
         <div className="h-8"></div>
-
-        {/* Background Decorative Elements */}
-        <div className="fixed top-0 left-0 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-        <div className="fixed top-0 right-0 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-        <div className="fixed bottom-0 left-0 w-96 h-96 bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
 
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -235,8 +342,8 @@ export default function BookingConfirmation() {
             {/* Price Card - Separate card below with markup price */}
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
               <div className="p-6">
-                <PriceCard 
-                  price={pricingData.commission} 
+                <PriceCard
+                  price={pricingData.commission}
                   currency="₹"
                   commissionRate={commissionRate}
                 />
