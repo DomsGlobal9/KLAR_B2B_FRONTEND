@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
-import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
+import { getHotelSuggestions } from '../services/hotelSearchService';
 import { getRecentSearches } from '@/utils/hotelUtils';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
@@ -24,16 +24,6 @@ export default function HotelAutocomplete({
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const [popularDestinations, setPopularDestinations] = useState<HotelSuggestion[]>([]);
-
-  useEffect(() => {
-    // Fetch popular destinations on mount
-    getPopularDestinations().then(data => {
-      if (data && data.length > 0) {
-        setPopularDestinations(data);
-      }
-    });
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -46,14 +36,9 @@ export default function HotelAutocomplete({
   }, []);
 
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < 2) {
-      setSuggestions([]);
-      return;
-    }
+    if (query.length < 2) { setSuggestions([]); return; }
 
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
+    if (abortControllerRef.current) abortControllerRef.current.abort();
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
@@ -61,44 +46,36 @@ export default function HotelAutocomplete({
     try {
       const data = await getHotelSuggestions(query, abortController.signal);
       if (!abortController.signal.aborted) {
-        setSuggestions(data);
+        // Client-side final dedup: same name + same country = same entry
+        const seen = new Map<string, HotelSuggestion>();
+        for (const item of data) {
+          const key = `${item.type}::${(item.name || '').toLowerCase()}::${(item.country || '').toLowerCase()}`;
+          if (!seen.has(key)) seen.set(key, item);
+        }
+        setSuggestions(Array.from(seen.values()));
       }
     } catch (error: any) {
-      if (!abortController.signal.aborted) {
-        console.error('Autocomplete error:', error);
-      }
+      if (!abortController.signal.aborted) console.error('Autocomplete error:', error);
     } finally {
-      if (!abortController.signal.aborted) {
-        setIsLoading(false);
-      }
+      if (!abortController.signal.aborted) setIsLoading(false);
     }
   }, []);
 
   const handleInputChange = (inputValue: string) => {
     onChange(inputValue, '', undefined);
     setIsOpen(true);
-
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-
-    if (inputValue.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-
-    debounceTimer.current = setTimeout(() => {
-      fetchSuggestions(inputValue);
-    }, 300);
+    if (inputValue.length < 2) { setSuggestions([]); return; }
+    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 300);
   };
 
   const handleSelect = (suggestion: HotelSuggestion) => {
     const displayValue = suggestion.name;
-    
     if (suggestion.type === 'hotel') {
       onChange(displayValue, '', suggestion.hotelId);
     } else {
       onChange(displayValue, suggestion.destCode || suggestion.id, undefined);
     }
-
     setIsOpen(false);
   };
 
@@ -122,20 +99,20 @@ export default function HotelAutocomplete({
         )}
       </div>
 
-      {isOpen && (
+      {isOpen && (value.length >= 2 || recentSearches.length > 0) && (
         <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[400px] overflow-y-auto overflow-x-hidden thin-scrollbar">
           {value.length < 2 ? (
             <div className="py-2">
               {/* Recent Searches */}
               {recentSearches.length > 0 && (
-                <div className="mb-4">
+                <div className="mb-0">
                   <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                     Recent Searches
                   </div>
                   {recentSearches.map((search, idx) => (
                     <button
                       key={`recent-${idx}`}
-                      onClick={() => handleSelect({ ...search, id: search.hotelId || search.destCode })}
+                      onClick={() => handleSelect({ ...search, id: search.hotelId || search.destCode || '' })}
                       className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0"
                     >
                       <div className="flex items-start gap-3">
@@ -143,7 +120,8 @@ export default function HotelAutocomplete({
                         <div>
                           <p className="font-semibold text-gray-900 text-sm leading-tight">{search.name}</p>
                           <p className="text-[11px] text-gray-500 mt-0.5">
-                            {new Date(search.checkIn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - {new Date(search.checkOut).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} | 1 Room
+                            {new Date(search.checkIn!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} -{' '}
+                            {new Date(search.checkOut!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} | 1 Room
                           </p>
                         </div>
                       </div>
@@ -151,49 +129,35 @@ export default function HotelAutocomplete({
                   ))}
                 </div>
               )}
-
-              {/* Popular Destinations */}
-              <div>
-                <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Popular Destinations
-                </div>
-                {popularDestinations.map((dest) => (
-                  <button
-                    key={`pop-${dest.id}`}
-                    onClick={() => handleSelect(dest)}
-                    className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <TrendingUp className="w-4 h-4 text-blue-500" />
-                      <span className="font-medium text-gray-700 text-sm">{dest.name}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             <div className="py-1">
               {suggestions.length > 0 ? (
                 suggestions.map((suggestion) => (
                   <button
-                    key={suggestion.id}
+                    key={`${suggestion.type}-${suggestion.id}`}
                     onClick={() => handleSelect(suggestion)}
                     className="w-full px-5 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors">
+                      <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
                         {suggestion.type === 'city' ? (
                           <MapPin className="w-5 h-5 text-gray-500 group-hover:text-blue-600" />
                         ) : (
                           <Building2 className="w-5 h-5 text-gray-500 group-hover:text-blue-600" />
                         )}
                       </div>
-                      <div className="flex-1">
-                        <p className="font-bold text-gray-900 text-[15px] leading-tight">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-gray-900 text-[15px] leading-tight truncate">
                           {suggestion.name}
                         </p>
-                        <p className="text-xs text-gray-500 mt-1 uppercase tracking-tight">
-                          {suggestion.type === 'city' ? 'City' : `Hotel in ${suggestion.city || ''}`}
+                        <p className="text-xs text-gray-500 mt-0.5 uppercase tracking-tight">
+                          {suggestion.type === 'city'
+                            ? suggestion.country
+                              ? `City · ${suggestion.country}`
+                              : 'City'
+                            : `Hotel · ${suggestion.city || ''}${suggestion.country ? `, ${suggestion.country}` : ''}`
+                          }
                         </p>
                       </div>
                     </div>
