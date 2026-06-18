@@ -509,9 +509,9 @@ const HotelSearchPage = () => {
         />
       )}
 
-      <div className="min-h-screen bg-gray-50 pb-20 md:pb-10">
+      <div className="min-h-screen bg-gray-50 pb-20 lg:pb-10">
         {/* Mobile Compact Header */}
-        <div className="md:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
+        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
             <span className="font-bold text-[15px] leading-tight truncate">{searchParams?.location || 'Selected Location'}</span>
             <span className="text-[11px] text-[#c4c7eb] truncate mt-0.5">
@@ -527,16 +527,16 @@ const HotelSearchPage = () => {
         </div>
 
         {/* Search Header - Hidden on mobile unless opened */}
-        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block bg-gray-50/50 py-6 sticky top-[66px] md:top-0 z-[60] shadow-sm border-b border-gray-200/50 backdrop-blur-md px-4`}>
+        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-gray-50/50 py-6 sticky top-[66px] lg:top-0 z-[60] shadow-sm border-b border-gray-200/50 backdrop-blur-md px-4`}>
           <div 
-            className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-4 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
+            className="w-full max-w-[1216px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-4 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
             style={{ minHeight: '98px' }}
           >
             {/* Inside Box holding single input fields */}
-            <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center w-full md:flex-1 md:max-w-[1035px] md:h-[46.52px]">
+            <div className="flex flex-col lg:flex-row gap-4 lg:gap-[16px] items-center w-full lg:flex-1 lg:max-w-[1035px] lg:h-[46.52px]">
 
               {/* Destination */}
-              <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+              <label className="relative flex-1 w-full lg:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
                 <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>LOCATION</span>
                 <div className="flex items-center h-[22px] relative w-full">
                   {config.dashboardSearchEnabled ? (
@@ -560,7 +560,7 @@ const HotelSearchPage = () => {
               </label>
 
               {/* Check In */}
-              <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+              <label className="relative flex-1 w-full lg:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
                 <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>CHECK IN</span>
                 <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
                   <span className="text-[12.6px] text-[#1e1e6e] shrink-0">📅</span>
@@ -577,7 +577,7 @@ const HotelSearchPage = () => {
               </label>
 
               {/* Check Out */}
-              <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+              <label className="relative flex-1 w-full lg:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
                 <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>CHECK OUT</span>
                 <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
                   <span className="text-[12.6px] text-[#1e1e6e] shrink-0">📅</span>
@@ -594,7 +594,7 @@ const HotelSearchPage = () => {
               </label>
 
               {/* Rooms & Guests */}
-              <div className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+              <div className="relative flex-1 w-full lg:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
                 <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>NO OF GUESTS</span>
                 <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
                   <span className="text-[12.6px] text-[#1e1e6e] shrink-0">👥</span>
@@ -610,7 +610,7 @@ const HotelSearchPage = () => {
             </div>
 
             {/* Search Button */}
-            <div className="w-full md:w-[109px] md:h-[45px] flex-shrink-0 mt-2 md:mt-0">
+            <div className="w-full lg:w-[109px] lg:h-[45px] flex-shrink-0 mt-2 lg:mt-0">
               <button
                 onClick={() => {
                   handleSearch(1);
@@ -641,9 +641,9 @@ const HotelSearchPage = () => {
             </span>
           </div>
 
-          <div className="flex flex-col md:flex-row gap-6">
+          <div className="flex flex-col lg:flex-row gap-6">
             {/* Sidebar - Hidden on mobile */}
-            <div className="hidden md:block w-full md:w-[280px] flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
+            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
 
 
               <HotelFilters
@@ -664,7 +664,7 @@ const HotelSearchPage = () => {
 
             {/* Mobile Filter Toggle Button */}
             {!isLoading && allHotels.length > 0 && (
-              <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[80]">
+              <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[80]">
                 <button
                   onClick={() => setIsMobileFilterOpen(true)}
                   className="bg-[#0b58e6] text-white px-5 py-2.5 rounded-full shadow-[0_8px_16px_rgba(11,88,230,0.4)] font-bold flex items-center gap-1.5 text-[11px] uppercase tracking-wider border-[1.5px] border-white whitespace-nowrap active:scale-95 transition-transform"
@@ -676,7 +676,7 @@ const HotelSearchPage = () => {
 
             {/* Mobile Filter Modal */}
             {isMobileFilterOpen && (
-              <div className="fixed inset-0 z-[100] bg-gray-50 flex flex-col md:hidden animate-in slide-in-from-bottom-full duration-300">
+              <div className="fixed inset-0 z-[100] bg-gray-50 flex flex-col lg:hidden animate-in slide-in-from-bottom-full duration-300">
                 <div className="bg-white p-4 flex justify-between items-center border-b shadow-sm sticky top-0 z-10">
                   <h2 className="font-bold text-lg text-gray-900">Sort & Filter</h2>
                   <button 
@@ -721,7 +721,7 @@ const HotelSearchPage = () => {
             )}
 
             {/* Main Content */}
-            <div className="flex-grow">
+            <div className="flex-grow min-w-0">
               <div className="flex justify-between items-start mb-4">
                 <div className="flex-grow">
                   {isLoading ? (
