@@ -1,3 +1,5 @@
+// OneWayFlight.tsx - Updated version
+
 import { useState, useEffect, useRef } from 'react';
 import { Home, ChevronRight, Plane } from 'lucide-react';
 
@@ -70,6 +72,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
+
+  // Ref for the main content container to handle scrolling
+  const mainContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialFetchDone.current) return;
@@ -312,6 +317,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
+
+    // Scroll to top of results when searching
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     await fetchFlights(transformedPayload, false, null);
   };
 
@@ -340,6 +351,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setNextCursor(null);
     setHasMore(false);
     setIsFilterApplied(true);
+
+    // Scroll to top when filters are applied
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     if (flightsData.length === 0) {
       warning('No flights match your selected filters. Please try different criteria.', 'No Results');
@@ -540,12 +556,16 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       </div>
 
       {/* Main Content - Side by Side Layout */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div
+        ref={mainContentRef}
+        className="max-w-7xl mx-auto px-4 py-6"
+      >
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar - Fixed width on large screens */}
           <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
             {lastSearchPayload && (
-              <div className="sticky top-24">
+              // Changed from sticky to relative positioning to work with page scroll
+              <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
                 <FlightFilterSidebar
                   searchQuery={lastSearchPayload}
                   onFilterChange={handleFilteredFlights}

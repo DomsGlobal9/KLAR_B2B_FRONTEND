@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { ChevronDown, Sliders, Printer, X } from 'lucide-react';
-import {
-    searchOneWayFilterFlights,
-    searchReturnFilterFlights,
+import { ChevronDown, ChevronUp, Sliders, Printer } from 'lucide-react';
+import { 
+    searchOneWayFilterFlights, 
+    searchReturnFilterFlights, 
     searchMultiCityFilterFlights,
     searchReturnFlightsPrint,
     searchMultiCityFlightsPrint,
-    searchOneWayFlightsPrint,
+    searchOneWayFlightsPrint
 } from '@/api/flightService.api';
 
 interface FlightFilterSidebarProps {
@@ -26,78 +26,125 @@ export default function FlightFilterSidebar({
     flightType = 'oneway',
     availableAirlines = []
 }: FlightFilterSidebarProps) {
-    const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+    // Add ref for click outside handling
+    const filterBarRef = useRef<HTMLDivElement>(null);
+
+    // State for open sections (like the main file)
+    const [openSections, setOpenSections] = useState({
+        priceRange: true,
+        sortBy: true,
+        stops: true,
+        arrivalTime: true,
+        airlines: true,
+    });
+
+    // State for filter values
+    const [primarySort, setPrimarySort] = useState<string>('');
+    const [secondarySort, setSecondarySort] = useState<string>('');
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
-    const [minPrice, setMinPrice] = useState<number>(3758);
-    const [maxPrice, setMaxPrice] = useState<number>(121190);
+    const [minPrice, setMinPrice] = useState<number>(0);
+    const [maxPrice, setMaxPrice] = useState<number>(100000);
+    const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
     const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
-    const [selectedDepartureTimes, setSelectedDepartureTimes] = useState<string[]>([]);
-    const [selectedReturnTimes, setSelectedReturnTimes] = useState<string[]>([]);
+    
+    // UI states
     const [isApplying, setIsApplying] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
     const [isPrinting, setIsPrinting] = useState(false);
-    const [sortBy, setSortBy] = useState<string>('');
 
-    const filterBarRef = useRef<HTMLDivElement>(null);
-
+    // Check if any filter is active
     useEffect(() => {
         const hasActiveFilters =
-            sortBy !== '' ||
+            primarySort !== '' ||
+            secondarySort !== '' ||
             selectedStops.length > 0 ||
             minPrice > 0 ||
-            maxPrice < 121190 ||
-            selectedAirlines.length > 0 ||
-            selectedDepartureTimes.length > 0 ||
-            selectedReturnTimes.length > 0;
+            maxPrice < 100000 ||
+            selectedArrivalTimes.length > 0 ||
+            selectedAirlines.length > 0;
         setHasChanges(hasActiveFilters);
-    }, [sortBy, selectedStops, minPrice, maxPrice, selectedAirlines, selectedDepartureTimes, selectedReturnTimes]);
+    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
 
+    // Click outside handler
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
-                setActiveDropdown(null);
+                // Close all sections when clicking outside
+                setOpenSections({
+                    priceRange: false,
+                    sortBy: false,
+                    stops: false,
+                    arrivalTime: false,
+                    airlines: false,
+                });
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const toggleDropdown = (section: string) => {
-        setActiveDropdown(prev => prev === section ? null : section);
+    const toggleSection = (section: keyof typeof openSections) => {
+        setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
     };
 
+    // Handle sort selection with toggle/deselect
+    const handleSortSelect = (sortKey: string) => {
+        if (primarySort === sortKey) {
+            // If clicking the same sort, deselect it
+            setPrimarySort('');
+            setSecondarySort('');
+        } else {
+            setPrimarySort(sortKey);
+            // Set default secondary sort based on the sort type
+            if (sortKey === 'PRICE') {
+                setSecondarySort('LOW_TO_HIGH');
+            } else if (sortKey === 'AIRLINE') {
+                setSecondarySort('A_TO_Z');
+            } else {
+                setSecondarySort('NONE');
+            }
+        }
+    };
+
+    // Handle secondary sort selection with toggle/deselect
+    const handleSecondarySortSelect = (value: string) => {
+        if (secondarySort === value) {
+            setSecondarySort('');
+        } else {
+            setSecondarySort(value);
+        }
+    };
+
+    // Handle stop selection with toggle/deselect
     const handleStopChange = (stop: string) => {
         setSelectedStops(prev =>
             prev.includes(stop) ? prev.filter(s => s !== stop) : [...prev, stop]
         );
     };
 
+    // Handle airline selection with toggle/deselect
     const handleAirlineChange = (airline: string) => {
         setSelectedAirlines(prev =>
             prev.includes(airline) ? prev.filter(a => a !== airline) : [...prev, airline]
         );
     };
 
-    const handleDepartureTimeChange = (time: string) => {
-        setSelectedDepartureTimes(prev =>
+    // Handle arrival time selection with toggle/deselect
+    const handleArrivalTimeChange = (time: string) => {
+        setSelectedArrivalTimes(prev =>
             prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]
         );
     };
 
-    const handleReturnTimeChange = (time: string) => {
-        setSelectedReturnTimes(prev =>
-            prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]
-        );
-    };
-
+    // Reset all filters
     const resetAllFilters = async () => {
-        setSortBy('');
+        setPrimarySort('');
+        setSecondarySort('');
         setSelectedStops([]);
-        setMinPrice(3758);
-        setMaxPrice(121190);
+        setMinPrice(0);
+        setMaxPrice(100000);
+        setSelectedArrivalTimes([]);
         setSelectedAirlines([]);
-        setSelectedDepartureTimes([]);
-        setSelectedReturnTimes([]);
 
         if (!searchQuery) {
             onError?.('No search query available');
@@ -159,8 +206,8 @@ export default function FlightFilterSidebar({
         }
     };
 
+    // Apply filters
     const applyFilters = async () => {
-        setActiveDropdown(null);
         if (!searchQuery) {
             onError?.('No search query available');
             return;
@@ -170,16 +217,32 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            let sortByParam: string | undefined;
+            let sortBy: string | undefined;
             let sortOrder: string | undefined;
 
-            if (sortBy) {
-                sortByParam = sortBy;
+            if (primarySort === 'PRICE') {
+                sortBy = 'price';
+                sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
+            } else if (primarySort === 'STOPS_MINIMUM') {
+                sortBy = 'stops';
                 sortOrder = 'asc';
+            } else if (primarySort === 'DURATION_MINIMUM') {
+                sortBy = 'duration';
+                sortOrder = 'asc';
+            } else if (primarySort === 'ARRIVAL_EARLIEST') {
+                sortBy = 'arrivalTime';
+                sortOrder = 'asc';
+            } else if (primarySort === 'DEPARTURE_EARLIEST') {
+                sortBy = 'departureTime';
+                sortOrder = 'asc';
+            } else if (primarySort === 'AIRLINE') {
+                sortBy = 'airline';
+                sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
             }
 
             const filters: any = {};
 
+            // Stops filter
             if (selectedStops.length > 0) {
                 const stopValues = selectedStops.map(stop => {
                     switch (stop) {
@@ -192,23 +255,31 @@ export default function FlightFilterSidebar({
                 filters.stops = stopValues;
             }
 
-            if (minPrice > 0 || maxPrice < 121190) {
+            // Price range filter
+            if (minPrice > 0 || maxPrice < 100000) {
                 filters.priceRange = { min: minPrice, max: maxPrice };
             }
 
+            // Airlines filter
             if (selectedAirlines.length > 0) {
                 filters.airlines = selectedAirlines;
             }
 
-            if (selectedDepartureTimes.length > 0 || selectedReturnTimes.length > 0) {
-                filters.departureTimeRange = selectedDepartureTimes.map(time => {
+            // Arrival time filter
+            if (selectedArrivalTimes.length > 0) {
+                const timeRanges = selectedArrivalTimes.map(time => {
                     switch (time) {
-                        case '00:00-12:00': return { start: "00:00", end: "12:00" };
-                        case '12:00-18:00': return { start: "12:00", end: "18:00" };
-                        case '18:00-23:59': return { start: "18:00", end: "23:59" };
+                        case 'BEFORE_6AM': return { start: "00:00", end: "06:00" };
+                        case '6AM_TO_12PM': return { start: "06:00", end: "12:00" };
+                        case '12PM_TO_6PM': return { start: "12:00", end: "18:00" };
+                        case 'AFTER_6PM': return { start: "18:00", end: "23:59" };
                         default: return null;
                     }
                 }).filter(range => range !== null);
+
+                if (timeRanges.length > 0) {
+                    filters.arrivalTimeRange = timeRanges[0];
+                }
             }
 
             const filterPayload = {
@@ -218,13 +289,13 @@ export default function FlightFilterSidebar({
 
             let response;
             if (flightType === 'return') {
-                response = await searchReturnFilterFlights(filterPayload, sortByParam, sortOrder);
+                response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("returnFlightSessionId", response.data.sessionId);
             } else if (flightType === 'multicity') {
-                response = await searchMultiCityFilterFlights(filterPayload, sortByParam, sortOrder);
+                response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
             } else {
-                response = await searchOneWayFilterFlights(filterPayload, sortByParam, sortOrder);
+                response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("onewayFlightSessionId", response.data.sessionId);
             }
 
@@ -268,6 +339,7 @@ export default function FlightFilterSidebar({
         }
     };
 
+    // Print data handler
     const handlePrintData = async () => {
         if (!searchQuery) {
             onError?.('No search query available');
@@ -310,247 +382,373 @@ export default function FlightFilterSidebar({
     };
 
     return (
-        <div ref={filterBarRef} className="w-full md:w-72 lg:w-80 bg-white rounded-xl shadow-lg border border-gray-200 p-5 h-fit">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-gray-200">
+        <div ref={filterBarRef} className="w-80 bg-white rounded-lg shadow-sm border border-gray-200 p-4 h-fit sticky top-24">
+            {/* Header with Print Button */}
+            <div className="flex items-center justify-between pb-4 border-b border-gray-200 mb-4">
                 <div className="flex items-center gap-2">
-                    <Sliders className="w-5 h-5 text-gray-700" />
-                    <h2 className="text-base font-semibold text-gray-900">Filters</h2>
+                    <Sliders className="w-5 h-5 text-gray-600" />
+                    <h2 className="text-lg font-semibold text-gray-900">Filters</h2>
                 </div>
-                {hasChanges && (
+                <div className="flex items-center gap-2">
+                    {/* Print Button */}
+                    <button
+                        onClick={handlePrintData}
+                        disabled={isPrinting}
+                        className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {isPrinting ? (
+                            <>
+                                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                                <span>Printing...</span>
+                            </>
+                        ) : (
+                            <>
+                                <Printer className="w-4 h-4" />
+                                <span>Print</span>
+                            </>
+                        )}
+                    </button>
                     <button
                         onClick={resetAllFilters}
                         disabled={isApplying}
-                        className="text-xs text-gray-500 hover:text-red-600 font-medium transition-colors flex items-center gap-1"
+                        className="text-sm text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <X className="w-3 h-3" />
-                        Clear All
+                        {isApplying ? 'Resetting...' : 'Reset All'}
                     </button>
+                </div>
+            </div>
+
+            {/* PRICE RANGE */}
+            <div className="mb-6 border-b border-gray-100 pb-4">
+                <button onClick={() => toggleSection('priceRange')} className="flex items-center justify-between w-full mb-3">
+                    <span className="font-medium text-gray-900">Price Range</span>
+                    {openSections.priceRange ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+                </button>
+                {openSections.priceRange && (
+                    <div className="space-y-4">
+                        <div className="flex gap-3">
+                            <div className="flex-1">
+                                <label className="block text-xs text-gray-600 mb-1">Min Price (₹)</label>
+                                <input 
+                                    type="number" 
+                                    value={minPrice} 
+                                    onChange={(e) => setMinPrice(Number(e.target.value))} 
+                                    placeholder="0" 
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" 
+                                />
+                            </div>
+                            <div className="flex-1">
+                                <label className="block text-xs text-gray-600 mb-1">Max Price (₹)</label>
+                                <input 
+                                    type="number" 
+                                    value={maxPrice} 
+                                    onChange={(e) => setMaxPrice(Number(e.target.value))} 
+                                    placeholder="100000" 
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm" 
+                                />
+                            </div>
+                        </div>
+                        <input 
+                            type="range" 
+                            min="0" 
+                            max="100000" 
+                            value={maxPrice} 
+                            onChange={(e) => setMaxPrice(Number(e.target.value))} 
+                            className="w-full" 
+                        />
+                        <div className="flex justify-between text-xs text-gray-500">
+                            <span>₹0</span><span>₹25k</span><span>₹50k</span><span>₹75k</span><span>₹100k</span>
+                        </div>
+                    </div>
                 )}
             </div>
 
-            {/* Sort By */}
-            <div className="mt-4">
-                <label className="text-sm font-medium text-gray-700 block mb-2">Sort By</label>
-                <div className="relative">
-                    <button
-                        onClick={() => toggleDropdown('sortBy')}
-                        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    >
-                        <span className={sortBy ? 'text-gray-900 font-medium' : 'text-gray-500'}>
-                            {sortBy ? sortBy.replace('_', ' ').toLowerCase() : 'Recommended'}
-                        </span>
-                        <ChevronDown className="w-4 h-4 text-gray-400" />
-                    </button>
-                    {activeDropdown === 'sortBy' && (
-                        <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-50">
-                            {['PRICE', 'STOPS_MINIMUM', 'DURATION_MINIMUM', 'ARRIVAL_EARLIEST', 'DEPARTURE_EARLIEST'].map((option) => (
-                                <button
-                                    key={option}
-                                    onClick={() => {
-                                        setSortBy(option);
-                                        setActiveDropdown(null);
-                                    }}
-                                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${sortBy === option ? 'text-blue-600 font-medium bg-blue-50' : 'text-gray-700'}`}
-                                >
-                                    {option.replace('_', ' ').toLowerCase()}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Price Range */}
-            <div className="mt-4">
-                <label className="text-sm font-medium text-gray-700 block mb-2">Price</label>
-                <div className="flex items-center justify-between gap-3">
-                    <div className="flex-1">
-                        <input
-                            type="number"
-                            value={minPrice}
-                            onChange={(e) => setMinPrice(Number(e.target.value))}
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                            placeholder="Min"
-                        />
-                    </div>
-                    <span className="text-gray-400 text-sm">—</span>
-                    <div className="flex-1">
-                        <input
-                            type="number"
-                            value={maxPrice}
-                            onChange={(e) => setMaxPrice(Number(e.target.value))}
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                            placeholder="Max"
-                        />
-                    </div>
-                </div>
-                <div className="mt-3 px-1">
-                    <input
-                        type="range"
-                        min="0"
-                        max="200000"
-                        value={maxPrice}
-                        onChange={(e) => setMaxPrice(Number(e.target.value))}
-                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
-                    />
-                    <div className="flex justify-between text-xs text-gray-500 mt-1">
-                        <span>₹0</span>
-                        <span>₹100k</span>
-                        <span>₹200k+</span>
-                    </div>
-                </div>
-                <button
-                    onClick={() => {
-                        // Apply price range filter
-                    }}
-                    className="mt-3 w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-                >
-                    Apply
+            {/* SORT BY */}
+            <div className="mb-6 border-b border-gray-100 pb-4">
+                <button onClick={() => toggleSection('sortBy')} className="flex items-center justify-between w-full mb-3">
+                    <span className="font-medium text-gray-900">Sort By</span>
+                    {openSections.sortBy ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
                 </button>
-            </div>
-
-            {/* Popular Filters - Departure */}
-            <div className="mt-5">
-                <label className="text-sm font-medium text-gray-700 block mb-2">Popular Filters</label>
-
-                {/* Onward / Departure */}
-                <div className="mb-4">
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Onward</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {['Non Stop', '1 Stop', 'Departure: 12-18', 'Departure: 18-00'].map((filter) => (
+                {openSections.sortBy && (
+                    <div className="space-y-3">
+                        <div className="grid grid-cols-3 gap-2">
+                            {/* Price */}
                             <button
-                                key={filter}
-                                className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 hover:bg-gray-100 hover:border-gray-300 transition-colors"
-                            >
-                                {filter}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Return */}
-                <div>
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Return</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {['Non Stop', '1 Stop', 'Departure: 12-18', 'Departure: 12-00'].map((filter) => (
-                            <button
-                                key={filter}
-                                className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 hover:bg-gray-100 hover:border-gray-300 transition-colors"
-                            >
-                                {filter}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Stops */}
-            <div className="mt-5">
-                <label className="text-sm font-medium text-gray-700 block mb-2">Stops</label>
-                <div className="flex flex-wrap gap-2">
-                    {['MAA-PNQ', 'PNQ-MAA', '0', '1', '2', '3+'].map((stop) => (
-                        <button
-                            key={stop}
-                            className={`px-3 py-1.5 border rounded-lg text-xs transition-colors ${selectedStops.includes(stop)
-                                    ? 'bg-blue-600 text-white border-blue-600'
-                                    : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                                onClick={() => handleSortSelect('PRICE')}
+                                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                    primarySort === 'PRICE' 
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
-                            onClick={() => handleStopChange(stop)}
-                        >
-                            {stop}
-                        </button>
-                    ))}
-                </div>
-            </div>
+                            >
+                                Price {primarySort === 'PRICE' && '✓'}
+                            </button>
 
-            {/* Return Special */}
-            <div className="mt-5 pt-4 border-t border-gray-200">
-                <button className="w-full text-left text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-                    Return Special →
-                </button>
-                <p className="text-xs text-gray-500 mt-1">Departure From Chennai</p>
-            </div>
+                            {/* Stops */}
+                            <button
+                                onClick={() => handleSortSelect('STOPS_MINIMUM')}
+                                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                    primarySort === 'STOPS_MINIMUM' 
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                            >
+                                Stops {primarySort === 'STOPS_MINIMUM' && '✓'}
+                            </button>
 
-            {/* Airlines */}
-            <div className="mt-5">
-                <label className="text-sm font-medium text-gray-700 block mb-2">Airlines</label>
-                <div className="relative">
-                    <button
-                        onClick={() => toggleDropdown('airlines')}
-                        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    >
-                        <span className={selectedAirlines.length > 0 ? 'text-gray-900 font-medium' : 'text-gray-500'}>
-                            {selectedAirlines.length > 0 ? `${selectedAirlines.length} selected` : 'Select airlines'}
-                        </span>
-                        <ChevronDown className="w-4 h-4 text-gray-400" />
-                    </button>
-                    {activeDropdown === 'airlines' && (
-                        <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 p-3 z-50 max-h-64 overflow-y-auto">
-                            <div className="space-y-2">
-                                {availableAirlines.length === 0 ? (
-                                    <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
-                                ) : (
-                                    availableAirlines.map((airlineData) => (
-                                        <label key={airlineData.airline} className="flex items-center justify-between cursor-pointer hover:bg-gray-50 px-2 py-1.5 rounded transition-colors">
-                                            <div className="flex items-center gap-3">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedAirlines.includes(airlineData.airline)}
-                                                    onChange={() => handleAirlineChange(airlineData.airline)}
-                                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                                                />
-                                                <span className="text-gray-700 text-sm">{airlineData.airline}</span>
-                                            </div>
-                                            <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                                                {airlineData.flights}
-                                            </span>
-                                        </label>
-                                    ))
-                                )}
-                            </div>
+                            {/* Duration */}
+                            <button
+                                onClick={() => handleSortSelect('DURATION_MINIMUM')}
+                                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                    primarySort === 'DURATION_MINIMUM' 
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                            >
+                                Duration {primarySort === 'DURATION_MINIMUM' && '✓'}
+                            </button>
+
+                            {/* Arrival */}
+                            <button
+                                onClick={() => handleSortSelect('ARRIVAL_EARLIEST')}
+                                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                    primarySort === 'ARRIVAL_EARLIEST' 
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                            >
+                                Arrival {primarySort === 'ARRIVAL_EARLIEST' && '✓'}
+                            </button>
+
+                            {/* Departure */}
+                            <button
+                                onClick={() => handleSortSelect('DEPARTURE_EARLIEST')}
+                                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                    primarySort === 'DEPARTURE_EARLIEST' 
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                            >
+                                Departure {primarySort === 'DEPARTURE_EARLIEST' && '✓'}
+                            </button>
+
+                            {/* Airline */}
+                            <button
+                                onClick={() => handleSortSelect('AIRLINE')}
+                                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                    primarySort === 'AIRLINE' 
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                            >
+                                Airline {primarySort === 'AIRLINE' && '✓'}
+                            </button>
                         </div>
-                    )}
-                </div>
+
+                        {/* Secondary options for Price and Airline */}
+                        {primarySort === 'PRICE' && (
+                            <div className="mt-3 pt-3 border-t border-gray-200">
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => handleSecondarySortSelect('LOW_TO_HIGH')}
+                                        className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                            secondarySort === 'LOW_TO_HIGH'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        Low to High {secondarySort === 'LOW_TO_HIGH' && '✓'}
+                                    </button>
+                                    <button
+                                        onClick={() => handleSecondarySortSelect('HIGH_TO_LOW')}
+                                        className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                            secondarySort === 'HIGH_TO_LOW'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        High to Low {secondarySort === 'HIGH_TO_LOW' && '✓'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {primarySort === 'AIRLINE' && (
+                            <div className="mt-3 pt-3 border-t border-gray-200">
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => handleSecondarySortSelect('A_TO_Z')}
+                                        className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                            secondarySort === 'A_TO_Z'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        A to Z {secondarySort === 'A_TO_Z' && '✓'}
+                                    </button>
+                                    <button
+                                        onClick={() => handleSecondarySortSelect('Z_TO_A')}
+                                        className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                            secondarySort === 'Z_TO_A'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        Z to A {secondarySort === 'Z_TO_A' && '✓'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
-            {/* Action Buttons */}
-            <div className="mt-5 pt-4 border-t border-gray-200 space-y-2.5">
-                <button
-                    onClick={applyFilters}
-                    disabled={isApplying}
-                    className="w-full bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                >
-                    {isApplying ? (
-                        <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Applying...
-                        </>
-                    ) : 'Apply Filters'}
+            {/* STOPS */}
+            <div className="mb-6 border-b border-gray-100 pb-4">
+                <button onClick={() => toggleSection('stops')} className="flex items-center justify-between w-full mb-3">
+                    <span className="font-medium text-gray-900">Stops {selectedStops.length > 0 && `(${selectedStops.length})`}</span>
+                    {openSections.stops ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
                 </button>
-
-                <button
-                    onClick={handlePrintData}
-                    disabled={isPrinting}
-                    className="w-full bg-gray-600 text-white px-4 py-2.5 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    {isPrinting ? (
-                        <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                            Generating PDF...
-                        </>
-                    ) : (
-                        <>
-                            <Printer className="w-4 h-4" />
-                            Print Data
-                        </>
-                    )}
-                </button>
+                {openSections.stops && (
+                    <div className="grid grid-cols-3 gap-2">
+                        <button
+                            onClick={() => handleStopChange('NON_STOP')}
+                            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                selectedStops.includes('NON_STOP')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            Non-stop {selectedStops.includes('NON_STOP') && '✓'}
+                        </button>
+                        <button
+                            onClick={() => handleStopChange('ONE_STOP')}
+                            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                selectedStops.includes('ONE_STOP')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            1 Stop {selectedStops.includes('ONE_STOP') && '✓'}
+                        </button>
+                        <button
+                            onClick={() => handleStopChange('TWO_PLUS_STOPS')}
+                            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                selectedStops.includes('TWO_PLUS_STOPS')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            2+ Stops {selectedStops.includes('TWO_PLUS_STOPS') && '✓'}
+                        </button>
+                    </div>
+                )}
             </div>
+
+            {/* ARRIVAL TIME */}
+            {/* <div className="mb-6 border-b border-gray-100 pb-4">
+                <button onClick={() => toggleSection('arrivalTime')} className="flex items-center justify-between w-full mb-3">
+                    <span className="font-medium text-gray-900">Arrival Time {selectedArrivalTimes.length > 0 && `(${selectedArrivalTimes.length})`}</span>
+                    {openSections.arrivalTime ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+                </button>
+                {openSections.arrivalTime && (
+                    <div className="space-y-2">
+                        <button
+                            onClick={() => handleArrivalTimeChange('BEFORE_6AM')}
+                            className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${
+                                selectedArrivalTimes.includes('BEFORE_6AM')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            Before 6 AM {selectedArrivalTimes.includes('BEFORE_6AM') && '✓'}
+                        </button>
+                        <button
+                            onClick={() => handleArrivalTimeChange('6AM_TO_12PM')}
+                            className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${
+                                selectedArrivalTimes.includes('6AM_TO_12PM')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            6 AM - 12 PM {selectedArrivalTimes.includes('6AM_TO_12PM') && '✓'}
+                        </button>
+                        <button
+                            onClick={() => handleArrivalTimeChange('12PM_TO_6PM')}
+                            className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${
+                                selectedArrivalTimes.includes('12PM_TO_6PM')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            12 PM - 6 PM {selectedArrivalTimes.includes('12PM_TO_6PM') && '✓'}
+                        </button>
+                        <button
+                            onClick={() => handleArrivalTimeChange('AFTER_6PM')}
+                            className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${
+                                selectedArrivalTimes.includes('AFTER_6PM')
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            After 6 PM {selectedArrivalTimes.includes('AFTER_6PM') && '✓'}
+                        </button>
+                    </div>
+                )}
+            </div> */}
+
+            {/* AIRLINES */}
+            <div className="mb-6 border-b border-gray-100 pb-4">
+                <button onClick={() => toggleSection('airlines')} className="flex items-center justify-between w-full mb-3">
+                    <span className="font-medium text-gray-900">Airlines {selectedAirlines.length > 0 && `(${selectedAirlines.length})`}</span>
+                    {openSections.airlines ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+                </button>
+                {openSections.airlines && (
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {availableAirlines.length === 0 ? (
+                            <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
+                        ) : (
+                            availableAirlines.map((airlineData) => (
+                                <button
+                                    key={airlineData.airline}
+                                    onClick={() => handleAirlineChange(airlineData.airline)}
+                                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md transition-colors text-sm ${
+                                        selectedAirlines.includes(airlineData.airline)
+                                            ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    <span>{airlineData.airline}</span>
+                                    <span className={`text-xs px-2 py-0.5 rounded-full ${
+                                        selectedAirlines.includes(airlineData.airline)
+                                            ? 'bg-white text-blue-600'
+                                            : 'bg-gray-200 text-gray-600'
+                                    }`}>
+                                        {airlineData.flights}
+                                    </span>
+                                    {selectedAirlines.includes(airlineData.airline) && (
+                                        <span className="ml-2">✓</span>
+                                    )}
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Apply Button */}
+            <button 
+                onClick={applyFilters} 
+                disabled={isApplying || !hasChanges} 
+                className="w-full mt-4 bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                {isApplying ? (
+                    <div className="flex items-center justify-center gap-2">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                        <span>Applying...</span>
+                    </div>
+                ) : 'Apply Filters'}
+            </button>
         </div>
     );
 }
