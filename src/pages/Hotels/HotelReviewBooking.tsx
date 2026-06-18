@@ -2308,60 +2308,53 @@ const HotelReviewBooking = () => {
                     </div>
 
                     {/* DETAILED PRICE BREAKUP */}
-                    {isTJ ? (
-                      <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
-                        <div className="space-y-2">
-                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Provider Cost Details (TripJack)</p>
+                    <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
+                          Provider Cost Details ({isTJ ? 'TripJack' : 'RateGain'})
+                        </p>
 
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Room Net (Base)</span>
-                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerBasePrice)}</span>
-                          </div>
-
-                          {providerMF > 0 && (
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-gray-500 font-medium">Service Fees (MF)</span>
-                              <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMF)}</span>
-                            </div>
-                          )}
-
-                          {providerMFT > 0 && (
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
-                              <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMFT)}</span>
-                            </div>
-                          )}
-
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Admin Markup</span>
-                            <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
-                          </div>
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-gray-500 font-medium">Room Net (Base)</span>
+                          <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerBasePrice)}</span>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
-                        <div className="space-y-2">
-                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Provider Cost Details (RateGain)</p>
 
+                        {providerTaxes > 0 && (
                           <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Room Net (Base)</span>
-                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerBasePrice)}</span>
+                            <span className="text-gray-500 font-medium">Taxes & Fees</span>
+                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerTaxes)}</span>
                           </div>
+                        )}
 
+                        {providerMF > 0 && (
                           <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Admin Markup</span>
-                            <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
+                            <span className="text-gray-500 font-medium">Service Fees (MF)</span>
+                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMF)}</span>
                           </div>
+                        )}
 
+                        {providerMFT > 0 && (
                           <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
+                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMFT)}</span>
+                          </div>
+                        )}
+
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-gray-500 font-medium">Admin Markup</span>
+                          <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
+                        </div>
+
+                        {!isTJ && (
+                          <div className="flex justify-between items-center text-xs mt-2 pt-2 border-t border-gray-100">
                             <span className="text-gray-500 font-medium">Tax Mode</span>
                             <span className={`font-bold text-[10px] px-1.5 py-0.5 rounded-full ${isTaxesIncluded ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
                               {isTaxesIncluded ? 'Inclusive' : 'Exclusive'}
                             </span>
                           </div>
-                        </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
 
                   {/* Savings Section */}

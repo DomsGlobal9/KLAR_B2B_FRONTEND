@@ -4,6 +4,7 @@ import {
   FaMapMarkerAlt,
   FaCamera,
   FaCalendarAlt,
+  FaSearch,
   FaChevronRight,
   FaCheckCircle,
   FaInfoCircle,
@@ -42,6 +43,7 @@ import { config } from '@/config/env.config';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '../../features/bookings/types/booking.types';
+import InteractiveHotelMap from '../../features/hotels/components/InteractiveHotelMap';
 
 // Helper: truncate (not round) to 2 decimal places for UI display only
 const truncateToTwoDecimals = (num: number): string => {
@@ -120,6 +122,8 @@ interface RoomCardProps {
   reviewHash?: string;
   correlationId?: string;
   hid?: string;
+  bed_config?: string;
+  amenities?: string[];
 }
 
 interface ValidationPanelProps {
@@ -194,6 +198,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   roomInfo,
   bookingNotes,
   ris,
+  bed_config,
+  amenities,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -206,6 +212,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const totalAdults = roomInfo?.reduce((sum, room) => sum + (room.adt || room.adults || 0), 0) || adults || 0;
   const totalChildren = roomInfo?.reduce((sum, room) => sum + (room.chd || room.children || 0), 0) || children || 0;
   const totalRooms = roomInfo?.length || 1;
+
+  const formattedBedConfig = typeof bed_config === 'object' ? formatBedConfig(bed_config) : bed_config;
+  const hasValidBedConfig = typeof formattedBedConfig === 'string' &&
+    formattedBedConfig.trim() !== '' &&
+    formattedBedConfig.toLowerCase() !== 'null' &&
+    formattedBedConfig.toLowerCase() !== 'undefined';
 
   // Enforce capacity limits (mga, maa, mca) from radi object
   const capacityErrors = React.useMemo(() => {
@@ -506,13 +518,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 ))}
               </div>
             )}
-            {roomInfo && roomInfo.length > 1 ? (
-              <p className="text-xs text-gray-500 mt-1">
-                <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
-              </p>
-            ) : (
-              <p className="text-xs text-gray-400">Fits {adults} Adult - {children} Child</p>
-            )}
+            {/* Bed Config & Capacity Badges */}
+            <div className="flex flex-wrap gap-1.5 mt-2 mb-3">
+              {hasValidBedConfig && (
+                <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200">
+                  🛏️ {formattedBedConfig}
+                </span>
+              )}
+              {roomInfo && roomInfo.length > 1 ? (
+                <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                  👥 Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+                </span>
+              ) : (
+                (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
+                  <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
+                    👥 Max Capacity: {roomInfo?.[0]?.adults ?? adults} Adults {(roomInfo?.[0]?.children ?? children) > 0 ? `, ${(roomInfo?.[0]?.children ?? children)} Children` : ''}
+                  </span>
+                )
+              )}
+            </div>
 
             {/* Check-in / Check-out Times */}
             {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
@@ -640,22 +664,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   // Grid variant (Available Rooms section)
   return (
-    <div 
-      className={`bg-[#F0F1FA] w-full max-w-[1214px] mx-auto flex flex-col md:flex-row transition-all duration-300 hover:shadow-lg ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
-      style={{
-        borderRadius: '15px',
-        border: '1px solid #D2D2D2',
-        padding: '10px 20px',
-        gap: '36px',
-        boxShadow: '0px 4px 4px 0px #00000040'
-      }}
-    >
+    <div className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col xl:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg xl:w-[1214px] xl:h-[294px] overflow-hidden ${isSelected ? 'ring-2 ring-blue-600' : ''}`}>
 
       {/* Left Column: Image & View Details */}
-      <div className="flex flex-col shrink-0 w-full md:w-[276.6px]">
+      <div className="flex flex-col shrink-0 w-full xl:w-[276.6px] mt-0 xl:mt-[18.5px]">
         <div
-          className="relative w-full overflow-hidden bg-[#D9D9D9] group/room"
-          style={{ height: '237px', borderRadius: '8px' }}
+          className="relative w-full h-[200px] xl:h-[187.35px] rounded-[8.78px] overflow-hidden bg-[#D9D9D9] group/room mb-2"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -711,37 +725,20 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
         </div>
-        <button 
-          className="text-[#1A1F4D] text-[13px] font-bold text-left hover:underline w-full"
-          style={{ padding: '10px', gap: '10px', marginTop: 'auto' }}
-        >
-          View more Details
-        </button>
+
       </div>
 
       {/* Details Container */}
-      <div className="flex flex-col md:flex-row flex-grow gap-6 md:gap-[81px] py-2 md:py-[10px]">
+      <div className="flex flex-col md:flex-row flex-grow gap-6 md:gap-[81px] py-2 xl:py-0 mt-0 xl:mt-[18.5px]">
 
         {/* Middle Column: Room Info */}
-        <div 
-          className="flex flex-col md:w-[398px] shrink-0 justify-start"
-          style={{ gap: '11px' }}
-        >
-          <h3 
-            style={{ 
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 700,
-              fontSize: '20px',
-              lineHeight: '100%',
-              color: '#000000',
-              margin: 0
-            }}
-          >
+        <div className="flex flex-col md:w-[398px] shrink-0 justify-start gap-[11px]">
+          <h3 className="text-[20px] font-bold text-[#000000] leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
             {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
           </h3>
 
           {optionType && optionType !== 'SRSM' && roomInfo && roomInfo.length > 0 && (
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-1 space-y-1.5">
               {roomInfo.map((ri, idx) => (
                 <div key={idx} className="text-xs text-gray-600 bg-gray-50 px-2 py-1.5 rounded border border-gray-100 flex flex-col">
                   <span className="font-semibold text-gray-800 line-clamp-1">Room {idx + 1}: {optionType === 'SRCM' ? title : (ri?.name || title)}</span>
@@ -756,83 +753,83 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
 
-          {/* Guest Capacity */}
-          {roomInfo && roomInfo.length > 1 ? (
-            <p 
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 500,
-                fontSize: '16px',
-                lineHeight: '100%',
-                color: '#3C3B3D',
-                margin: 0
-              }}
-            >
-              <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[#000000] text-[16px] font-medium flex flex-wrap items-center gap-x-3 gap-y-1.5" style={{ fontFamily: 'Inter, sans-serif' }}>
+              {roomInfo && roomInfo.length > 1 ? (
+                <span className="flex items-center">Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)</span>
+              ) : (
+                (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
+                  <span className="flex items-center">
+                    Fits {roomInfo?.[0]?.adults ?? adults} Adult{(roomInfo?.[0]?.adults ?? adults) > 1 ? 's' : ''} - {(roomInfo?.[0]?.children ?? children)} Child{(roomInfo?.[0]?.children ?? children) > 1 ? 'ren' : ''}
+                  </span>
+                )
+              )}
+              {hasValidBedConfig && (
+                <span className="flex items-center gap-1 text-[13px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                  🛏️ {formattedBedConfig}
+                </span>
+              )}
             </p>
-          ) : (
-            <p 
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 500,
-                fontSize: '16px',
-                lineHeight: '100%',
-                color: '#3C3B3D',
-                margin: 0
-              }}
-            >
-              Fits {adults} Adult - {children} Child
-            </p>
-          )}
-
-          <div className="flex items-start" style={{ gap: '6px' }}>
-            <svg width="18" height="15" viewBox="0 0 18 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 mt-[2px]">
-              <path d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z" fill="#000000" />
-            </svg>
-            <span 
-              className="line-clamp-2"
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 500,
-                fontSize: '14px',
-                lineHeight: '100%',
-                color: '#000000'
-              }}
-            >
-              {features.length > 0 ? features.slice(0, 4).join(', ') : 'Standard amenities included'}
-            </span>
           </div>
 
-          {cancellationPolicies && cancellationPolicies.length > 0 ? (
-            <p 
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 500,
-                fontSize: '16px',
-                lineHeight: '100%',
-                color: '#EF4348',
-                margin: 0
-              }}
-            >
-              {cancellationPolicies.some(p => p.isRefundable) ? '✓ Refundable' : 'X Non Refundable'}
-            </p>
-          ) : (
-            <p 
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 500,
-                fontSize: '16px',
-                lineHeight: '100%',
-                color: '#EF4348',
-                margin: 0
-              }}
-            >
-              X Non Refundable
-            </p>
-          )}
+          <div className="flex flex-col gap-1.5 mt-1 text-[#000000] text-[14px] font-medium leading-snug" style={{ fontFamily: 'Inter, sans-serif', width: '354px', maxWidth: '100%' }}>
+            {(() => {
+              const mealStr = features.find(f => f.includes('Room Only') || f.includes('Breakfast') || f.includes('Board') || f.includes('Inclusive')) || mealBasis;
+              const rawCancelStr = features.find(f => f.includes('Cancellation') || f.includes('Refundable')) ||
+                (cancellationPolicies && cancellationPolicies.length > 0 ?
+                  (cancellationPolicies.some(p => p.isRefundable) ? '✓ Refundable' : 'X Non Refundable') :
+                  'X Non Refundable');
+
+              const shortenCancelPolicy = (policy: string) => {
+                if (policy === 'X Non Refundable') return 'Non-Refundable';
+                if (policy === '✓ Refundable') return 'Free Cancellation';
+                const match = policy.match(/apply from (.*)/i);
+                if (match) return `Free cancellation till ${match[1]}`;
+                return policy;
+              };
+              const cancelStr = rawCancelStr ? shortenCancelPolicy(rawCancelStr) : null;
+
+              const otherFeatures = features.filter(f => f !== mealStr && f !== rawCancelStr);
+              const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])];
+
+              return (
+                <>
+                  {mealStr && (
+                    <div className="flex items-start gap-2">
+                      <Utensils size={14} className="shrink-0 mt-0.5 text-gray-700" />
+                      <span>{mealStr}</span>
+                    </div>
+                  )}
+                  {cancelStr && (
+                    <div className="flex items-start gap-2">
+                      {cancelStr.includes('Refundable') && !cancelStr.includes('Non') ? (
+                        <FaCheckCircle size={14} className="shrink-0 mt-0.5 text-green-600" />
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 mt-0.5 text-red-500">
+                          <line x1="18" y1="6" x2="6" y2="18"></line>
+                          <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                      )}
+                      <span>{cancelStr}</span>
+                    </div>
+                  )}
+                  {allAmenities.length > 0 && (
+                    <div className="flex items-start gap-2">
+                      <svg width="16" height="13" viewBox="0 0 18 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 mt-0.5">
+                        <path d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z" fill="#000000" />
+                      </svg>
+                      <span className="line-clamp-2">{allAmenities.join(' • ')}</span>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+
 
           {isCapacityExceeded && (
-            <div className="mb-3 mt-3 p-2 bg-red-50 border border-red-200 rounded text-[10px] text-red-700 font-semibold space-y-1">
+            <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded text-[10px] text-red-700 font-semibold space-y-1">
               <div className="font-bold uppercase tracking-wider">⚠️ Capacity Exceeded</div>
               {capacityErrors.map((err, i) => <div key={i}>• {err}</div>)}
             </div>
@@ -840,7 +837,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
           {/* Offers */}
           {(savePercent || (offers && offers.length > 0)) && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {savePercent && (
                 <span className="bg-[#E81919] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
                   Save {savePercent}
@@ -856,49 +853,46 @@ const RoomCard: React.FC<RoomCardProps> = ({
               })}
             </div>
           )}
+
+          {compliance && (compliance.panRequired || compliance.passportRequired) && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {compliance.panRequired && (
+                <span className="bg-amber-50 text-amber-700 text-[9px] font-bold px-2 py-0.5 rounded border border-amber-200 uppercase">
+                  PAN Required
+                </span>
+              )}
+              {compliance.passportRequired && (
+                <span className="bg-purple-50 text-purple-700 text-[9px] font-bold px-2 py-0.5 rounded border border-purple-200 uppercase">
+                  Passport Required
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Pricing & Action */}
-        <div 
-          className="flex flex-col flex-grow justify-start relative w-full lg:max-w-[353px] lg:ml-auto"
-        >
-          <p 
-            style={{
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 400,
-              fontSize: '14px',
-              lineHeight: '100%',
-              color: '#737474',
-              margin: 0,
-              marginBottom: '4px'
-            }}
-          >
-            {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
-          </p>
-          <div className="flex flex-col items-start gap-0.5">
+        <div className="flex flex-col flex-grow justify-start xl:w-[353px] relative">
+          <div className="flex flex-col items-start xl:w-[250px]">
             {perNightOldPrice && perNightOldPrice > perNightTotalPrice && (
-              <span className="text-xs text-gray-400 line-through font-medium">
-                INR {truncateToTwoDecimals(perNightOldPrice)}
+              <span className="text-[13px] text-gray-400 line-through font-medium mb-1">
+                ₹ {truncateToTwoDecimals(perNightOldPrice)}
               </span>
             )}
-            <span 
-              className="flex flex-wrap gap-1"
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 500,
-                fontSize: '16px',
-                lineHeight: '100%',
-                color: '#1C1B20'
-              }}
-            >
-              <span>INR {truncateToTwoDecimals(perNightTotalPrice)}</span>
+
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[22px] font-black text-[#000000] tracking-tight">
+                ₹ {truncateToTwoDecimals((Number(price) - taxesAmountInINR) / nights)}
+              </span>
+            </div>
+
+            <p className="text-[12px] text-[#737474] font-medium mt-0.5 flex items-center gap-1">
               {taxesAmountInINR > 0 || pricingBreakdown ? (
                 pricingBreakdown ? (
                   <div className="relative group/tooltip inline-block">
-                    <span className="cursor-pointer">
-                      + INR {truncateToTwoDecimals(taxesAmountInINR)} taxes & fees
+                    <span className="text-blue-600 cursor-pointer border-b border-dashed border-blue-600">
+                      + ₹ {truncateToTwoDecimals(taxesAmountInINR / nights)} taxes & fees
                     </span>
-                    <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
+                    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
                       <div className="font-bold border-b border-gray-700 pb-1 mb-1">Price Breakdown</div>
                       <div className="flex justify-between">
                         <span>Base:</span>
@@ -927,31 +921,27 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <span>
-                    + INR {truncateToTwoDecimals(taxesAmountInINR)} taxes & fees
-                  </span>
+                  <span>+ ₹ {truncateToTwoDecimals(taxesAmountInINR / nights)} taxes & fees</span>
                 )
               ) : (
-                <span className="text-[13px] font-semibold">
-                  (Incl. taxes)
-                </span>
+                <span>Includes taxes & fees</span>
               )}
-            </span>
-            {pricingBreakdown && (
-              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">
-                Room Net (Base): INR {truncateToTwoDecimals(pricingBreakdown.basePrice)}
-              </span>
+              <span className="text-gray-400">/ per night</span>
+            </p>
+
+            {nights > 1 && (
+              <div className="mt-2">
+                {/* <span className="text-[#000000] text-[12px] font-bold bg-gray-100 px-2 py-1 rounded">
+                  Total ₹ {truncateToTwoDecimals(Number(price))} for {nights} nights
+                </span> */}
+              </div>
             )}
-            {!pricingBreakdown && perNightNetPrice && (
-              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">
-                Net Price: INR {truncateToTwoDecimals(perNightNetPrice)}
-              </span>
-            )}
-            {nights >= 1 && (
-              <span className="text-[#1e1e6e] text-[11px] font-bold mt-1">
-                Total INR {truncateToTwoDecimals(Number(price))} ({nights} night{nights > 1 ? 's' : ''})
-              </span>
-            )}
+
+            <div className="mt-3">
+              {/* <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider border border-gray-200 px-1.5 py-0.5 rounded bg-white">
+                B2B Net: ₹ {truncateToTwoDecimals(pricingBreakdown?.basePrice || perNightNetPrice || 0)}
+              </span> */}
+            </div>
           </div>
 
           {precheckErrorMsg && (
@@ -960,22 +950,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
 
-          <div className="w-full flex items-center justify-between mt-auto pt-6">
+          <div className="w-full flex items-center justify-between mt-6 md:mt-[36px] xl:w-[353px]">
             <button
               onClick={handleSelect}
               disabled={isCapacityExceeded || isPrechecking}
-              className={`transition-all shadow-sm flex items-center justify-center ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
-              style={{
-                width: '95.69px',
-                height: '35px',
-                borderRadius: '5px',
-                padding: '10px',
-                gap: '10px',
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 600,
-                fontSize: '12px',
-                color: '#FFFFFF'
-              }}
+              className={`font-medium rounded-[5px] uppercase text-[11px] flex items-center justify-center transition-all p-[10px] xl:min-w-[95.69px] xl:h-[35px] ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
             >
               {isCapacityExceeded ? (
                 'Exceeded'
@@ -989,18 +968,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 </span>
               ) : (buttonLabel || 'BOOK NOW')}
             </button>
-            <span
-              style={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 600,
-                fontSize: '15px',
-                lineHeight: '100%',
-                color: '#1A1F4D',
-                cursor: 'pointer'
-              }}
-            >
-              1 More Options
-            </span>
+
+
           </div>
         </div>
       </div>
@@ -1317,7 +1286,7 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
 
   const cleanText = (str: string) => {
     if (!str) return '';
-    return str
+    let cleaned = str
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&amp;/g, '&')
@@ -1328,9 +1297,15 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
       .replace(/<\/li>/gi, '')
       .replace(/<\/?p[^>]*>/gi, '\n\n')
       .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+      .replace(/<[^>]+>/g, '');
+
+    // Strip out the raw distances text since we now show them beautifully in the Attractions tab
+    cleaned = cleaned.replace(/Distances are displayed to the nearest [^.]+\./ig, '');
+    cleaned = cleaned.replace(/The nearest airports are:?/ig, '');
+    cleaned = cleaned.replace(/The preferred airport for [^.]+\./ig, '');
+    cleaned = cleaned.replace(/[^.:;?!]*?\s*-\s*[\d.]+\s*km(?:\s*\/\s*[\d.]+\s*mi)?/ig, '');
+
+    return cleaned.replace(/\n{3,}/g, '\n\n').trim();
   };
 
   let content = description;
@@ -1414,6 +1389,69 @@ const HotelDetailPage: React.FC = () => {
 
   const { isAuthenticated } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [isMapInteractive, setIsMapInteractive] = useState(false);
+  const [activeAttractionTab, setActiveAttractionTab] = useState('Monuments');
+  const [selectedAttraction, setSelectedAttraction] = useState<string | null>(null);
+  const [customMapSearch, setCustomMapSearch] = useState('');
+
+  const dynamicAttractions = React.useMemo(() => {
+    let textToParse = '';
+    const safeString = (val: any) => typeof val === 'string' ? val + ' ' : '';
+    textToParse += safeString(hotelData?.description);
+    textToParse += safeString(hotelData?.location);
+    textToParse += safeString(hotelData?.locationInfo);
+    textToParse += safeString(hotelData?.facilities);
+
+    const attractions: { name: string, dist: string, type: string }[] = [];
+    const regex = /(.*?)\s*-\s*([\d.]+)\s*km(?:\s*\/\s*[\d.]+\s*mi)?/g;
+    let match;
+    while ((match = regex.exec(textToParse)) !== null) {
+      let rawName = match[1];
+      let dist = `${match[2]} km`;
+      let parts = rawName.split(/[.:;]/);
+      let name = parts[parts.length - 1].trim();
+      if (name.includes(' mi ')) {
+        parts = name.split(' mi ');
+        name = parts[parts.length - 1].trim();
+      }
+      name = name.replace(/nearest airports are/i, '').trim();
+
+      let type = 'Monuments';
+      const nameLower = name.toLowerCase();
+      if (nameLower.includes('airport') || nameLower.includes('station') || nameLower.includes('transit') || nameLower.includes('metro') || nameLower.includes('train')) {
+        type = 'Trasnsportation';
+      } else if (nameLower.includes('restaurant') || nameLower.includes('cafe') || nameLower.includes('dining') || nameLower.includes('bar') || nameLower.includes('bistro')) {
+        type = 'Restaurants';
+      } else if (nameLower.includes('gallery') || nameLower.includes('museum') || nameLower.includes('art')) {
+        type = 'Galleries';
+      }
+
+      if (name && name.length > 2 && name.length < 60) {
+        if (!attractions.find(a => a.name === name)) {
+          attractions.push({ name, dist, type });
+        }
+      }
+    }
+    return attractions;
+  }, [hotelData]);
+
+  const getAttractionsForTab = (tab: string) => {
+    if (dynamicAttractions.length > 0) {
+      return dynamicAttractions.filter(a => a.type === tab);
+    }
+    return [];
+  };
+
+  const dynamicTabs = React.useMemo(() => {
+    const tabs = Array.from(new Set(dynamicAttractions.map(a => a.type)));
+    return tabs.length > 0 ? tabs : ['Monuments'];
+  }, [dynamicAttractions]);
+
+  useEffect(() => {
+    if (dynamicTabs.length > 0 && !dynamicTabs.includes(activeAttractionTab)) {
+      setActiveAttractionTab(dynamicTabs[0]);
+    }
+  }, [dynamicTabs, activeAttractionTab]);
 
   const displayAmenities = React.useMemo(() => {
     const list: string[] = [];
@@ -1959,6 +1997,40 @@ const HotelDetailPage: React.FC = () => {
     }
   }, [hotelData?.images]);
 
+  const handleAutocompleteChange = (loc: string, code: string, hId?: string) => {
+    setSearchParams((prev: any) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        location: loc,
+        destinationCode: code,
+        hotelId: hId
+      };
+    });
+  };
+
+  const handleSearchClick = () => {
+    if (!searchParams) return;
+
+    const roomsStr = encodeRoomsToUrl(searchParams.rooms);
+
+    const urlSearchParams = new URLSearchParams(window.location.search);
+    const city = urlSearchParams.get('city');
+    if (searchParams.location !== city) {
+      navigate(`/hotels/search?city=${encodeURIComponent(searchParams.location)}&destCode=${searchParams.destinationCode || ''}&checkin=${searchParams.checkIn}&checkout=${searchParams.checkOut}&rooms=${roomsStr}`, {
+        state: { triggerSearch: true }
+      });
+    } else {
+      urlSearchParams.set('city', searchParams.location || '');
+      urlSearchParams.set('destCode', searchParams.destinationCode || '');
+      urlSearchParams.set('checkin', searchParams.checkIn || '');
+      urlSearchParams.set('checkout', searchParams.checkOut || '');
+      urlSearchParams.set('rooms', roomsStr);
+      navigate({ search: urlSearchParams.toString() }, { replace: true });
+      setIsMobileSearchOpen(false);
+    }
+  };
+
   if (!hotelData) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
@@ -1996,43 +2068,45 @@ const HotelDetailPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Desktop Search Bar & Mobile Open Search Form */}
-      <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block sticky top-[66px] md:top-0 md:relative z-[60]`}>
+      {/* Search Header */}
+      <div className={`bg-gray-50/50 py-6 sticky top-0 z-[60] shadow-sm border-b border-gray-200/50 backdrop-blur-md px-4 ${!isMobileSearchOpen ? 'hidden md:block' : 'block'}`}>
         <div
-          className="mx-auto flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-between bg-white border border-gray-200 shadow-sm"
-          style={{
-            maxWidth: '1216px',
-            borderRadius: '10px',
-            borderWidth: '0.67px',
-            padding: '12px',
-            marginTop: '16px',
-            marginBottom: '8px',
-            marginLeft: 'auto',
-            marginRight: 'auto',
-            width: 'calc(100% - 24px)',
-          }}
+          className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
+          style={{ minHeight: '98px' }}
         >
-          {/* Search fields container */}
-          <div className="flex flex-col sm:flex-row flex-1 gap-3 sm:gap-0">
-            {/* STAY TYPE */}
-            <div className="flex-1 px-2 sm:px-4 py-2 sm:py-0 sm:border-r sm:border-gray-200">
-              <p className="text-[10px] sm:text-[11px] text-gray-400 font-semibold uppercase tracking-wider mb-0.5">
-                Stay Type
-              </p>
-              <p className="text-[13px] sm:text-[14px] font-semibold text-gray-800 truncate">
-                Hotel
-              </p>
+          {isMobileSearchOpen && (
+            <div className="w-full flex justify-between items-center mb-2 md:hidden">
+              <h3 className="text-gray-900 font-bold text-lg">Edit Search</h3>
+              <button onClick={() => setIsMobileSearchOpen(false)} className="text-gray-600 p-2 bg-gray-100 rounded-full"><FaChevronRight className="rotate-90" /></button>
             </div>
+          )}
 
-            {/* LOCATION */}
-            <div className="flex-1 px-2 sm:px-4 py-2 sm:py-0 sm:border-r sm:border-gray-200 border-t sm:border-t-0 border-gray-100">
-              <p className="text-[10px] sm:text-[11px] text-gray-400 font-semibold uppercase tracking-wider mb-0.5 flex items-center gap-1">
-                Location
-              </p>
-              <p className="text-[13px] sm:text-[14px] font-semibold text-gray-800 truncate flex items-center gap-1">
-                <FaMapMarkerAlt className="text-gray-400 text-[10px] flex-shrink-0" />
-                {hotelData.location || searchParams?.location || 'Selected Location'}
-              </p>
+          {/* Inside Box holding single input fields */}
+          <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center w-full md:w-[1035px] md:h-[46.52px]">
+
+            {/* Destination */}
+            <div className="relative w-full md:w-[194.2px] h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+              <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>LOCATION</span>
+              <div className="flex items-center h-[22px] relative w-full">
+                <FaMapMarkerAlt className="text-gray-400 absolute left-1 z-10 shrink-0 w-3.5 h-3.5" />
+                {config.dashboardSearchEnabled ? (
+                  <HotelAutocomplete
+                    value={searchParams?.location || ''}
+                    onChange={handleAutocompleteChange}
+                    placeholder="Select Location"
+                    className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 pl-6 pr-0 py-0 placeholder-gray-400 truncate"
+                    style={{ fontFamily: 'Poppins, sans-serif' }}
+                  />
+                ) : (
+                  <DestinationAutocomplete
+                    value={searchParams?.location || ''}
+                    onChange={handleAutocompleteChange}
+                    placeholder="Select Location"
+                    className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 pl-6 pr-0 py-0 placeholder-gray-400 truncate"
+                    style={{ fontFamily: 'Poppins, sans-serif' }}
+                  />
+                )}
+              </div>
             </div>
 
             {/* DEPART */}
@@ -2250,896 +2324,842 @@ const HotelDetailPage: React.FC = () => {
                         allotment: featuredRoom.allotment,
                         amenities: featuredRoom.amenities,
                         ...featuredRoom
-                      });
-
-                      // Extract tax info
-                      const taxesInfo = featuredRoom.taxesInfo;
-                      let taxAmount = 0;
-                      if (taxesInfo?.taxes && Array.isArray(taxesInfo.taxes)) {
-                        taxesInfo.taxes.forEach((t: any) => {
-                          if (!t.included) taxAmount += Number(t.clientAmount || t.amount || 0);
-                        });
-                      } else if (typeof taxesInfo === 'number') {
-                        taxAmount = taxesInfo;
-                      }
-
-                      const isNonRefundable = featuredFeatures.some((f: string) =>
-                        f.includes('Non Refundable') || f.includes('Non-Refundable')
-                      );
-
-                      return (
-                        <div className="w-full flex-grow flex flex-col justify-between my-auto">
-                          {/* inside box room */}
-                          <div className="w-full flex flex-col gap-[11px]">
-                            {/* inside booking box room type */}
-                            <h3
-                              className="w-full text-[20px] font-bold leading-[120%] text-black tracking-normal line-clamp-2"
-                              style={{ fontFamily: 'Inter, sans-serif' }}
-                            >
-                              {featuredRoom.roomTypeName || 'Twin Room'}
-                            </h3>
-
-                            {/* inside booking box people */}
-                            <p
-                              className="w-full text-[16px] font-medium leading-[100%] text-[#3C3B3D] tracking-normal"
-                              style={{ fontFamily: 'Inter, sans-serif' }}
-                            >
-                              Fits {featuredRoom.adults || 2} Adult - {featuredRoom.children || 0} Child
-                            </p>
-
-                            {/* inside booking box available */}
-                            <div className="w-full flex items-center gap-1.5 overflow-hidden text-[13px] font-medium text-[#1C1B20]">
-                              <Briefcase size={14} className="text-[#3C3B3D] shrink-0" />
-                              <span className="truncate">
-                                {featuredFeatures.slice(0, 4).map(f => f.replace(/[^a-zA-Z0-9\s-\/]/g, '')).join(' , ')}
-                              </span>
-                            </div>
-
-                            {/* inside booking box refund */}
-                            <div
-                              className={`w-full text-[16px] font-medium leading-[100%] tracking-normal flex items-center gap-1.5 ${isNonRefundable ? 'text-[#EF4348]' : 'text-green-600'
-                                }`}
-                              style={{ fontFamily: 'Inter, sans-serif' }}
-                            >
-                              {isNonRefundable ? '✕ Non Refundable' : '✓ Free Cancellation'}
-                            </div>
-                          </div>
-
-                          {/* book now box */}
-                          <div className="w-full flex flex-col gap-4 mt-6">
-                            {/* inside booking box room details */}
-                            <div className="w-full flex flex-col gap-1">
-                              {/* inside booking box room per night */}
-                              <p
-                                className="w-full text-[14px] font-normal leading-[100%] text-[#737474] tracking-normal"
-                                style={{ fontFamily: 'Inter, sans-serif' }}
-                              >
-                                Per Room / Night :
-                              </p>
-                              {/* inside booking box rate */}
-                              <div
-                                className="w-full text-[16px] font-medium text-[#1C1B20] tracking-normal flex flex-wrap items-baseline gap-1"
-                                style={{ fontFamily: 'Inter, sans-serif' }}
-                              >
-                                <span className="font-bold">INR {truncateToTwoDecimals(perNightPrice)}</span>
-                                {taxAmount > 0 && (
-                                  <span className="text-[13px] font-medium text-[#737474]">
-                                    + INR {truncateToTwoDecimals(taxAmount)} taxes & fees
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* inside booking box book now tag */}
-                            <button
-                              onClick={() => {
-                                const localToken = localStorage.getItem('token') || localStorage.getItem('authToken');
-                                const isReallyAuthenticated = !!(localToken);
-                                if (!isReallyAuthenticated) {
-                                  setShowLoginModal(true);
-                                  return;
-                                }
-
-                                const roomData = {
-                                  title: featuredRoom.roomTypeName || 'Twin Room',
-                                  price: featuredRoom.price,
-                                  image: formatHotelImageUrl(featuredRoom.images?.[0]) || '',
-                                  rateKey: featuredRoom.rateKey,
-                                  boardName: featuredRoom.boardName || featuredRoom.mealBasis || '',
-                                  mealBasis: featuredRoom.mealBasis || featuredRoom.boardName || '',
-                                  adults: featuredRoom.adults,
-                                  children: featuredRoom.children,
-                                  roomTypeCode: featuredRoom.roomTypeCode,
-                                  rateComments: featuredRoom.rateComments,
-                                  cancellationPolicies: featuredRoom.cancellationPolicies,
-                                  amenities: featuredFeatures,
-                                  checkInTime: hotelData.checkInTime,
-                                  checkOutTime: hotelData.checkOutTime,
-                                  offers: featuredRoom.offers || [],
-                                  taxesInfo: featuredRoom.taxesInfo || null,
-                                  isMandatory: featuredRoom.isMandatory || false,
-                                  netPriceInINR: Number(featuredRoom.apiTotalPriceInclusive || 0),
-                                  discountAmountInINR: 0,
-                                  taxesAmountInINR: taxAmount,
-                                  roomIndex: 0,
-                                  reviewHash: featuredRoom.reviewHash || '',
-                                  correlationId: featuredRoom.correlationId || '',
-                                  hid: featuredRoom.hid || '',
-                                  pricing: featuredRoom.pricing || featuredRoom.pricingBreakdown || null,
-                                  onHoldAllowed: featuredRoom.onHoldAllowed,
-                                  optionType: featuredRoom.optionType,
-                                  roomInfo: featuredRoom.roomInfo,
-                                  optionId: featuredRoom.rateKey,
-                                };
-
-                                const searchParamsUrl = new URLSearchParams();
-                                searchParamsUrl.set('hotelId', hotelData?.id || '');
-                                searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
-                                searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
-                                searchParamsUrl.set('optionId', featuredRoom.rateKey || '');
-                                searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
-                                if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
-
-                                if (hotelData?.id?.startsWith('TJ:')) {
-                                  if (roomData.reviewHash) searchParamsUrl.set('reviewHash', roomData.reviewHash);
-                                  if (roomData.correlationId) searchParamsUrl.set('correlationId', roomData.correlationId);
-                                  if (roomData.hid) searchParamsUrl.set('hid', roomData.hid);
-                                  if (roomData.onHoldAllowed) searchParamsUrl.set('hold', '1');
-                                }
-
-                                navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
-                                  state: {
-                                    hotelData,
-                                    searchParams,
-                                    selectedRoom: roomData,
-                                    selectedRooms: [roomData],
-                                  },
-                                });
-                              }}
-                              className="w-full h-11 rounded-[5px] bg-[#F22329E5] hover:bg-red-700 text-white font-bold text-[14px] uppercase tracking-wide transition-all active:scale-95 flex items-center justify-center"
-                            >
-                              BOOK NOW
-                            </button>
-                          </div>
-                        </div>
-                      );
+                      })
                     }
-                    return (
-                      <div className="h-full flex items-center justify-center text-gray-500 text-sm font-medium">
-                        {roomProducts.length === 0 ? 'Loading best room option...' : 'No rooms match this filter.'}
-                      </div>
-                    );
-                  })()}
+                    rateKey = { featuredRoom.rateKey }
+                    boardName = { featuredRoom.boardName }
+                    adults = { featuredRoom.adults }
+                    children = { featuredRoom.children }
+                    roomTypeCode = { featuredRoom.roomTypeCode }
+                    hotelData = { hotelData }
+                    searchParams = { searchParams }
+                    rateComments = { featuredRoom.rateComments }
+                    taxesInfo = { featuredRoom.taxesInfo }
+                    cancellationPolicies = { featuredRoom.cancellationPolicies }
+                    offers = { featuredRoom.offers || [] }
+                    roomInfo = { featuredRoom.roomInfo }
+                    variant = "featured"
+                    reviewHash = { featuredRoom.reviewHash }
+                    correlationId = { featuredRoom.correlationId }
+                    hid = { featuredRoom.hid }
+                    mealBasis = { featuredRoom.mealBasis }
+                    compliance = { featuredRoom.compliance }
+                    pricingBreakdown = { featuredRoom.pricing || featuredRoom.pricingBreakdown }
+                    onHoldAllowed = { featuredRoom.onHoldAllowed }
+                    bed_config = { featuredRoom.bed_config }
+                    amenities = { hotelData?.amenities || featuredRoom.amenities
+                  }
+                    />
+                  );
+                }
+                  return (
+                  <div className="h-full bg-white rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-400">
+                    {roomProducts.length === 0 ? 'Loading best room option...' : 'No rooms match this filter.'}
+                  </div>
+                  );
+              })()}
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Section Tab Navigation */}
-          <div
-            className="mb-10 w-full max-w-[1210px] mx-auto flex items-center justify-between overflow-x-auto no-scrollbar bg-white"
-            style={{
-              height: '62px',
-              borderRadius: '8px',
-              border: '0.6px solid #00000066',
-              padding: '16px',
-            }}
-          >
-            {['Description', 'Rooms', 'Location', 'Facilities', 'Policies', 'Ratings'].map((tab, idx) => (
-              <button
-                key={tab}
-                onClick={() => {
-                  const sectionMap: Record<string, string> = {
-                    'Description': 'description-section',
-                    'Rooms': 'rooms-section',
-                    'Location': 'location-section',
-                    'Facilities': 'facilities-section',
-                    'Policies': 'policies-section',
-                    'Ratings': 'ratings-section',
-                  };
-                  const el = document.getElementById(sectionMap[tab]);
-                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                className={`whitespace-nowrap flex items-center justify-center transition-colors shrink-0`}
-                style={{
-                  padding: '4px',
-                  gap: '10px',
-                  borderBottom: idx === 0 ? '2px solid #3771D4' : 'none',
-                  fontFamily: 'Inter, sans-serif',
-                  fontWeight: 600,
-                  fontSize: '18px',
-                  lineHeight: '100%',
-                  color: idx === 0 ? '#3771D4' : '#000000'
-                }}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-
-          {/* Popular Facilities */}
-          <div
-            id="facilities-section"
-            className="mb-8 flex flex-col w-full mx-auto"
-            style={{ maxWidth: '1214px', gap: '24px' }}
-          >
-            {/* Title row */}
-            <div
-              className="flex items-center justify-between w-full"
-              style={{ height: '29px' }}
-            >
-              <h2
-                style={{
-                  fontFamily: 'Inter, sans-serif',
-                  fontWeight: 700,
-                  fontSize: '24px',
-                  lineHeight: '100%',
-                  color: '#3771D4',
-                  margin: 0
-                }}
-              >
-                Popular Facilities
-              </h2>
-              <button
-                onClick={() => setIsFacilitiesModalOpen(true)}
-                style={{
-                  fontFamily: '"M PLUS 1p", sans-serif',
-                  fontWeight: 500,
-                  fontSize: '12px',
-                  lineHeight: '100%',
-                  textDecoration: 'underline',
-                  color: '#000000',
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                + view more
-              </button>
-            </div>
-            {/* Facilities list */}
-            {displayAmenities.length > 0 ? (
+              {/* Section Tab Navigation */}
               <div
-                className="flex items-center justify-between w-full overflow-x-auto no-scrollbar gap-4 sm:gap-0"
-                style={{ minHeight: '35px' }}
+                className="mb-10 w-full max-w-[1210px] mx-auto flex items-center justify-between overflow-x-auto no-scrollbar bg-white"
+                style={{
+                  height: '62px',
+                  borderRadius: '8px',
+                  border: '0.6px solid #00000066',
+                  padding: '16px',
+                }}
               >
-                {displayAmenities.slice(0, 6).map((amenity: string, i: number) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-[4px] flex-shrink-0"
-                    style={{ width: '140px', height: '35px' }}
-                  >
-                    <span className="text-gray-800 flex items-center justify-center w-[20px] shrink-0">
-                      {getAmenityIcon(amenity)}
-                    </span>
-                    <span
-                      className="whitespace-nowrap truncate"
-                      style={{
-                        fontFamily: 'Inter, sans-serif',
-                        fontWeight: 500,
-                        fontSize: '15px',
-                        lineHeight: '100%',
-                        color: '#000000'
-                      }}
-                    >
-                      {amenity}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-gray-500 italic text-sm">No facilities data available</div>
-            )}
-          </div>
-
-          {/* Description */}
-          <div
-            id="description-section"
-            className="mb-8 flex flex-col w-full mx-auto"
-            style={{ maxWidth: '1214px', gap: '24px' }}
-          >
-            <h2
-              className="w-full flex items-center"
-              style={{
-                height: '29px',
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 700,
-                fontSize: '24px',
-                lineHeight: '100%',
-                color: '#3771D4',
-                margin: 0
-              }}
-            >
-              Description
-            </h2>
-            <div
-              className="w-full overflow-hidden [&_p]:!text-[16px] [&_p]:!text-[#1A1F4D] [&_p]:!leading-[24px] [&_p]:!tracking-[-0.004em] [&_p]:!text-justify [&_p]:!font-['Inter']"
-            >
-              <DescriptionRenderer description={hotelData.description} />
-            </div>
-          </div>
-
-          <div id="rooms-section" className="mb-8 md:mb-12">
-            <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-6 gap-3">
-              <div className="flex items-center gap-2 md:gap-3">
-                <div className="w-1.5 h-5 md:h-6 bg-blue-600 rounded-full"></div>
-                <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">Available Rooms</h2>
-                {roomProducts.length > 0 && (
-                  <span className="ml-2 px-2.5 py-0.5 bg-blue-600 text-white text-xs font-bold rounded-full">
-                    {roomProducts.length} {roomProducts.length === 1 ? 'offer' : 'offers'}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-widest hidden md:flex">
-                <span>{Array.from(new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))).length} Categories Found</span>
-                <div className="w-px h-4 bg-gray-200"></div>
-                <span>{roomProducts.length} Total Offers</span>
-              </div>
-            </div>
-
-            <div 
-              className="flex flex-col lg:flex-row items-start lg:items-center justify-between mx-auto mb-6 w-full"
-              style={{ maxWidth: '1214px', minHeight: '39px', gap: '16px' }}
-            >
-              {/* Room Type Dropdown Container */}
-              <div 
-                className="flex items-center shrink-0 w-full lg:w-auto"
-                style={{ minWidth: '221px', height: '19px', gap: '16px' }}
-              >
-                <span 
-                  className="shrink-0"
-                  style={{
-                    fontFamily: 'Inter, sans-serif',
-                    fontWeight: 400,
-                    fontSize: '16px',
-                    lineHeight: '100%',
-                    color: '#000000'
-                  }}
-                >
-                  Room Type :
-                </span>
-                <div className="relative flex-1 lg:flex-none" ref={dropdownRef} style={{ maxWidth: '150px', height: '19px' }}>
-                  <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-full flex items-center justify-between bg-transparent cursor-pointer select-none" style={{ gap: '12px' }}>
-                    <span 
-                      className="truncate"
-                      style={{
-                        fontFamily: 'Inter, sans-serif',
-                        fontWeight: 600,
-                        fontSize: '14px',
-                        color: '#000000'
-                      }}
-                    >
-                      {selectedRoomType === 'All' ? 'All Rooms' : selectedRoomType}
-                    </span>
-                    <svg className={`fill-current h-4 w-4 text-gray-800 shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" /></svg>
-                  </div>
-                  {isDropdownOpen && (
-                    <div className="absolute top-full left-0 mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
-                      <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
-                        <div className={`px-5 py-3 cursor-pointer text-[13.5px] transition-colors flex items-center justify-between ${selectedRoomType === 'All' ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`} onClick={() => { setSelectedRoomType('All'); setIsDropdownOpen(false); }}>
-                          All Rooms
-                          {selectedRoomType === 'All' && <FaCheckCircle size={14} className="text-white" />}
-                        </div>
-                        {Array.from(new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))).map(type => (
-                          <div key={type as string} className={`px-5 py-3 cursor-pointer text-[13.5px] border-t border-gray-50 flex items-center justify-between transition-colors ${selectedRoomType === type ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`} onClick={() => { setSelectedRoomType(type as string); setIsDropdownOpen(false); }}>
-                            <span className="truncate pr-2">{type as string}</span>
-                            {selectedRoomType === type && <FaCheckCircle size={14} className="text-white shrink-0" />}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Properties Pills */}
-              <div 
-                className="flex items-center overflow-x-auto no-scrollbar w-full lg:flex-1 lg:max-w-[511px] lg:ml-auto min-w-0"
-                style={{ minHeight: '39px', gap: '15px' }}
-              >
-                {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
-                  <div 
-                    key={idx} 
-                    className="flex items-center justify-center whitespace-nowrap flex-shrink-0 transition-all cursor-default"
+                {['Description', 'Rooms', 'Location', 'Facilities', 'Policies', 'Ratings'].map((tab, idx) => (
+                  <button
+                    key={tab}
+                    onClick={() => {
+                      const sectionMap: Record<string, string> = {
+                        'Description': 'description-section',
+                        'Rooms': 'rooms-section',
+                        'Location': 'location-section',
+                        'Facilities': 'facilities-section',
+                        'Policies': 'policies-section',
+                        'Ratings': 'ratings-section',
+                      };
+                      const el = document.getElementById(sectionMap[tab]);
+                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className={`whitespace-nowrap flex items-center justify-center transition-colors shrink-0`}
                     style={{
-                      minWidth: '108px',
-                      height: '38.34px',
-                      borderRadius: '13.76px',
-                      border: '0.98px solid #E2E2E2',
-                      padding: '8.9px',
-                      background: '#FFFFFFF7',
-                      gap: '8.9px'
+                      padding: '4px',
+                      gap: '10px',
+                      borderBottom: idx === 0 ? '2px solid #3771D4' : 'none',
+                      fontFamily: 'Inter, sans-serif',
+                      fontWeight: 600,
+                      fontSize: '18px',
+                      lineHeight: '100%',
+                      color: idx === 0 ? '#3771D4' : '#000000'
                     }}
                   >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+
+              {/* Popular Facilities */}
+              <div
+                id="facilities-section"
+                className="mb-8 flex flex-col w-full mx-auto"
+                style={{ maxWidth: '1214px', gap: '24px' }}
+              >
+                {/* Title row */}
+                <div
+                  className="flex items-center justify-between w-full"
+                  style={{ height: '29px' }}
+                >
+                  <h2
+                    style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontWeight: 700,
+                      fontSize: '24px',
+                      lineHeight: '100%',
+                      color: '#3771D4',
+                      margin: 0
+                    }}
+                  >
+                    Popular Facilities
+                  </h2>
+                  <button
+                    onClick={() => setIsFacilitiesModalOpen(true)}
+                    style={{
+                      fontFamily: '"M PLUS 1p", sans-serif',
+                      fontWeight: 500,
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      textDecoration: 'underline',
+                      color: '#000000',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    + view more
+                  </button>
+                </div>
+                {/* Facilities list */}
+                {displayAmenities.length > 0 ? (
+                  <div
+                    className="flex items-center justify-between w-full overflow-x-auto no-scrollbar gap-4 sm:gap-0"
+                    style={{ minHeight: '35px' }}
+                  >
+                    {displayAmenities.slice(0, 6).map((amenity: string, i: number) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-[4px] flex-shrink-0"
+                        style={{ width: '140px', height: '35px' }}
+                      >
+                        <span className="text-gray-800 flex items-center justify-center w-[20px] shrink-0">
+                          {getAmenityIcon(amenity)}
+                        </span>
+                        <span
+                          className="whitespace-nowrap truncate"
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 500,
+                            fontSize: '15px',
+                            lineHeight: '100%',
+                            color: '#000000'
+                          }}
+                        >
+                          {amenity}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-gray-500 italic text-sm">No facilities data available</div>
+                )}
+              </div>
+
+              {/* Description */}
+              <div
+                id="description-section"
+                className="mb-8 flex flex-col w-full mx-auto"
+                style={{ maxWidth: '1214px', gap: '24px' }}
+              >
+                <h2
+                  className="w-full flex items-center"
+                  style={{
+                    height: '29px',
+                    fontFamily: 'Inter, sans-serif',
+                    fontWeight: 700,
+                    fontSize: '24px',
+                    lineHeight: '100%',
+                    color: '#3771D4',
+                    margin: 0
+                  }}
+                >
+                  Description
+                </h2>
+                <div
+                  className="w-full overflow-hidden [&_p]:!text-[16px] [&_p]:!text-[#1A1F4D] [&_p]:!leading-[24px] [&_p]:!tracking-[-0.004em] [&_p]:!text-justify [&_p]:!font-['Inter']"
+                >
+                  <DescriptionRenderer description={hotelData.description} />
+                </div>
+              </div>
+
+              <div id="rooms-section" className="mb-8 md:mb-12">
+                <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-6 gap-3">
+                  <div className="flex items-center gap-2 md:gap-3">
+                    <div className="w-1.5 h-5 md:h-6 bg-blue-600 rounded-full"></div>
+                    <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">Available Rooms</h2>
+                    {roomProducts.length > 0 && (
+                      <span className="ml-2 px-2.5 py-0.5 bg-blue-600 text-white text-xs font-bold rounded-full">
+                        {roomProducts.length} {roomProducts.length === 1 ? 'offer' : 'offers'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-widest hidden md:flex">
+                    <span>{Array.from(new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))).length} Categories Found</span>
+                    <div className="w-px h-4 bg-gray-200"></div>
+                    <span>{roomProducts.length} Total Offers</span>
+                  </div>
+                </div>
+
+                <div
+                  className="flex flex-col lg:flex-row items-start lg:items-center justify-between mx-auto mb-6 w-full"
+                  style={{ maxWidth: '1214px', minHeight: '39px', gap: '16px' }}
+                >
+                  {/* Room Type Dropdown Container */}
+                  <div
+                    className="flex items-center shrink-0 w-full lg:w-auto"
+                    style={{ minWidth: '221px', height: '19px', gap: '16px' }}
+                  >
                     <span
-                      className="truncate"
+                      className="shrink-0"
                       style={{
                         fontFamily: 'Inter, sans-serif',
                         fontWeight: 400,
-                        fontSize: '15px',
+                        fontSize: '16px',
                         lineHeight: '100%',
                         color: '#000000'
                       }}
                     >
-                      {amenity}
+                      Room Type :
                     </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {(() => {
-            const pol = hotelData.policies || {};
-            const checkInCheckOut = pol.checkInCheckOut || {};
-            const checkinFrom = checkInCheckOut.checkin_from || hotelData.checkInTime || '';
-            const checkoutFrom = checkInCheckOut.checkout_from || hotelData.checkOutTime || '';
-
-            // Parse know_before_you_go — may be a JSON string or plain object
-            let knowBefore: Record<string, string> = {};
-            try {
-              const raw = pol.know_before_you_go;
-              if (typeof raw === 'string') {
-                let trimmed = raw.trim();
-                if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
-                  try {
-                    trimmed = JSON.parse(trimmed);
-                  } catch (e) { }
-                }
-                if (trimmed.startsWith('{')) {
-                  knowBefore = JSON.parse(trimmed);
-                } else if (trimmed) {
-                  knowBefore = { 'Policy': trimmed };
-                }
-              } else if (typeof raw === 'object' && raw !== null) {
-                knowBefore = raw;
-              }
-            } catch {
-              // ignore parse errors
-            }
-
-            const knowBeforeEntries = Object.entries(knowBefore).filter(([, v]) => v);
-            const hasAnyPolicy = checkinFrom || checkoutFrom || knowBeforeEntries.length > 0 ||
-              hotelData.checkInInstructions || hotelData.specialInstructions || hotelData.rateComments ||
-              (hotelData.fees && hotelData.fees.length > 0);
-
-            if (!hasAnyPolicy) return null;
-            return (
-              <div id="policies-section" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 mb-10">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-                  <h2 className="text-xl font-black text-gray-900 tracking-tight">Hotel Policies & Instructions</h2>
-                </div>
-
-                {/* Check-in / Check-out */}
-                {(checkinFrom || checkoutFrom) && (
-                  <div className="grid grid-cols-2 gap-4 mb-6">
-                    {checkinFrom && (
-                      <div className="flex items-center gap-3 bg-blue-50 rounded-xl px-4 py-4 border border-blue-100/60">
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-blue-600 flex-shrink-0">
-                          <FaCalendarAlt size={16} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-blue-500 font-bold uppercase tracking-wider mb-0.5">Check-in From</p>
-                          <p className="text-gray-900 font-bold text-sm">{checkinFrom}</p>
-                        </div>
+                    <div className="relative flex-1 lg:flex-none" ref={dropdownRef} style={{ maxWidth: '150px', height: '19px' }}>
+                      <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-full flex items-center justify-between bg-transparent cursor-pointer select-none" style={{ gap: '12px' }}>
+                        <span
+                          className="truncate"
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 600,
+                            fontSize: '14px',
+                            color: '#000000'
+                          }}
+                        >
+                          {selectedRoomType === 'All' ? 'All Rooms' : selectedRoomType}
+                        </span>
+                        <svg className={`fill-current h-4 w-4 text-gray-800 shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" /></svg>
                       </div>
-                    )}
-                    {checkoutFrom && (
-                      <div className="flex items-center gap-3 bg-amber-50 rounded-xl px-4 py-4 border border-amber-100/60">
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-amber-600 flex-shrink-0">
-                          <FaCalendarAlt size={16} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-amber-500 font-bold uppercase tracking-wider mb-0.5">Check-out By</p>
-                          <p className="text-gray-900 font-bold text-sm">{checkoutFrom}</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Know Before You Go */}
-                {knowBeforeEntries.length > 0 && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                      <span className="text-base">📋</span> Know Before You Go
-                    </p>
-                    <div className="space-y-3">
-                      {knowBeforeEntries.map(([key, val]) => (
-                        <div key={key} className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                          <p className="text-[11px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-1">{key}</p>
-                          <p className="text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">{val}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Additional Fees & Charges */}
-                {hotelData.fees && hotelData.fees.length > 0 && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">💵</span> Additional Fees & Charges
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2">
-                      {hotelData.fees.map((fee: any, idx: number) => {
-                        const feeText = typeof fee === 'string' ? fee : fee.description || fee.name || JSON.stringify(fee);
-                        return (
-                          <div key={idx} className="text-gray-700 text-[13px] leading-relaxed flex items-start gap-2">
-                            <span className="text-blue-500 mt-0.5">•</span>
-                            <span>{feeText}</span>
+                      {isDropdownOpen && (
+                        <div className="absolute top-full left-0 mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
+                          <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
+                            <div className={`px-5 py-3 cursor-pointer text-[13.5px] transition-colors flex items-center justify-between ${selectedRoomType === 'All' ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`} onClick={() => { setSelectedRoomType('All'); setIsDropdownOpen(false); }}>
+                              All Rooms
+                              {selectedRoomType === 'All' && <FaCheckCircle size={14} className="text-white" />}
+                            </div>
+                            {Array.from(new Set(roomProducts.map(r => r.roomTypeName || r.roomType).filter(Boolean))).map(type => (
+                              <div key={type as string} className={`px-5 py-3 cursor-pointer text-[13.5px] border-t border-gray-50 flex items-center justify-between transition-colors ${selectedRoomType === type ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`} onClick={() => { setSelectedRoomType(type as string); setIsDropdownOpen(false); }}>
+                                <span className="truncate pr-2">{type as string}</span>
+                                {selectedRoomType === type && <FaCheckCircle size={14} className="text-white shrink-0" />}
+                              </div>
+                            ))}
                           </div>
-                        );
-                      })}
+                        </div>
+                      )}
                     </div>
                   </div>
-                )}
 
-                {/* Check-in Instructions */}
-                {hotelData.checkInInstructions && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">📝</span> Check-in Instructions
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                      {hotelData.checkInInstructions}
-                    </div>
-                  </div>
-                )}
-
-                {/* Special Instructions */}
-                {hotelData.specialInstructions && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">⚠️</span> Special Instructions
-                    </p>
-                    <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                      {hotelData.specialInstructions}
-                    </div>
-                  </div>
-                )}
-
-                {/* Tariff Notes / Rate Comments */}
-                {hotelData.rateComments && (
-                  <div>
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">💡</span> Tariff Notes
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                      {hotelData.rateComments}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-
-          <div className="mb-20" id="rooms">
-            {(() => {
-              // Exact pricing – no rounding
-              const markedUpRoomProducts = roomProducts.map((room: any) => {
-                const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
-                const apiTotal = room.price || room.totalPriceInclusive || 0;
-                // Use exact total – do NOT round per‑night and multiply back
-                const retailTotal = apiTotal;
-                return {
-                  ...room,
-                  apiPrice: room.price || 0,
-                  apiTotalPriceInclusive: apiTotal,
-                  totalPriceInclusive: retailTotal,
-                  price: retailTotal,
-                };
-              });
-
-              return (
-                <>
-                  {isLoadingRooms && (
-                    <div className="flex items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
-                      <div className="text-center">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-400 text-sm font-bold uppercase tracking-widest">Loading Rooms...</p>
+                  {/* Properties Pills */}
+                  <div
+                    className="flex items-center overflow-x-auto no-scrollbar w-full lg:flex-1 lg:max-w-[511px] lg:ml-auto min-w-0"
+                    style={{ minHeight: '39px', gap: '15px' }}
+                  >
+                    {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-center whitespace-nowrap flex-shrink-0 transition-all cursor-default"
+                        style={{
+                          minWidth: '108px',
+                          height: '38.34px',
+                          borderRadius: '13.76px',
+                          border: '0.98px solid #E2E2E2',
+                          padding: '8.9px',
+                          background: '#FFFFFFF7',
+                          gap: '8.9px'
+                        }}
+                      >
+                        <span
+                          className="truncate"
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 400,
+                            fontSize: '15px',
+                            lineHeight: '100%',
+                            color: '#000000'
+                          }}
+                        >
+                          {amenity}
+                        </span>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {(() => {
+                const pol = hotelData.policies || {};
+                const checkInCheckOut = pol.checkInCheckOut || {};
+                const checkinFrom = checkInCheckOut.checkin_from || hotelData.checkInTime || '';
+                const checkoutFrom = checkInCheckOut.checkout_from || hotelData.checkOutTime || '';
+
+                // Parse know_before_you_go — may be a JSON string or plain object
+                let knowBefore: Record<string, string> = {};
+                try {
+                  const raw = pol.know_before_you_go;
+                  if (typeof raw === 'string') {
+                    let trimmed = raw.trim();
+                    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+                      try {
+                        trimmed = JSON.parse(trimmed);
+                      } catch (e) { }
+                    }
+                    if (trimmed.startsWith('{')) {
+                      knowBefore = JSON.parse(trimmed);
+                    } else if (trimmed) {
+                      knowBefore = { 'Policy': trimmed };
+                    }
+                  } else if (typeof raw === 'object' && raw !== null) {
+                    knowBefore = raw;
+                  }
+                } catch {
+                  // ignore parse errors
+                }
+
+                const knowBeforeEntries = Object.entries(knowBefore).filter(([, v]) => v);
+                const hasAnyPolicy = checkinFrom || checkoutFrom || knowBeforeEntries.length > 0 ||
+                  hotelData.checkInInstructions || hotelData.specialInstructions || hotelData.rateComments ||
+                  (hotelData.fees && hotelData.fees.length > 0);
+
+                if (!hasAnyPolicy) return null;
+                return (
+                  <div id="policies-section" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 mb-10">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                      <h2 className="text-xl font-black text-gray-900 tracking-tight">Hotel Policies & Instructions</h2>
                     </div>
-                  )}
 
-                  {roomsError && (
-                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-8 text-center shadow-sm">
-                      <div className="text-5xl mb-4">⚠️</div>
-                      <p className="text-gray-800 font-semibold mb-2 text-lg">No API data</p>
-                      <p className="text-sm text-gray-600 mb-4">We couldn't retrieve room products at this time.</p>
-                      <button onClick={fetchRoomProducts} className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-semibold shadow-md hover:shadow-lg transition-all">Try Again</button>
-                    </div>
-                  )}
+                    {/* Check-in / Check-out */}
+                    {(checkinFrom || checkoutFrom) && (
+                      <div className="grid grid-cols-2 gap-4 mb-6">
+                        {checkinFrom && (
+                          <div className="flex items-center gap-3 bg-blue-50 rounded-xl px-4 py-4 border border-blue-100/60">
+                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-blue-600 flex-shrink-0">
+                              <FaCalendarAlt size={16} />
+                            </div>
+                            <div>
+                              <p className="text-[10px] text-blue-500 font-bold uppercase tracking-wider mb-0.5">Check-in From</p>
+                              <p className="text-gray-900 font-bold text-sm">{checkinFrom}</p>
+                            </div>
+                          </div>
+                        )}
+                        {checkoutFrom && (
+                          <div className="flex items-center gap-3 bg-amber-50 rounded-xl px-4 py-4 border border-amber-100/60">
+                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-amber-600 flex-shrink-0">
+                              <FaCalendarAlt size={16} />
+                            </div>
+                            <div>
+                              <p className="text-[10px] text-amber-500 font-bold uppercase tracking-wider mb-0.5">Check-out By</p>
+                              <p className="text-gray-900 font-bold text-sm">{checkoutFrom}</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                  {!roomsError && <HotelValidationPanel products={roomProducts} isMultiRoom={isMultiRoom} isLoading={isLoadingRooms} />}
+                    {/* Know Before You Go */}
+                    {knowBeforeEntries.length > 0 && (
+                      <div className="mb-5">
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                          <span className="text-base">📋</span> Know Before You Go
+                        </p>
+                        <div className="space-y-3">
+                          {knowBeforeEntries.map(([key, val]) => (
+                            <div key={key} className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                              <p className="text-[11px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-1">{key}</p>
+                              <p className="text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">{val}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                  {!isLoadingRooms && !roomsError && roomProducts.length > 0 && (
-                    <>
-                      {isMultiRoom && !isTJ ? (
-                        <div className="space-y-10">
-                          {Array.from({ length: totalSlots }, (_, slotIdx) => {
-                            const slotConfig = searchParams.rooms[slotIdx];
-                            const slotAdults = slotConfig?.Adults || 1;
-                            const slotChildren = slotConfig?.Children || 0;
-                            const selected = selectedRooms[slotIdx];
-                            const otherSelected = Object.values(selectedRooms).find((r: any) => r && r.roomIndex !== slotIdx) as any;
-                            const otherBoard = otherSelected ? (otherSelected.boardName || otherSelected.mealBasis || '').trim().toLowerCase() : null;
-
+                    {/* Additional Fees & Charges */}
+                    {hotelData.fees && hotelData.fees.length > 0 && (
+                      <div className="mb-5">
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                          <span className="text-base">💵</span> Additional Fees & Charges
+                        </p>
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2">
+                          {hotelData.fees.map((fee: any, idx: number) => {
+                            const feeText = typeof fee === 'string' ? fee : fee.description || fee.name || JSON.stringify(fee);
                             return (
-                              <div key={slotIdx}>
-                                <div className={`flex items-center justify-between mb-4 p-4 rounded-xl border-2 ${selected ? 'border-green-400 bg-green-50' : 'border-blue-200 bg-blue-50'}`}>
-                                  <div>
-                                    <h3 className="font-bold text-gray-900 text-base">Room {slotIdx + 1}</h3>
-                                    <p className="text-sm text-gray-600">
-                                      {slotAdults} Adult{slotAdults > 1 ? 's' : ''}
-                                      {slotChildren > 0 ? `, ${slotChildren} Child${slotChildren > 1 ? 'ren' : ''}` : ''}
-                                    </p>
-                                  </div>
-                                  {selected && (
-                                    <div className="flex items-center gap-2 text-green-700 font-semibold text-sm">
-                                      <FaCheckCircle className="text-green-500" size={16} />
-                                      {selected.title || 'Room selected'}
-                                    </div>
-                                  )}
-                                  {!selected && (() => {
-                                    if (otherSelected && isTJ) {
-                                      return (
-                                        <span className="text-amber-700 text-[10px] uppercase tracking-wider font-extrabold bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg animate-pulse flex items-center gap-1.5 shadow-sm">
-                                          ⚠️ Must match board: "{otherSelected.boardName || otherSelected.mealBasis || 'Room Only'}"
-                                        </span>
-                                      );
-                                    }
-                                    return <span className="text-blue-600 text-sm font-semibold">← Choose a room</span>;
-                                  })()}
-                                </div>
-                                {/* Cards for this slot */}
-                                <div className="grid grid-cols-1 gap-6">
-                                  {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => {
-                                    const currentBoard = (room.boardName || room.mealBasis || '').trim().toLowerCase();
-                                    const isSelectable = isTJ && isMultiRoom && otherBoard ? (otherBoard === currentBoard) : true;
-
-                                    return (
-                                      <div key={index} className={`transition-all duration-300 ${isSelectable ? '' : 'opacity-30 filter grayscale-[40%] pointer-events-none'}`}>
-                                        <RoomCard
-                                          onRequireLogin={() => setShowLoginModal(true)}
-                                          title={room.roomTypeName || 'Room'}
-                                          price={room.totalPriceInclusive || room.price || 0}
-                                          netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
-                                          image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
-                                          images={(room.images || []).map(formatHotelImageUrl).filter(Boolean)}
-                                          features={extractFeatures({
-                                            hotelBoard: room.boardName,
-                                            cancellationPolicies: room.cancellationPolicies,
-                                            allotment: room.allotment,
-                                            amenities: room.amenities,
-                                            ...room
-                                          })}
-                                          rateKey={room.rateKey}
-                                          boardName={room.boardName}
-                                          adults={slotAdults}
-                                          children={slotChildren}
-                                          roomTypeCode={room.roomTypeCode}
-                                          numberOfRooms={room.numberOfRooms}
-                                          allotment={room.allotment}
-                                          hotelData={hotelData}
-                                          searchParams={searchParams}
-                                          rateComments={room.rateComments}
-                                          cancellationPolicies={room.cancellationPolicies || []}
-                                          offers={room.offers || []}
-                                          roomInfo={room.roomInfo}
-                                          taxesInfo={room.taxesInfo || null}
-                                          isMandatory={room.isMandatory || false}
-                                          isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
-                                          onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
-                                          roomIndex={slotIdx}
-                                          variant="grid"
-                                          reviewHash={room.reviewHash}
-                                          correlationId={room.correlationId}
-                                          hid={room.hid}
-                                          mealBasis={room.mealBasis}
-                                          compliance={room.compliance}
-                                          pricingBreakdown={room.pricing || room.pricingBreakdown}
-                                          onHoldAllowed={room.onHoldAllowed}
-                                          bookingNotes={room.bookingNotes}
-                                        />
-                                      </div>
-                                    );
-                                  })}
-                                </div>
+                              <div key={idx} className="text-gray-700 text-[13px] leading-relaxed flex items-start gap-2">
+                                <span className="text-blue-500 mt-0.5">•</span>
+                                <span>{feeText}</span>
                               </div>
                             );
                           })}
-                          {allSlotsSelected && (() => {
-                            const matchedTjCombo = isTJ && isMultiRoom && allTjOptions && allTjOptions.length > 0
-                              ? allTjOptions.find(opt => {
-                                if (!opt.roomInfo || opt.roomInfo.length !== totalSlots) return false;
-                                return opt.roomInfo.every((ri: any, idx: number) => {
-                                  const sel = selectedRooms[idx];
-                                  if (!sel) return false;
-                                  const selBoard = (sel.boardName || sel.mealBasis || '').trim().toLowerCase();
-                                  const optBoard = (ri.mealBasis || opt.mealBasis || '').trim().toLowerCase();
-                                  const selCode = sel.roomTypeCode || '';
-                                  const optCode = ri.roomCode || '';
-                                  return selCode === optCode && selBoard === optBoard;
-                                });
-                              })
-                              : null;
-
-                            const isComboUnavailable = isTJ && isMultiRoom && !matchedTjCombo;
-                            let comboPrice = Object.values(selectedRooms).reduce((s: number, r: any) => s + Number(r.price || 0), 0);
-                            return (
-                              <div className="sticky bottom-4 z-20 animate-in slide-in-from-bottom-4 duration-300">
-                                <div className={`${isComboUnavailable ? 'bg-red-600' : 'bg-green-600'} text-white rounded-2xl shadow-2xl p-4 flex items-center justify-between`}>
-                                  <div>
-                                    <p className="font-bold text-base">All {totalSlots} rooms selected!</p>
-                                    {isComboUnavailable ? (
-                                      <p className="text-red-100 text-sm">⚠️ This combination is unavailable — please change a room</p>
-                                    ) : (
-                                      <>
-                                        <p className="text-green-100 text-sm font-semibold">
-                                          Total: ₹{comboPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                        </p>
-                                        {isTJ && isMultiRoom && <p className="text-green-200 text-[10px]">Live price from TripJack API ✓</p>}
-                                      </>
-                                    )}
-                                  </div>
-                                  <button
-                                    disabled={isComboUnavailable}
-                                    onClick={() => {
-                                      if (!isAuthenticated) {
-                                        setShowLoginModal(true);
-                                        return;
-                                      }
-                                      navigateToBooking(isTJ && isMultiRoom ? matchedTjCombo : undefined);
-                                    }}
-                                    className={`${isComboUnavailable ? 'bg-red-200 text-red-800 cursor-not-allowed' : 'bg-white text-green-700 hover:bg-green-50'} font-bold px-6 py-2.5 rounded-xl transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide`}
-                                  >
-                                    {isComboUnavailable ? 'Combo Unavailable' : 'Book Selected Rooms →'}
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })()}
                         </div>
-                      ) : (
-                        /* Single-room mode: flat grid (original behaviour) */
-                        <div className="grid grid-cols-1 gap-6">
-                          {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
-                            <RoomCard
-                              onRequireLogin={() => setShowLoginModal(true)}
-                              key={index}
-                              title={room.roomTypeName || 'Room'}
-                              price={room.totalPriceInclusive || room.price || 0}
-                              netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
-                              image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
-                              images={room.images || []}
-                              features={extractFeatures({
-                                hotelBoard: room.boardName,
-                                cancellationPolicies: room.cancellationPolicies,
-                                allotment: room.allotment,
-                                amenities: room.amenities,
-                                ...room
+                      </div>
+                    )}
+
+                    {/* Check-in Instructions */}
+                    {hotelData.checkInInstructions && (
+                      <div className="mb-5">
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                          <span className="text-base">📝</span> Check-in Instructions
+                        </p>
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
+                          {hotelData.checkInInstructions}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Special Instructions */}
+                    {hotelData.specialInstructions && (
+                      <div className="mb-5">
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                          <span className="text-base">⚠️</span> Special Instructions
+                        </p>
+                        <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
+                          {hotelData.specialInstructions}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tariff Notes / Rate Comments */}
+                    {hotelData.rateComments && (
+                      <div>
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                          <span className="text-base">💡</span> Tariff Notes
+                        </p>
+                        <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
+                          {hotelData.rateComments}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+
+              <div className="mb-20" id="rooms">
+                {(() => {
+                  // Exact pricing – no rounding
+                  const markedUpRoomProducts = roomProducts.map((room: any) => {
+                    const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
+                    const apiTotal = room.price || room.totalPriceInclusive || 0;
+                    // Use exact total – do NOT round per‑night and multiply back
+                    const retailTotal = apiTotal;
+                    return {
+                      ...room,
+                      apiPrice: room.price || 0,
+                      apiTotalPriceInclusive: apiTotal,
+                      totalPriceInclusive: retailTotal,
+                      price: retailTotal,
+                    };
+                  });
+
+                  return (
+                    <>
+                      {isLoadingRooms && (
+                        <div className="flex items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                            <p className="text-gray-400 text-sm font-bold uppercase tracking-widest">Loading Rooms...</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {roomsError && (
+                        <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-8 text-center shadow-sm">
+                          <div className="text-5xl mb-4">⚠️</div>
+                          <p className="text-gray-800 font-semibold mb-2 text-lg">No API data</p>
+                          <p className="text-sm text-gray-600 mb-4">We couldn't retrieve room products at this time.</p>
+                          <button onClick={fetchRoomProducts} className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-semibold shadow-md hover:shadow-lg transition-all">Try Again</button>
+                        </div>
+                      )}
+
+                      {!roomsError && <HotelValidationPanel products={roomProducts} isMultiRoom={isMultiRoom} isLoading={isLoadingRooms} />}
+
+                      {!isLoadingRooms && !roomsError && roomProducts.length > 0 && (
+                        <>
+                          {isMultiRoom && !isTJ ? (
+                            <div className="space-y-10">
+                              {Array.from({ length: totalSlots }, (_, slotIdx) => {
+                                const slotConfig = searchParams.rooms[slotIdx];
+                                const slotAdults = slotConfig?.Adults || 1;
+                                const slotChildren = slotConfig?.Children || 0;
+                                const selected = selectedRooms[slotIdx];
+                                const otherSelected = Object.values(selectedRooms).find((r: any) => r && r.roomIndex !== slotIdx) as any;
+                                const otherBoard = otherSelected ? (otherSelected.boardName || otherSelected.mealBasis || '').trim().toLowerCase() : null;
+
+                                return (
+                                  <div key={slotIdx}>
+                                    <div className={`flex items-center justify-between mb-4 p-4 rounded-xl border-2 ${selected ? 'border-green-400 bg-green-50' : 'border-blue-200 bg-blue-50'}`}>
+                                      <div>
+                                        <h3 className="font-bold text-gray-900 text-base">Room {slotIdx + 1}</h3>
+                                        <p className="text-sm text-gray-600">
+                                          {slotAdults} Adult{slotAdults > 1 ? 's' : ''}
+                                          {slotChildren > 0 ? `, ${slotChildren} Child${slotChildren > 1 ? 'ren' : ''}` : ''}
+                                        </p>
+                                      </div>
+                                      {selected && (
+                                        <div className="flex items-center gap-2 text-green-700 font-semibold text-sm">
+                                          <FaCheckCircle className="text-green-500" size={16} />
+                                          {selected.title || 'Room selected'}
+                                        </div>
+                                      )}
+                                      {!selected && (() => {
+                                        if (otherSelected && isTJ) {
+                                          return (
+                                            <span className="text-amber-700 text-[10px] uppercase tracking-wider font-extrabold bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg animate-pulse flex items-center gap-1.5 shadow-sm">
+                                              ⚠️ Must match board: "{otherSelected.boardName || otherSelected.mealBasis || 'Room Only'}"
+                                            </span>
+                                          );
+                                        }
+                                        return <span className="text-blue-600 text-sm font-semibold">← Choose a room</span>;
+                                      })()}
+                                    </div>
+                                    {/* Cards for this slot */}
+                                    <div className="grid grid-cols-1 gap-6">
+                                      {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => {
+                                        const currentBoard = (room.boardName || room.mealBasis || '').trim().toLowerCase();
+                                        const isSelectable = isTJ && isMultiRoom && otherBoard ? (otherBoard === currentBoard) : true;
+
+                                        return (
+                                          <div key={index} className={`transition-all duration-300 ${isSelectable ? '' : 'opacity-30 filter grayscale-[40%] pointer-events-none'}`}>
+                                            <RoomCard
+                                              onRequireLogin={() => setShowLoginModal(true)}
+                                              title={room.roomTypeName || 'Room'}
+                                              price={room.totalPriceInclusive || room.price || 0}
+                                              netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
+                                              image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
+                                              images={(room.images || []).map(formatHotelImageUrl).filter(Boolean)}
+                                              features={extractFeatures({
+                                                hotelBoard: room.boardName,
+                                                cancellationPolicies: room.cancellationPolicies,
+                                                allotment: room.allotment,
+                                                amenities: room.amenities,
+                                                ...room
+                                              })}
+                                              rateKey={room.rateKey}
+                                              boardName={room.boardName}
+                                              adults={slotAdults}
+                                              children={slotChildren}
+                                              roomTypeCode={room.roomTypeCode}
+                                              numberOfRooms={room.numberOfRooms}
+                                              allotment={room.allotment}
+                                              hotelData={hotelData}
+                                              searchParams={searchParams}
+                                              rateComments={room.rateComments}
+                                              cancellationPolicies={room.cancellationPolicies || []}
+                                              offers={room.offers || []}
+                                              roomInfo={room.roomInfo}
+                                              taxesInfo={room.taxesInfo || null}
+                                              isMandatory={room.isMandatory || false}
+                                              isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
+                                              onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
+                                              roomIndex={slotIdx}
+                                              variant="grid"
+                                              reviewHash={room.reviewHash}
+                                              correlationId={room.correlationId}
+                                              hid={room.hid}
+                                              mealBasis={room.mealBasis}
+                                              compliance={room.compliance}
+                                              pricingBreakdown={room.pricing || room.pricingBreakdown}
+                                              onHoldAllowed={room.onHoldAllowed}
+                                              bookingNotes={room.bookingNotes}
+                                              bed_config={room.bed_config}
+                                              amenities={hotelData?.amenities || room.amenities}
+                                            />
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                );
                               })}
-                              rateKey={room.rateKey}
-                              boardName={room.boardName}
-                              adults={room.adults}
-                              children={room.children}
-                              roomTypeCode={room.roomTypeCode}
-                              numberOfRooms={room.numberOfRooms}
-                              allotment={room.allotment}
-                              hotelData={hotelData}
-                              searchParams={searchParams}
-                              rateComments={room.rateComments}
-                              cancellationPolicies={room.cancellationPolicies || []}
-                              offers={room.offers || []}
-                              roomInfo={room.roomInfo}
-                              taxesInfo={room.taxesInfo || null}
-                              isMandatory={room.isMandatory || false}
-                              isSelected={false}
-                              onSelect={() => navigateToBooking(room)}
-                              buttonLabel={isTJ && isMultiRoom ? 'Select Package' : 'Select This Room'}
-                              variant="grid"
-                              reviewHash={room.reviewHash}
-                              correlationId={room.correlationId}
-                              hid={room.hid}
-                              mealBasis={room.mealBasis}
-                              compliance={room.compliance}
-                              pricingBreakdown={room.pricing || room.pricingBreakdown}
-                              onHoldAllowed={room.onHoldAllowed}
-                              optionType={room.optionType}
-                              bookingNotes={room.bookingNotes}
-                            />
-                          ))}
+                              {allSlotsSelected && (() => {
+                                const matchedTjCombo = isTJ && isMultiRoom && allTjOptions && allTjOptions.length > 0
+                                  ? allTjOptions.find(opt => {
+                                    if (!opt.roomInfo || opt.roomInfo.length !== totalSlots) return false;
+                                    return opt.roomInfo.every((ri: any, idx: number) => {
+                                      const sel = selectedRooms[idx];
+                                      if (!sel) return false;
+                                      const selBoard = (sel.boardName || sel.mealBasis || '').trim().toLowerCase();
+                                      const optBoard = (ri.mealBasis || opt.mealBasis || '').trim().toLowerCase();
+                                      const selCode = sel.roomTypeCode || '';
+                                      const optCode = ri.roomCode || '';
+                                      return selCode === optCode && selBoard === optBoard;
+                                    });
+                                  })
+                                  : null;
+
+                                const isComboUnavailable = isTJ && isMultiRoom && !matchedTjCombo;
+                                let comboPrice = Object.values(selectedRooms).reduce((s: number, r: any) => s + Number(r.price || 0), 0);
+                                return (
+                                  <div className="sticky bottom-4 z-20 animate-in slide-in-from-bottom-4 duration-300">
+                                    <div className={`${isComboUnavailable ? 'bg-red-600' : 'bg-green-600'} text-white rounded-2xl shadow-2xl p-4 flex items-center justify-between`}>
+                                      <div>
+                                        <p className="font-bold text-base">All {totalSlots} rooms selected!</p>
+                                        {isComboUnavailable ? (
+                                          <p className="text-red-100 text-sm">⚠️ This combination is unavailable — please change a room</p>
+                                        ) : (
+                                          <>
+                                            <p className="text-green-100 text-sm font-semibold">
+                                              Total: ₹{comboPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </p>
+                                            {isTJ && isMultiRoom && <p className="text-green-200 text-[10px]">Live price from TripJack API ✓</p>}
+                                          </>
+                                        )}
+                                      </div>
+                                      <button
+                                        disabled={isComboUnavailable}
+                                        onClick={() => {
+                                          if (!isAuthenticated) {
+                                            setShowLoginModal(true);
+                                            return;
+                                          }
+                                          navigateToBooking(isTJ && isMultiRoom ? matchedTjCombo : undefined);
+                                        }}
+                                        className={`${isComboUnavailable ? 'bg-red-200 text-red-800 cursor-not-allowed' : 'bg-white text-green-700 hover:bg-green-50'} font-bold px-6 py-2.5 rounded-xl transition-all active:scale-95 shadow-md text-sm uppercase tracking-wide`}
+                                      >
+                                        {isComboUnavailable ? 'Combo Unavailable' : 'Book Selected Rooms →'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          ) : (
+                            /* Single-room mode: flat grid (original behaviour) */
+                            <div className="grid grid-cols-1 gap-6">
+                              {(selectedRoomType === 'All' ? markedUpRoomProducts : markedUpRoomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType)).map((room: any, index: number) => (
+                                <RoomCard
+                                  onRequireLogin={() => setShowLoginModal(true)}
+                                  key={index}
+                                  title={room.roomTypeName || 'Room'}
+                                  price={room.totalPriceInclusive || room.price || 0}
+                                  netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
+                                  image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
+                                  images={room.images || []}
+                                  features={extractFeatures({
+                                    hotelBoard: room.boardName,
+                                    cancellationPolicies: room.cancellationPolicies,
+                                    allotment: room.allotment,
+                                    amenities: room.amenities,
+                                    ...room
+                                  })}
+                                  rateKey={room.rateKey}
+                                  boardName={room.boardName}
+                                  adults={room.adults}
+                                  children={room.children}
+                                  roomTypeCode={room.roomTypeCode}
+                                  numberOfRooms={room.numberOfRooms}
+                                  allotment={room.allotment}
+                                  hotelData={hotelData}
+                                  searchParams={searchParams}
+                                  rateComments={room.rateComments}
+                                  cancellationPolicies={room.cancellationPolicies || []}
+                                  offers={room.offers || []}
+                                  roomInfo={room.roomInfo}
+                                  taxesInfo={room.taxesInfo || null}
+                                  isMandatory={room.isMandatory || false}
+                                  isSelected={false}
+                                  onSelect={() => navigateToBooking(room)}
+                                  buttonLabel={isTJ && isMultiRoom ? 'Select Package' : 'Select This Room'}
+                                  variant="grid"
+                                  reviewHash={room.reviewHash}
+                                  correlationId={room.correlationId}
+                                  hid={room.hid}
+                                  mealBasis={room.mealBasis}
+                                  compliance={room.compliance}
+                                  pricingBreakdown={room.pricing || room.pricingBreakdown}
+                                  onHoldAllowed={room.onHoldAllowed}
+                                  optionType={room.optionType}
+                                  bookingNotes={room.bookingNotes}
+                                  bed_config={room.bed_config}
+                                  amenities={room.amenities}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {!isLoadingRooms && !roomsError && roomProducts.length === 0 && (
+                        <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center shadow-sm">
+                          <div className="text-4xl mb-3">📭</div>
+                          <p className="text-gray-800 font-semibold text-lg">No API data</p>
+                          <p className="text-sm text-gray-600">No rooms are currently available for this property.</p>
                         </div>
                       )}
                     </>
-                  )}
+                  );
+                })()}
+              </div>
 
-                  {!isLoadingRooms && !roomsError && roomProducts.length === 0 && (
-                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center shadow-sm">
-                      <div className="text-4xl mb-3">📭</div>
-                      <p className="text-gray-800 font-semibold text-lg">No API data</p>
-                      <p className="text-sm text-gray-600">No rooms are currently available for this property.</p>
+
+              {/* Location & Attractions Section */}
+              <div className="mb-20" id="location">
+
+                <div className="flex flex-col lg:flex-row gap-4 justify-center items-center w-full my-6 px-4 lg:px-0">
+                  {/* Left Column - Attractions */}
+                  <div className="w-full lg:w-[500.56px] h-[450px] lg:h-[384.94px] rounded-[8.78px] flex-shrink-0 bg-white shadow-sm border border-gray-200 flex flex-col overflow-hidden relative z-10">
+                    {/* Sub Tabs */}
+                    <div className="flex flex-wrap gap-3 p-5 border-b border-gray-200 bg-white">
+                      {dynamicTabs.map((tab) => (
+                        <button
+                          key={tab}
+                          onClick={() => {
+                            setActiveAttractionTab(tab);
+                            setSelectedAttraction(null);
+                          }}
+                          className={`px-4 py-2 text-[13px] font-bold rounded-full border transition-colors ${activeAttractionTab === tab
+                            ? 'bg-[#1565D8] text-white border-[#1565D8]'
+                            : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                            }`}
+                        >
+                          {tab}
+                        </button>
+                      ))}
                     </div>
-                  )}
-                </>
-              );
-            })()}
-          </div>
 
-          <div className="mb-20" id="location">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-              <h2 className="text-2xl font-black text-gray-900 tracking-tight">Location & Map</h2>
+                    <div className="p-5 flex-1 overflow-y-auto custom-scrollbar">
+
+
+                      <div className="space-y-4">
+                        {getAttractionsForTab(activeAttractionTab).length > 0 ? (
+                          getAttractionsForTab(activeAttractionTab).map((attr, idx) => (
+                            <label key={idx} className="flex items-center justify-between group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded-lg transition-colors">
+                              <div className="flex items-center gap-4">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedAttraction === attr.name}
+                                  onChange={() => {
+                                    setSelectedAttraction(attr.name);
+                                  }}
+                                  className="w-5 h-5 rounded border-gray-300 text-[#1565D8] focus:ring-[#1565D8] cursor-pointer"
+                                />
+                                <span className={`text-[15px] font-medium group-hover:text-[#1565D8] ${selectedAttraction === attr.name ? 'text-[#1565D8]' : 'text-gray-700'}`}>{attr.name}</span>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="text-[14px] font-medium text-gray-800">{attr.dist}</span>
+                                <FaChevronRight className="text-[#1565D8] w-4 h-4" />
+                              </div>
+                            </label>
+                          ))
+                        ) : (
+                          <div className="py-8 text-center">
+                            <p className="text-[13px] font-medium text-gray-400">No nearby locations found for {activeAttractionTab.toLowerCase()}.</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column - Map */}
+                  <div className="w-full lg:w-[500.56px] h-[300px] lg:h-[384.94px] rounded-[8.78px] flex-shrink-0 relative bg-gray-100 shadow-sm border border-gray-200 overflow-hidden">
+                    <InteractiveHotelMap hotelData={hotelData} selectedAttraction={selectedAttraction} />
+
+
+                    {/* Map Overlay Controls */}
+                    <div className="absolute top-4 right-4 z-20 bg-white rounded-md shadow border border-gray-200 flex items-center overflow-hidden">
+                      <input
+                        type="text"
+                        placeholder="Search nearby places..."
+                        value={customMapSearch}
+                        onChange={(e) => setCustomMapSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && customMapSearch.trim() !== '') {
+                            setSelectedAttraction(customMapSearch);
+                          }
+                        }}
+                        className="px-3 py-2 text-sm text-gray-700 focus:outline-none w-48"
+                      />
+                      <button
+                        onClick={() => {
+                          if (customMapSearch.trim() !== '') {
+                            setSelectedAttraction(customMapSearch);
+                          }
+                        }}
+                        className="px-3 py-2 text-gray-500 hover:text-[#1565D8] bg-gray-50 border-l border-gray-200 transition-colors"
+                      >
+                        <FaSearch className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mb-4">
-              <div className="w-full h-[400px] rounded-xl overflow-hidden relative bg-gray-100">
-                <iframe
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
-                  src={`https://maps.google.com/maps?q=${hotelData.latitude && hotelData.longitude
-                    ? `${hotelData.latitude},${hotelData.longitude}`
-                    : encodeURIComponent(hotelData.name + ' ' + (hotelData.address || hotelData.city || ''))
-                    }&hl=en&z=15&output=embed`}
-                ></iframe>
+          </main>
+
+          <GalleryModal isOpen={isGalleryOpen} onClose={() => setIsGalleryOpen(false)} images={sortedImages} hotelName={hotelData.name} />
+          <FacilitiesModal isOpen={isFacilitiesModalOpen} onClose={() => setIsFacilitiesModalOpen(false)} amenities={hotelData.amenities || []} hotelName={hotelData.name} />
+          <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+          <Footer />
+        </div>
+        );
+};
+
+        const LoginModal = ({isOpen, onClose}: {isOpen: boolean; onClose: () => void }) => {
+  const navigate = useNavigate();
+        if (!isOpen) return null;
+        return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <div className="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row animate-in fade-in zoom-in duration-300">
+            <div className="hidden md:block md:w-1/2 relative bg-blue-900 h-full min-h-[500px]">
+              <img src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Travel" className="absolute inset-0 w-full h-full object-cover opacity-80" />
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
+              <div className="absolute bottom-0 left-0 p-10 text-white">
+                <h2 className="text-3xl font-bold mb-3">Almost There!</h2>
+                <p className="text-sm opacity-90 leading-relaxed">Log in to your partner account to secure this booking and manage your travel business.</p>
+              </div>
+            </div>
+            <div className="w-full md:w-1/2 p-2 relative bg-white flex flex-col">
+              <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 p-2 hover:bg-gray-100 rounded-full transition-all">
+                <X size={24} />
+              </button>
+              <div className="flex-1 scale-90 -mt-8">
+                <LoginForm
+                  disableRedirect={true}
+                  onLoginResult={(result) => {
+                    if (result.type === 'DASHBOARD' || result.type === 'ACTIVE') {
+                      onClose();
+                      window.location.reload();
+                    }
+                  }}
+                  onNavigateToSignup={() => {
+                    onClose();
+                    navigate('/signup');
+                  }}
+                />
               </div>
             </div>
           </div>
         </div>
-      </main>
-
-      <GalleryModal isOpen={isGalleryOpen} onClose={() => setIsGalleryOpen(false)} images={sortedImages} hotelName={hotelData.name} />
-      <FacilitiesModal isOpen={isFacilitiesModalOpen} onClose={() => setIsFacilitiesModalOpen(false)} amenities={hotelData.amenities || []} hotelName={hotelData.name} />
-      <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
-      <Footer />
-    </div>
-  );
+        );
 };
 
-const LoginModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
-  const navigate = useNavigate();
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row animate-in fade-in zoom-in duration-300">
-        <div className="hidden md:block md:w-1/2 relative bg-blue-900 h-full min-h-[500px]">
-          <img src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Travel" className="absolute inset-0 w-full h-full object-cover opacity-80" />
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
-          <div className="absolute bottom-0 left-0 p-10 text-white">
-            <h2 className="text-3xl font-bold mb-3">Almost There!</h2>
-            <p className="text-sm opacity-90 leading-relaxed">Log in to your partner account to secure this booking and manage your travel business.</p>
-          </div>
-        </div>
-        <div className="w-full md:w-1/2 p-2 relative bg-white flex flex-col">
-          <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 p-2 hover:bg-gray-100 rounded-full transition-all">
-            <X size={24} />
-          </button>
-          <div className="flex-1 scale-90 -mt-8">
-            <LoginForm
-              disableRedirect={true}
-              onLoginResult={(result) => {
-                if (result.type === 'DASHBOARD' || result.type === 'ACTIVE') {
-                  onClose();
-                  window.location.reload();
-                }
-              }}
-              onNavigateToSignup={() => {
-                onClose();
-                navigate('/signup');
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default HotelDetailPage;
+        export default HotelDetailPage;

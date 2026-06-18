@@ -292,16 +292,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
       {/* ── Content container (mobile normal flow, desktop contents placeholder) ── */}
       <div className="flex-1 flex flex-col p-4 md:p-0 md:contents">
-        
+
         {/* Hotel Name (Inter 700, 19.5px) */}
         <h3 className="text-[17px] md:absolute md:top-[15px] md:left-[297.42px] md:w-[350px] md:h-[29px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 md:text-[19.5px] truncate">
           {name}
           {showSourceBadge && source && (
-            <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${
-              source === 'RG' 
-                ? 'bg-orange-50 text-orange-600 border-orange-100' 
+            <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
+                ? 'bg-orange-50 text-orange-600 border-orange-100'
                 : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-            }`}>
+              }`}>
               {source === 'RG' ? 'RG' : 'TJ'}
             </span>
           )}
@@ -373,7 +372,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
       {/* Right Column Content */}
       <div className="p-4 md:p-0 md:contents">
-        
+
         {/* Review rating box */}
         {hasReviews && (
           <div className="flex items-center gap-2 justify-end mt-3 md:mt-0 md:absolute md:top-[15px] md:right-[24.4px] text-right">
@@ -390,7 +389,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {/* Pricing Block */}
         <div className="flex flex-col items-end mt-4 md:mt-0 md:absolute md:top-[86px] md:right-[24.4px] md:w-[124.7px] text-right">
           <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
-          
+
           <div className="flex items-baseline gap-1 justify-end flex-wrap">
             {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
               <span className="text-gray-400 text-[12px] line-through font-medium mr-1">

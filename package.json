@@ -22,6 +22,7 @@
     "deploy": "git pull && npm install && npm run build && pm2 restart klar-b2b-frontend"
   },
   "dependencies": {
+    "@react-google-maps/api": "^2.20.8",
     "@reduxjs/toolkit": "^2.11.2",
     "@supabase/supabase-js": "^2.57.4",
     "@types/leaflet": "^1.9.21",
