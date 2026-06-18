@@ -22,6 +22,7 @@ export const ROUTES = {
   // Booking routes
   TRAVELLER_INFO: '/booking/traveller-info',
   SEAT_SELECTION: '/booking/seat-selection',
+  BEFORE_BOOKING:'/before/booking',
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
   WALLET: '/b2b/wallet',
@@ -41,6 +42,11 @@ export const ROUTES = {
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
   PRIVACY_POLICY: '/privacy-policy',
   AGENT_DASHBOARD: '/agent-dashboard',
+  CUSTOMER_SUPPORT: '/customer-support',
+  PAYMENT_SECURITY: '/payment-security',
+  COOKIE_POLICY: '/cookie-policy', 
+  ESCALATION: '/escalation',
+  REPORT_SECURITY: '/report-security',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',

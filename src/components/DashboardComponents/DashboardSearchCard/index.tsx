@@ -1,5 +1,4 @@
-import { Plane, Building2, Palmtree, FileText, Shield, Car, MoreHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { Plane, Building2, Palmtree, FileText, Shield, Car } from 'lucide-react';
 import FlightSearchSection from './FlightSearchSection';
 import HotelSearchSection from './HotelSearchSection';
 import VisaSearchSection from './VisaSearchSection';
@@ -26,89 +25,51 @@ export default function DashboardSearchCard({
   onTabChange,
   onFlightSearch,
 }: DashboardSearchCardProps) {
-  const [showMobileTabs, setShowMobileTabs] = useState(false);
   return (
-    <>
-      {/* MOBILE VIEW */}
+    <div
+      className="relative z-20 mx-auto w-full max-w-[1100px] flex flex-col backdrop-blur-md p-4 md:p-[18px] gap-4 md:gap-[24px]"
+      style={{
+        minHeight: '150px',
+        borderRadius: '19.18px',
+        borderWidth: '0.8px',
+        background: '#FFFFFF',
+        borderTop: '0.8px solid #FFFFFF4D',
+        borderColor: 'rgba(255,255,255,0.2)',
+        boxShadow: '0px 15.99px 47.96px 0px #0000004D',
+        transform: 'translateY(-20px)',
+        transition: 'transform 0.3s ease-in-out',
+      }}
+    >
+      {/* Tab bar */}
       <div
-        className="relative z-20 mx-auto w-full flex flex-col backdrop-blur-md lg:hidden"
-        style={{
-          minHeight: '357px',
-          maxWidth: '991px',
-          width: '100%',
-          borderRadius: '19.18px',
-          borderWidth: '0.8px',
-          padding: '18px',
-          gap: '24px',
-          background: '#FFFFFF26',
-          borderTop: '0.8px solid #FFFFFF4D',
-          borderColor: 'rgba(255,255,255,0.2)',
-          boxShadow: '0px 15.99px 47.96px 0px #0000004D',
-          marginTop: '-20px',
-        }}
+        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar pb-1 bg-[#FAF5F5] border border-[#D4AF37] rounded-xl p-2 gap-3 md:gap-[60px]"
       >
-        <div className="flex-1 flex flex-col">
-          {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
-          {activeTab === 'hotels' && <HotelSearchSection />}
-          {activeTab === 'cabs' && <CabSearchSection />}
-          {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
-          {activeTab === 'insurance' && <InsuranceSearchSection />}
-        </div>
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.key;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => onTabChange(tab.key)}
+              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
+                  ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
+                  : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
+                }`}
+            >
+              <Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isActive ? 'text-white' : 'text-black'}`} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* DESKTOP VIEW */}
-      <div
-        className="hidden lg:flex relative z-20 mx-auto flex-col bg-white"
-        style={{
-          width: '1100px',
-          height: '315px',
-          borderRadius: '15px',
-          borderWidth: '1px',
-          borderColor: '#e5d9c5',
-          boxShadow: '0px 15.99px 47.96px 0px #0000004D',
-          transform: 'translateY(-20px)',
-          transition: 'transform 0.3s ease-in-out',
-          paddingTop: '18px'
-        }}
-      >
-        <div
-            className="mx-auto flex items-center justify-between bg-white overflow-visible"
-            style={{
-                width: '1050px',
-                height: '55px',
-                borderRadius: '16px',
-                borderWidth: '0.67px',
-                borderColor: '#e5d9c5',
-                padding: '0 8px'
-            }}
-        >
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.key;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => onTabChange(tab.key)}
-                className={`flex items-center gap-2 px-6 py-2 rounded-[12px] text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                    ? 'bg-[#8b2323] text-white shadow-sm'
-                    : 'bg-transparent text-[#2c3e50] hover:bg-gray-50'
-                  }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-[#2c3e50]'}`} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex-1 flex flex-col w-full h-full relative">
-          {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
-          {activeTab === 'hotels' && <HotelSearchSection />}
-          {activeTab === 'cabs' && <CabSearchSection />}
-          {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
-          {activeTab === 'insurance' && <InsuranceSearchSection />}
-        </div>
+      <div className="flex-1 flex flex-col">
+        {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
+        {activeTab === 'hotels' && <HotelSearchSection />}
+        {activeTab === 'cabs' && <CabSearchSection />}
+        {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
-    </>
+    </div>
   );
 }

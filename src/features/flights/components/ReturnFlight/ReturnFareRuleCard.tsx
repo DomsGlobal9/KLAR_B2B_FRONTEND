@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-    X, Clock, AlertCircle, Check, 
+    X, Clock, AlertCircle, Check,
     XCircle, CalendarX, Clock4,
     Ban, RefreshCw, Armchair,
 } from 'lucide-react';
@@ -30,7 +30,7 @@ export default function ReturnFareRuleCard({
     if (!fareRuleData?.fareRule || Object.keys(fareRuleData.fareRule).length === 0) {
         return (
             <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center z-50">
-                <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-8">
+                <div className="bg-white shadow-2xl max-w-2xl w-full p-8">
                     <div className="flex flex-col items-center justify-center">
                         <AlertCircle className="w-12 h-12 text-yellow-500 mb-4" />
                         <p className="text-gray-600 text-center">Fare rules not available for this option.</p>
@@ -328,10 +328,10 @@ export default function ReturnFareRuleCard({
 
     return (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center z-50">
-            <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+            <div className="bg-white shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
                 {/* Header */}
                 <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4">
-                    <div className="flex items-center justify-between">
+                    {/* <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <RefreshCw className="w-5 h-5 text-blue-600" />
                             <h2 className="text-xl font-bold text-gray-900">
@@ -344,60 +344,60 @@ export default function ReturnFareRuleCard({
                         >
                             <X className="w-5 h-5" />
                         </button>
-                    </div>
+                    </div> */}
 
                     {/* Tabs */}
-                    <div className="flex gap-2 mt-4">
+                    <div className="flex gap-0 mt-4 w-full">
                         <button
                             onClick={() => setActiveTab('cancellation')}
                             className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'cancellation'
-                                    ? 'bg-red-100 text-red-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition-all flex-1
+            ${activeTab === 'cancellation'
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-gray-100 text-black hover:bg-gray-200'
                                 }
-                            `}
+        `}
                         >
-                            <Ban className="w-3 h-3" />
+                            <Ban className="w-4 h-4" />
                             Cancellation
                         </button>
                         <button
                             onClick={() => setActiveTab('dateChange')}
                             className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'dateChange'
-                                    ? 'bg-blue-100 text-blue-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition-all flex-1 border-l border-gray-200
+            ${activeTab === 'dateChange'
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-gray-100 text-black hover:bg-gray-200'
                                 }
-                            `}
+        `}
                         >
-                            <CalendarX className="w-3 h-3" />
+                            <CalendarX className="w-4 h-4" />
                             Date Change
                         </button>
                         <button
                             onClick={() => setActiveTab('noShow')}
                             className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'noShow'
-                                    ? 'bg-orange-100 text-orange-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition-all flex-1 border-l border-gray-200
+            ${activeTab === 'noShow'
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-gray-100 text-black hover:bg-gray-200'
                                 }
-                            `}
+        `}
                         >
-                            <AlertCircle className="w-3 h-3" />
+                            <AlertCircle className="w-4 h-4" />
                             No Show
                         </button>
                         <button
                             onClick={() => setActiveTab('seat')}
                             className={`
-                                flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
-                                ${activeTab === 'seat'
-                                    ? 'bg-purple-100 text-purple-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition-all flex-1 border-l border-gray-200
+            ${activeTab === 'seat'
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-gray-100 text-black hover:bg-gray-200'
                                 }
-                            `}
+        `}
                         >
-                            <Armchair className="w-3 h-3" />
+                            <Armchair className="w-4 h-4" />
                             Seat
                         </button>
                     </div>
