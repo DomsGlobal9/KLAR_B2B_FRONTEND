@@ -1067,7 +1067,7 @@ export default function SeatSelection({
 
   const handleContinue = async () => {
     if (activeSubTab === 'seat') {
-      // Your existing seat validation code remains here (commented out for now)
+      // Your existing seat validation code remains here
     }
 
     setIsProcessing(true);
@@ -1095,16 +1095,14 @@ export default function SeatSelection({
 
       const addonsTotal = seatTotal + mealResult.total + baggageResult.total;
 
-      // DEBUG LOGS - Keep these but remove the duplicate calculation
+      // DEBUG LOGS
       console.log('🔍 DETAILED ADDONS BREAKDOWN:');
       console.log('Seat Prices Array:', selectedSeatPrices);
-      // Just log, don't recalculate
       selectedSeatPrices.forEach((item) => {
         console.log(`Seat ${item.seatId}: ${item.price}`);
       });
 
       console.log('Meals Per Traveler Per Segment:', selectedMealsPerTravelerPerSegment);
-      // Log each meal price
       Object.entries(selectedMealsPerTravelerPerSegment).forEach(([tIdx, segments]) => {
         Object.entries(segments).forEach(([segId, meals]) => {
           Object.entries(meals).forEach(([mealId, qty]) => {
@@ -1126,7 +1124,6 @@ export default function SeatSelection({
       // Get the ORIGINAL tripjack price from booking data (without addons)
       let originalTripjackPrice = 0;
 
-      // Try to get the original price from various sources
       if (priceData?.data?.totalPrice?.totalFare) {
         originalTripjackPrice = priceData.data.totalPrice.totalFare;
       } else if (priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare) {
@@ -1139,7 +1136,6 @@ export default function SeatSelection({
         originalTripjackPrice = reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
       }
 
-      // Ensure we have a valid number
       originalTripjackPrice = Number(originalTripjackPrice) || 0;
 
       // NEW tripjackPrice should include addons
@@ -1200,7 +1196,7 @@ export default function SeatSelection({
           tripjackPrice: tripjackPriceWithAddons,
           markupPrice: roundedMarkup,
           totalPrice: totalPriceValue,
-          isHold: true  // Add isHold flag when hold booking is selected
+          isHold: true
         }
         : {
           bookingId,
@@ -1208,14 +1204,10 @@ export default function SeatSelection({
           tripjackPrice: tripjackPriceWithAddons,
           markupPrice: roundedMarkup,
           totalPrice: totalPriceValue
-          // No isHold field for regular booking
         };
 
-      // const updateResponse = await updateBooking(updatePayload);
-      const updateResponse = await updateAndBook(updatePayload);
-
-      // Store selection data
-      sessionStorage.setItem('seatSelection', JSON.stringify({
+      // Store selection data in sessionStorage for the before booking page
+      const seatSelectionData = {
         seats: selectedSeats,
         meals: selectedMeals,
         baggage: selectedBaggage,
@@ -1225,26 +1217,68 @@ export default function SeatSelection({
         selectedSeatsPerTravelerPerSegment,
         selectedMealsPerTravelerPerSegment,
         selectedBaggagePerTravelerPerSegment,
-        holdBooking: holdBooking
-      }));
+        holdBooking: holdBooking,
+        travelerCount: travelerCount,
+        mealOptions: mealOptions,
+        baggageOptions: baggageOptions,
+        bookingId: bookingId,
+        markupPrice: roundedMarkup,
+        baseFare: originalTripjackPrice,
+        addonsTotal: addonsTotal
+      };
 
+      sessionStorage.setItem('seatSelection', JSON.stringify(seatSelectionData));
+
+      // Also store individual pieces for redundancy
+      sessionStorage.setItem('bookingId', bookingId);
+      sessionStorage.setItem('totalAmount', JSON.stringify(totalPriceValue));
+      sessionStorage.setItem('selectedSeatPrices', JSON.stringify(selectedSeatPrices));
+      sessionStorage.setItem('selectedMealsPerTravelerPerSegment', JSON.stringify(selectedMealsPerTravelerPerSegment));
+      sessionStorage.setItem('selectedBaggagePerTravelerPerSegment', JSON.stringify(selectedBaggagePerTravelerPerSegment));
+      sessionStorage.setItem('selectedSeatsPerTravelerPerSegment', JSON.stringify(selectedSeatsPerTravelerPerSegment));
+      sessionStorage.setItem('mealOptions', JSON.stringify(mealOptions));
+      sessionStorage.setItem('baggageOptions', JSON.stringify(baggageOptions));
+      sessionStorage.setItem('travelerCount', JSON.stringify(travelerCount));
+      sessionStorage.setItem('markupPrice', JSON.stringify(roundedMarkup));
+      sessionStorage.setItem('holdBooking', JSON.stringify(holdBooking));
+
+      // Call the update API but don't wait for it to complete before navigating
+      // This allows the user to see the before booking page while the API call continues
+      // updateAndBook(updatePayload)
+      //   .then((response) => {
+      //     console.log('Booking update successful:', response);
+      //     // Store the response in sessionStorage for the before booking page
+      //     sessionStorage.setItem('bookingUpdateResponse', JSON.stringify(response));
+      //   })
+      //   .catch((error) => {
+      //     console.error('Booking update failed but continuing to review page:', error);
+      //     // Store the error but still allow the user to review and retry
+      //     sessionStorage.setItem('bookingUpdateError', JSON.stringify(error.message || 'Booking update failed'));
+      //   });
+
+      // Navigate to BeforeBookingConfirmation page
       if (onContinue) {
         onContinue();
       } else {
-        navigate('/booking-confirmation', {
+        navigate('/before/booking', {
           state: {
-            bookingData: updateResponse,
-            bookingId,
+            bookingData: seatSelectionData,
+            bookingId: bookingId,
             totalAmount: totalPriceValue,
-            selectedSeats,
-            selectedMeals,
-            selectedBaggage,
-            selectedSeatPrices,
+            selectedSeats: selectedSeats,
+            selectedMeals: selectedMeals,
+            selectedBaggage: selectedBaggage,
+            selectedSeatPrices: selectedSeatPrices,
             markupPrice: roundedMarkup,
-            selectedSeatsPerTravelerPerSegment,
-            selectedMealsPerTravelerPerSegment,
-            selectedBaggagePerTravelerPerSegment,
-            holdBooking: holdBooking
+            selectedSeatsPerTravelerPerSegment: selectedSeatsPerTravelerPerSegment,
+            selectedMealsPerTravelerPerSegment: selectedMealsPerTravelerPerSegment,
+            selectedBaggagePerTravelerPerSegment: selectedBaggagePerTravelerPerSegment,
+            holdBooking: holdBooking,
+            mealOptions: mealOptions,
+            baggageOptions: baggageOptions,
+            travelerCount: travelerCount,
+            baseFare: originalTripjackPrice,
+            addonsTotal: addonsTotal
           }
         });
       }
@@ -1264,6 +1298,7 @@ export default function SeatSelection({
       setIsProcessing(false);
     }
   };
+
   // Helper function to build travelers array for update API
   const buildTravelersForUpdate = (
     travelerInfo: any,

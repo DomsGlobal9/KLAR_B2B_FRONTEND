@@ -16,6 +16,7 @@ import SimpleBookingConfirmation from '../userinfoandseatinfo/BookingConfirmatio
 import WalletPage from '@/pages/Wallet';
 import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import CookiePolicy from '@/pages/Terms/CookiePolicy';
+import ScrollToTop from './ScrollToTop';
 
 
 // Loading component
@@ -36,6 +37,7 @@ const AboutUS = lazy(() => import('../pages/AboutUS/index'));
 // Lazy load pages for code splitting
 const HomePage = lazy(() => import('../pages/Home'));
 const SearchResultsPage = lazy(() => import('../pages/Search'));
+const BeforeBooking = lazy(() => import('../userinfoandseatinfo/BeforeBookingConfirmation'));
 const BookingPage = lazy(() => import('../pages/Booking'));
 const PaymentPage = lazy(() => import('../pages/Payment'));
 const ProfilePage = lazy(() => import('../pages/Profile'));
@@ -80,88 +82,90 @@ export const AppRouter = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            {/* Root redirect or Home */}
-            <Route path="/" element={<HomePage />} />
+        <ScrollToTop />
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Root redirect or Home */}
+              <Route path="/" element={<HomePage />} />
 
-            {/* Public Routes - Auth Container handles both login and signup flows */}
-            <Route element={<PublicRoute />}>
-              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
-              <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
-            </Route>
+              {/* Public Routes - Auth Container handles both login and signup flows */}
+              <Route element={<PublicRoute />}>
+                <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+                <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
+              </Route>
 
-            {/* Protected Routes - Require authentication */}
-            <Route element={<ProtectedRoute />}>
-              {/* Dashboard */}
-              <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+              {/* Protected Routes - Require authentication */}
+              <Route element={<ProtectedRoute />}>
+                {/* Dashboard */}
+                <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
 
-              {/* Flight Search Routes */}
-              <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-              <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+                {/* Flight Search Routes */}
+                <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
 
-              {/* Booking Routes */}
-              <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
-              <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
-              <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
+                {/* Booking Routes */}
+                <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+                <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
+                <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
+                <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
 
-              {/* Visa Routes */}
-              <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
-              <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
+                {/* Visa Routes */}
+                <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
+                <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
 
-              {/* Profile & Bookings */}
-              <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-              <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
-              <Route path={ROUTES.INSURANCE_BOOKINGS} element={<InsuranceBookingsPage />} />
-              <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
-              <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
-              <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
-              <Route path={ROUTES.WALLET} element={<WalletPage />} />
-              <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
+                {/* Profile & Bookings */}
+                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+                <Route path={ROUTES.INSURANCE_BOOKINGS} element={<InsuranceBookingsPage />} />
+                <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+                <Route path={ROUTES.BOOKING_CONFIRMATION} element={<FlightBookingConfirmation />} />
+                <Route path="/booking-confirmation" element={<SimpleBookingConfirmation />} />
+                <Route path={ROUTES.WALLET} element={<WalletPage />} />
+                <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
-              {/* Tour & Package Routes */}
-              <Route path="/packages/search" element={<PackagesPage />} />
-              <Route path="/tours/search" element={<ToursPage />} />
-              <Route path="/packages/:id" element={<PackageDetailPage />} />
+                {/* Tour & Package Routes */}
+                <Route path="/packages/search" element={<PackagesPage />} />
+                <Route path="/tours/search" element={<ToursPage />} />
+                <Route path="/packages/:id" element={<PackageDetailPage />} />
 
-              {/* Cab Routes */}
-              <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
-              <Route path={ROUTES.CAB_REVIEW} element={<CabReviewPage />} />
-            </Route>
+                {/* Cab Routes */}
+                <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
+                <Route path={ROUTES.CAB_REVIEW} element={<CabReviewPage />} />
+              </Route>
 
-            {/* Public Pages */}
-            <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
-            <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
-            <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
-            <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
-            <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
-            <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
-            <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
-            <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
+              {/* Public Pages */}
+              <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
+              <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+              <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+              <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+              <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
+              <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
+              <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
+              <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 
-            {/* Insurance Search Route */}
-            <Route path="/insurance/search" element={<InsuranceSearchPage />} />
-            <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
-            <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
-            <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} /> 
+              {/* Insurance Search Route */}
+              <Route path="/insurance/search" element={<InsuranceSearchPage />} />
+              <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
+              <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
+              <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
 
-            <Route path="/fare-rules" element={<FareRulesPage />} />
+              <Route path="/fare-rules" element={<FareRulesPage />} />
 
 
 
-            <Route path={ROUTES.CUSTOMER_SUPPORT} element={<CustomerSupport />} />
-            <Route path={ROUTES.PAYMENT_SECURITY} element={<PaymentSecurity />} />
-            <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
-            <Route path={ROUTES.ESCALATION} element={<EscalationPage />} /> 
-            <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} /> 
+              <Route path={ROUTES.CUSTOMER_SUPPORT} element={<CustomerSupport />} />
+              <Route path={ROUTES.PAYMENT_SECURITY} element={<PaymentSecurity />} />
+              <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
+              <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
+              <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
 
-            {/* Error Routes */}
-            <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+              {/* Error Routes */}
+              <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );
