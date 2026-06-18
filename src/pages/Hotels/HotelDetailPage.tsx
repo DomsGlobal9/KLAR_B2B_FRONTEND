@@ -617,7 +617,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   // Grid variant (Available Rooms section)
   return (
-    <div className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col xl:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg xl:w-[1214px] xl:h-[294px] overflow-hidden ${isSelected ? 'ring-2 ring-blue-600' : ''}`}>
+    <div className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col xl:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg w-full overflow-hidden ${isSelected ? 'ring-2 ring-blue-600' : ''}`}>
 
       {/* Left Column: Image & View Details */}
       <div className="flex flex-col shrink-0 w-full xl:w-[276.6px] mt-0 xl:mt-[18.5px]">
@@ -686,7 +686,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       <div className="flex flex-col md:flex-row flex-grow gap-6 md:gap-[81px] py-2 xl:py-0 mt-0 xl:mt-[18.5px]">
 
         {/* Middle Column: Room Info */}
-        <div className="flex flex-col md:w-[398px] shrink-0 justify-start gap-[11px]">
+        <div className="flex flex-col flex-1 min-w-0 shrink justify-start gap-[11px]">
           <h3 className="text-[20px] font-bold text-[#000000] leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
             {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
           </h3>
@@ -2049,7 +2049,7 @@ const HotelDetailPage: React.FC = () => {
           )}
 
           {/* Inside Box holding single input fields */}
-          <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center w-full md:w-[1035px] md:h-[46.52px]">
+          <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center flex-1 md:h-[46.52px]">
 
             {/* Destination */}
             <div className="relative w-full md:w-[194.2px] h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
@@ -2821,7 +2821,7 @@ const HotelDetailPage: React.FC = () => {
 
             <div className="flex flex-col lg:flex-row gap-4 justify-center items-center w-full my-6 px-4 lg:px-0">
               {/* Left Column – Nearby Places */}
-              <div className="w-full lg:w-[500.56px] h-[384.94px] flex-shrink-0 rounded-[8.78px] bg-white shadow-sm border border-gray-200 flex flex-col overflow-hidden relative z-10">
+              <div className="w-full lg:flex-1 min-w-0 rounded-[8.78px] bg-white shadow-sm border border-gray-200 flex flex-col overflow-hidden relative z-10" style={{ minHeight: 384 }}>
 
                 {/* Category Icon Tabs */}
                 <div className="flex items-center gap-0 border-b border-gray-100 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
@@ -2908,7 +2908,7 @@ const HotelDetailPage: React.FC = () => {
               </div>
 
               {/* Right Column - Map */}
-              <div className="w-full lg:w-[500.56px] h-[300px] lg:h-[384.94px] rounded-[8.78px] flex-shrink-0 relative bg-gray-100 shadow-sm border border-gray-200 overflow-hidden">
+              <div className="w-full lg:flex-1 min-w-0 rounded-[8.78px] flex-shrink-0 relative bg-gray-100 shadow-sm border border-gray-200 overflow-hidden" style={{ minHeight: 300 }}>
                 <InteractiveHotelMap
                   hotelData={hotelData}
                   selectedAttraction={selectedAttraction}

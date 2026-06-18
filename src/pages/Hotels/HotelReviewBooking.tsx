@@ -1418,12 +1418,11 @@ const HotelReviewBooking = () => {
             {/* Left Column */}
             <div className="lg:col-span-2 space-y-4">
               {/* Redesigned Hotel Summary Card */}
-              <div 
+              <div
                 id="hotel-summary-card"
                 className="bg-white mb-6"
                 style={{
-                  width: '750px',
-                  height: '411.63px',
+                  width: '100%',
                   borderRadius: '6px',
                   border: '1px solid #D3D3D3',
                   padding: '9.64px',
@@ -1434,10 +1433,9 @@ const HotelReviewBooking = () => {
                   justifyContent: 'space-between',
                 }}
               >
-                <div 
+                <div
                   style={{
-                    width: '723.01px',
-                    height: '381.97px',
+                    width: '100%',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '19.08px',
@@ -1445,33 +1443,35 @@ const HotelReviewBooking = () => {
                   }}
                 >
                   {/* Top row: Image & Basic details */}
-                  <div 
+                  <div
                     style={{
-                      width: '484.43px',
-                      height: '132.81px',
+                      width: '100%',
                       display: 'flex',
                       flexDirection: 'row',
                       gap: '19.62px',
                       boxSizing: 'border-box',
+                      alignItems: 'flex-start',
                     }}
                   >
                     {/* Hotel Image */}
-                    <img 
+                    <img
                       src={roomsToBook?.[0]?.images?.[0] || roomsToBook?.[0]?.image || hotelData.images?.[0] || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'}
                       alt={hotelData.name}
                       style={{
-                        width: '148.66px',
-                        height: '132.81px',
+                        width: '130px',
+                        minWidth: '100px',
+                        height: '120px',
                         objectFit: 'cover',
                         borderRadius: '4px',
+                        flexShrink: 0,
                       }}
                     />
 
                     {/* Hotel Info Box */}
-                    <div 
+                    <div
                       style={{
-                        width: '316.15px',
-                        height: '89.04px',
+                        flex: 1,
+                        minWidth: 0,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '9.06px',
@@ -1479,10 +1479,9 @@ const HotelReviewBooking = () => {
                       }}
                     >
                       {/* Name */}
-                      <h2 
+                      <h2
                         style={{
-                          width: '316.15px',
-                          height: '26px',
+                          width: '100%',
                           fontFamily: '"Mplus 1p", sans-serif',
                           fontWeight: 500,
                           fontSize: '17.33px',
@@ -1499,7 +1498,7 @@ const HotelReviewBooking = () => {
                       </h2>
 
                       {/* Rating */}
-                      <div 
+                      <div
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -1515,7 +1514,7 @@ const HotelReviewBooking = () => {
                       </div>
 
                       {/* Address */}
-                      <div 
+                      <div
                         style={{
                           display: 'flex',
                           alignItems: 'flex-start',
@@ -1532,10 +1531,10 @@ const HotelReviewBooking = () => {
                   </div>
 
                   {/* Middle row: Blue Check-in Check-out Banner */}
-                  <div 
+                  <div
                     style={{
-                      width: '723.01px',
-                      height: '68px',
+                      width: '100%',
+                      minHeight: '68px',
                       backgroundColor: '#F0F6FF',
                       borderRadius: '6px',
                       padding: '12px 20px',
@@ -1543,6 +1542,8 @@ const HotelReviewBooking = () => {
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       boxSizing: 'border-box',
+                      flexWrap: 'wrap',
+                      gap: '8px',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
@@ -1555,7 +1556,7 @@ const HotelReviewBooking = () => {
                       </div>
 
                       {/* Nights Pill */}
-                      <div 
+                      <div
                         style={{
                           backgroundColor: '#FFFFFF',
                           border: '1px solid #E2E8F0',
@@ -1588,7 +1589,7 @@ const HotelReviewBooking = () => {
                   </div>
 
                   {/* Bottom row: Room Details, Badges, Cancellation */}
-                  <div 
+                  <div
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
@@ -1601,7 +1602,7 @@ const HotelReviewBooking = () => {
                       <span style={{ fontSize: '14px', fontWeight: 600, color: '#1E293B' }}>
                         1x {roomsToBook?.[0]?.title || roomsToBook?.[0]?.roomName || 'Twin Room'}
                       </span>
-                      <button 
+                      <button
                         onClick={() => {
                           const section = document.getElementById('room-details-section');
                           if (section) section.scrollIntoView({ behavior: 'smooth' });
@@ -1625,7 +1626,7 @@ const HotelReviewBooking = () => {
                       {/* Amenities Badges */}
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {/* Parking badge */}
-                        <div 
+                        <div
                           style={{
                             border: '1px solid #D3D3D3',
                             borderRadius: '4px',
@@ -1643,7 +1644,7 @@ const HotelReviewBooking = () => {
                         </div>
 
                         {/* Express check-in */}
-                        <div 
+                        <div
                           style={{
                             border: '1px solid #D3D3D3',
                             borderRadius: '4px',
@@ -1661,7 +1662,7 @@ const HotelReviewBooking = () => {
                         </div>
 
                         {/* Free WiFi */}
-                        <div 
+                        <div
                           style={{
                             border: '1px solid #D3D3D3',
                             borderRadius: '4px',
@@ -1679,7 +1680,7 @@ const HotelReviewBooking = () => {
                         </div>
 
                         {/* Room Only */}
-                        <div 
+                        <div
                           style={{
                             border: '1px solid #D3D3D3',
                             borderRadius: '4px',
@@ -2588,9 +2589,9 @@ const HotelReviewBooking = () => {
 
             {/* Right Column - Price Information */}
             <div className="lg:col-span-1">
-              <div 
+              <div
                 style={{
-                  width: '407px',
+                  width: '100%',
                   minHeight: '459.26px',
                   borderRadius: '8px',
                   borderWidth: '1px',
@@ -2606,7 +2607,7 @@ const HotelReviewBooking = () => {
                 className="shadow-sm sticky top-6"
               >
                 {/* Header */}
-                <div 
+                <div
                   style={{
                     width: '100%',
                     height: '49px',
@@ -2622,7 +2623,7 @@ const HotelReviewBooking = () => {
                     boxSizing: 'border-box'
                   }}
                 >
-                  <h3 
+                  <h3
                     style={{
                       fontFamily: 'Poppins, sans-serif',
                       fontWeight: 600,
@@ -2636,9 +2637,9 @@ const HotelReviewBooking = () => {
                 </div>
 
                 {/* Content Down Box */}
-                <div 
+                <div
                   style={{
-                    width: '366.99px',
+                    width: '100%',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '26px',
@@ -2701,14 +2702,14 @@ const HotelReviewBooking = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                     {/* Radio Options */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <label 
+                      <label
                         onClick={() => {
                           setMarkupActive(true);
                           setAdditionalDiscount(0);
                         }}
                         style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
                       >
-                        <div 
+                        <div
                           style={{
                             width: '20px',
                             height: '20px',
@@ -2721,7 +2722,7 @@ const HotelReviewBooking = () => {
                           }}
                         >
                           {markupActive && (
-                            <div 
+                            <div
                               style={{
                                 width: '10px',
                                 height: '10px',
@@ -2736,14 +2737,14 @@ const HotelReviewBooking = () => {
                         </span>
                       </label>
 
-                      <label 
+                      <label
                         onClick={() => {
                           setMarkupActive(false);
                           setAdditionalMarkup(0);
                         }}
                         style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
                       >
-                        <div 
+                        <div
                           style={{
                             width: '20px',
                             height: '20px',
@@ -2756,7 +2757,7 @@ const HotelReviewBooking = () => {
                           }}
                         >
                           {!markupActive && (
-                            <div 
+                            <div
                               style={{
                                 width: '10px',
                                 height: '10px',
@@ -2773,7 +2774,7 @@ const HotelReviewBooking = () => {
                     </div>
 
                     {/* Counter Control */}
-                    <div 
+                    <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -2808,7 +2809,7 @@ const HotelReviewBooking = () => {
                       >
                         -
                       </button>
-                      <span 
+                      <span
                         style={{
                           fontFamily: 'Poppins',
                           fontSize: '14px',
@@ -2847,7 +2848,7 @@ const HotelReviewBooking = () => {
                   </div>
 
                   {/* Total Amount Box */}
-                  <div 
+                  <div
                     style={{
                       backgroundColor: '#E8F2FF',
                       borderRadius: '8px',
@@ -2870,9 +2871,9 @@ const HotelReviewBooking = () => {
               </div>
 
               {/* Promo Code & Payment Options Card */}
-              <div 
+              <div
                 style={{
-                  width: '407px',
+                  width: '100%',
                   borderRadius: '8px',
                   borderWidth: '1px',
                   borderColor: '#E2E8F0',
@@ -2961,7 +2962,7 @@ const HotelReviewBooking = () => {
                     Hold Booking (No Payment)
                   </button>
                 )}
-                
+
                 <button
                   onClick={() => handleContinueBooking(false)}
                   disabled={isBooking}
@@ -2979,7 +2980,7 @@ const HotelReviewBooking = () => {
                     'Complete Booking'
                   )}
                 </button>
-                
+
                 <p className="text-[10px] text-gray-400 text-center mt-3">
                   By clicking, you agree to our Terms & Privacy Policy
                 </p>

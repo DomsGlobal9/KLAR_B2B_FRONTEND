@@ -214,11 +214,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
   return (
     <div
       onClick={handleClick}
-      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:block w-full max-w-[926px] mb-4 relative md:h-[250px] mx-auto overflow-hidden"
+      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:flex-row w-full max-w-[926px] mb-4 mx-auto overflow-hidden"
     >
-      {/* ── Image container (absolute on desktop) ── */}
+      {/* ── Image container ── */}
       <div
-        className="relative w-full aspect-[4/3] md:aspect-auto md:absolute md:top-[15px] md:left-[12.66px] md:w-[268.94px] md:h-[225px] overflow-hidden rounded-t-[16px] md:rounded-[8px] bg-gray-50 flex-shrink-0 group/carousel"
+        className="relative w-full md:w-[268px] md:min-w-[268px] aspect-[4/3] md:aspect-auto md:h-auto overflow-hidden rounded-t-[16px] md:rounded-none md:rounded-l-[16px] bg-gray-50 flex-shrink-0 group/carousel"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -230,36 +230,22 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 src={formatHotelImageUrl(imgUrl)}
                 alt={`${name} - view ${idx + 1}`}
                 loading={idx === 0 ? "lazy" : "eager"}
-                className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'
-                  }`}
+                className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}
               />
             ))}
             {allImages.length > 1 && (
               <>
-                <button
-                  onClick={handlePrevImage}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20"
-                >
+                <button onClick={handlePrevImage} className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
                   <ChevronLeft size={18} />
                 </button>
-                <button
-                  onClick={handleNextImage}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20"
-                >
+                <button onClick={handleNextImage} className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
                   <ChevronRight size={18} />
                 </button>
-                {/* Dots */}
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
                   {allImages.slice(0, 5).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
-                        }`}
-                    />
+                    <div key={idx} className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'}`} />
                   ))}
-                  {allImages.length > 5 && (
-                    <div className="w-1.5 h-1.5 rounded-full bg-white/60 shadow-sm z-30" />
-                  )}
+                  {allImages.length > 5 && <div className="w-1.5 h-1.5 rounded-full bg-white/60 shadow-sm z-30" />}
                 </div>
               </>
             )}
@@ -290,12 +276,12 @@ const HotelCard: React.FC<HotelCardProps> = ({
         )}
       </div>
 
-      {/* ── Content container (mobile normal flow, desktop contents placeholder) ── */}
-      <div className="flex-1 flex flex-col p-4 md:p-0 md:contents">
+      {/* ── Main content column ── */}
+      <div className="flex-1 min-w-0 flex flex-col p-4">
 
-        {/* Hotel Name (Inter 700, 19.5px) */}
-        <h3 className="text-[17px] md:absolute md:top-[15px] md:left-[297.42px] md:w-[350px] md:h-[29px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 md:text-[19.5px] truncate">
-          {name}
+        {/* Hotel Name + Source Badge */}
+        <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate">
+          <span className="truncate">{name}</span>
           {showSourceBadge && source && (
             <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
                 ? 'bg-orange-50 text-orange-600 border-orange-100'
@@ -306,23 +292,19 @@ const HotelCard: React.FC<HotelCardProps> = ({
           )}
         </h3>
 
-        {/* Star Rating (Red stars) */}
+        {/* Star Rating */}
         {rating > 0 && (
-          <div className="flex items-center gap-0.5 mt-1 md:mt-0 md:absolute md:top-[50px] md:left-[297.42px] md:w-[62px] md:h-[14px]">
+          <div className="flex items-center gap-0.5 mt-1">
             {Array.from({ length: 5 }).map((_, i) => (
-              <svg
-                key={i}
-                className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-red-500 fill-current' : 'text-gray-200 fill-current'}`}
-                viewBox="0 0 24 24"
-              >
+              <svg key={i} className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-red-500 fill-current' : 'text-gray-200 fill-current'}`} viewBox="0 0 24 24">
                 <path d="M12 .587l3.668 7.431 8.2 1.191-5.934 5.787 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.209l8.2-1.191L12 .587z" />
               </svg>
             ))}
           </div>
         )}
 
-        {/* Address (Font 12.4px regular) */}
-        <div className="flex items-center gap-1.5 text-gray-500 text-[11px] md:text-[12.4px] mt-1 md:mt-0 md:absolute md:top-[74px] md:left-[297.42px] md:w-[350px] md:h-[19px] leading-tight">
+        {/* Address */}
+        <div className="flex items-center gap-1.5 text-gray-500 text-[11px] md:text-[12.4px] mt-1 leading-tight min-w-0">
           <MapPin size={11} className="text-[#1e1e6e] flex-shrink-0" />
           <span className="truncate text-slate-600 font-normal">
             {address?.split(',')[0] || city || ''}
@@ -331,52 +313,45 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </span>
         </div>
 
-        {/* Amenities / Meal Plans badges (Font 10.3px bold) */}
+        {/* Amenities / Tags */}
         {tagsToDisplay.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2 md:mt-0 md:absolute md:top-[104px] md:left-[298.06px] md:w-[350px] md:h-[25px]">
+          <div className="flex flex-wrap gap-1 mt-2">
             {tagsToDisplay.slice(0, 3).map((tag, i) => (
-              <span key={i} className="bg-white border border-gray-200 text-gray-700 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">
-                {tag}
-              </span>
+              <span key={i} className="bg-white border border-gray-200 text-gray-700 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">{tag}</span>
             ))}
             {tagsToDisplay.length > 3 && (
-              <span className="bg-white border border-gray-200 text-gray-500 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">
-                +{tagsToDisplay.length - 3}
-              </span>
+              <span className="bg-white border border-gray-200 text-gray-500 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">+{tagsToDisplay.length - 3}</span>
             )}
           </div>
         )}
 
-
+        {/* Spacer */}
+        <div className="flex-1" />
 
         {/* Facilities Bottom Bar */}
-        <div className="mt-3 md:mt-0 md:absolute md:top-[176px] md:left-[298.06px] md:w-[365.7px] md:h-[33.39px] flex items-center justify-between border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] pr-[19.42px] px-1 h-[11px] leading-none">
-            <span>📋</span>
+        <div className="mt-3 flex items-center border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
+          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] px-1 min-w-0">
+            <span className="shrink-0">📋</span>
             <span className="truncate">Flexible Booking</span>
           </div>
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] pr-[19.42px] px-1 h-[11px] leading-none">
-            <span>📶</span>
+          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] px-1 min-w-0">
+            <span className="shrink-0">📶</span>
             <span className="truncate">Free Wi-Fi</span>
           </div>
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 px-1 h-[11px] leading-none">
-            <span>💳</span>
+          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 px-1 min-w-0">
+            <span className="shrink-0">💳</span>
             <span className="truncate">Secure Payments</span>
           </div>
         </div>
-
       </div>
 
-      {/* Right Column Container */}
-      <div className="hidden md:block absolute top-0 bottom-0 right-0 w-[168px] h-[250px] border-l border-[#1A1F4D66]" />
-
-      {/* Right Column Content */}
-      <div className="p-4 md:p-0 md:contents">
+      {/* ── Right pricing column ── */}
+      <div className="flex-shrink-0 flex flex-col items-end p-4 border-t md:border-t-0 md:border-l border-[#1A1F4D33] md:w-[160px]">
 
         {/* Review rating box */}
         {hasReviews && (
-          <div className="flex items-center gap-2 justify-end mt-3 md:mt-0 md:absolute md:top-[15px] md:right-[24.4px] text-right">
-            <div>
+          <div className="flex items-center gap-2 justify-end w-full">
+            <div className="text-right">
               <div className="text-gray-900 font-extrabold text-[14px] leading-tight">{reviewLabel || getReviewLabel(reviewScore)}</div>
               {reviews > 0 && <div className="text-gray-400 text-[11px] mt-0.5">{reviews.toLocaleString()} reviews</div>}
             </div>
@@ -386,37 +361,30 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </div>
         )}
 
-        {/* Pricing Block */}
-        <div className="flex flex-col items-end mt-4 md:mt-0 md:absolute md:top-[86px] md:right-[24.4px] md:w-[124.7px] text-right">
-          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
+        {/* Spacer */}
+        <div className="flex-1" />
 
+        {/* Pricing Block */}
+        <div className="flex flex-col items-end text-right w-full">
+          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
           <div className="flex items-baseline gap-1 justify-end flex-wrap">
             {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
-              <span className="text-gray-400 text-[12px] line-through font-medium mr-1">
-                ₹{perNightOriginalPrice.toLocaleString()}
-              </span>
+              <span className="text-gray-400 text-[12px] line-through font-medium">₹{perNightOriginalPrice.toLocaleString()}</span>
             )}
-            <span className="text-[23.8px] font-black text-gray-900 leading-none">
-              ₹ {perNightBasePrice.toLocaleString()}
-            </span>
+            <span className="text-[23.8px] font-black text-gray-900 leading-none">₹ {perNightBasePrice.toLocaleString()}</span>
           </div>
-
           <div className="mt-1.5 flex items-center justify-end gap-1 text-emerald-600 font-bold text-xs uppercase tracking-wider">
             <span className="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[8px] text-emerald-700 font-extrabold">✓</span>
             <span>Best Price</span>
           </div>
-
-          {/* Nights summary under best price */}
           {nights > 1 && (
-            <span className="text-blue-600 text-[11px] font-bold mt-1 block">
-              Total ₹{price.toLocaleString()} for {nights} nights
-            </span>
+            <span className="text-blue-600 text-[11px] font-bold mt-1 block">Total ₹{price.toLocaleString()} for {nights} nights</span>
           )}
         </div>
 
-        {/* Compare Deals (RateGain vs TripJack altDeal) */}
+        {/* Compare Deals */}
         {altDeal && (
-          <div className="hidden md:flex absolute bottom-[80px] right-[20px] w-[200px] bg-indigo-50/80 border border-indigo-200 rounded-xl p-2 flex items-center justify-between shadow-sm">
+          <div className="mt-2 w-full bg-indigo-50/80 border border-indigo-200 rounded-xl p-2 flex items-center justify-between shadow-sm">
             <span className="text-[10px] text-indigo-700 font-bold">{altDeal.source === 'RG' ? 'RG' : 'TJ'} Alt Deal</span>
             <span className="text-[12px] font-black text-indigo-700">₹{Math.round(altDeal.price / (nights || 1)).toLocaleString()}/n</span>
           </div>
@@ -425,12 +393,12 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {/* Select Button */}
         <button
           onClick={(e) => { e.stopPropagation(); handleClick(); }}
-          className="mt-4 md:mt-0 w-full md:absolute md:top-[183px] md:left-[776.86px] md:w-[124.72px] md:h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-98 text-white rounded-[5px] p-[8.06px] gap-[8.06px] transition-all duration-150 shadow-sm flex items-center justify-center leading-none text-center"
+          className="mt-3 w-full h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-[0.98] text-white rounded-[5px] transition-all duration-150 shadow-sm flex items-center justify-center"
         >
-          <span className="inline-block w-[62px] h-[24px] text-center font-sans font-semibold text-[20px] leading-[24px] text-white">Select</span>
+          <span className="font-sans font-semibold text-[20px] leading-[24px] text-white">Select</span>
         </button>
-
       </div>
+
     </div>
   );
 };
