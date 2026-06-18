@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { Home, ChevronRight, Plane } from 'lucide-react';
 
 import CommonSearchBar from './Common/CommonSearchBar';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
@@ -12,6 +12,15 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
 import { searchOneWayFlights } from '@/api/flightService.api';
 import SessionStorageService from '../utils/sessionStorage.service';
+
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../../@/components/ui/breadcrumb";
 import FareRulesPage from '../../flights/components/OneWayFlights/FareRuleDetails';
 
 interface OneWayFlightProps {
@@ -482,19 +491,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pt-5">
       {/* Header & Common Search Bar */}
       <div className="mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 text-white mb-2">
-            <button
-              onClick={onBack}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
-            >
-              <ArrowLeft className="w-6 h-6 text-black" />
-            </button>
-            <h1 className="text-2xl font-bold text-black">Search Results</h1>
-          </div>
           <CommonSearchBar
             onSearch={handleSearch}
             isLoading={isFetching}
@@ -504,7 +504,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               to: searchParams?.to || '',
               departureDate: searchParams?.departureDate || '',
               cabinClass: searchParams?.class || '',
-              paxInfo: {  // Add this
+              paxInfo: {
                 ADULT: searchParams?.travelerDetails?.adults ||
                   JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.adults || 1,
                 CHILD: searchParams?.travelerDetails?.children ||
@@ -514,36 +514,52 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               },
             }}
           />
+
+          {/* Breadcrumbs under search box */}
+          <div className="mt-3">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="/">
+                    <Home className="h-4 w-4" />
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator>
+                  <ChevronRight className="h-4 w-4" />
+                </BreadcrumbSeparator>
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="flex items-center gap-1">
+                    <Plane className="h-4 w-4" />
+                    Oneway Flight
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
         </div>
       </div>
 
-      {/* Date Selector */}
-      {/* <DateSelector
-        dates={getDatesWithPrices()}
-        selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
-      /> */}
-
-      {/* Main Content - Fixed scrolling issue */}
+      {/* Main Content - Side by Side Layout */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Sidebar - Fixed width on large screens */}
+          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
+            {lastSearchPayload && (
+              <div className="sticky top-24">
+                <FlightFilterSidebar
+                  searchQuery={lastSearchPayload}
+                  onFilterChange={handleFilteredFlights}
+                  onLoadingChange={setIsFilterLoading}
+                  onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                  flightType="oneway"
+                  availableAirlines={searchMetadata.airlineStats || []}
+                />
+              </div>
+            )}
+          </div>
 
-          {/* Top Filter Bar - Sticky */}
-          {lastSearchPayload && (
-            <div className="w-full sticky top-24 z-30">
-              <FlightFilterSidebar
-                searchQuery={lastSearchPayload}
-                onFilterChange={handleFilteredFlights}
-                onLoadingChange={setIsFilterLoading}
-                onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-                flightType="oneway"
-                availableAirlines={searchMetadata.airlineStats || []}
-              />
-            </div>
-          )}
-
-          {/* Flight Results */}
-          <div className="w-full min-w-0">
+          {/* Flight Results - Takes remaining width */}
+          <div className="flex-1 min-w-0">
             {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>

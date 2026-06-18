@@ -18,6 +18,7 @@ interface FlightListProps {
   type?: 'departure' | 'return';
 }
 
+
 export default function FlightList({
   title,
   flights,
@@ -35,7 +36,7 @@ export default function FlightList({
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-8">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 h-full flex items-center justify-center">
         <div className="flex flex-col items-center justify-center">
           <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
           <p className="text-gray-500">Loading {title.toLowerCase()}...</p>
@@ -46,7 +47,7 @@ export default function FlightList({
 
   if (!flights || flights.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-8">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 h-full flex items-center justify-center">
         <div className="flex flex-col items-center text-center">
           <Plane className="w-12 h-12 text-gray-300 mb-3" />
           <p className="text-gray-500 font-medium">No {title.toLowerCase()} found</p>
@@ -57,15 +58,16 @@ export default function FlightList({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between mb-2">
+    <div className="h-full flex flex-col">
+      {/* Header - Fixed */}
+      <div className="flex items-center justify-between mb-2 flex-shrink-0">
         <div>
-          <h2 className="text-lg font-bold text-gray-900">{title}</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-base font-bold text-gray-900">{title}</h2>
+          <p className="text-xs text-gray-500">
             {fromCode} → {toCode}
           </p>
         </div>
-        <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1.5 rounded-lg">
+        <div className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded-lg">
           📅 {date ? new Date(date).toLocaleDateString('en-US', {
             weekday: 'short',
             day: '2-digit',
@@ -75,7 +77,8 @@ export default function FlightList({
         </div>
       </div>
 
-      <div className="space-y-3">
+      {/* Scrollable flight cards */}
+      <div className="flex-1 overflow-y-auto pr-1 space-y-2 scrollbar-hide">
         {flights.map((flight, index) => (
           <FlightCard
             key={`${flight.airlineCode}-${flight.flightNumber}-${flight.departure?.time}-${index}`}

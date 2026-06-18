@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { parseLocation } from '../utils/utils';
 import FlightList from './MultiCity/FlightList';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
 import CommonSearchBar from './Common/CommonSearchBar';
 import FareOptionsModal from './modals/FareOptionsModal';
 import { searchMultiCityFlights } from '@/api/flightService.api';
@@ -10,6 +10,14 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import InternationalMultiFlightComboList from './MultiCity/InternationalMultiFlightComboList';
 import { FlightOption, FlightSegment, InternationalItinerary } from '../types/types.multiCityFlight';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../../@/components/ui/breadcrumb";
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -1012,16 +1020,16 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
 
-      <div className="bg-white pb-20 pt-35">
+      <div className="bg-white pb-8 pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 text-white mb-8">
             <button
               onClick={onBack}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-6 h-6" />
+              {/* <ArrowLeft className="w-6 h-6" /> */}
             </button>
-            <h1 className="text-2xl font-bold text-black">Search Results</h1>
+            {/* <h1 className="text-2xl font-bold text-black">Search Results</h1> */}
           </div>
           <CommonSearchBar
             key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
@@ -1038,12 +1046,33 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               paxInfo: initialPaxInfo,
             }}
           />
+          {/* Breadcrumbs under search box */}
+          <div className="mt-3">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="/">
+                    <Home className="h-4 w-4" />
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator>
+                  <ChevronRight className="h-4 w-4" />
+                </BreadcrumbSeparator>
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="flex items-center gap-1">
+                    <Plane className="h-4 w-4" />
+                    Multi City Flight
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full relative z-30">
-        <div className="flex flex-col gap-6">
-          <div className="w-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-10 w-full">
+        <div className="flex gap-10 items-start">
+          <div className="w-72 flex-shrink-0 sticky top-4">
             <FlightFilterSidebar
               searchQuery={searchPayload?.searchQuery || searchPayload}
               onFilterChange={handleFilterChange}
@@ -1059,7 +1088,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="max-h-[calc(100vh-8rem)] overflow-y-auto pr-2 scrollbar-hide">
+            <div className="space-y-4">
               {!isInternationalFlight && segments.length > 0 && (
                 <div className="mb-4">
                   <SelectedFlightsBottomBar

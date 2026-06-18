@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ChevronDown, Sliders, Printer } from 'lucide-react';
+import { ChevronDown, Sliders, Printer, X } from 'lucide-react';
 import {
     searchOneWayFilterFlights,
     searchReturnFilterFlights,
@@ -8,7 +8,6 @@ import {
     searchMultiCityFlightsPrint,
     searchOneWayFlightsPrint,
 } from '@/api/flightService.api';
-
 
 interface FlightFilterSidebarProps {
     searchQuery: any;
@@ -28,33 +27,30 @@ export default function FlightFilterSidebar({
     availableAirlines = []
 }: FlightFilterSidebarProps) {
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-
-    const [primarySort, setPrimarySort] = useState<string>('');
-    const [secondarySort, setSecondarySort] = useState<string>('');
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
-    const [minPrice, setMinPrice] = useState<number>(0);
-    const [maxPrice, setMaxPrice] = useState<number>(100000);
-    const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
+    const [minPrice, setMinPrice] = useState<number>(3758);
+    const [maxPrice, setMaxPrice] = useState<number>(121190);
+    const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
+    const [selectedDepartureTimes, setSelectedDepartureTimes] = useState<string[]>([]);
+    const [selectedReturnTimes, setSelectedReturnTimes] = useState<string[]>([]);
     const [isApplying, setIsApplying] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
-    const [showPrintModal, setShowPrintModal] = useState(false);
-    const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
     const [isPrinting, setIsPrinting] = useState(false);
-
+    const [sortBy, setSortBy] = useState<string>('');
 
     const filterBarRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const hasActiveFilters =
-            primarySort !== '' ||
-            secondarySort !== '' ||
+            sortBy !== '' ||
             selectedStops.length > 0 ||
             minPrice > 0 ||
-            maxPrice < 100000 ||
-            selectedArrivalTimes.length > 0 ||
-            selectedAirlines.length > 0;
+            maxPrice < 121190 ||
+            selectedAirlines.length > 0 ||
+            selectedDepartureTimes.length > 0 ||
+            selectedReturnTimes.length > 0;
         setHasChanges(hasActiveFilters);
-    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
+    }, [sortBy, selectedStops, minPrice, maxPrice, selectedAirlines, selectedDepartureTimes, selectedReturnTimes]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -82,14 +78,26 @@ export default function FlightFilterSidebar({
         );
     };
 
+    const handleDepartureTimeChange = (time: string) => {
+        setSelectedDepartureTimes(prev =>
+            prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]
+        );
+    };
+
+    const handleReturnTimeChange = (time: string) => {
+        setSelectedReturnTimes(prev =>
+            prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]
+        );
+    };
+
     const resetAllFilters = async () => {
-        setPrimarySort('');
-        setSecondarySort('');
+        setSortBy('');
         setSelectedStops([]);
-        setMinPrice(0);
-        setMaxPrice(100000);
-        setSelectedArrivalTimes([]);
+        setMinPrice(3758);
+        setMaxPrice(121190);
         setSelectedAirlines([]);
+        setSelectedDepartureTimes([]);
+        setSelectedReturnTimes([]);
 
         if (!searchQuery) {
             onError?.('No search query available');
@@ -162,27 +170,12 @@ export default function FlightFilterSidebar({
         onLoadingChange?.(true);
 
         try {
-            let sortBy: string | undefined;
+            let sortByParam: string | undefined;
             let sortOrder: string | undefined;
 
-            if (primarySort === 'PRICE') {
-                sortBy = 'price';
-                sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
-            } else if (primarySort === 'STOPS_MINIMUM') {
-                sortBy = 'stops';
+            if (sortBy) {
+                sortByParam = sortBy;
                 sortOrder = 'asc';
-            } else if (primarySort === 'DURATION_MINIMUM') {
-                sortBy = 'duration';
-                sortOrder = 'asc';
-            } else if (primarySort === 'ARRIVAL_EARLIEST') {
-                sortBy = 'arrivalTime';
-                sortOrder = 'asc';
-            } else if (primarySort === 'DEPARTURE_EARLIEST') {
-                sortBy = 'departureTime';
-                sortOrder = 'asc';
-            } else if (primarySort === 'AIRLINE') {
-                sortBy = 'airline';
-                sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
             }
 
             const filters: any = {};
@@ -199,7 +192,7 @@ export default function FlightFilterSidebar({
                 filters.stops = stopValues;
             }
 
-            if (minPrice > 0 || maxPrice < 100000) {
+            if (minPrice > 0 || maxPrice < 121190) {
                 filters.priceRange = { min: minPrice, max: maxPrice };
             }
 
@@ -207,20 +200,15 @@ export default function FlightFilterSidebar({
                 filters.airlines = selectedAirlines;
             }
 
-            if (selectedArrivalTimes.length > 0) {
-                const timeRanges = selectedArrivalTimes.map(time => {
+            if (selectedDepartureTimes.length > 0 || selectedReturnTimes.length > 0) {
+                filters.departureTimeRange = selectedDepartureTimes.map(time => {
                     switch (time) {
-                        case 'BEFORE_6AM': return { start: "00:00", end: "06:00" };
-                        case '6AM_TO_12PM': return { start: "06:00", end: "12:00" };
-                        case '12PM_TO_6PM': return { start: "12:00", end: "18:00" };
-                        case 'AFTER_6PM': return { start: "18:00", end: "23:59" };
+                        case '00:00-12:00': return { start: "00:00", end: "12:00" };
+                        case '12:00-18:00': return { start: "12:00", end: "18:00" };
+                        case '18:00-23:59': return { start: "18:00", end: "23:59" };
                         default: return null;
                     }
                 }).filter(range => range !== null);
-
-                if (timeRanges.length > 0) {
-                    filters.arrivalTimeRange = timeRanges[0];
-                }
             }
 
             const filterPayload = {
@@ -230,13 +218,13 @@ export default function FlightFilterSidebar({
 
             let response;
             if (flightType === 'return') {
-                response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
+                response = await searchReturnFilterFlights(filterPayload, sortByParam, sortOrder);
                 sessionStorage.setItem("returnFlightSessionId", response.data.sessionId);
             } else if (flightType === 'multicity') {
-                response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
+                response = await searchMultiCityFilterFlights(filterPayload, sortByParam, sortOrder);
                 sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
             } else {
-                response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
+                response = await searchOneWayFilterFlights(filterPayload, sortByParam, sortOrder);
                 sessionStorage.setItem("onewayFlightSessionId", response.data.sessionId);
             }
 
@@ -299,12 +287,9 @@ export default function FlightFilterSidebar({
                 response = await searchOneWayFlightsPrint(searchQuery);
             }
 
-            // Get the blob from response.data
             const blob = response?.data;
 
-            // Check if blob exists and has size
             if (blob && blob.size > 0) {
-                // Create download link directly
                 const url = window.URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
@@ -323,211 +308,249 @@ export default function FlightFilterSidebar({
             setIsPrinting(false);
         }
     };
+
     return (
-        <>
-            <div ref={filterBarRef} className="w-full bg-white rounded-lg shadow-sm border border-gray-200 p-3 h-fit flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 z-40 relative">
-                <div className="flex items-center gap-3 flex-wrap w-full sm:pr-4">
-                    <div className="flex items-center gap-2 pr-3 border-r border-gray-200 shrink-0">
-                        <Sliders className="w-5 h-5 text-gray-600" />
-                        <h2 className="text-sm font-semibold text-gray-900 hidden sm:block">Filters</h2>
-                    </div>
-
-                    {/* Sort By Dropdown */}
-                    <div className="relative shrink-0">
-                        <button
-                            onClick={() => toggleDropdown('sortBy')}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${primarySort ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
-                        >
-                            <span>Sort By</span>
-                            <ChevronDown className="w-4 h-4" />
-                        </button>
-                        {activeDropdown === 'sortBy' && (
-                            <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
-                                <div className="space-y-3">
-                                    <div className="space-y-2">
-                                        <div className="flex items-center justify-between cursor-pointer" onClick={() => {
-                                            if (primarySort === 'PRICE') {
-                                                setSecondarySort(prev => prev === 'LOW_TO_HIGH' ? 'HIGH_TO_LOW' : 'LOW_TO_HIGH');
-                                            } else {
-                                                setPrimarySort('PRICE');
-                                                setSecondarySort('LOW_TO_HIGH');
-                                            }
-                                        }}>
-                                            <div className="flex items-center gap-3">
-                                                <input type="radio" checked={primarySort === 'PRICE'} readOnly className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                                <span className="text-gray-700 text-sm">Price</span>
-                                            </div>
-                                            {primarySort === 'PRICE' && (
-                                                <div className="flex gap-1">
-                                                    <button onClick={(e) => { e.stopPropagation(); setSecondarySort('LOW_TO_HIGH'); }} className={`px-2 py-0.5 text-xs rounded ${secondarySort === 'LOW_TO_HIGH' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>Asc</button>
-                                                    <button onClick={(e) => { e.stopPropagation(); setSecondarySort('HIGH_TO_LOW'); }} className={`px-2 py-0.5 text-xs rounded ${secondarySort === 'HIGH_TO_LOW' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`}>Desc</button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="radio" checked={primarySort === 'STOPS_MINIMUM'} onChange={() => { setPrimarySort('STOPS_MINIMUM'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">Stops (Minimum)</span>
-                                    </label>
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="radio" checked={primarySort === 'DURATION_MINIMUM'} onChange={() => { setPrimarySort('DURATION_MINIMUM'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">Duration (Minimum)</span>
-                                    </label>
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="radio" checked={primarySort === 'ARRIVAL_EARLIEST'} onChange={() => { setPrimarySort('ARRIVAL_EARLIEST'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">Arrival (Earliest)</span>
-                                    </label>
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="radio" checked={primarySort === 'DEPARTURE_EARLIEST'} onChange={() => { setPrimarySort('DEPARTURE_EARLIEST'); setSecondarySort('NONE'); }} className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">Departure (Earliest)</span>
-                                    </label>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Stops Dropdown */}
-                    <div className="relative shrink-0">
-                        <button
-                            onClick={() => toggleDropdown('stops')}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${selectedStops.length > 0 ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
-                        >
-                            <span>Stops {selectedStops.length > 0 && `(${selectedStops.length})`}</span>
-                            <ChevronDown className="w-4 h-4" />
-                        </button>
-                        {activeDropdown === 'stops' && (
-                            <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
-                                <div className="space-y-3">
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="checkbox" checked={selectedStops.includes('NON_STOP')} onChange={() => handleStopChange('NON_STOP')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">Non-stop</span>
-                                    </label>
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="checkbox" checked={selectedStops.includes('ONE_STOP')} onChange={() => handleStopChange('ONE_STOP')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">1 Stop</span>
-                                    </label>
-                                    <label className="flex items-center gap-3 cursor-pointer">
-                                        <input type="checkbox" checked={selectedStops.includes('TWO_PLUS_STOPS')} onChange={() => handleStopChange('TWO_PLUS_STOPS')} className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
-                                        <span className="text-gray-700 text-sm">2+ Stops</span>
-                                    </label>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Price Range Dropdown */}
-                    <div className="relative shrink-0">
-                        <button
-                            onClick={() => toggleDropdown('priceRange')}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${(minPrice > 0 || maxPrice < 100000) ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
-                        >
-                            <span>Price Range</span>
-                            <ChevronDown className="w-4 h-4" />
-                        </button>
-                        {activeDropdown === 'priceRange' && (
-                            <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50">
-                                <div className="space-y-4">
-                                    <div className="flex gap-3">
-                                        <div className="flex-1">
-                                            <label className="block text-xs text-gray-600 mb-1">Min (₹)</label>
-                                            <input type="number" value={minPrice} onChange={(e) => setMinPrice(Number(e.target.value))} className="w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <label className="block text-xs text-gray-600 mb-1">Max (₹)</label>
-                                            <input type="number" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm" />
-                                        </div>
-                                    </div>
-                                    <input type="range" min="0" max="100000" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full" />
-                                    <div className="flex justify-between text-[10px] text-gray-500">
-                                        <span>₹0</span><span>₹50k</span><span>₹100k+</span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Airlines Dropdown */}
-                    <div className="relative shrink-0">
-                        <button
-                            onClick={() => toggleDropdown('airlines')}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${selectedAirlines.length > 0 ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
-                        >
-                            <span>Airlines {selectedAirlines.length > 0 && `(${selectedAirlines.length})`}</span>
-                            <ChevronDown className="w-4 h-4" />
-                        </button>
-                        {activeDropdown === 'airlines' && (
-                            <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50 max-h-64 overflow-y-auto">
-                                <div className="space-y-2">
-                                    {availableAirlines.length === 0 ? (
-                                        <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
-                                    ) : (
-                                        availableAirlines.map((airlineData) => (
-                                            <label key={airlineData.airline} className="flex items-center justify-between cursor-pointer hover:bg-gray-50 px-2 py-1.5 rounded transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={selectedAirlines.includes(airlineData.airline)}
-                                                        onChange={() => handleAirlineChange(airlineData.airline)}
-                                                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                                                    />
-                                                    <span className="text-gray-700 text-sm">{airlineData.airline}</span>
-                                                </div>
-                                                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                                                    {airlineData.flights}
-                                                </span>
-                                            </label>
-                                        ))
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+        <div ref={filterBarRef} className="w-full md:w-72 lg:w-80 bg-white rounded-xl shadow-lg border border-gray-200 p-5 h-fit">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-gray-200">
+                <div className="flex items-center gap-2">
+                    <Sliders className="w-5 h-5 text-gray-700" />
+                    <h2 className="text-base font-semibold text-gray-900">Filters</h2>
                 </div>
+                {hasChanges && (
+                    <button
+                        onClick={resetAllFilters}
+                        disabled={isApplying}
+                        className="text-xs text-gray-500 hover:text-red-600 font-medium transition-colors flex items-center gap-1"
+                    >
+                        <X className="w-3 h-3" />
+                        Clear All
+                    </button>
+                )}
+            </div>
 
-                <div className="flex items-center gap-3 shrink-0 sm:ml-auto sm:border-l pl-0 sm:pl-4 border-gray-200 w-full sm:w-auto justify-end mt-2 sm:mt-0">
-                    {hasChanges && (
-                        <button
-                            onClick={resetAllFilters}
-                            disabled={isApplying}
-                            className="text-sm text-gray-500 hover:text-red-600 font-medium transition-colors"
-                        >
-                            Clear
-                        </button>
+            {/* Sort By */}
+            <div className="mt-4">
+                <label className="text-sm font-medium text-gray-700 block mb-2">Sort By</label>
+                <div className="relative">
+                    <button
+                        onClick={() => toggleDropdown('sortBy')}
+                        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                    >
+                        <span className={sortBy ? 'text-gray-900 font-medium' : 'text-gray-500'}>
+                            {sortBy ? sortBy.replace('_', ' ').toLowerCase() : 'Recommended'}
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                    </button>
+                    {activeDropdown === 'sortBy' && (
+                        <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-50">
+                            {['PRICE', 'STOPS_MINIMUM', 'DURATION_MINIMUM', 'ARRIVAL_EARLIEST', 'DEPARTURE_EARLIEST'].map((option) => (
+                                <button
+                                    key={option}
+                                    onClick={() => {
+                                        setSortBy(option);
+                                        setActiveDropdown(null);
+                                    }}
+                                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${sortBy === option ? 'text-blue-600 font-medium bg-blue-50' : 'text-gray-700'}`}
+                                >
+                                    {option.replace('_', ' ').toLowerCase()}
+                                </button>
+                            ))}
+                        </div>
                     )}
-
-                    {/* Print Data Button */}
-                    <button
-                        onClick={handlePrintData}
-                        disabled={isPrinting}
-                        className="bg-gray-600 text-white px-5 py-1.5 rounded-full hover:bg-gray-700 transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {isPrinting ? (
-                            <>
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                                Generating PDF...
-                            </>
-                        ) : (
-                            <>
-                                <Printer className="w-4 h-4" />
-                                Print Data
-                            </>
-                        )}
-                    </button>
-
-                    <button
-                        onClick={applyFilters}
-                        disabled={isApplying || !hasChanges}
-                        className="bg-blue-600 text-white px-5 py-1.5 rounded-full hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
-                    >
-                        {isApplying ? (
-                            <>
-                                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-2"></div>
-                                Applying...
-                            </>
-                        ) : 'Apply'}
-                    </button>
                 </div>
             </div>
-        </>
+
+            {/* Price Range */}
+            <div className="mt-4">
+                <label className="text-sm font-medium text-gray-700 block mb-2">Price</label>
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex-1">
+                        <input
+                            type="number"
+                            value={minPrice}
+                            onChange={(e) => setMinPrice(Number(e.target.value))}
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                            placeholder="Min"
+                        />
+                    </div>
+                    <span className="text-gray-400 text-sm">—</span>
+                    <div className="flex-1">
+                        <input
+                            type="number"
+                            value={maxPrice}
+                            onChange={(e) => setMaxPrice(Number(e.target.value))}
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                            placeholder="Max"
+                        />
+                    </div>
+                </div>
+                <div className="mt-3 px-1">
+                    <input
+                        type="range"
+                        min="0"
+                        max="200000"
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(Number(e.target.value))}
+                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>₹0</span>
+                        <span>₹100k</span>
+                        <span>₹200k+</span>
+                    </div>
+                </div>
+                <button
+                    onClick={() => {
+                        // Apply price range filter
+                    }}
+                    className="mt-3 w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                >
+                    Apply
+                </button>
+            </div>
+
+            {/* Popular Filters - Departure */}
+            <div className="mt-5">
+                <label className="text-sm font-medium text-gray-700 block mb-2">Popular Filters</label>
+
+                {/* Onward / Departure */}
+                <div className="mb-4">
+                    <div className="flex items-center gap-2 mb-2">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Onward</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {['Non Stop', '1 Stop', 'Departure: 12-18', 'Departure: 18-00'].map((filter) => (
+                            <button
+                                key={filter}
+                                className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 hover:bg-gray-100 hover:border-gray-300 transition-colors"
+                            >
+                                {filter}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Return */}
+                <div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Return</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {['Non Stop', '1 Stop', 'Departure: 12-18', 'Departure: 12-00'].map((filter) => (
+                            <button
+                                key={filter}
+                                className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 hover:bg-gray-100 hover:border-gray-300 transition-colors"
+                            >
+                                {filter}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Stops */}
+            <div className="mt-5">
+                <label className="text-sm font-medium text-gray-700 block mb-2">Stops</label>
+                <div className="flex flex-wrap gap-2">
+                    {['MAA-PNQ', 'PNQ-MAA', '0', '1', '2', '3+'].map((stop) => (
+                        <button
+                            key={stop}
+                            className={`px-3 py-1.5 border rounded-lg text-xs transition-colors ${selectedStops.includes(stop)
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                                }`}
+                            onClick={() => handleStopChange(stop)}
+                        >
+                            {stop}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Return Special */}
+            <div className="mt-5 pt-4 border-t border-gray-200">
+                <button className="w-full text-left text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
+                    Return Special →
+                </button>
+                <p className="text-xs text-gray-500 mt-1">Departure From Chennai</p>
+            </div>
+
+            {/* Airlines */}
+            <div className="mt-5">
+                <label className="text-sm font-medium text-gray-700 block mb-2">Airlines</label>
+                <div className="relative">
+                    <button
+                        onClick={() => toggleDropdown('airlines')}
+                        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                    >
+                        <span className={selectedAirlines.length > 0 ? 'text-gray-900 font-medium' : 'text-gray-500'}>
+                            {selectedAirlines.length > 0 ? `${selectedAirlines.length} selected` : 'Select airlines'}
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                    </button>
+                    {activeDropdown === 'airlines' && (
+                        <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 p-3 z-50 max-h-64 overflow-y-auto">
+                            <div className="space-y-2">
+                                {availableAirlines.length === 0 ? (
+                                    <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
+                                ) : (
+                                    availableAirlines.map((airlineData) => (
+                                        <label key={airlineData.airline} className="flex items-center justify-between cursor-pointer hover:bg-gray-50 px-2 py-1.5 rounded transition-colors">
+                                            <div className="flex items-center gap-3">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedAirlines.includes(airlineData.airline)}
+                                                    onChange={() => handleAirlineChange(airlineData.airline)}
+                                                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                                />
+                                                <span className="text-gray-700 text-sm">{airlineData.airline}</span>
+                                            </div>
+                                            <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                                                {airlineData.flights}
+                                            </span>
+                                        </label>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="mt-5 pt-4 border-t border-gray-200 space-y-2.5">
+                <button
+                    onClick={applyFilters}
+                    disabled={isApplying}
+                    className="w-full bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                >
+                    {isApplying ? (
+                        <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                            Applying...
+                        </>
+                    ) : 'Apply Filters'}
+                </button>
+
+                <button
+                    onClick={handlePrintData}
+                    disabled={isPrinting}
+                    className="w-full bg-gray-600 text-white px-4 py-2.5 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {isPrinting ? (
+                        <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            Generating PDF...
+                        </>
+                    ) : (
+                        <>
+                            <Printer className="w-4 h-4" />
+                            Print Data
+                        </>
+                    )}
+                </button>
+            </div>
+        </div>
     );
 }
