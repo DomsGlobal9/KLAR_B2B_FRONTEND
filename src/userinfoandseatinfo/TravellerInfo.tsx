@@ -231,7 +231,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   const extractFlightDetailsFromOnewayReview = (data: any) => {
     try {
-      const tripInfo = data?.mappedData?.TripInformation?.[0];
+      const tripInfo = data?.TripInformation?.[0] || data?.mappedData?.TripInformation?.[0];
       if (!tripInfo) {
         return null;
       }
@@ -247,7 +247,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       const departureTime = segmentInfo.DepartureTime;
       const arrivalTime = segmentInfo.ArrivalTime;
       const duration = segmentInfo.Duration;
-      const paxInfo = data?.mappedData?.searchQuery?.paxInfo;
+      const paxInfo = data?.searchQuery?.paxInfo || data?.mappedData?.searchQuery?.paxInfo;
       const ssrInfo = segmentInfo.ssrInfo || {};
       const baggageOptions = ssrInfo.BAGGAGE || [];
       const mealOptions = ssrInfo.MEAL || [];
@@ -255,6 +255,39 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       const totalPriceList = tripInfo?.TotalPriceList;
       const fareDetails = totalPriceList?.[0]?.FareDetails?.AdultFare;
       const baggage = fareDetails?.BaggageInfo || {};
+
+      const fareComponents = fareDetails?.FareComponents || {};
+      const additionalFareComponents = fareDetails?.AdditionalFareComponents?.TotalAdditionalFare || {};
+
+      const baseFare = fareComponents.BaseFare || 0;
+      const totalFare = fareComponents.TotalFare || 0;
+      const netFare = fareComponents.NetFare || 0;
+      const totalAdditionalFare = fareComponents.TotalAdditionalFare || 0;
+
+      const airlineGSTComponent = additionalFareComponents.AirlineGSTComponent || 0;
+      const fuelSurcharge = additionalFareComponents.FuelSurcharge || 0;
+      const otherTaxes = additionalFareComponents.OtherTaxes || 0;
+      const managementFee = additionalFareComponents.ManagementFee || 0;
+      const managementFeeTax = additionalFareComponents.ManagementFeeTax || 0;
+
+      const totalPriceInfo = data?.totalPriceInfo;
+      let totalFareFromPriceInfo = 0;
+      let baseFareFromPriceInfo = 0;
+      let additionalFareFromPriceInfo = 0;
+
+      if (totalPriceInfo?.totalFareDetail) {
+        const priceInfoFareComponents = totalPriceInfo.totalFareDetail.FareComponents || {};
+        baseFareFromPriceInfo = priceInfoFareComponents.BaseFare || 0;
+        totalFareFromPriceInfo = priceInfoFareComponents.TotalFare || 0;
+        additionalFareFromPriceInfo = priceInfoFareComponents.TotalAdditionalFare || 0;
+      }
+
+      const finalBaseFare = baseFare || baseFareFromPriceInfo;
+      const finalTotalFare = totalFare || totalFareFromPriceInfo;
+      const finalAdditionalFare = totalAdditionalFare || additionalFareFromPriceInfo;
+
+      const addOnsTotal = 0;
+      const totalAmount = finalTotalFare + addOnsTotal;
 
       const totalPassengers = (paxInfo?.AdultFare || 0) + (paxInfo?.ChildFare || 0) + (paxInfo?.INFANT || 0);
 
@@ -315,7 +348,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         childCount: paxInfo?.ChildFare || 0,
         infantCount: paxInfo?.INFANT || 0,
         baggageOptions: baggageOptions,
-        mealOptions: mealOptions
+        mealOptions: mealOptions,
+        priceDetails: {
+          baseFare: finalBaseFare,
+          airlineGSTComponent: airlineGSTComponent,
+          fuelSurcharge: fuelSurcharge,
+          otherTaxes: otherTaxes,
+          managementFee: managementFee,
+          managementFeeTax: managementFeeTax,
+          totalFare: finalTotalFare,
+          addOnsTotal: addOnsTotal,
+          totalAmount: totalAmount
+        }
       };
     } catch (error) {
       console.error('Error extracting flight details from onewayReviewData:', error);
@@ -748,7 +792,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         </h2>
 
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* LEFT SECTION - 70% */}
           <div className="w-full lg:w-[70%]">
             <TravellerInfoCard
               flightDetails={{
@@ -824,20 +867,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             </div>
           </div>
 
-          {/* RIGHT SECTION - 30% */}
           <div className="w-full lg:w-[30%] flex flex-col gap-4">
             <PriceInfoCard
               priceDetails={{
-                baseFare: 10284.72,
-                seatMealExtra: 0,
-                insurance: 0,
-                taxesFees: 1503,
-                markup: 0,
-                commission: 210.67,
-                commissionTDS: 4.21,
-                additionalMarkup: 0,
-                additionalDiscount: 0,
-                totalAmount: 11787.72
+                baseFare: onewayFlightDetails?.priceDetails?.baseFare || 0,
+                airlineGSTComponent: onewayFlightDetails?.priceDetails?.airlineGSTComponent || 0,
+                fuelSurcharge: onewayFlightDetails?.priceDetails?.fuelSurcharge || 0,
+                otherTaxes: onewayFlightDetails?.priceDetails?.otherTaxes || 0,
+                managementFee: onewayFlightDetails?.priceDetails?.managementFee || 0,
+                managementFeeTax: onewayFlightDetails?.priceDetails?.managementFeeTax || 0,
+                totalFare: onewayFlightDetails?.priceDetails?.totalFare || 0,
+                addOnsTotal: onewayFlightDetails?.priceDetails?.addOnsTotal || 0,
+                totalAmount: onewayFlightDetails?.priceDetails?.totalAmount || 0
               }}
             />
 

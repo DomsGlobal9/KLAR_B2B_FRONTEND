@@ -22,6 +22,7 @@ export const ROUTES = {
   // Booking routes
   TRAVELLER_INFO: '/booking/traveller-info',
   SEAT_SELECTION: '/booking/seat-selection',
+  BEFORE_BOOKING:'/before/booking',
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
   WALLET: '/b2b/wallet',

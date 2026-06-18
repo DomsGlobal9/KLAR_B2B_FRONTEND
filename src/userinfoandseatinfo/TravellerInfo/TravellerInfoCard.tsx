@@ -66,7 +66,7 @@ export default function TravellerInfoCard({
   const badge = getBadgeConfig(refundableType);
 
   return (
-    <div className="bg-white rounded-lg shadow-lg overflow-hidden max-w-4xl mx-auto border border-gray-200">
+    <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200 w-full">
       <div className="p-5">
         <div
           className="p-3 text-black -mx-5 -mt-5 mb-4"
