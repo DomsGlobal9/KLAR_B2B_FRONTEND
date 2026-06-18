@@ -64,6 +64,7 @@ const HotelSearchPage = () => {
     amenities: [],
     searchText: '',
     showOnlyAltDeals: false,
+    providers: [],
   });
 
 
@@ -269,6 +270,7 @@ const HotelSearchPage = () => {
         countryCode: 'IN',
         currency: searchParams.Currency || 'INR',
         pageNo: page,
+        providers: activeFilters.providers && activeFilters.providers.length > 0 ? activeFilters.providers : undefined,
       };
 
       const startTime = Date.now();
@@ -331,6 +333,7 @@ const HotelSearchPage = () => {
           amenities: [],
           searchText: '',
           showOnlyAltDeals: false,
+          providers: [],
         });
       }
     } catch (error) {
@@ -405,6 +408,8 @@ const HotelSearchPage = () => {
     });
   };
 
+
+
   // ── Client-side filtering ────────────────────────────────────────────────────
   const hotelsWithMarkup = useMemo(() => {
     console.log(`[DEBUG] allHotels: ${allHotels.length}, markup applied.`);
@@ -470,6 +475,11 @@ const HotelSearchPage = () => {
       // 7. Alternative Deals (mapped from both providers)
       if (activeFilters.showOnlyAltDeals) {
         if (!hotel.altDeal) return false;
+      }
+
+      // 8. Providers/Sources
+      if (activeFilters.providers && activeFilters.providers.length > 0) {
+        if (!hotel.source || !activeFilters.providers.includes(hotel.source)) return false;
       }
 
       return true;

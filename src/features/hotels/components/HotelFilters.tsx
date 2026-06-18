@@ -12,6 +12,7 @@ export interface FilterState {
   amenities: string[];
   searchText: string;
   showOnlyAltDeals: boolean;
+  providers: string[];
 }
 
 interface HotelFiltersProps {
@@ -139,7 +140,19 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [selectedMealPlans, setSelectedMealPlans] = useState<string[]>([]);
+  const [selectedProviders, setSelectedProviders] = useState<string[]>([]);
   const [isMapOpen, setIsMapOpen] = useState(false);
+
+  // Dynamic Provider counts
+  const providerCounts = useMemo(() => {
+    const counts: Record<string, number> = { TJ: 0, RG: 0 };
+    hotels.forEach(h => {
+      if (h.source) {
+        counts[h.source] = (counts[h.source] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [hotels]);
 
   // Dynamic Star Rating counts and list
   const starRatingCounts = useMemo(() => {
@@ -238,6 +251,9 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
 
     // Meal plans sync
     setSelectedMealPlans(activeFilters.mealTypes || []);
+
+    // Providers sync
+    setSelectedProviders(activeFilters.providers || []);
   }, [activeFilters]);
 
   const toggle = (list: string[], item: string) =>
@@ -249,12 +265,14 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     categories?: string[];
     amenities?: string[];
     mealPlans?: string[];
+    providers?: string[];
   }) => {
     const prices = updates.prices ?? selectedPrices;
     const starRatings = updates.stars ?? selectedStars;
     const categories = updates.categories ?? selectedCategories;
     const amenitiesList = updates.amenities ?? selectedAmenities;
     const mealPlans = updates.mealPlans ?? selectedMealPlans;
+    const providers = updates.providers ?? selectedProviders;
 
     // 1. Calculate price range
     let minPriceVal = 0;
@@ -296,6 +314,7 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
       amenities,
       searchText: activeFilters?.searchText || '',
       showOnlyAltDeals: !!activeFilters?.showOnlyAltDeals,
+      providers,
     };
 
     onFilterChange?.(nextFilters);
@@ -341,12 +360,21 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     });
   };
 
+  const handleProviderToggle = (id: string) => {
+    setSelectedProviders(prev => {
+      const next = toggle(prev, id);
+      applyChanges({ providers: next });
+      return next;
+    });
+  };
+
   const handleClearAll = () => {
     setSelectedPrices([]);
     setSelectedStars([]);
     setSelectedCategories([]);
     setSelectedAmenities([]);
     setSelectedMealPlans([]);
+    setSelectedProviders([]);
 
     const cleared: FilterState = {
       starRatings: [],
@@ -356,6 +384,7 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
       amenities: [],
       searchText: '',
       showOnlyAltDeals: false,
+      providers: [],
     };
     onFilterChange?.(cleared);
   };
@@ -435,6 +464,27 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
               </label>
             ))
           )}
+        </div>
+      </div>
+
+      {/* Hotel Providers Card */}
+      <div className="w-[280px] h-[140px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
+        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Hotel Providers</h4>
+        <div className="flex flex-col gap-2.5">
+          {[
+            { id: 'TJ', label: 'TripJack' },
+            { id: 'RG', label: 'RateGain' },
+          ].map(opt => (
+            <label key={opt.id} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <input
+                type="checkbox"
+                checked={selectedProviders.includes(opt.id)}
+                onChange={() => handleProviderToggle(opt.id)}
+                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+              />
+              <span>{opt.label} <span className="text-gray-400 font-normal ml-1">({providerCounts[opt.id] || 0})</span></span>
+            </label>
+          ))}
         </div>
       </div>
 

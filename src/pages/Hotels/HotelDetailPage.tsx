@@ -40,6 +40,7 @@ import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { config } from '@/config/env.config';
+import { SimilarHotels } from '@/features/hotels/components/SimilarHotels';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '../../features/bookings/types/booking.types';
@@ -1563,12 +1564,13 @@ const HotelDetailPage: React.FC = () => {
     setAllTjOptions([]);
     setRoomProducts([]);
 
-    if (location.state?.hotel) {
+    const isTJ = id?.startsWith('TJ:') || /^\d+$/.test(id || '');
+    const isRG = id?.startsWith('RG:');
+    const normalizedId = isTJ && !id?.startsWith('TJ:') ? `TJ:${id}` : id;
+
+    if (location.state?.hotel && (location.state.hotel.id === id || location.state.hotel.id === normalizedId)) {
       setHotelData(location.state.hotel);
     } else if (id) {
-      const isTJ = id.startsWith('TJ:') || /^\d+$/.test(id);
-      const isRG = id.startsWith('RG:');
-      const normalizedId = isTJ && !id.startsWith('TJ:') ? `TJ:${id}` : id;
       const propertyCode = isTJ ? normalizedId.replace('TJ:', '') : isRG ? id.replace('RG:', '') : id;
 
       setHotelData((prev: any) => {
@@ -2945,6 +2947,20 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Similar Properties Section */}
+          {hotelData && (
+            <SimilarHotels
+              destinationCode={searchParams?.destinationCode || hotelData?.destinationCode}
+              city={searchParams?.location || hotelData?.city || hotelData?.address}
+              checkIn={searchParams?.checkIn}
+              checkOut={searchParams?.checkOut}
+              rooms={searchParams?.rooms}
+              currentHotelId={hotelData?.id}
+              currentStarRating={hotelData?.starRating || hotelData?.rating || 0}
+              currentPrice={hotelData?.minPrice || hotelData?.price || 0}
+            />
+          )}
         </div>
       </main>
 

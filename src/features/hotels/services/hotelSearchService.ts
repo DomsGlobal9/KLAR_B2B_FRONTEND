@@ -133,6 +133,7 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       countryCode: params.countryCode || 'IN',
       currency: params.currency || 'INR',
       pageNo: params.pageNo || 1,
+      providers: params.providers,
       rooms: params.rooms.map((room: any) => ({
         adults: room.Adults || room.adults || 2,
         children: room.Children || room.children || 0,

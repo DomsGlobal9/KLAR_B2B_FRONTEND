@@ -30,6 +30,7 @@ export interface HotelSearchParams {
   countryCode?: string;
   currency?: string;
   pageNo?: number;
+  providers?: string[];
 }
 
 
