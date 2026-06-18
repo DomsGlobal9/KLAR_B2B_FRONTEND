@@ -559,3 +559,20 @@ export const searchMultiCityFlightsPrint = async (
     throw error;
   }
 };
+
+
+/**
+ * Download flight voucher PDF
+ * GET /api/flight/voucher/:bookingId/download
+ */
+export const downloadFlightVoucher = async (bookingId: string) => {
+  try {
+    const response = await apiClient.get(`/voucher/${bookingId}/download`, {
+      responseType: 'blob' // Important: to handle binary PDF data
+    });
+    return response;
+  } catch (error: any) {
+    console.error("Voucher download failed:", error?.response || error);
+    throw error;
+  }
+};
