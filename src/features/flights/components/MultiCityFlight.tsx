@@ -1151,7 +1151,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         </div>
       </div>
 
-      {showFareOptionsModal && modalFlight && !isInternationalFlight && (
+      {/* {showFareOptionsModal && modalFlight && !isInternationalFlight && (
         <FareOptionsModal
           modalFlight={modalFlight as any}
           title={`Select Fare for Segment ${currentSegment + 1}`}
@@ -1163,7 +1163,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             handleNextFlight();
           }}
         />
-      )}
+      )} */}
 
       {showFlightDetailsModal && modalFlight && (
         <React.Suspense fallback={null}>
