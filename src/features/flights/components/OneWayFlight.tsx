@@ -1,11 +1,12 @@
+// OneWayFlight.tsx - Updated version
+
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { Home, ChevronRight, Plane } from 'lucide-react';
 
 import CommonSearchBar from './Common/CommonSearchBar';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
 import OneWayFlightDetailsModal from './OneWayFlights/OneWayFlightDetailsModal';
 import FareOptionsModal from './modals/FareOptionsModal';
-import DateSelector from './Common/DateSelector';
 import { FlightData, SearchParams } from '../types/types.oneWayFlight';
 import { useToast } from '../components/useToast';
 import ToastContainer from '../components/ToastContainer';
@@ -13,6 +14,16 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
 import { searchOneWayFlights } from '@/api/flightService.api';
 import SessionStorageService from '../utils/sessionStorage.service';
+
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../../@/components/ui/breadcrumb";
+import FareRulesPage from '../../flights/components/OneWayFlights/FareRuleDetails';
 
 interface OneWayFlightProps {
   onBack?: () => void;
@@ -23,30 +34,15 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [sortBy, setSortBy] = useState('cheapest');
-  const [earliestSort, setEarliestSort] = useState('departure');
   const [searchMetadata, setSearchMetadata] = useState({
     searchParams: null,
     searchType: '',
     totalFlights: 0,
     routeCount: 0,
+    airlineStats: []
   });
-  const [filters, setFilters] = useState({
-    refundable: false,
-    nonRefundable: false,
-    holdAvailable: false,
-    nonStop: false,
-    oneStop: false,
-    twoPlus: false,
-    priceMin: 0,
-    priceMax: 100000,
-    arrivalBefore6: false,
-    arrival6to12: false,
-    arrivalAfter6: false,
-    arrival12to6: false,
-    airIndia: false,
-    indigo: false,
-    indigoAlt: false,
-  });
+
+
   const [flights, setFlights] = useState<FlightData[]>([]);
   const [filteredFlights, setFilteredFlights] = useState<FlightData[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -70,9 +66,15 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const { toasts, removeToast, error, warning } = useToast();
 
-  // State for filter sidebar
+  const [showFareRulesPopup, setShowFareRulesPopup] = useState(false);
+  const [fareRulesData, setFareRulesData] = useState<any>(null);
+
+
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
+
+  // Ref for the main content container to handle scrolling
+  const mainContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialFetchDone.current) return;
@@ -91,16 +93,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       initialFetchDone.current = true;
     }
   }, []);
-
-  // Commented out filter toast notification
-  // useEffect(() => {
-  //   if (flights.length > 0 && filteredFlights.length === 0 && !isFetching && !isFilterLoading) {
-  //     warning(
-  //       'No flights match your current filters. Try adjusting your search criteria.',
-  //       'No Matching Flights'
-  //     );
-  //   }
-  // }, [filteredFlights.length, flights.length, isFetching, isFilterLoading]);
 
   /**
    * Fetch flight from API
@@ -201,6 +193,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           searchType: response.data.searchType,
           totalFlights: response.data.totalCount || flightsData.length,
           routeCount: response.data.routeCount || 1,
+          airlineStats: response.data.airlineStats || []
         });
       } else {
         // API returned success = false
@@ -324,6 +317,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     });
 
     setSelectedDate(firstRoute.travelDate);
+
+    // Scroll to top of results when searching
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     await fetchFlights(transformedPayload, false, null);
   };
 
@@ -353,10 +352,66 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setHasMore(false);
     setIsFilterApplied(true);
 
+    // Scroll to top when filters are applied
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     if (flightsData.length === 0) {
       warning('No flights match your selected filters. Please try different criteria.', 'No Results');
     }
   };
+
+  const handleViewFareRules = (flight: FlightData, fare: any) => {
+    // Prepare data for FareRulesPage
+    const fareData = {
+      fareRuleData: fare?.fareRuleData || flight?.fareRuleData || {
+        fareRule: {
+          'ROUTE1': {
+            tfr: {
+              CANCELLATION: [{ st: '0', et: '24', amount: 500, additionalFee: 0, policyInfo: 'Cancel up to 24 hours before departure' }],
+              DATECHANGE: [{ st: '0', et: '48', amount: 300, additionalFee: 0, policyInfo: 'Change date up to 48 hours before departure' }],
+              NO_SHOW: [{ policyInfo: 'No show penalty applies - 100% of fare' }],
+              SEAT_CHARGEABLE: [{ policyInfo: 'Seat selection available for a fee' }]
+            }
+          }
+        }
+      },
+      flightDetails: {
+        flightNumber: flight?.flightNumber || 'N/A',
+        airline: flight?.airline || 'N/A',
+        origin: flight?.origin || searchParams?.from || 'N/A',
+        destination: flight?.destination || searchParams?.to || 'N/A',
+        departureTime: flight?.departureTime || 'N/A',
+        arrivalTime: flight?.arrivalTime || 'N/A'
+      },
+      selectedFare: fare || {
+        FareIdentifierType: 'Economy',
+        FareDetails: {
+          AdultFare: {
+            RefundableType: 1,
+            CabinClass: 'Economy',
+            BaggageInfo: {
+              ClassCode: '15 KG',
+              CheckInBaggage: '25 KG'
+            }
+          }
+        },
+        priceSummary: {
+          AdultFare: {
+            total: flight?.price || 5000,
+            baseFare: flight?.basePrice || 4500,
+            tax: flight?.tax || 500
+          }
+        }
+      },
+      fareId: fare?.id || flight?.id || 'FARE-123'
+    };
+
+    setFareRulesData(fareData);
+    setShowFareRulesPopup(true);
+  };
+
 
   const loadMoreFlights = async () => {
     if (!hasMore || isLoadingMore || !nextCursor) {
@@ -452,19 +507,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pt-5">
       {/* Header & Common Search Bar */}
       <div className="mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 text-white mb-2">
-            <button
-              onClick={onBack}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
-            >
-              <ArrowLeft className="w-6 h-6 text-black" />
-            </button>
-            <h1 className="text-2xl font-bold text-black">Search Results</h1>
-          </div>
           <CommonSearchBar
             onSearch={handleSearch}
             isLoading={isFetching}
@@ -474,7 +520,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               to: searchParams?.to || '',
               departureDate: searchParams?.departureDate || '',
               cabinClass: searchParams?.class || '',
-              paxInfo: {  // Add this
+              paxInfo: {
                 ADULT: searchParams?.travelerDetails?.adults ||
                   JSON.parse(sessionStorage.getItem('flightSearchParams') || '{}')?.travelerDetails?.adults || 1,
                 CHILD: searchParams?.travelerDetails?.children ||
@@ -484,42 +530,66 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               },
             }}
           />
+
+          {/* Breadcrumbs under search box */}
+          <div className="mt-3">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="/">
+                    <Home className="h-4 w-4" />
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator>
+                  <ChevronRight className="h-4 w-4" />
+                </BreadcrumbSeparator>
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="flex items-center gap-1">
+                    <Plane className="h-4 w-4" />
+                    Oneway Flight
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
         </div>
       </div>
 
-      {/* Date Selector */}
-      {/* <DateSelector
-        dates={getDatesWithPrices()}
-        selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
-      /> */}
+      {/* Main Content - Side by Side Layout */}
+      <div
+        ref={mainContentRef}
+        className="max-w-7xl mx-auto px-4 py-6"
+      >
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Sidebar - Fixed width on large screens */}
+          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
+            {lastSearchPayload && (
+              // Changed from sticky to relative positioning to work with page scroll
+              <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
+                <FlightFilterSidebar
+                  searchQuery={lastSearchPayload}
+                  onFilterChange={handleFilteredFlights}
+                  onLoadingChange={setIsFilterLoading}
+                  onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                  flightType="oneway"
+                  availableAirlines={searchMetadata.airlineStats || []}
+                />
+              </div>
+            )}
+          </div>
 
-      {/* Main Content - Fixed scrolling issue */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex flex-col gap-6">
-
-          {/* Top Filter Bar - Sticky */}
-          {lastSearchPayload && (
-            <div className="w-full sticky top-24 z-30">
-              <FlightFilterSidebar
-                searchQuery={lastSearchPayload}
-                onFilterChange={handleFilteredFlights}
-                onLoadingChange={setIsFilterLoading}
-                onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-                flightType="oneway"
-              />
-            </div>
-          )}
-
-          {/* Flight Results */}
-          <div className="w-full min-w-0">
+          {/* Flight Results - Takes remaining width */}
+          <div className="flex-1 min-w-0">
             {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
               <div className="w-full flex flex-col">
-                <OneWayFlightList flights={filteredFlights} />
+                <OneWayFlightList
+                  flights={filteredFlights}
+                  onViewFareRules={handleViewFareRules}
+                />
 
                 {/* Load More Button for Cursor-based Pagination */}
                 {!isFetching && !isFilterApplied && filteredFlights.length > 0 && (
@@ -573,6 +643,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           }}
           setShowFareOptionsModal={setShowFareOptionsModal}
           onBookNow={onBookNow ?? (() => { })}
+        />
+      )}
+
+      {showFareRulesPopup && fareRulesData && (
+        <FareRulesPage
+          isOpen={showFareRulesPopup}
+          onClose={() => setShowFareRulesPopup(false)}
         />
       )}
 

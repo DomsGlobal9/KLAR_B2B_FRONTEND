@@ -45,7 +45,7 @@ export default function EmergencyContactForm({
                             type="text"
                             value={emergencyContact.name}
                             onChange={(e) => updateEmergencyField('name', e.target.value)}
-                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['emergency_name'] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_name'] ? 'border-red-500' : 'border-gray-300'
                                 }`}
                             placeholder="Emergency contact name"
                         />
@@ -74,7 +74,7 @@ export default function EmergencyContactForm({
                                     });
                                 }
                             }}
-                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-gray-300'
                                 }`}
                             placeholder="Emergency contact email"
                         />
@@ -103,7 +103,7 @@ export default function EmergencyContactForm({
                                     });
                                 }
                             }}
-                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-gray-300'
+                            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-gray-300'
                                 }`}
                             placeholder="Emergency contact number"
                             maxLength={10}

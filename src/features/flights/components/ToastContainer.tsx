@@ -3,7 +3,7 @@ import Toast, { ToastMessage } from './Toast';
 
 interface ToastContainerProps {
   toasts: ToastMessage[];
-  onClose: (id: string) => void;
+  onClose?: (id: string) => void;
   onRemove?: (id: string) => void;
   position?: 'top-right' | 'top-left' | 'top-center' | 'bottom-right' | 'bottom-left' | 'bottom-center';
 }
