@@ -38,14 +38,7 @@ export default function PriceCard({
 
       {/* Commission Breakdown */}
       <div className="space-y-2">
-        {/* <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-600">Base commission</span>
-          <span className="text-sm font-medium text-gray-800">{formatCurrency(baseCommission)}</span>
-        </div>
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-600">Incentive bonus</span>
-          <span className="text-sm font-medium text-green-600">{formatCurrency(incentiveBonus)}</span>
-        </div> */}
+
       </div>
     </div>
   );

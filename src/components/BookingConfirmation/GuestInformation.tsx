@@ -56,12 +56,12 @@ export default function GuestInformation({ guest, additionalGuests = [] }: Guest
                 <Phone className="w-4 h-4 text-gray-400 flex-shrink-0" />
                 <span className="text-gray-600">{guestItem.phone}</span>
               </div>
-              {guestItem.employeeId && (
+              {/* {guestItem.employeeId && (
                 <div className="flex items-center gap-2">
                   <Badge className="w-4 h-4 text-gray-400 flex-shrink-0" />
                   <span className="text-gray-600">Employee ID: {guestItem.employeeId}</span>
                 </div>
-              )}
+              )} */}
             </div>
           </div>
         ))}
