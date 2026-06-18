@@ -41,6 +41,16 @@ interface HotelCardProps {
   showSourceBadge?: boolean;  // B2B = true (default), B2C = false
 }
 
+const getReviewLabel = (score: string | number): string => {
+  const s = typeof score === 'string' ? parseFloat(score) : score;
+  if (isNaN(s) || s <= 0) return '';
+  if (s >= 9) return 'Excellent';
+  if (s >= 8) return 'Very Good';
+  if (s >= 7) return 'Good';
+  if (s >= 6) return 'Pleasant';
+  return 'Fair';
+};
+
 const HotelCard: React.FC<HotelCardProps> = ({
   id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
   price, basePrice, taxAmount = 0, taxesIncluded,
@@ -51,6 +61,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   showSourceBadge = true, // default true for B2B
 }) => {
   const navigate = useNavigate();
+  const hasReviews = reviews > 0 || (reviewScore && reviewScore !== '0.0' && reviewScore !== '0');
 
   // Calculate nights from session storage search params
   const searchParams = React.useMemo(() => {
@@ -192,6 +203,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
     }
   });
 
+  const tagsToDisplay = offerTags.length > 0 ? offerTags : (amenities || []);
+
   const discountAmount = originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : null;
@@ -201,12 +214,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
   return (
     <div
       onClick={handleClick}
-      className="group bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl hover:border-blue-200 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col md:flex-row w-full mb-4"
-      style={{ minHeight: '220px' }}
+      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:block w-full max-w-[926px] mb-4 relative md:h-[250px] mx-auto overflow-hidden"
     >
-      {/* ── Image ── */}
+      {/* ── Image container (absolute on desktop) ── */}
       <div
-        className="relative md:w-[280px] w-full aspect-[4/3] md:aspect-auto md:min-h-full flex-shrink-0 group/carousel bg-gray-50 overflow-hidden"
+        className="relative w-full aspect-[4/3] md:aspect-auto md:absolute md:top-[15px] md:left-[12.66px] md:w-[268.94px] md:h-[225px] overflow-hidden rounded-t-[16px] md:rounded-[8px] bg-gray-50 flex-shrink-0 group/carousel"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -258,214 +270,167 @@ const HotelCard: React.FC<HotelCardProps> = ({
               <svg className="w-12 h-12 mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
               </svg>
-              <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest"></span>
             </div>
           </div>
         )}
 
         {/* Discount Badge */}
         {displayDiscount && (
-          <div className="absolute top-3 left-3 bg-red-500 text-white text-[13px] font-black px-2.5 py-1 rounded-lg shadow-md">
+          <div className="absolute top-3 left-3 bg-red-500 text-white text-[13px] font-black px-2.5 py-1 rounded-lg shadow-md z-20">
             {displayDiscount.includes('%') ? displayDiscount : `${displayDiscount}% OFF`}
           </div>
         )}
 
-        {/* Source Badge on image removed as it's now next to the name */}
-
         {/* Allotment Warning */}
         {allotment && allotment > 0 && allotment <= 3 && (
-          <div className="absolute bottom-3 left-3 bg-amber-500 text-white text-[11px] font-bold px-2 py-1 rounded-md flex items-center gap-1">
+          <div className="absolute bottom-3 left-3 bg-amber-500 text-white text-[11px] font-bold px-2 py-1 rounded-md flex items-center gap-1 z-20">
             <AlertTriangle size={11} />
             Only {allotment} left!
           </div>
         )}
       </div>
 
-      {/* ── Main Content ── */}
-      <div className="flex-1 flex flex-row p-3 md:p-5 gap-3 md:gap-4">
-
-        {/* ── Left: Info ── */}
-        <div className="flex-1 flex flex-col gap-1.5 md:gap-2 min-w-0">
-
-          {/* Star Rating */}
-          {rating > 0 && (
-            <div className="flex items-center gap-0.5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  size={13}
-                  className={i < Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'fill-gray-200 text-gray-200'}
-                />
-              ))}
-              <span className="text-gray-400 text-[12px] ml-1"></span>
-            </div>
-          )}
-
-          <h3 className="text-[15px] md:text-[18px] font-extrabold text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 flex-wrap">
-            {name}
-            {/* Source badge: only shown in B2B (showSourceBadge=true). Hidden in B2C. */}
-            {showSourceBadge && source && (
-              <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm ${
-                source === 'RG' 
-                  ? 'bg-orange-50 text-orange-600 border-orange-100' 
-                  : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-              }`}>
-                {source === 'RG' ? 'RateGain' : 'TripJack'}
-              </span>
-            )}
-          </h3>
-
-          {/* Location */}
-          <div className="flex items-start gap-1.5 text-gray-500 text-[11px] md:text-[13px] leading-snug">
-            <MapPin size={11} className="flex-shrink-0 md:w-[13px] md:h-[13px]" />
-            <span className="line-clamp-1">
-              {address?.split(',')[0] || city || ''}
-              {city ? `, ${city}` : ''}
-              {distance ? ` · ${distance}` : ''}
+      {/* ── Content container (mobile normal flow, desktop contents placeholder) ── */}
+      <div className="flex-1 flex flex-col p-4 md:p-0 md:contents">
+        
+        {/* Hotel Name (Inter 700, 19.5px) */}
+        <h3 className="text-[17px] md:absolute md:top-[15px] md:left-[297.42px] md:w-[350px] md:h-[29px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 md:text-[19.5px] truncate">
+          {name}
+          {showSourceBadge && source && (
+            <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${
+              source === 'RG' 
+                ? 'bg-orange-50 text-orange-600 border-orange-100' 
+                : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+            }`}>
+              {source === 'RG' ? 'RG' : 'TJ'}
             </span>
-          </div>
-
-          {/* Check-in / out times */}
-          {(checkInTime || checkOutTime) && (
-            <div className="flex flex-col lg:flex-row lg:items-center gap-1 md:gap-3 text-[10px] md:text-[12px] text-gray-500">
-              {checkInTime && <span className="flex items-center gap-1"><Clock size={10} /> In: <strong className="text-gray-700">{checkInTime}</strong></span>}
-              {checkOutTime && <span className="flex items-center gap-1"><Clock size={10} /> Out: <strong className="text-gray-700">{checkOutTime}</strong></span>}
-            </div>
           )}
+        </h3>
 
-          {/* Offer Tags */}
-          {offerTags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-1">
-              {offerTags.map((tag, i) => (
-                <span key={i} className="flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-semibold px-2 py-0.5 rounded-full">
-                  <Tag size={9} />
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Cancellation Policy / Availability */}
-          <div className="mt-auto flex flex-wrap items-center gap-2">
-            {cancellationPolicy ? (
-              <div className={`flex items-center gap-1.5 text-[10px] md:text-[12px] font-semibold ${isNonRefundable ? 'text-red-600' : 'text-emerald-600'}`}>
-                <ShieldCheck size={11} className="flex-shrink-0 md:w-[13px] md:h-[13px]" />
-                <span>{cancellationPolicy}</span>
-              </div>
-            ) : isRefundable !== undefined ? (
-              <div className={`flex items-center gap-1.5 text-[10px] md:text-[12px] font-semibold px-2 py-0.5 rounded-full ${isRefundable ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
-                <ShieldCheck size={11} className="flex-shrink-0" />
-                <span>{isRefundable ? 'Free Cancellation' : 'Non-Refundable'}</span>
-              </div>
-            ) : null}
+        {/* Star Rating (Red stars) */}
+        {rating > 0 && (
+          <div className="flex items-center gap-0.5 mt-1 md:mt-0 md:absolute md:top-[50px] md:left-[297.42px] md:w-[62px] md:h-[14px]">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <svg
+                key={i}
+                className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-red-500 fill-current' : 'text-gray-200 fill-current'}`}
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 .587l3.668 7.431 8.2 1.191-5.934 5.787 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.209l8.2-1.191L12 .587z" />
+              </svg>
+            ))}
           </div>
+        )}
 
+        {/* Address (Font 12.4px regular) */}
+        <div className="flex items-center gap-1.5 text-gray-500 text-[11px] md:text-[12.4px] mt-1 md:mt-0 md:absolute md:top-[74px] md:left-[297.42px] md:w-[350px] md:h-[19px] leading-tight">
+          <MapPin size={11} className="text-[#1e1e6e] flex-shrink-0" />
+          <span className="truncate text-slate-600 font-normal">
+            {address?.split(',')[0] || city || ''}
+            {city ? `, ${city}` : ''}
+            {distance ? ` · ${distance}` : ''}
+          </span>
         </div>
 
-        {/* ── Right: Price & Review ── */}
-        <div className="flex flex-col items-end justify-between w-[125px] md:w-[200px] flex-shrink-0 md:border-l md:border-gray-100 md:pl-4 gap-2 md:gap-3">
-
-          {/* Review Score */}
-          {reviewScore && Number(reviewScore) > 0 ? (
-            <div className="flex items-center gap-2 w-full justify-end">
-              <div className="text-right">
-                {reviewLabel && <div className="text-gray-800 font-bold text-[14px] leading-none">{reviewLabel}</div>}
-                <div className="text-gray-400 text-[12px] mt-0.5">{reviews.toLocaleString()} reviews</div>
-              </div>
-              <div
-                className="text-white font-black text-[15px] w-[38px] h-[38px] flex items-center justify-center rounded-lg flex-shrink-0"
-                style={{ background: Number(reviewScore) >= 8 ? '#1b5e20' : Number(reviewScore) >= 6 ? '#e65100' : '#c62828' }}
-              >
-                {reviewScore}
-              </div>
-            </div>
-          ) : (
-            <div />
-          )}
-
-          {/* Price Block */}
-          <div className="flex flex-col items-end gap-1 mt-auto">
-
-            {/* Savings callout */}
-            {originalPrice && originalPrice > price && (
-              <div className="text-emerald-600 text-[12px] font-bold bg-emerald-50 rounded-md px-2 py-0.5">
-                Save ₹{(originalPrice - price).toLocaleString()}
-              </div>
+        {/* Amenities / Meal Plans badges (Font 10.3px bold) */}
+        {tagsToDisplay.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2 md:mt-0 md:absolute md:top-[104px] md:left-[298.06px] md:w-[350px] md:h-[25px]">
+            {tagsToDisplay.slice(0, 3).map((tag, i) => (
+              <span key={i} className="bg-white border border-gray-200 text-gray-700 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">
+                {tag}
+              </span>
+            ))}
+            {tagsToDisplay.length > 3 && (
+              <span className="bg-white border border-gray-200 text-gray-500 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">
+                +{tagsToDisplay.length - 3}
+              </span>
             )}
+          </div>
+        )}
 
-            {/* Striking original price */}
+
+
+        {/* Facilities Bottom Bar */}
+        <div className="mt-3 md:mt-0 md:absolute md:top-[176px] md:left-[298.06px] md:w-[365.7px] md:h-[33.39px] flex items-center justify-between border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
+          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] pr-[19.42px] px-1 h-[11px] leading-none">
+            <span>📋</span>
+            <span className="truncate">Flexible Booking</span>
+          </div>
+          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] pr-[19.42px] px-1 h-[11px] leading-none">
+            <span>📶</span>
+            <span className="truncate">Free Wi-Fi</span>
+          </div>
+          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 px-1 h-[11px] leading-none">
+            <span>💳</span>
+            <span className="truncate">Secure Payments</span>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Right Column Container */}
+      <div className="hidden md:block absolute top-0 bottom-0 right-0 w-[168px] h-[250px] border-l border-[#1A1F4D66]" />
+
+      {/* Right Column Content */}
+      <div className="p-4 md:p-0 md:contents">
+        
+        {/* Review rating box */}
+        {hasReviews && (
+          <div className="flex items-center gap-2 justify-end mt-3 md:mt-0 md:absolute md:top-[15px] md:right-[24.4px] text-right">
+            <div>
+              <div className="text-gray-900 font-extrabold text-[14px] leading-tight">{reviewLabel || getReviewLabel(reviewScore)}</div>
+              {reviews > 0 && <div className="text-gray-400 text-[11px] mt-0.5">{reviews.toLocaleString()} reviews</div>}
+            </div>
+            <div className="border border-[#1e1e6e] text-[#1e1e6e] font-bold text-[15px] w-[38px] h-[38px] flex items-center justify-center rounded-lg bg-blue-50/20 flex-shrink-0">
+              {reviewScore}
+            </div>
+          </div>
+        )}
+
+        {/* Pricing Block */}
+        <div className="flex flex-col items-end mt-4 md:mt-0 md:absolute md:top-[86px] md:right-[24.4px] md:w-[124.7px] text-right">
+          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
+          
+          <div className="flex items-baseline gap-1 justify-end flex-wrap">
             {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
-              <span className="text-gray-400 text-[14px] line-through font-medium">
+              <span className="text-gray-400 text-[12px] line-through font-medium mr-1">
                 ₹{perNightOriginalPrice.toLocaleString()}
               </span>
             )}
-
-            {/* ── Main Price (MMT-style) ───────────────────────────── */}
-            {perNightBasePrice > 0 ? (
-              <>
-                {/* Base price per night — prominent */}
-                <div className="flex items-baseline gap-0.5 md:gap-1">
-                  <span className="text-[18px] md:text-[28px] font-black text-gray-900 leading-none">
-                    ₹{perNightBasePrice.toLocaleString()}
-                  </span>
-                  <span className="text-gray-500 text-[9px] md:text-[12px] font-bold">/ night</span>
-                </div>
-
-                {/* Tax line — like MMT: either "Incl. taxes" or "+ ₹X taxes" */}
-                {effectiveTaxesIncluded ? (
-                  <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    Incl. all taxes
-                  </span>
-                ) : perNightTaxAmount > 0 ? (
-                  <span className="text-[10px] md:text-[11px] font-bold text-blue-600">
-                    + ₹{perNightTaxAmount.toLocaleString()} taxes &amp; fees
-                  </span>
-                ) : (
-                  <span className="text-[10px] text-gray-400 font-medium">taxes may apply</span>
-                )}
-
-                {/* Total stay summary */}
-                <div className="flex flex-col items-end">
-                  {nights > 1 && (
-                    <span className="text-blue-600 text-[11px] font-bold">
-                      Total ₹{price.toLocaleString()} · {nights} night{nights > 1 ? 's' : ''}
-                    </span>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-col items-end justify-end h-full">
-                <span className="text-[16px] font-bold text-gray-400">Price Unavailable</span>
-              </div>
-            )}
-
-            {/* Compare Deals Section */}
-            {altDeal && (
-              <div className="mt-2 w-full bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between shadow-sm hover:shadow-md transition-shadow">
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-1 mb-0.5">
-                    <ShieldCheck size={10} className="text-indigo-600" />
-                    <span className="text-[10px] text-indigo-600 font-black uppercase tracking-wider">Alt Deal Found</span>
-                  </div>
-                  <span className="text-[11px] text-gray-700 font-bold">{altDeal.source === 'RG' ? 'RateGain' : 'TripJack'}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[14px] font-black text-indigo-700">₹{Math.round(altDeal.price / nights).toLocaleString()}</span>
-                  <span className="text-[9px] text-indigo-400 font-bold ml-1">/ night</span>
-                </div>
-              </div>
-            )}
-
-            <button
-              onClick={(e) => { e.stopPropagation(); handleClick(); }}
-              className="mt-1 md:mt-2 w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] md:text-[13px] font-bold px-3 py-2 md:py-2.5 rounded-lg md:rounded-xl transition-all duration-150 shadow-sm whitespace-nowrap"
-            >
-              View Deal
-            </button>
-
+            <span className="text-[23.8px] font-black text-gray-900 leading-none">
+              ₹ {perNightBasePrice.toLocaleString()}
+            </span>
           </div>
+
+          <div className="mt-1.5 flex items-center justify-end gap-1 text-emerald-600 font-bold text-xs uppercase tracking-wider">
+            <span className="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[8px] text-emerald-700 font-extrabold">✓</span>
+            <span>Best Price</span>
+          </div>
+
+          {/* Nights summary under best price */}
+          {nights > 1 && (
+            <span className="text-blue-600 text-[11px] font-bold mt-1 block">
+              Total ₹{price.toLocaleString()} for {nights} nights
+            </span>
+          )}
         </div>
+
+        {/* Compare Deals (RateGain vs TripJack altDeal) */}
+        {altDeal && (
+          <div className="hidden md:flex absolute bottom-[80px] right-[20px] w-[200px] bg-indigo-50/80 border border-indigo-200 rounded-xl p-2 flex items-center justify-between shadow-sm">
+            <span className="text-[10px] text-indigo-700 font-bold">{altDeal.source === 'RG' ? 'RG' : 'TJ'} Alt Deal</span>
+            <span className="text-[12px] font-black text-indigo-700">₹{Math.round(altDeal.price / (nights || 1)).toLocaleString()}/n</span>
+          </div>
+        )}
+
+        {/* Select Button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); handleClick(); }}
+          className="mt-4 md:mt-0 w-full md:absolute md:top-[183px] md:left-[776.86px] md:w-[124.72px] md:h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-98 text-white rounded-[5px] p-[8.06px] gap-[8.06px] transition-all duration-150 shadow-sm flex items-center justify-center leading-none text-center"
+        >
+          <span className="inline-block w-[62px] h-[24px] text-center font-sans font-semibold text-[20px] leading-[24px] text-white">Select</span>
+        </button>
+
       </div>
     </div>
   );

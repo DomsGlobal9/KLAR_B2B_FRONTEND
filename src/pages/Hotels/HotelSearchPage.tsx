@@ -44,6 +44,7 @@ const HotelSearchPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [totalHotels, setTotalHotels] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   // Track only the LATEST batch of hotels fetched (page-specific, not cumulative)
   const [currentBatchHotels, setCurrentBatchHotels] = useState<Hotel[]>([]);
@@ -173,6 +174,10 @@ const HotelSearchPage = () => {
         setIsLoading(false);
         return;
       }
+      setError(null);
+      setAllHotels([]);
+      setCurrentBatchHotels([]);
+      setTotalHotels(0);
       const apiParams = {
         destination: params.hotelId || params.location,
         hotelId: params.hotelId,
@@ -192,12 +197,16 @@ const HotelSearchPage = () => {
       };
 
       const response = await searchHotels(apiParams);
+      if (response.hotels.length === 0) {
+        setError(`No hotels found in "${params.location}". Please check the spelling or try selecting a location from the suggestions.`);
+      }
       setAllHotels(response.hotels);
       setCurrentBatchHotels(response.hotels); // page 1 batch = all hotels from page 1
       setTotalHotels(response.total || response.hotels.length);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
     } catch (error) {
       console.error('Initial search failed', error);
+      setError('Something went wrong while searching for hotels. Please check your internet connection or try again.');
     } finally {
       setIsLoading(false);
     }
@@ -229,6 +238,10 @@ const HotelSearchPage = () => {
     setCurrentPage(page);
 
     if (page === 1) {
+      setError(null);
+      setAllHotels([]);
+      setCurrentBatchHotels([]);
+      setTotalHotels(0);
       setUrlSearchParams({
         city: searchParams.location || '',
         destCode: searchParams.destinationCode || '',
@@ -268,6 +281,9 @@ const HotelSearchPage = () => {
       const duration = Date.now() - startTime;
 
       if (page === 1) {
+        if (response.hotels.length === 0) {
+          setError(`No hotels found in "${searchParams.location}". Please check the spelling or try selecting a location from the suggestions.`);
+        }
         setAllHotels(response.hotels);
         setCurrentBatchHotels(response.hotels); // page 1 batch
         sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
@@ -319,6 +335,9 @@ const HotelSearchPage = () => {
       }
     } catch (error) {
       console.error('Search failed', error);
+      if (page === 1) {
+        setError('Something went wrong while searching for hotels. Please check your internet connection or try again.');
+      }
     } finally {
       setIsLoading(false);
       setIsFetchingMore(false);
@@ -421,7 +440,7 @@ const HotelSearchPage = () => {
       // 3. Price range (only filter if non-zero max set)
       if (activeFilters.priceRange[1] > 0) {
         const price = hotel.price || 0;
-        if (price > activeFilters.priceRange[1]) return false;
+        if (price < activeFilters.priceRange[0] || price > activeFilters.priceRange[1]) return false;
       }
 
       // 4. Meal types
@@ -508,90 +527,100 @@ const HotelSearchPage = () => {
         </div>
 
         {/* Search Header - Hidden on mobile unless opened */}
-        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block bg-[#1e1e6e] px-4 py-6 md:py-8 sticky top-[66px] md:top-0 z-[60] shadow-md border-b border-[#2a2a8a]`}>
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 md:gap-4 items-end pb-2">
+        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} md:block bg-gray-50/50 py-6 sticky top-[66px] md:top-0 z-[60] shadow-sm border-b border-gray-200/50 backdrop-blur-md px-4`}>
+          <div 
+            className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
+            style={{ minHeight: '98px' }}
+          >
+            {/* Inside Box holding single input fields */}
+            <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center w-full md:w-[1035px] md:h-[46.52px]">
 
-            {/* Destination */}
-            <div className="relative w-full md:w-[32%] flex flex-col cursor-pointer group">
-              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
-                City Or Location
+              {/* Destination */}
+              <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+                <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>LOCATION</span>
+                <div className="flex items-center h-[22px] relative w-full">
+                  {config.dashboardSearchEnabled ? (
+                    <HotelAutocomplete
+                      value={searchParams?.location || ''}
+                      onChange={handleAutocompleteChange}
+                      placeholder="Select Location"
+                      className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 pl-7 pr-0 py-0 placeholder-gray-400 truncate"
+                      style={{ fontFamily: 'Poppins, sans-serif' }}
+                    />
+                  ) : (
+                    <DestinationAutocomplete
+                      value={searchParams?.location || ''}
+                      onChange={handleAutocompleteChange}
+                      placeholder="Select Location"
+                      className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 pl-7 pr-0 py-0 placeholder-gray-400 truncate"
+                      style={{ fontFamily: 'Poppins, sans-serif' }}
+                    />
+                  )}
+                </div>
               </label>
-              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
-                {config.dashboardSearchEnabled ? (
-                  <HotelAutocomplete
-                    value={searchParams?.location || ''}
-                    onChange={handleAutocompleteChange}
-                    placeholder="Select Location"
-                    className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none focus:!ring-0 pl-8 p-0 placeholder-[#8a8acb] truncate"
+
+              {/* Check In */}
+              <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+                <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>CHECK IN</span>
+                <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
+                  <span className="text-[12.6px] text-[#1e1e6e] shrink-0">📅</span>
+                  <input
+                    type="date"
+                    value={searchParams?.checkIn || ''}
+                    min={new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkIn: e.target.value } : null)}
+                    onFocus={(e) => e.target.showPicker?.()}
+                    className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 p-0 cursor-pointer [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
+                    style={{ fontFamily: 'Poppins, sans-serif' }}
                   />
-                ) : (
-                  <DestinationAutocomplete
-                    value={searchParams?.location || ''}
-                    onChange={handleAutocompleteChange}
-                    placeholder="Select Location"
-                    className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none focus:!ring-0 pl-8 p-0 placeholder-[#8a8acb] truncate"
+                </div>
+              </label>
+
+              {/* Check Out */}
+              <label className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+                <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>CHECK OUT</span>
+                <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
+                  <span className="text-[12.6px] text-[#1e1e6e] shrink-0">📅</span>
+                  <input
+                    type="date"
+                    value={searchParams?.checkOut || ''}
+                    min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkOut: e.target.value } : null)}
+                    onFocus={(e) => e.target.showPicker?.()}
+                    className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 p-0 cursor-pointer [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
+                    style={{ fontFamily: 'Poppins, sans-serif' }}
                   />
-                )}
-              </div>
-            </div>
-
-            {/* Check In */}
-            <div className="relative w-full md:w-[18%] flex flex-col cursor-pointer group">
-              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
-                Check In
+                </div>
               </label>
-              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
-                <input
-                  type="date"
-                  value={searchParams?.checkIn || ''}
-                  min={new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkIn: e.target.value } : null)}
-                  className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none appearance-none cursor-pointer p-0 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-70"
-                />
+
+              {/* Rooms & Guests */}
+              <div className="relative flex-1 w-full md:h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
+                <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>NO OF GUESTS</span>
+                <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
+                  <span className="text-[12.6px] text-[#1e1e6e] shrink-0">👥</span>
+                  <RoomGuestSelector
+                    rooms={searchParams?.rooms || []}
+                    onChange={(rooms) => setSearchParams(prev => prev ? { ...prev, rooms } : null)}
+                    className="!border-none !bg-transparent text-[14.98px] font-semibold !text-black focus:!ring-0 p-0 w-full h-[22px]"
+                    style={{ fontFamily: 'Poppins, sans-serif' }}
+                  />
+                </div>
               </div>
+
             </div>
 
-            {/* Check Out */}
-            <div className="relative w-full md:w-[18%] flex flex-col cursor-pointer group">
-              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
-                Check Out
-              </label>
-              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors">
-                <input
-                  type="date"
-                  value={searchParams?.checkOut || ''}
-                  min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkOut: e.target.value } : null)}
-                  className="w-full h-full bg-transparent !border-0 text-[15px] font-bold !text-white focus:outline-none appearance-none cursor-pointer p-0 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-70"
-                />
-              </div>
-            </div>
-
-            {/* Rooms & Guests */}
-            <div className="relative w-full md:w-[20%] flex flex-col cursor-pointer group">
-              <label className="text-[12px] font-medium text-[#c4c7eb] mb-1 group-hover:text-white transition-colors">
-                Rooms &amp; Guests
-              </label>
-              <div className="h-8 relative border-b border-[#4a4a9a] group-focus-within:border-white transition-colors flex items-center">
-                <RoomGuestSelector
-                  rooms={searchParams?.rooms || []}
-                  onChange={(rooms) => setSearchParams(prev => prev ? { ...prev, rooms } : null)}
-                  className="!border-none !bg-transparent text-[15px] font-bold !text-white focus:!ring-0 !pl-8 !p-0 w-full h-full"
-                />
-              </div>
-            </div>
-
-            {/* Search Button inline right */}
-            <div className="w-full md:w-[12%] md:pl-4 mb-[2px] mt-2 md:mt-0">
+            {/* Search Button */}
+            <div className="w-full md:w-[109px] md:h-[45px] flex-shrink-0 mt-2 md:mt-0">
               <button
                 onClick={() => {
                   handleSearch(1);
                   setIsMobileSearchOpen(false);
                 }}
                 disabled={isLoading}
-                className="w-full h-[38px] bg-white text-[#1e1e6e] rounded font-bold text-[13px] hover:bg-gray-100 transition-all disabled:opacity-75 disabled:cursor-not-allowed uppercase tracking-wide"
+                className="w-full h-full text-[#1A1F4D] rounded-[8px] font-bold text-sm transition-all duration-150 active:scale-95 flex items-center justify-center gap-[8.06px] p-[8.06px] shadow-sm uppercase"
+                style={{ background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)' }}
               >
-                {isLoading ? 'Searching...' : 'Search'}
+                {isLoading ? '...' : 'Search'}
               </button>
             </div>
           </div>
@@ -599,17 +628,22 @@ const HotelSearchPage = () => {
 
         <div className="max-w-7xl mx-auto px-4 py-4">
           {/* Breadcrumb */}
-          <div className="flex items-center text-xs text-blue-500 mb-4">
-            <span onClick={() => navigate('/')} className="cursor-pointer hover:underline">Home</span>
-            <FaChevronRight className="mx-2 text-gray-400" size={10} />
-            <span className="text-gray-600">
+          <div className="flex items-center gap-0 mb-6 font-sans">
+            <span
+              onClick={() => navigate('/')}
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+            >
+              Home
+            </span>
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <span className="text-[#000000] font-semibold text-base leading-none">
               Hotels In {searchParams?.location || 'Selected Location'}
             </span>
           </div>
 
           <div className="flex flex-col md:flex-row gap-6">
             {/* Sidebar - Hidden on mobile */}
-            <div className="hidden md:block w-full md:w-64 flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
+            <div className="hidden md:block w-full md:w-[280px] flex-shrink-0 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
 
 
               <HotelFilters
@@ -738,6 +772,20 @@ const HotelSearchPage = () => {
                   </div>
                 )}
               </div>
+
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl mb-6 flex items-start gap-3 shadow-sm animate-in fade-in duration-500">
+                  <div className="bg-red-500 p-1.5 rounded-full shrink-0 mt-0.5">
+                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[14px]">Search Error</h4>
+                    <p className="text-[12px] mt-1 leading-relaxed">{error}</p>
+                  </div>
+                </div>
+              )}
 
               {/* Tax & Fee Disclaimer - Only show once data is ready */}
               {!isLoading && (
