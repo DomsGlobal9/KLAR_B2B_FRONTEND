@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { GoogleMap, useJsApiLoader, MarkerF, DirectionsRenderer, InfoWindowF } from '@react-google-maps/api';
 
 const containerStyle = {
@@ -11,7 +11,7 @@ const defaultCenter = {
   lng: 78.9629 // Center of India as fallback
 };
 
-const libraries: ("places")[] = ["places"];
+const GOOGLE_MAPS_LIBRARIES: ("places")[] = ["places"];
 
 export interface NearbyPlace {
   name: string;
@@ -53,7 +53,7 @@ export default function InteractiveHotelMap({
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
-    libraries
+    libraries: GOOGLE_MAPS_LIBRARIES
   });
 
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
@@ -92,9 +92,15 @@ export default function InteractiveHotelMap({
     setMapRef(map);
   }, []);
 
+  // Keep places fetched callback in a ref to prevent infinite loops due to inline closures
+  const onPlacesFetchedRef = useRef(onPlacesFetched);
+  useEffect(() => {
+    onPlacesFetchedRef.current = onPlacesFetched;
+  }, [onPlacesFetched]);
+
   // ------- Fetch nearby places via Places API -------
   useEffect(() => {
-    if (!isLoaded || !onPlacesFetched || center.lat === defaultCenter.lat) return;
+    if (!isLoaded || !onPlacesFetchedRef.current || center.lat === defaultCenter.lat) return;
 
     const dummyDiv = document.createElement('div');
     const map = new window.google.maps.Map(dummyDiv, { center, zoom: 15 });
@@ -147,12 +153,12 @@ export default function InteractiveHotelMap({
           if (completed === typesToFetch.length) {
             accumulator.sort((a, b) => parseFloat(a.dist) - parseFloat(b.dist));
             const unique = accumulator.filter((v, i, arr) => arr.findIndex(t => t.name === v.name) === i);
-            onPlacesFetched(unique);
+            onPlacesFetchedRef.current?.(unique);
           }
         }
       );
     });
-  }, [isLoaded, center, onPlacesFetched]);
+  }, [isLoaded, center]);
 
   // ------- Directions to selected attraction -------
   useEffect(() => {

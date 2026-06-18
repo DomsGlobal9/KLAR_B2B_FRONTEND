@@ -3,9 +3,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import HotelFilters, { getPropertyTypeLabel } from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
-import { FaChevronRight, FaFilter, FaTimes, FaPen, FaFilePdf } from 'react-icons/fa';
+import { FaChevronRight, FaFilter, FaTimes, FaPen, FaFilePdf, FaSearch, FaList, FaMapMarkedAlt } from 'react-icons/fa';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
@@ -13,10 +14,306 @@ import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { encodeRoomsToUrl, decodeRoomsFromUrl } from '@/utils/hotelUtils';
+import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl } from '@/utils/hotelUtils';
 import { config } from '@/config/env.config';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
+
+interface AdvancedMarkerProps {
+  map: google.maps.Map | null;
+  position: google.maps.LatLngLiteral;
+  title?: string;
+  onClick?: () => void;
+  price: number;
+  isActive: boolean;
+}
+
+const AdvancedMarker = ({ map, position, title, onClick, price, isActive }: AdvancedMarkerProps) => {
+  useEffect(() => {
+    if (!map) return;
+
+    let marker: any = null;
+
+    (google.maps as any).importLibrary("marker").then((library: any) => {
+      const { AdvancedMarkerElement } = library;
+
+      const bubble = document.createElement("div");
+      bubble.style.position = "relative";
+      bubble.style.background = isActive ? "#1e1e6e" : "#ffffff";
+      bubble.style.border = isActive ? "2px solid #1e1e6e" : "2px solid #2563eb";
+      bubble.style.borderRadius = "20px";
+      bubble.style.padding = "6px 12px";
+      bubble.style.color = isActive ? "#ffffff" : "#1e1e6e";
+      bubble.style.fontSize = "12px";
+      bubble.style.fontWeight = "800";
+      bubble.style.boxShadow = "0 4px 10px rgba(0,0,0,0.15)";
+      bubble.style.cursor = "pointer";
+      bubble.style.whiteSpace = "nowrap";
+      bubble.style.fontFamily = "'Inter', sans-serif";
+      bubble.style.transition = "all 0.15s ease-in-out";
+
+      bubble.innerHTML = `
+        ₹${Math.round(price).toLocaleString('en-IN')}
+        <div class="marker-tail" style="
+          position: absolute;
+          bottom: -6px;
+          left: 50%;
+          transform: translateX(-50%) rotate(45deg);
+          width: 10px;
+          height: 10px;
+          background: ${isActive ? "#1e1e6e" : "#ffffff"};
+          border-right: ${isActive ? "2px solid #1e1e6e" : "2px solid #2563eb"};
+          border-bottom: ${isActive ? "2px solid #1e1e6e" : "2px solid #2563eb"};
+          transition: all 0.15s ease-in-out;
+        "></div>
+      `;
+
+      if (!isActive) {
+        bubble.addEventListener("mouseenter", () => {
+          bubble.style.background = "#1e1e6e";
+          bubble.style.border = "2px solid #1e1e6e";
+          bubble.style.color = "#ffffff";
+          bubble.style.transform = "scale(1.08)";
+          const tail = bubble.querySelector(".marker-tail") as HTMLElement;
+          if (tail) {
+            tail.style.background = "#1e1e6e";
+            tail.style.borderRightColor = "#1e1e6e";
+            tail.style.borderBottomColor = "#1e1e6e";
+          }
+        });
+        bubble.addEventListener("mouseleave", () => {
+          bubble.style.background = "#ffffff";
+          bubble.style.border = "2px solid #2563eb";
+          bubble.style.color = "#1e1e6e";
+          bubble.style.transform = "scale(1)";
+          const tail = bubble.querySelector(".marker-tail") as HTMLElement;
+          if (tail) {
+            tail.style.background = "#ffffff";
+            tail.style.borderRightColor = "#2563eb";
+            tail.style.borderBottomColor = "#2563eb";
+          }
+        });
+      }
+
+      marker = new AdvancedMarkerElement({
+        map,
+        position,
+        title,
+        content: bubble,
+      });
+
+      if (onClick) {
+        marker.addListener("click", onClick);
+      }
+    });
+
+    return () => {
+      if (marker) {
+        marker.map = null;
+      }
+    };
+  }, [map, position, title, price, isActive, onClick]);
+
+  return null;
+};
+
+// ── Google Maps libraries ────────────────────────────────────────────────────
+const GOOGLE_MAPS_LIBRARIES: ('places')[] = ['places'];
+
+// ── Inline Map for search results ────────────────────────────────────────────
+const SearchResultsMap = ({ hotels, onHotelClick }: { hotels: Hotel[]; onHotelClick?: (hotel: Hotel) => void }) => {
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
+    libraries: GOOGLE_MAPS_LIBRARIES,
+  });
+  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [activeHotel, setActiveHotel] = useState<Hotel | null>(null);
+  const hotelsWithCoords = useMemo(() => hotels.filter(h => h.latitude && h.longitude).slice(0, 100), [hotels]);
+  const center = useMemo(() => {
+    if (hotelsWithCoords.length > 0) {
+      const lats = hotelsWithCoords.map(h => parseFloat(String(h.latitude)));
+      const lngs = hotelsWithCoords.map(h => parseFloat(String(h.longitude)));
+      return { lat: lats.reduce((a, b) => a + b, 0) / lats.length, lng: lngs.reduce((a, b) => a + b, 0) / lngs.length };
+    }
+    return { lat: 20.5937, lng: 78.9629 };
+  }, [hotelsWithCoords]);
+
+  if (!isLoaded) return <div className="w-full h-full bg-gray-100 animate-pulse flex items-center justify-center"><span className="text-gray-500 text-sm">Loading map...</span></div>;
+
+  return (
+    <GoogleMap
+      mapContainerStyle={{ width: '100%', height: '100%' }}
+      center={center}
+      zoom={12}
+      onLoad={(mapInstance) => setMap(mapInstance)}
+      onUnmount={() => setMap(null)}
+      options={{
+        mapId: 'DEMO_MAP_ID',
+        disableDefaultUI: false,
+        zoomControl: true,
+        streetViewControl: false,
+        mapTypeControl: false
+      }}
+    >
+      {hotelsWithCoords.map((hotel) => (
+        <AdvancedMarker
+          key={hotel.id}
+          map={map}
+          position={{ lat: parseFloat(String(hotel.latitude)), lng: parseFloat(String(hotel.longitude)) }}
+          title={hotel.name}
+          price={hotel.price || 0}
+          isActive={activeHotel?.id === hotel.id}
+          onClick={() => setActiveHotel(hotel)}
+        />
+      ))}
+
+      {activeHotel && (
+        <InfoWindowF
+          position={{ lat: parseFloat(String(activeHotel.latitude)), lng: parseFloat(String(activeHotel.longitude)) }}
+          onCloseClick={() => setActiveHotel(null)}
+        >
+          <div style={{
+            width: '240px',
+            fontFamily: "'Inter', sans-serif",
+            background: '#ffffff',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+            border: '1px solid #e5e7eb',
+            display: 'flex',
+            flexDirection: 'column',
+          }}>
+            {/* Image Section */}
+            <div style={{
+              width: '100%',
+              height: '120px',
+              position: 'relative',
+              overflow: 'hidden',
+              background: '#f3f4f6'
+            }}>
+              <img
+                src={activeHotel.images && activeHotel.images.length > 0 ? formatHotelImageUrl(activeHotel.images[0]) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'}
+                alt={activeHotel.name}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                }}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
+                }}
+              />
+              
+              {/* Star Rating Badge */}
+              {(activeHotel.starRating || activeHotel.rating) && (
+                <div style={{
+                  position: 'absolute',
+                  top: '8px',
+                  left: '8px',
+                  background: 'rgba(30, 30, 110, 0.95)',
+                  backdropFilter: 'blur(4px)',
+                  color: '#ffffff',
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  fontSize: '10px',
+                  fontWeight: '700',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                }}>
+                  <span style={{ color: '#fbbf24', fontSize: '11px' }}>★</span>
+                  <span>{activeHotel.starRating || activeHotel.rating}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Details Section */}
+            <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                <h4 style={{
+                  fontWeight: '800',
+                  fontSize: '13px',
+                  color: '#111827',
+                  margin: 0,
+                  lineHeight: '1.3',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                }}>
+                  {activeHotel.name}
+                </h4>
+                
+                <p style={{
+                  fontSize: '11px',
+                  color: '#6b7280',
+                  margin: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}>
+                  <span style={{ color: '#9ca3af' }}>📍</span>
+                  {activeHotel.city || activeHotel.address || 'Unknown Location'}
+                </p>
+              </div>
+
+              {/* Price and Action */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: '4px',
+                borderTop: '1px solid #f3f4f6',
+                paddingTop: '8px'
+              }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '9px', textTransform: 'uppercase', color: '#9ca3af', fontWeight: '700', letterSpacing: '0.05em' }}>
+                    Price/Night
+                  </span>
+                  <span style={{ fontWeight: '800', fontSize: '14px', color: '#1e1e6e' }}>
+                    ₹{Math.round(activeHotel.price || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                {onHotelClick && (
+                  <button
+                    onClick={() => onHotelClick(activeHotel)}
+                    style={{
+                      background: '#1e1e6e',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '6px 12px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 6px -1px rgba(30, 30, 110, 0.2)',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      (e.target as HTMLButtonElement).style.background = '#2563eb';
+                    }}
+                    onMouseLeave={(e) => {
+                      (e.target as HTMLButtonElement).style.background = '#1e1e6e';
+                    }}
+                  >
+                    Select
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </InfoWindowF>
+      )}
+    </GoogleMap>
+  );
+};
 
 const HotelSearchPage = () => {
   const { applyMarkup } = useMarkup('HOTELS');
@@ -51,7 +348,24 @@ const HotelSearchPage = () => {
   const [isPdfGenerating, setIsPdfGenerating] = useState(false);
   const pdfTemplateRef = useRef<HTMLDivElement>(null);
 
-  const [sortBy, setSortBy] = useState<string>('');
+  // MMT sort options
+  const SORT_OPTIONS = [
+    { id: 'price_asc', label: 'Price (Low to High)' },
+    { id: 'price_desc', label: 'Price (High to Low)' },
+    { id: 'rating_desc', label: 'User Rating (Highest)' },
+    { id: 'price_rating', label: 'Lowest Price & Best Rated' },
+  ];
+
+  const [sortBy, setSortBy] = useState<string>('price_asc');
+
+  // View mode: list vs map
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+
+  // Inline search bar
+  const [searchText, setSearchText] = useState('');
+
+  // Top locations filter (dynamic from API)
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
@@ -335,6 +649,8 @@ const HotelSearchPage = () => {
           showOnlyAltDeals: false,
           providers: [],
         });
+        setSelectedLocations([]);
+        setSearchText('');
       }
     } catch (error) {
       console.error('Search failed', error);
@@ -409,6 +725,33 @@ const HotelSearchPage = () => {
   };
 
 
+  // ── Top Locations from API ───────────────────────────────────────────────────
+  const topLocations = useMemo(() => {
+    const locationCount: Record<string, number> = {};
+    allHotels.forEach(h => {
+      const parts: string[] = [];
+      if (h.city) parts.push(h.city.trim());
+      if (h.address) {
+        const firstPart = h.address.split(',')[0]?.trim();
+        if (firstPart && firstPart !== h.city?.trim()) parts.push(firstPart);
+      }
+      parts.forEach(p => {
+        if (p && p.length > 1) locationCount[p] = (locationCount[p] || 0) + 1;
+      });
+    });
+    return Object.entries(locationCount)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([name, count]) => ({ name, count }));
+  }, [allHotels]);
+
+  const handleLocationToggle = useCallback((loc: string) => {
+    setSelectedLocations(prev =>
+      prev.includes(loc) ? prev.filter(l => l !== loc) : [...prev, loc]
+    );
+  }, []);
+
+  // SearchResultsMap component moved to top level
 
   // ── Client-side filtering ────────────────────────────────────────────────────
   const hotelsWithMarkup = useMemo(() => {
@@ -425,9 +768,26 @@ const HotelSearchPage = () => {
   const filteredHotels = useMemo(() => {
     if (!hotelsWithMarkup.length) return [];
 
-    console.log(`[DEBUG] Filtering ${hotelsWithMarkup.length} hotels with active filters:`, activeFilters);
-
     const filtered = hotelsWithMarkup.filter((hotel) => {
+      // 0. Inline search text
+      if (searchText.trim()) {
+        const q = searchText.toLowerCase();
+        const name = (hotel.name || '').toLowerCase();
+        const city = (hotel.city || '').toLowerCase();
+        const address = (hotel.address || '').toLowerCase();
+        if (!name.includes(q) && !city.includes(q) && !address.includes(q)) return false;
+      }
+
+      // 0b. Top locations filter
+      if (selectedLocations.length > 0) {
+        const hotelCity = (hotel.city || '').trim();
+        const hotelAddr = (hotel.address || '').split(',')[0]?.trim() || '';
+        const matchesLoc = selectedLocations.some(loc => hotelCity === loc || hotelAddr === loc);
+        if (!matchesLoc) return false;
+      }
+
+      return true;
+    }).filter((hotel) => {
       // 1. Text search (hotel name or city)
       if (activeFilters.searchText.trim()) {
         const q = activeFilters.searchText.toLowerCase();
@@ -485,30 +845,23 @@ const HotelSearchPage = () => {
       return true;
     });
 
-    console.log(`[DEBUG] Final Filtered Hotels: ${filtered.length}`);
-
-    // Only sort if a specific sort option is selected.
-    // This preserves the search/page order (appending new hotels at the end).
-    if (!sortBy) return filtered;
+    // Sort
+    if (!sortBy || sortBy === 'price_asc') return [...filtered].sort((a, b) => (a.price || 0) - (b.price || 0));
 
     return [...filtered].sort((a, b) => {
-      if (sortBy === 'price_asc') {
-        return (a.price || 0) - (b.price || 0);
-      }
-      if (sortBy === 'price_desc') {
-        return (b.price || 0) - (a.price || 0);
-      }
+      if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
       if (sortBy === 'rating_desc') {
-        const ratingDiff = (b.starRating || 0) - (a.starRating || 0);
-        return ratingDiff !== 0 ? ratingDiff : (a.price || 0) - (b.price || 0);
+        const rd = (b.starRating || 0) - (a.starRating || 0);
+        return rd !== 0 ? rd : (a.price || 0) - (b.price || 0);
       }
-      if (sortBy === 'rating_asc') {
-        const ratingDiff = (a.starRating || 0) - (b.starRating || 0);
-        return ratingDiff !== 0 ? ratingDiff : (a.price || 0) - (b.price || 0);
+      if (sortBy === 'price_rating') {
+        const scoreA = (a.price || 0) * 0.5 + (5 - (a.starRating || 0)) * 10000 * 0.5;
+        const scoreB = (b.price || 0) * 0.5 + (5 - (b.starRating || 0)) * 10000 * 0.5;
+        return scoreA - scoreB;
       }
       return 0;
     });
-  }, [hotelsWithMarkup, activeFilters, sortBy]);
+  }, [hotelsWithMarkup, activeFilters, sortBy, searchText, selectedLocations]);
 
 
   return (
@@ -655,13 +1008,16 @@ const HotelSearchPage = () => {
             {/* Sidebar - Hidden on mobile */}
             <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
 
-
               <HotelFilters
                 hotels={allHotels}
                 isLoading={isLoading}
                 filteredHotels={filteredHotels}
                 onFilterChange={setActiveFilters}
                 activeFilters={activeFilters}
+                topLocations={topLocations}
+                selectedLocations={selectedLocations}
+                onLocationToggle={handleLocationToggle}
+                onClearLocations={() => setSelectedLocations([])}
               />
 
               <button
@@ -717,6 +1073,10 @@ const HotelSearchPage = () => {
                     filteredHotels={filteredHotels}
                     onFilterChange={setActiveFilters}
                     activeFilters={activeFilters}
+                    topLocations={topLocations}
+                    selectedLocations={selectedLocations}
+                    onLocationToggle={handleLocationToggle}
+                    onClearLocations={() => setSelectedLocations([])}
                   />
                 </div>
                 <div className="bg-white p-4 border-t sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
@@ -732,53 +1092,114 @@ const HotelSearchPage = () => {
 
             {/* Main Content */}
             <div className="flex-grow min-w-0">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-grow">
-                  {isLoading ? (
-                    <div className="h-7 w-64 bg-gray-200 animate-pulse rounded-lg mb-1" />
-                  ) : (
-                    <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-                      Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
-                      <span className="text-[#1e1e6e]">{searchParams?.location || 'Selected Location'}</span>
-                    </h2>
+              {/* Results Header Row */}
+              <div className="flex flex-col gap-3 mb-4">
+                {/* Title + PDF + View Toggle */}
+                <div className="flex items-center justify-between">
+                  <div className="flex-grow">
+                    {isLoading ? (
+                      <div className="h-7 w-64 bg-gray-200 animate-pulse rounded-lg" />
+                    ) : (
+                      <h2 className="text-xl font-bold text-gray-900 tracking-tight">
+                        Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
+                        <span className="text-[#1e1e6e]">{searchParams?.location || 'Selected Location'}</span>
+                      </h2>
+                    )}
+                  </div>
+                  {!isLoading && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      {/* PDF Download Button */}
+                      {allHotels.length > 0 && (
+                        <button
+                          onClick={handleDownloadPdf}
+                          disabled={isPdfGenerating}
+                          title={`Download PDF for Page ${currentPage}`}
+                          className="flex items-center gap-1.5 bg-[#2d3a8c] hover:bg-[#1e1e6e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all duration-200 active:scale-95"
+                        >
+                          {isPdfGenerating ? (
+                            <>
+                              <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                              </svg>
+                              <span>Generating…</span>
+                            </>
+                          ) : (
+                            <>
+                              <FaFilePdf size={11} />
+                              <span>PDF (Page {currentPage})</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                      {/* View Toggle */}
+                      <div className="flex border border-gray-200 rounded-md overflow-hidden">
+                        <button
+                          onClick={() => setViewMode('list')}
+                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
+                            viewMode === 'list' ? 'bg-[#1e1e6e] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          <FaList size={11} /> List
+                        </button>
+                        <button
+                          onClick={() => setViewMode('map')}
+                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
+                            viewMode === 'map' ? 'bg-[#1e1e6e] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          <FaMapMarkedAlt size={11} /> Map
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
+
+                {/* MMT-style Sort Tabs + Search Bar */}
                 {!isLoading && (
-                  <div className="flex items-center gap-2">
-                    {/* PDF Download Button - B2B Only */}
-                    {currentBatchHotels.length > 0 && (
-                      <button
-                        onClick={handleDownloadPdf}
-                        disabled={isPdfGenerating}
-                        title={`Download PDF for Page ${currentPage} (${currentBatchHotels.length} hotels)`}
-                        className="flex items-center gap-1.5 bg-[#1e1e6e] hover:bg-[#2d2d8e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded text-xs font-semibold shadow-sm transition-all duration-200 active:scale-95"
-                      >
-                        {isPdfGenerating ? (
-                          <>
-                            <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                            </svg>
-                            <span>Generating…</span>
-                          </>
-                        ) : (
-                          <>
-                            <FaFilePdf size={11} />
-                            <span>PDF (Page {currentPage})</span>
-                          </>
-                        )}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    {/* Sort Tabs */}
+                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm flex-shrink-0">
+                      <button className="px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
+                        <FaChevronRight className="rotate-180 w-2.5 h-2.5" />
                       </button>
-                    )}
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="bg-white border border-gray-200 px-3 py-1.5 rounded text-xs text-gray-600 shadow-sm outline-none focus:border-blue-500 cursor-pointer"
-                    >
-                      <option value="price_asc">Sort By : Price ( Low to High )</option>
-                      <option value="price_desc">Sort By : Price ( High to Low )</option>
-                      <option value="rating_desc">Sort By : Rating ( High to Low )</option>
-                      <option value="rating_asc">Sort By : Rating ( Low to High )</option>
-                    </select>
+                      <div className="flex overflow-x-auto no-scrollbar">
+                        {SORT_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            onClick={() => setSortBy(opt.id)}
+                            className={`px-4 py-2 text-[12px] font-semibold whitespace-nowrap border-r border-gray-100 transition-colors flex-shrink-0 ${
+                              sortBy === opt.id
+                                ? 'text-[#008cff] border-b-2 border-b-[#008cff] bg-blue-50'
+                                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      <button className="px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
+                        <FaChevronRight className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
+
+                    {/* Search bar */}
+                    <div className="relative flex-grow max-w-xs">
+                      <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 w-3.5 h-3.5" />
+                      <input
+                        type="text"
+                        value={searchText}
+                        onChange={e => setSearchText(e.target.value)}
+                        placeholder="Search for"
+                        className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
+                        style={{ fontFamily: 'Inter, sans-serif' }}
+                      />
+                      {searchText && (
+                        <button onClick={() => setSearchText('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                          <FaTimes size={10} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -812,25 +1233,41 @@ const HotelSearchPage = () => {
                 </div>
               )}
 
-              <HotelList
-                hotels={filteredHotels}
-                isLoading={isLoading}
-                isFetchingMore={isFetchingMore}
-                currentPage={currentPage}
-                totalRecords={totalHotels}
-                unfilteredCount={allHotels.length}
-                onPageChange={handleSearch}
-              />
+              {/* Map View */}
+              {viewMode === 'map' && !isLoading && (
+                <div className="w-full rounded-xl overflow-hidden border border-gray-200 shadow-sm mb-4" style={{ height: '70vh' }}>
+                  <SearchResultsMap
+                    hotels={filteredHotels}
+                    onHotelClick={(hotel) => {
+                      const r = encodeRoomsToUrl(searchParams?.rooms || []);
+                      navigate(`/hotels/${hotel.id}?city=${encodeURIComponent(searchParams?.location || '')}&checkin=${searchParams?.checkIn || ''}&checkout=${searchParams?.checkOut || ''}&rooms=${r}`, { state: { hotel, searchParams } });
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* List View */}
+              {viewMode === 'list' && (
+                <HotelList
+                  hotels={filteredHotels}
+                  isLoading={isLoading}
+                  isFetchingMore={isFetchingMore}
+                  currentPage={currentPage}
+                  totalRecords={totalHotels}
+                  unfilteredCount={allHotels.length}
+                  onPageChange={handleSearch}
+                />
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* Hidden PDF Template - rendered off-screen for capture */}
-      {currentBatchHotels.length > 0 && searchParams && (
+      {allHotels.length > 0 && searchParams && (
         <SearchResultsPdfTemplate
           ref={pdfTemplateRef}
-          hotels={currentBatchHotels.map(h => ({
+          hotels={(currentBatchHotels.length > 0 ? currentBatchHotels : allHotels).map(h => ({
             name: h.name,
             city: h.city || '',
             address: h.address || '',

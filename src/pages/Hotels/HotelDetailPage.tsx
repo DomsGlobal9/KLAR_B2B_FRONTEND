@@ -1341,6 +1341,10 @@ const HotelDetailPage: React.FC = () => {
   const [customMapSearch, setCustomMapSearch] = useState('');
   const [googlePlaces, setGooglePlaces] = useState<NearbyPlace[]>([]);
 
+  const handlePlacesFetched = React.useCallback((places: NearbyPlace[]) => {
+    setGooglePlaces(places);
+  }, []);
+
   const dynamicAttractions = React.useMemo(() => {
     let textToParse = '';
     const safeString = (val: any) => typeof val === 'string' ? val + ' ' : '';
@@ -2915,7 +2919,7 @@ const HotelDetailPage: React.FC = () => {
                   hotelData={hotelData}
                   selectedAttraction={selectedAttraction}
                   nearbyPlaces={googlePlaces}
-                  onPlacesFetched={(places) => setGooglePlaces(places)}
+                  onPlacesFetched={handlePlacesFetched}
                 />
 
 

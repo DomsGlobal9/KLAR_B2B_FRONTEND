@@ -21,6 +21,10 @@ interface HotelFiltersProps {
   filteredHotels?: Hotel[];
   onFilterChange?: (filters: FilterState) => void;
   activeFilters?: FilterState;
+  topLocations?: { name: string; count: number }[];
+  selectedLocations?: string[];
+  onLocationToggle?: (loc: string) => void;
+  onClearLocations?: () => void;
 }
 
 const SkeletonHotelFilters = () => (
@@ -134,7 +138,17 @@ export const getPropertyTypeLabel = (hotel: any): string => {
   return 'Hotel';
 };
 
-const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onFilterChange, activeFilters }: HotelFiltersProps) => {
+const HotelFilters = ({
+  hotels = [],
+  isLoading = false,
+  filteredHotels = [],
+  onFilterChange,
+  activeFilters,
+  topLocations = [],
+  selectedLocations = [],
+  onLocationToggle,
+  onClearLocations,
+}: HotelFiltersProps) => {
   const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
   const [selectedStars, setSelectedStars] = useState<number[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -187,18 +201,31 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     return Object.keys(propertyTypeCounts).sort();
   }, [propertyTypeCounts]);
 
-  // Dynamic Amenity counts
-  const amenityCounts = useMemo(() => {
-    const counts: Record<string, number> = { pool: 0, theatre: 0, gym: 0, games: 0 };
+  // Dynamic Amenity counts and lists
+  const [amenitySearch, setAmenitySearch] = useState('');
+
+  const allAmenitiesWithCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
     hotels.forEach(h => {
-      const ams = (h.amenities || []).map(a => String(a).toLowerCase());
-      if (ams.some(a => a.includes('pool'))) counts.pool++;
-      if (ams.some(a => a.includes('theatre') || a.includes('theater'))) counts.theatre++;
-      if (ams.some(a => a.includes('gym') || a.includes('fitness'))) counts.gym++;
-      if (ams.some(a => a.includes('games') || a.includes('game'))) counts.games++;
+      const parsed = parseAmenities(h.amenities);
+      parsed.forEach(amenity => {
+        const normalized = amenity.trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+        if (normalized) {
+          counts[normalized] = (counts[normalized] || 0) + 1;
+        }
+      });
     });
-    return counts;
+    return Object.entries(counts).map(([name, count]) => ({ name, count }));
   }, [hotels]);
+
+  const filteredAmenitiesList = useMemo(() => {
+    let list = allAmenitiesWithCounts;
+    if (amenitySearch.trim()) {
+      const query = amenitySearch.toLowerCase();
+      list = list.filter(item => item.name.toLowerCase().includes(query));
+    }
+    return list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [allAmenitiesWithCounts, amenitySearch]);
 
   // Dynamic Meal Plan/Board counts from hotelBoards and mealBasis (works for both RG and TJ)
   const mealTypeCounts = useMemo(() => {
@@ -218,7 +245,23 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     return counts;
   }, [hotels]);
 
-  const mealTypesList = useMemo(() => Object.keys(mealTypeCounts).sort(), [mealTypeCounts]);
+  const displayMealPlans = useMemo(() => {
+    const standard = [
+      'Room Only',
+      'Breakfast Included',
+      'Half Board',
+      'Full Board',
+      'All Inclusive'
+    ];
+    const dynamicMeals = Object.keys(mealTypeCounts);
+    const all = [...standard];
+    dynamicMeals.forEach(meal => {
+      if (!all.includes(meal)) {
+        all.push(meal);
+      }
+    });
+    return all;
+  }, [mealTypeCounts]);
 
   // Sync state from activeFilters when they change externally (e.g. on reset or clear)
   useEffect(() => {
@@ -242,12 +285,7 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     setSelectedCategories(activeFilters.propertyTypes || []);
 
     // Amenities sync
-    const ams: string[] = [];
-    if (activeFilters.amenities.some(a => a.toLowerCase().includes('pool'))) ams.push('pool');
-    if (activeFilters.amenities.some(a => a.toLowerCase().includes('theatre') || a.toLowerCase().includes('theater'))) ams.push('theatre');
-    if (activeFilters.amenities.some(a => a.toLowerCase().includes('gym') || a.toLowerCase().includes('fitness'))) ams.push('gym');
-    if (activeFilters.amenities.some(a => a.toLowerCase().includes('games') || a.toLowerCase().includes('game'))) ams.push('games');
-    setSelectedAmenities(ams);
+    setSelectedAmenities(activeFilters.amenities || []);
 
     // Meal plans sync
     setSelectedMealPlans(activeFilters.mealTypes || []);
@@ -300,11 +338,7 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     const propertyTypes = categories;
 
     // 3. Calculate amenities
-    const amenities: string[] = [];
-    if (amenitiesList.includes('pool')) amenities.push('pool');
-    if (amenitiesList.includes('theatre')) amenities.push('theatre');
-    if (amenitiesList.includes('gym')) amenities.push('gym');
-    if (amenitiesList.includes('games')) amenities.push('games');
+    const amenities = amenitiesList;
 
     const nextFilters: FilterState = {
       starRatings,
@@ -375,6 +409,7 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
     setSelectedAmenities([]);
     setSelectedMealPlans([]);
     setSelectedProviders([]);
+    onClearLocations?.();
 
     const cleared: FilterState = {
       starRatings: [],
@@ -443,6 +478,33 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
         </div>
       </div>
 
+      {/* Top Locations Card */}
+      {topLocations && topLocations.length > 0 && (
+        <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
+          <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Top Locations</h4>
+          <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
+            {topLocations.map(loc => (
+              <label key={loc.name} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <input
+                  type="checkbox"
+                  checked={selectedLocations.includes(loc.name)}
+                  onChange={() => onLocationToggle?.(loc.name)}
+                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <span className="truncate max-w-[190px]" title={loc.name}>
+                  {loc.name}<span className="text-gray-400 font-normal ml-1">({loc.count})</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {selectedLocations.length > 0 && (
+            <button onClick={onClearLocations} className="text-blue-500 text-xs hover:underline text-left mt-2 shrink-0">
+              Clear locations
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 2. Star Category Card */}
       <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
         <h4 className="font-semibold text-base leading-6 text-gray-800 mb-2.5" style={{ fontFamily: 'Inter, sans-serif' }}>Star Category</h4>
@@ -488,12 +550,12 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
         </div>
       </div>
 
-      {/* 3. Hotel Categories Card */}
+      {/* 3. Hotel Categories (Stay Type) Card */}
       <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Hotel Categories</h4>
+        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Stay Type</h4>
         <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
           {propertyTypesList.length === 0 ? (
-            <p className="text-gray-400 text-xs py-1">No categories available</p>
+            <p className="text-gray-400 text-xs py-1">No stay types available</p>
           ) : (
             propertyTypesList.map(type => (
               <label key={type} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -511,47 +573,57 @@ const HotelFilters = ({ hotels = [], isLoading = false, filteredHotels = [], onF
       </div>
 
       {/* 4. Amenities Card */}
+      <div className="w-[280px] h-[240px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
+        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-2.5" style={{ fontFamily: 'Inter, sans-serif' }}>Amenities</h4>
+        {/* Inline Search Bar */}
+        <div className="relative mb-2 shrink-0">
+          <input
+            type="text"
+            placeholder="Search amenities..."
+            value={amenitySearch}
+            onChange={(e) => setAmenitySearch(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-gray-50/50"
+            style={{ fontFamily: 'Inter, sans-serif' }}
+          />
+          <FaSearch className="absolute left-2.5 top-2.5 text-gray-400 w-3.5 h-3.5" />
+        </div>
+        {/* Scrollable list of checkboxes */}
+        <div className="flex-grow overflow-y-auto pr-1 space-y-2.5">
+          {filteredAmenitiesList.length === 0 ? (
+            <p className="text-gray-400 text-xs py-1">No amenities found</p>
+          ) : (
+            filteredAmenitiesList.map(opt => (
+              <label key={opt.name} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <input
+                  type="checkbox"
+                  checked={selectedAmenities.includes(opt.name)}
+                  onChange={() => handleAmenityToggle(opt.name)}
+                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <span>{opt.name} <span className="text-gray-400 font-normal ml-1">({opt.count})</span></span>
+              </label>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* 5. Meal Plans Card */}
       <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Amenities</h4>
-        <div className="flex flex-col gap-2.5">
-          {[
-            { id: 'pool', label: 'Pool' },
-            { id: 'theatre', label: 'Theatre Area' },
-            { id: 'gym', label: 'Gym' },
-            { id: 'games', label: 'Games Room' },
-          ].map(opt => (
-            <label key={opt.id} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
+        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Meal Plans</h4>
+        <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
+          {displayMealPlans.map(meal => (
+            <label key={meal} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
               <input
                 type="checkbox"
-                checked={selectedAmenities.includes(opt.id)}
-                onChange={() => handleAmenityToggle(opt.id)}
+                checked={selectedMealPlans.includes(meal)}
+                onChange={() => handleMealPlanToggle(meal)}
                 className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
               />
-              <span>{opt.label} <span className="text-gray-400 font-normal ml-1">({amenityCounts[opt.id] || 0})</span></span>
+              <span>{meal} <span className="text-gray-400 font-normal ml-1">({mealTypeCounts[meal] || 0})</span></span>
             </label>
           ))}
         </div>
       </div>
-
-      {/* 5. Meal Plans Card (dynamic from API hotelBoards/mealBasis for both RG & TJ) */}
-      {mealTypesList.length > 0 && (
-        <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-          <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Meal Plans</h4>
-          <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
-            {mealTypesList.map(meal => (
-              <label key={meal} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <input
-                  type="checkbox"
-                  checked={selectedMealPlans.includes(meal)}
-                  onChange={() => handleMealPlanToggle(meal)}
-                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <span>{meal} <span className="text-gray-400 font-normal ml-1">({mealTypeCounts[meal]})</span></span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Map Modal Overlay */}
       <HotelMapModal

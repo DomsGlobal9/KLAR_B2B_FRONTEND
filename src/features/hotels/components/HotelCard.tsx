@@ -203,7 +203,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
     }
   });
 
-  const tagsToDisplay = offerTags.length > 0 ? offerTags : (amenities || []);
+  // Display BOTH meal plans/offer tags AND amenities so we always show rich dynamic content
+  const tagsToDisplay = Array.from(new Set([...offerTags, ...(amenities || [])]));
 
   const discountAmount = originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
