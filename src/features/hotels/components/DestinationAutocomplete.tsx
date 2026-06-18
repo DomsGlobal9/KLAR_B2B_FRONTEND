@@ -10,6 +10,7 @@ interface DestinationAutocompleteProps {
   onChange: (value: string, code: string) => void;
   placeholder?: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 export default function DestinationAutocomplete({
@@ -17,6 +18,7 @@ export default function DestinationAutocomplete({
   onChange,
   placeholder,
   className,
+  style,
 }: DestinationAutocompleteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -103,6 +105,7 @@ export default function DestinationAutocomplete({
           }}
           placeholder={placeholder}
           className={className}
+          style={style}
           disabled={isLoading && destinations.length === 0}
         />
         {isLoading && (

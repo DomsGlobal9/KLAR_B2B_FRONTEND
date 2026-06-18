@@ -52,7 +52,7 @@ export default function InteractiveHotelMap({
 }: InteractiveHotelMapProps) {
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
+    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyCJQ2BOwkC6OL58ctcZRXwmLBqWuJ2Q1mg',
     libraries: GOOGLE_MAPS_LIBRARIES
   });
 
