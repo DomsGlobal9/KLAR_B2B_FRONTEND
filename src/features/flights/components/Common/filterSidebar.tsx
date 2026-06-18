@@ -410,7 +410,8 @@ export default function FlightFilterSidebar({
                                 onChange={(e) => setMinPrice(Number(e.target.value))}
                                 className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                                 style={{
-                                    background: `linear-gradient(to right, #e5e7eb 0%, #2563eb ${((minPrice - 3758) / (121190 - 3758)) * 100}%, #2563eb ${((maxPrice - 3758) / (121190 - 3758)) * 100}%, #e5e7eb ${((maxPrice - 3758) / (121190 - 3758)) * 100}%, #e5e7eb 100%)`
+                                    background: `linear-gradient(to right, #e5e7eb 0%, #1A1F4D ${((minPrice - 3758) / (121190 - 3758)) * 100}%, #1A1F4D ${((maxPrice - 3758) / (121190 - 3758)) * 100}%, #e5e7eb ${((maxPrice - 3758) / (121190 - 3758)) * 100}%, #e5e7eb 100%)`,
+                                    accentColor: '#1A1F4D'
                                 }}
                             />
                             <input
@@ -421,7 +422,8 @@ export default function FlightFilterSidebar({
                                 onChange={(e) => setMaxPrice(Number(e.target.value))}
                                 className="w-full h-1.5 bg-transparent rounded-lg appearance-none cursor-pointer accent-blue-600 absolute top-0 left-0"
                                 style={{
-                                    pointerEvents: 'auto'
+                                    pointerEvents: 'auto',
+                                    accentColor: '#1A1F4D'
                                 }}
                             />
                         </div>
@@ -443,7 +445,7 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={applyFilters}
                                 disabled={isApplying}
-                                className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="bg-[#1A1F4D] text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                                 style={{ fontFamily: 'Inter', fontWeight: 500, fontSize: '15px', lineHeight: '18px', letterSpacing: '0px' }}
                             >
                                 {isApplying ? 'Applying...' : 'Apply'}
@@ -473,7 +475,7 @@ export default function FlightFilterSidebar({
                                     }
                                 }}
                                 className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${primarySort === 'PRICE'
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
@@ -487,7 +489,7 @@ export default function FlightFilterSidebar({
                                     setSecondarySort('NONE');
                                 }}
                                 className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${primarySort === 'STOPS_MINIMUM'
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
@@ -501,7 +503,7 @@ export default function FlightFilterSidebar({
                                     setSecondarySort('NONE');
                                 }}
                                 className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${primarySort === 'DURATION_MINIMUM'
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
@@ -515,7 +517,7 @@ export default function FlightFilterSidebar({
                                     setSecondarySort('NONE');
                                 }}
                                 className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${primarySort === 'ARRIVAL_EARLIEST'
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
@@ -529,7 +531,7 @@ export default function FlightFilterSidebar({
                                     setSecondarySort('NONE');
                                 }}
                                 className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${primarySort === 'DEPARTURE_EARLIEST'
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
@@ -547,7 +549,7 @@ export default function FlightFilterSidebar({
                                     }
                                 }}
                                 className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${primarySort === 'AIRLINE'
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
@@ -562,7 +564,7 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => setSecondarySort('LOW_TO_HIGH')}
                                         className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${secondarySort === 'LOW_TO_HIGH'
-                                            ? 'bg-blue-600 text-white'
+                                            ? 'bg-[#1A1F4D] text-white'
                                             : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
@@ -571,7 +573,7 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => setSecondarySort('HIGH_TO_LOW')}
                                         className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${secondarySort === 'HIGH_TO_LOW'
-                                            ? 'bg-blue-600 text-white'
+                                            ? 'bg-[#1A1F4D] text-white'
                                             : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
@@ -587,7 +589,7 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => setSecondarySort('A_TO_Z')}
                                         className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${secondarySort === 'A_TO_Z'
-                                            ? 'bg-blue-600 text-white'
+                                            ? 'bg-[#1A1F4D] text-white'
                                             : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
@@ -596,7 +598,7 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => setSecondarySort('Z_TO_A')}
                                         className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${secondarySort === 'Z_TO_A'
-                                            ? 'bg-blue-600 text-white'
+                                            ? 'bg-[#1A1F4D] text-white'
                                             : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
@@ -620,7 +622,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleStopChange('NON_STOP')}
                             className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${selectedStops.includes('NON_STOP')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -629,7 +631,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleStopChange('ONE_STOP')}
                             className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${selectedStops.includes('ONE_STOP')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -638,7 +640,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleStopChange('TWO_PLUS_STOPS')}
                             className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${selectedStops.includes('TWO_PLUS_STOPS')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -659,7 +661,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleArrivalTimeChange('BEFORE_6AM')}
                             className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${selectedArrivalTimes.includes('BEFORE_6AM')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -668,7 +670,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleArrivalTimeChange('6AM_TO_12PM')}
                             className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${selectedArrivalTimes.includes('6AM_TO_12PM')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -677,7 +679,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleArrivalTimeChange('12PM_TO_6PM')}
                             className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${selectedArrivalTimes.includes('12PM_TO_6PM')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -686,7 +688,7 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleArrivalTimeChange('AFTER_6PM')}
                             className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${selectedArrivalTimes.includes('AFTER_6PM')
-                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
@@ -707,21 +709,45 @@ export default function FlightFilterSidebar({
                         {availableAirlines.length === 0 ? (
                             <div className="text-sm text-gray-500 text-center py-2">No airlines available</div>
                         ) : (
-                            availableAirlines.map((airlineData) => (
-                                <button
-                                    key={airlineData.airline}
-                                    onClick={() => handleAirlineChange(airlineData.airline)}
-                                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md transition-colors text-sm ${selectedAirlines.includes(airlineData.airline)
-                                        ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                        : 'hover:bg-gray-50 text-gray-700'
-                                        }`}
-                                >
-                                    <span>{airlineData.airline}</span>
-                                    <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                                        {airlineData.flights}
-                                    </span>
-                                </button>
-                            ))
+                            availableAirlines.map((airlineData) => {
+                                // Extract airline code from the airline name (assuming format: "Airline Name (Code)")
+                                const airlineCodeMatch = airlineData.airline.match(/\(([^)]+)\)/);
+                                const airlineCode = airlineCodeMatch ? airlineCodeMatch[1] : airlineData.airline.substring(0, 2).toUpperCase();
+
+                                return (
+                                    <button
+                                        key={airlineData.airline}
+                                        onClick={() => handleAirlineChange(airlineData.airline)}
+                                        className={`w-full flex items-center justify-between px-3 py-2 rounded-md transition-colors text-sm ${selectedAirlines.includes(airlineData.airline)
+                                                ? 'bg-[#1A1F4D] text-white hover:bg-[#1A1F4D] hover:opacity-90'
+                                                : 'hover:bg-gray-50 text-gray-700'
+                                            }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            {/* Airline Logo */}
+                                            <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                                                <img
+                                                    src={`/airline-logos/${airlineCode}.png`}
+                                                    alt={airlineData.airline}
+                                                    className="w-5 h-5 object-contain"
+                                                    onError={(e) => {
+                                                        e.currentTarget.style.display = 'none';
+                                                        e.currentTarget.parentElement!.innerHTML =
+                                                            `<span className="text-xs font-bold ${selectedAirlines.includes(airlineData.airline) ? 'text-white' : 'text-gray-600'}">${airlineCode}</span>`;
+                                                    }}
+                                                />
+                                            </div>
+                                            <span>{airlineData.airline}</span>
+                                        </div>
+                                        <span className={`text-xs px-2 py-0.5 rounded-full ${selectedAirlines.includes(airlineData.airline)
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-gray-100 text-gray-500'
+                                            }`}>
+                                            {airlineData.flights}
+                                        </span>
+                                    </button>
+                                );
+                            })
                         )}
                     </div>
                 )}
@@ -731,7 +757,7 @@ export default function FlightFilterSidebar({
             <button
                 onClick={applyFilters}
                 disabled={isApplying || !hasChanges}
-                className="w-full mt-4 bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full mt-4 bg-[#1A1F4D] text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {isApplying ? (
                     <div className="flex items-center justify-center gap-2">
