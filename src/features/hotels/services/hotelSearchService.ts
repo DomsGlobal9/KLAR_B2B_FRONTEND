@@ -333,6 +333,13 @@ export const getCancellationPolicyString = (hotel: any): string | null => {
     return 'Non-Refundable';
   }
 
+  if (hotel.isRefundable === true || hotel.refundable === true) {
+    return 'Free cancellation';
+  }
+  if (hotel.isRefundable === false || hotel.refundable === false) {
+    return 'Non-Refundable';
+  }
+
   return policy || null;
 };
 

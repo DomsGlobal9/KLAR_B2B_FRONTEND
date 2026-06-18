@@ -11,7 +11,7 @@ import {
   FaUserCircle,
   FaLock
 } from 'react-icons/fa';
-import { CheckCircle2, X, Clock } from 'lucide-react';
+import { CheckCircle2, X, Clock, Calendar, Users, Bed, MapPin, Building, Wifi, Check } from 'lucide-react';
 
 import {
   getSpecialRequests,
@@ -52,6 +52,17 @@ const truncateToTwoDecimals = (num: number): string => {
   const truncatedDecimal = decimalPart.slice(0, 2);
   const paddedDecimal = truncatedDecimal.padEnd(2, '0');
   return `${integerPart}.${paddedDecimal}`;
+};
+
+const formatDateWithDay = (dateString: string) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
 };
 
 const HotelReviewBooking = () => {
@@ -98,6 +109,20 @@ const HotelReviewBooking = () => {
   const [showGSTForm, setShowGSTForm] = useState(false);
 
   const nights = useMemo(() => calculateNights(searchParams?.checkIn, searchParams?.checkOut), [searchParams]);
+
+  const totalAdults = useMemo(() => {
+    return roomsToBook.reduce((sum, room, idx) => {
+      const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
+      return sum + (searchRoom.Adults || room.adults || 1);
+    }, 0);
+  }, [roomsToBook, searchParams]);
+
+  const totalChildren = useMemo(() => {
+    return roomsToBook.reduce((sum, room, idx) => {
+      const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
+      return sum + (searchRoom.Children ?? room.children ?? 0);
+    }, 0);
+  }, [roomsToBook, searchParams]);
 
   const [specialRequests, setSpecialRequests] = useState<any[]>([]);
   const [selectedRequests, setSelectedRequests] = useState<string[]>([]);
@@ -172,9 +197,14 @@ const HotelReviewBooking = () => {
   }, [markups, baseFare]);
 
   const adminMarkup = adminMarkupInfo.amount;
+  const agentCommission = useMemo(() => {
+    const r = roomsToBook[0];
+    return Number(r?.commissionAmt || r?.commission || r?.pricing?.commission || r?.pricing?.commissionAmt || 0);
+  }, [roomsToBook]);
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
   const [additionalDiscount, setAdditionalDiscount] = useState(0);
+  const [markupActive, setMarkupActive] = useState(true);
   const [showRoomGoneError, setShowRoomGoneError] = useState(false);
   const [roomGoneMessage, setRoomGoneMessage] = useState('');
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
@@ -683,6 +713,15 @@ const HotelReviewBooking = () => {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const formatDateWithDashes = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = date.toLocaleDateString('en-GB', { month: 'short' });
+    const year = date.getFullYear();
+    return `${day} - ${month} - ${year}`;
   };
 
   const formatHotelTime = (timeStr: string | null | undefined, type: 'in' | 'out') => {
@@ -1378,53 +1417,309 @@ const HotelReviewBooking = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Column */}
             <div className="lg:col-span-2 space-y-4">
-              {/* Hotel Summary Card */}
-              <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-                <div className="flex gap-4">
-                  <img
-                    src={
-                      selectedRoomsState?.[0]?.images?.[0] || selectedRoomsState?.[0]?.image || hotelData.images?.[0] || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'
-                    }
-                    alt={hotelData.name}
-                    className="w-24 h-24 rounded object-cover"
-                  />
-                  <div className="flex-1">
-                    <h2 className="text-lg font-bold text-gray-900 mb-1">{hotelData.name}</h2>
-                    <div className="flex items-center gap-1 mb-2">
-                      {hotelData.starRating || hotelData.rating ? (
-                        [...Array(Math.min(hotelData.starRating || hotelData.rating, 5))].map(
-                          (_, i) => (
-                            <FaStar key={i} className="text-yellow-400 text-xs" />
-                          ),
-                        )
-                      ) : null}
+              {/* Redesigned Hotel Summary Card */}
+              <div 
+                id="hotel-summary-card"
+                className="bg-white mb-6"
+                style={{
+                  width: '750px',
+                  height: '411.63px',
+                  borderRadius: '6px',
+                  border: '1px solid #D3D3D3',
+                  padding: '9.64px',
+                  gap: '9.64px',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div 
+                  style={{
+                    width: '723.01px',
+                    height: '381.97px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '19.08px',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  {/* Top row: Image & Basic details */}
+                  <div 
+                    style={{
+                      width: '484.43px',
+                      height: '132.81px',
+                      display: 'flex',
+                      flexDirection: 'row',
+                      gap: '19.62px',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {/* Hotel Image */}
+                    <img 
+                      src={roomsToBook?.[0]?.images?.[0] || roomsToBook?.[0]?.image || hotelData.images?.[0] || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'}
+                      alt={hotelData.name}
+                      style={{
+                        width: '148.66px',
+                        height: '132.81px',
+                        objectFit: 'cover',
+                        borderRadius: '4px',
+                      }}
+                    />
+
+                    {/* Hotel Info Box */}
+                    <div 
+                      style={{
+                        width: '316.15px',
+                        height: '89.04px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '9.06px',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      {/* Name */}
+                      <h2 
+                        style={{
+                          width: '316.15px',
+                          height: '26px',
+                          fontFamily: '"Mplus 1p", sans-serif',
+                          fontWeight: 500,
+                          fontSize: '17.33px',
+                          lineHeight: '100%',
+                          letterSpacing: '0%',
+                          color: '#1E293B',
+                          margin: 0,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {hotelData.name}
+                      </h2>
+
+                      {/* Rating */}
+                      <div 
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '2.99px',
+                          fontSize: '12px',
+                          color: '#4A5E78',
+                        }}
+                      >
+                        <FaStar className="text-yellow-400 text-xs" />
+                        <span style={{ fontWeight: 500 }}>
+                          {hotelData.starRating || hotelData.rating || 5}
+                        </span>
+                      </div>
+
+                      {/* Address */}
+                      <div 
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '4px',
+                          fontSize: '11px',
+                          color: '#64748B',
+                          lineHeight: '130%',
+                        }}
+                      >
+                        <MapPin className="text-[#EF4444] shrink-0 mt-0.5" size={12} />
+                        <span className="line-clamp-2">{hotelData.address}</span>
+                      </div>
                     </div>
-                    <div className="flex items-center text-xs text-gray-600 mb-2">
-                      <FaMapMarkerAlt className="text-red-500 mr-1" />
-                      <span>{hotelData.address}</span>
+                  </div>
+
+                  {/* Middle row: Blue Check-in Check-out Banner */}
+                  <div 
+                    style={{
+                      width: '723.01px',
+                      height: '68px',
+                      backgroundColor: '#F0F6FF',
+                      borderRadius: '6px',
+                      padding: '12px 20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+                      {/* Check-in */}
+                      <div>
+                        <span style={{ fontSize: '9px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Check - In</span>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#1E293B', display: 'block', marginTop: '2px' }}>
+                          {formatDateWithDashes(searchParams?.checkIn)}
+                        </span>
+                      </div>
+
+                      {/* Nights Pill */}
+                      <div 
+                        style={{
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '12px',
+                          padding: '3px 10px',
+                          fontSize: '10px',
+                          fontWeight: 500,
+                          color: '#64748B',
+                        }}
+                      >
+                        {nights} Night{nights > 1 ? 's' : ''}
+                      </div>
+
+                      {/* Check-out */}
+                      <div>
+                        <span style={{ fontSize: '9px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Check - Out</span>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#1E293B', display: 'block', marginTop: '2px' }}>
+                          {formatDateWithDashes(searchParams?.checkOut)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Person / Room */}
+                    <div style={{ textAlign: 'right' }}>
+                      <span style={{ fontSize: '9px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block' }}>Person / Room</span>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: '#1E293B', display: 'block', marginTop: '2px' }}>
+                        {totalAdults} Adult{totalAdults > 1 ? 's' : ''} {totalChildren > 0 ? `, ${totalChildren} Child` : ''} / {roomsToBook.length} Room{roomsToBook.length > 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Bottom row: Room Details, Badges, Cancellation */}
+                  <div 
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {/* Room Name & View More */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: '#1E293B' }}>
+                        1x {roomsToBook?.[0]?.title || roomsToBook?.[0]?.roomName || 'Twin Room'}
+                      </span>
+                      <button 
+                        onClick={() => {
+                          const section = document.getElementById('room-details-section');
+                          if (section) section.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        style={{ fontSize: '12px', fontWeight: 600, color: '#3B82F6', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      >
+                        View more details
+                      </button>
+                    </div>
+
+                    {/* Capacity icons & text */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Users size={14} className="text-gray-700" />
+                      <span style={{ fontSize: '11px', fontWeight: 500, color: '#4A5E78' }}>
+                        ( {totalAdults} Adult {totalChildren} Child )
+                      </span>
+                    </div>
+
+                    {/* Badges and Cancellation */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      {/* Amenities Badges */}
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {/* Parking badge */}
+                        <div 
+                          style={{
+                            border: '1px solid #D3D3D3',
+                            borderRadius: '4px',
+                            padding: '4px 8px',
+                            fontSize: '11px',
+                            color: '#64748B',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            backgroundColor: '#FAFAFA',
+                          }}
+                        >
+                          <span style={{ fontWeight: 'bold', color: '#64748B' }}>P</span>
+                          <span>Parking</span>
+                        </div>
+
+                        {/* Express check-in */}
+                        <div 
+                          style={{
+                            border: '1px solid #D3D3D3',
+                            borderRadius: '4px',
+                            padding: '4px 8px',
+                            fontSize: '11px',
+                            color: '#64748B',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            backgroundColor: '#FAFAFA',
+                          }}
+                        >
+                          <Building size={11} />
+                          <span>Express check - in</span>
+                        </div>
+
+                        {/* Free WiFi */}
+                        <div 
+                          style={{
+                            border: '1px solid #D3D3D3',
+                            borderRadius: '4px',
+                            padding: '4px 8px',
+                            fontSize: '11px',
+                            color: '#64748B',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            backgroundColor: '#FAFAFA',
+                          }}
+                        >
+                          <Wifi size={11} />
+                          <span>Free WiFi</span>
+                        </div>
+
+                        {/* Room Only */}
+                        <div 
+                          style={{
+                            border: '1px solid #D3D3D3',
+                            borderRadius: '4px',
+                            padding: '4px 8px',
+                            fontSize: '11px',
+                            color: '#64748B',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            backgroundColor: '#FAFAFA',
+                          }}
+                        >
+                          <CheckCircle2 size={11} className="text-emerald-500" />
+                          <span>{roomsToBook?.[0]?.boardName || 'Room Only'}</span>
+                        </div>
+                      </div>
+
+                      {/* Refundability */}
+                      <div>
+                        {selectedRoom?.cancellationPolicies && selectedRoom.cancellationPolicies.length > 0 && parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0 ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 600, color: '#10B981' }}>
+                            <Check size={12} />
+                            <span>Free Cancellation</span>
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 600, color: '#EF4444' }}>
+                            <span style={{ fontSize: '12px' }}>×</span>
+                            <span>Non Refundable</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="bg-blue-50 p-3 rounded">
-                    <p className="text-xs text-gray-500 mb-1">CHECK - IN</p>
-                    <p className="font-semibold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                    <p className="text-xs text-gray-500">
-                      {formatHotelTime(selectedRoom.checkInTime || hotelData.checkInTime, 'in')}
-                    </p>
-                  </div>
-                  <div className="bg-blue-50 p-3 rounded">
-                    <p className="text-xs text-gray-500 mb-1">CHECK - OUT</p>
-                    <p className="font-semibold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                    <p className="text-xs text-gray-500">
-                      {formatHotelTime(selectedRoom.checkOutTime || hotelData.checkOutTime, 'out')}
-                    </p>
-                  </div>
-                </div>
-
+              {/* Room Details Card */}
+              <div id="room-details-section" className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
                 {/* Per-room breakdown */}
-                <div className="mt-4 space-y-4">
+                <div className="space-y-4">
                   {roomsToBook.map((room: any, idx: number) => {
                     const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
                     const displayAdults = searchRoom.Adults || room.adults || 1;
@@ -2293,186 +2588,332 @@ const HotelReviewBooking = () => {
 
             {/* Right Column - Price Information */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 p-6 sticky top-6">
-                <div className="flex items-center gap-2 mb-6">
-                  <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-                  <h3 className="font-bold text-gray-900 text-lg">Price Summary</h3>
+              <div 
+                style={{
+                  width: '407px',
+                  minHeight: '459.26px',
+                  borderRadius: '8px',
+                  borderWidth: '1px',
+                  borderColor: '#E2E8F0',
+                  padding: '10px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                  backgroundColor: '#FFFFFF',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)',
+                  boxSizing: 'border-box'
+                }}
+                className="shadow-sm sticky top-6"
+              >
+                {/* Header */}
+                <div 
+                  style={{
+                    width: '100%',
+                    height: '49px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    paddingTop: '10px',
+                    paddingRight: '10px',
+                    paddingBottom: '10px',
+                    paddingLeft: '18px',
+                    borderBottomWidth: '0.6px',
+                    borderBottomColor: '#E2E8F0',
+                    borderBottomStyle: 'solid',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  <h3 
+                    style={{
+                      fontFamily: 'Poppins, sans-serif',
+                      fontWeight: 600,
+                      fontSize: '16px',
+                      color: '#1E293B',
+                      margin: 0
+                    }}
+                  >
+                    Price Information
+                  </h3>
                 </div>
 
-                <div className="space-y-6">
-                  {/* Fare Section */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Base Fare (Retail)</span>
-                      <span className="font-bold text-gray-900 tracking-tight">INR {truncateToTwoDecimals(providerBasePrice + adminMarkup)}</span>
-                    </div>
-
-                    {/* DETAILED PRICE BREAKUP */}
-                    <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100 space-y-4">
-                      <div className="space-y-2">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
-                          Provider Cost Details ({isTJ ? 'TripJack' : 'RateGain'})
-                        </p>
-
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="text-gray-500 font-medium">Room Net (Base)</span>
-                          <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerBasePrice)}</span>
-                        </div>
-
-                        {providerTaxes > 0 && (
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Taxes & Fees</span>
-                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerTaxes)}</span>
-                          </div>
-                        )}
-
-                        {providerMF > 0 && (
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Service Fees (MF)</span>
-                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMF)}</span>
-                          </div>
-                        )}
-
-                        {providerMFT > 0 && (
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
-                            <span className="font-bold text-gray-700">INR {truncateToTwoDecimals(providerMFT)}</span>
-                          </div>
-                        )}
-
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="text-gray-500 font-medium">Admin Markup</span>
-                          <span className="font-bold text-blue-600">+ INR {truncateToTwoDecimals(adminMarkup)}</span>
-                        </div>
-
-                        {!isTJ && (
-                          <div className="flex justify-between items-center text-xs mt-2 pt-2 border-t border-gray-100">
-                            <span className="text-gray-500 font-medium">Tax Mode</span>
-                            <span className={`font-bold text-[10px] px-1.5 py-0.5 rounded-full ${isTaxesIncluded ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
-                              {isTaxesIncluded ? 'Inclusive' : 'Exclusive'}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                {/* Content Down Box */}
+                <div 
+                  style={{
+                    width: '366.99px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '26px',
+                    margin: '0 auto',
+                    paddingTop: '16px',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  {/* Base Fare Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      Base Fare
+                    </span>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      INR {truncateToTwoDecimals(providerBasePrice)}
+                    </span>
                   </div>
 
-                  {/* Savings Section */}
-                  {totalDiscount > 0 && (
-                    <div className="bg-green-50/50 rounded-2xl p-4 border border-green-100/50">
-                      <div className="flex items-center gap-2 mb-3 text-green-700 font-bold text-[11px] uppercase tracking-wider">
-                        <FaCheckCircle size={12} />
-                        Your Savings
-                      </div>
-                      <div className="space-y-2.5">
-                        {roomsToBook.map((room, rIdx) => (
-                          room.offers && room.offers.map((offer: any, oIdx: number) => {
-                            const offerVal = Math.abs(parseFloat(offer.value || offer.amount || '0'));
-                            if (offerVal === 0) return null;
-                            const cleanedName = (offer.name || (room.offers.length > 1 ? `Offer ${oIdx + 1}` : 'Special Offer')).replace(/\s?\(\d+\)/g, '');
-                            return (
-                              <div key={`${rIdx}-${oIdx}`} className="flex justify-between items-center text-sm">
-                                <span className="text-green-700 font-medium">{cleanedName} {isMultiRoom ? `(R${rIdx + 1})` : ''}</span>
-                                <span className="font-bold text-green-600">- INR {truncateToTwoDecimals(convertToINR(offerVal, hotelData?.currency || 'INR'))}</span>
-                              </div>
-                            );
-                          })
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Taxes & Fees Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      Taxes & Fees
+                    </span>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      {isTaxesIncluded ? 'Included' : `INR ${truncateToTwoDecimals(providerTaxes + providerMF + providerMFT)}`}
+                    </span>
+                  </div>
 
-                  {/* Taxes & Fees Section */}
-                  <div className="border-t border-gray-50 pt-3 space-y-2">
-                    <div className="flex justify-between items-start text-sm">
-                      <span className="text-gray-500 font-medium">Taxes & Fees</span>
-                      <span className="font-bold text-gray-900 tracking-tight">
-                        {isTaxesIncluded ? 'Included' : `INR ${truncateToTwoDecimals(providerTaxes)}`}
+                  {/* Markup Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '22px' }}>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
+                      Markup
+                    </span>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
+                      INR {truncateToTwoDecimals(adminMarkup)}
+                    </span>
+                  </div>
+
+                  {/* Commission Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      Commission
+                    </span>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      INR -{agentCommission}
+                    </span>
+                  </div>
+
+                  {/* Commission TDS Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      Commission TDS
+                    </span>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                      INR {commissionTDS}
+                    </span>
+                  </div>
+
+                  {/* Additional Markup & Discount Selection and Counter */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    {/* Radio Options */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                      <label 
+                        onClick={() => {
+                          setMarkupActive(true);
+                          setAdditionalDiscount(0);
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
+                      >
+                        <div 
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '50%',
+                            border: markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxSizing: 'border-box'
+                          }}
+                        >
+                          {markupActive && (
+                            <div 
+                              style={{
+                                width: '10px',
+                                height: '10px',
+                                borderRadius: '50%',
+                                backgroundColor: '#1E3A8A'
+                              }}
+                            />
+                          )}
+                        </div>
+                        <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: markupActive ? '#1E293B' : '#64748B' }}>
+                          Additional Markup
+                        </span>
+                      </label>
+
+                      <label 
+                        onClick={() => {
+                          setMarkupActive(false);
+                          setAdditionalMarkup(0);
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
+                      >
+                        <div 
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '50%',
+                            border: !markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxSizing: 'border-box'
+                          }}
+                        >
+                          {!markupActive && (
+                            <div 
+                              style={{
+                                width: '10px',
+                                height: '10px',
+                                borderRadius: '50%',
+                                backgroundColor: '#1E3A8A'
+                              }}
+                            />
+                          )}
+                        </div>
+                        <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: !markupActive ? '#1E293B' : '#64748B' }}>
+                          Additional Discount
+                        </span>
+                      </label>
+                    </div>
+
+                    {/* Counter Control */}
+                    <div 
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '6px',
+                        padding: '4px 10px',
+                        backgroundColor: '#FFFFFF',
+                        boxSizing: 'border-box'
+                      }}
+                    >
+                      <button
+                        onClick={() => {
+                          if (markupActive) {
+                            setAdditionalMarkup(prev => Math.max(0, prev - 100));
+                          } else {
+                            setAdditionalDiscount(prev => Math.max(0, prev - 100));
+                          }
+                        }}
+                        style={{
+                          fontSize: '16px',
+                          fontWeight: 600,
+                          color: '#3B82F6',
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          padding: '0 4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        -
+                      </button>
+                      <span 
+                        style={{
+                          fontFamily: 'Poppins',
+                          fontSize: '14px',
+                          fontWeight: 600,
+                          color: '#1E3A8A',
+                          minWidth: '24px',
+                          textAlign: 'center'
+                        }}
+                      >
+                        {markupActive ? additionalMarkup : additionalDiscount}
                       </span>
-                    </div>
-
-                    {isTJ && providerMF > 0 && (
-                      <div className="flex justify-between items-start text-sm">
-                        <span className="text-gray-500 font-medium">Service Fees (MF)</span>
-                        <span className="font-bold text-gray-900 tracking-tight">
-                          INR {truncateToTwoDecimals(providerMF)}
-                        </span>
-                      </div>
-                    )}
-
-                    {isTJ && providerMFT > 0 && (
-                      <div className="flex justify-between items-start text-sm">
-                        <span className="text-gray-500 font-medium">Fee Taxes (MFT)</span>
-                        <span className="font-bold text-gray-900 tracking-tight">
-                          INR {truncateToTwoDecimals(providerMFT)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t border-gray-50 space-y-3">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500 font-medium">Discount (%)</span>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">INR</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={additionalDiscount === 0 ? '' : additionalDiscount}
-                          onChange={(e) => setAdditionalDiscount(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-28 pl-9 pr-3 py-1.5 text-right border border-gray-100 rounded-xl bg-gray-50 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-100 focus:bg-white outline-none transition-all"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div>
-                    {/* Secret Coupon Field */}
-                    <div className="flex flex-col gap-2 pt-2 border-t border-dashed border-gray-100">
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Promo Code</label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value)}
-                          className={`w-full px-4 py-2 border rounded-xl text-xs font-bold transition-all outline-none ${couponCode === import.meta.env.VITE_SECRET_COUPON
-                            ? 'bg-blue-50 border-blue-200 text-blue-700'
-                            : 'bg-gray-50 border-gray-100 focus:border-blue-200 focus:bg-white'
-                            }`}
-                          placeholder="Enter code"
-                        />
-                        {couponCode === import.meta.env.VITE_SECRET_COUPON && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <FaCheckCircle className="text-blue-500" size={12} />
-                          </div>
-                        )}
-                      </div>
-                      {couponCode === import.meta.env.VITE_SECRET_COUPON && (
-                        <p className="text-[10px] text-blue-600 font-bold">✓ Corporate Promo Applied: 35% Adjustment</p>
-                      )}
+                      <button
+                        onClick={() => {
+                          if (markupActive) {
+                            setAdditionalMarkup(prev => prev + 100);
+                          } else {
+                            setAdditionalDiscount(prev => prev + 100);
+                          }
+                        }}
+                        style={{
+                          fontSize: '16px',
+                          fontWeight: 600,
+                          color: '#3B82F6',
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          padding: '0 4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
-                  {/* Total Payable */}
-                  <div className="pt-6">
-                    <div className="bg-blue-600 rounded-[20px] p-4 shadow-lg shadow-blue-100 flex items-center justify-between group hover:scale-[1.02] transition-transform cursor-pointer">
-                      <span className="text-blue-100 text-sm font-bold uppercase tracking-widest">Total Payable</span>
-                      <div className="text-right">
-                        <div className="text-white text-2xl font-black tracking-tight leading-none mb-1">
-                          INR {truncateToTwoDecimals(totalAmount)}
-                        </div>
-                        <div className="text-blue-200 text-[10px] font-bold">
-                          {isTaxesIncluded ? 'Inclusive of all taxes' : 'Taxes & fees paid on website'}
-                        </div>
-                      </div>
-                    </div>
+
+                  {/* Total Amount Box */}
+                  <div 
+                    style={{
+                      backgroundColor: '#E8F2FF',
+                      borderRadius: '8px',
+                      padding: '12px 16px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      width: '100%',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 500, fontSize: '13px', color: '#1E3A8A' }}>
+                      Total Amount
+                    </span>
+                    <span style={{ fontFamily: 'Poppins', fontWeight: 700, fontSize: '16px', color: '#1E3A8A' }}>
+                      INR {truncateToTwoDecimals(totalAmount)}
+                    </span>
                   </div>
                 </div>
+              </div>
 
-                {/* Additional Markup and Discount */}
-
-
+              {/* Promo Code & Payment Options Card */}
+              <div 
+                style={{
+                  width: '407px',
+                  borderRadius: '8px',
+                  borderWidth: '1px',
+                  borderColor: '#E2E8F0',
+                  padding: '24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '24px',
+                  backgroundColor: '#FFFFFF',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)',
+                  boxSizing: 'border-box'
+                }}
+                className="shadow-sm sticky top-[485px]"
+              >
+                {/* Secret Coupon Field */}
+                <div className="flex flex-col gap-2">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Promo Code</label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value)}
+                      className={`w-full px-4 py-2 border rounded-xl text-xs font-bold transition-all outline-none ${couponCode === import.meta.env.VITE_SECRET_COUPON
+                        ? 'bg-blue-50 border-blue-200 text-blue-700'
+                        : 'bg-gray-50 border-gray-100 focus:border-blue-200 focus:bg-white'
+                        }`}
+                      placeholder="Enter code"
+                    />
+                    {couponCode === import.meta.env.VITE_SECRET_COUPON && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <FaCheckCircle className="text-blue-500" size={12} />
+                      </div>
+                    )}
+                  </div>
+                  {couponCode === import.meta.env.VITE_SECRET_COUPON && (
+                    <p className="text-[10px] text-blue-600 font-bold">✓ Corporate Promo Applied: 35% Adjustment</p>
+                  )}
+                </div>
 
                 {/* Payment Options */}
-                <div className="mb-5">
-                  <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-5 mt-7">
+                <div>
+                  <h4 className="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3">
                     Payment Method
                   </h4>
                   <div className="space-y-2 text-[11px]">
@@ -2502,6 +2943,7 @@ const HotelReviewBooking = () => {
                     ))}
                   </div>
                 </div>
+
                 {onHoldAllowed && (
                   <button
                     onClick={() => handleContinueBooking(true)}
@@ -2519,6 +2961,7 @@ const HotelReviewBooking = () => {
                     Hold Booking (No Payment)
                   </button>
                 )}
+                
                 <button
                   onClick={() => handleContinueBooking(false)}
                   disabled={isBooking}
@@ -2536,6 +2979,7 @@ const HotelReviewBooking = () => {
                     'Complete Booking'
                   )}
                 </button>
+                
                 <p className="text-[10px] text-gray-400 text-center mt-3">
                   By clicking, you agree to our Terms & Privacy Policy
                 </p>

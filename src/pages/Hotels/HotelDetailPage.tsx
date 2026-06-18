@@ -43,7 +43,7 @@ import { config } from '@/config/env.config';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '../../features/bookings/types/booking.types';
-import InteractiveHotelMap from '../../features/hotels/components/InteractiveHotelMap';
+import InteractiveHotelMap, { NearbyPlace } from '../../features/hotels/components/InteractiveHotelMap';
 
 // Helper: truncate (not round) to 2 decimal places for UI display only
 const truncateToTwoDecimals = (num: number): string => {
@@ -337,8 +337,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }, [netPrice, nights]);
 
   const perNightTotalPrice = React.useMemo(() => {
-    return Number(price) / nights;
-  }, [price, nights]);
+    return Number(netPrice) / nights;
+  }, [netPrice, nights]);
 
   const perNightOldPrice = React.useMemo(() => {
     return oldPrice ? Number(oldPrice) / nights : null;
@@ -495,167 +495,120 @@ const RoomCard: React.FC<RoomCardProps> = ({
   };
 
   if (variant === 'featured') {
+    const isCombo = optionType === 'CRCM' || optionType === 'CRSM';
+    const roomTitle = isCombo ? 'Mixed Rooms / Mixed Meals' : title;
+
+    // Cancellation policy
+    const cancelStr = features.find(f => f.includes('Cancellation') || f.includes('Refundable')) ||
+      (cancellationPolicies && cancellationPolicies.length > 0 ?
+        (cancellationPolicies.some(p => p.isRefundable) ? 'Refundable' : 'Non Refundable') :
+        'Non Refundable');
+    const isRefundable = cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non');
+    const formattedCancelStr = isRefundable 
+      ? `✓ ${cancelStr}` 
+      : `X ${cancelStr.includes('Non') ? cancelStr : 'Non Refundable'}`;
+
+    // Amenities
+    const mealStr = features.find(f => f.includes('Room Only') || f.includes('Breakfast') || f.includes('Board') || f.includes('Inclusive') || f.includes('Meal')) || mealBasis || 'Room Only';
+    const otherFeatures = features.filter(f => f !== mealStr && !f.toLowerCase().includes('cancellation') && !f.toLowerCase().includes('refundable') && !f.includes('left!'));
+    
+    const cleanAmenities = React.useMemo(() => {
+      const list = [...otherFeatures];
+      if (list.length === 0) {
+        const fallbackAm = (amenities || []).slice(0, 2);
+        list.push(...fallbackAm);
+      }
+      return list.join(' , ');
+    }, [otherFeatures, amenities]);
+
     return (
-      <div className={`flex flex-col h-full bg-[#F8F9FB] rounded-xl border border-gray-200 overflow-hidden transition-all ${isSelected ? 'ring-2 ring-blue-500' : ''}`}>
-
-        <div className="p-6 flex flex-col h-full flex-grow">
-          <div className="mb-4">
-            <h3 className="text-xl font-medium text-gray-800 mb-2">
-              {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
+      <div 
+        className={`w-full rounded-[20px] pt-[10px] pr-[20px] pb-[10px] pl-[20px] bg-[#E9EBF8B2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col justify-between shrink-0 font-sans transition-all select-none border-0 outline-none ring-0 h-full ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+      >
+        <div className="flex flex-col justify-between h-full w-full">
+          {/* Upper Part Inside Box */}
+          <div className="flex flex-col gap-[11px] w-full mt-2">
+            {/* Name */}
+            <h3 className="text-[20px] font-bold text-[#000000] leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
+              {roomTitle}
             </h3>
-            {optionType && optionType !== 'SRSM' && roomInfo && roomInfo.length > 0 && (
-              <div className="mb-2 space-y-1">
-                {roomInfo.map((ri, idx) => (
-                  <div key={idx} className="text-xs text-gray-600 bg-gray-50 px-2 py-1.5 rounded border border-gray-100 flex flex-col">
-                    <span className="font-semibold text-gray-800">Room {idx + 1}: {optionType === 'SRCM' ? title : (ri.name || title)}</span>
-                    {(optionType === 'SRCM' || optionType === 'CRCM') && (
-                      <span className="text-green-700 text-[10px] mt-0.5 font-medium flex items-center gap-1">
-                        <Utensils size={10} className="shrink-0" />
-                        {ri.mealBasis || 'Room Only'}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {/* Bed Config & Capacity Badges */}
-            <div className="flex flex-wrap gap-1.5 mt-2 mb-3">
-              {hasValidBedConfig && (
-                <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded border border-blue-200">
-                  🛏️ {formattedBedConfig}
-                </span>
-              )}
+
+            {/* Fits */}
+            <p className="text-[16px] font-medium text-[#3C3B3D] leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
               {roomInfo && roomInfo.length > 1 ? (
-                <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
-                  👥 Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
-                </span>
+                `Fits ${totalAdults} Adult - ${totalChildren} Child`
               ) : (
-                (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
-                  <span className="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">
-                    👥 Max Capacity: {roomInfo?.[0]?.adults ?? adults} Adults {(roomInfo?.[0]?.children ?? children) > 0 ? `, ${(roomInfo?.[0]?.children ?? children)} Children` : ''}
-                  </span>
-                )
+                `Fits ${roomInfo?.[0]?.adults ?? adults ?? 2} Adult - ${roomInfo?.[0]?.children ?? children ?? 0} Child`
               )}
-            </div>
-
-            {/* Check-in / Check-out Times */}
-            {(hotelData?.checkInTime || hotelData?.checkOutTime) && (
-              <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-2 bg-white px-2.5 py-1 rounded-lg border border-gray-200 self-start shadow-sm">
-                {hotelData.checkInTime && (
-                  <span className="flex items-center gap-1 font-medium">
-                    🔑 In: <strong className="text-gray-700">{hotelData.checkInTime}</strong>
-                  </span>
-                )}
-                {hotelData.checkOutTime && (
-                  <span className="flex items-center gap-1 font-medium">
-                    🚪 Out: <strong className="text-gray-700">{hotelData.checkOutTime}</strong>
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {compliance && (compliance.panRequired || compliance.passportRequired) && (
-            <div className="mb-4 flex flex-wrap gap-2">
-              {compliance.panRequired && (
-                <span className="bg-amber-50 text-amber-700 text-[9px] font-bold px-2 py-0.5 rounded border border-amber-200 uppercase">
-                  PAN Required
-                </span>
-              )}
-              {compliance.passportRequired && (
-                <span className="bg-purple-50 text-purple-700 text-[9px] font-bold px-2 py-0.5 rounded border border-purple-200 uppercase">
-                  Passport Required
-                </span>
-              )}
-            </div>
-          )}
-
-          {isCapacityExceeded && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-semibold space-y-1">
-              <div className="flex items-center gap-1.5 text-red-800 font-bold uppercase text-[10px] tracking-wider mb-1">
-                ⚠️ Capacity Exceeded
-              </div>
-              {capacityErrors.map((err, i) => (
-                <div key={i}>• {err}</div>
-              ))}
-            </div>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-6">
-            {features.length > 0 ? features.slice(0, 6).map((feature: string, idx: number) => {
-              const f = String(feature);
-              const isCancellation = f.includes('Cancellation') || f.includes('Refundable');
-              const isMeal = f.includes('Breakfast') || f.includes('Board') || f.includes('Meal') || f.includes('Inclusive') || f.includes('Only');
-              const isUrgent = f.includes('left!');
-
-              return (
-                <div key={idx} className={`flex items-center gap-2.5 text-[12px] font-medium ${isUrgent ? 'text-red-600 animate-pulse' :
-                  isCancellation ? 'text-blue-700' :
-                    isMeal ? 'text-green-700' : 'text-gray-600'
-                  }`}>
-                  {isMeal ? <Utensils size={12} className="shrink-0" /> :
-                    isCancellation ? <FaCheckCircle size={12} className="shrink-0" /> :
-                      isUrgent ? <Bell size={12} className="shrink-0" /> :
-                        <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-blue-100" />}
-                  <span className="line-clamp-1">{f}</span>
-                </div>
-              );
-            }) : (
-              <div className="col-span-full flex items-center gap-2 text-[12px] text-gray-400 italic py-2 px-3 bg-gray-50/50 rounded-lg border border-dashed border-gray-200">
-                <Sparkles size={12} className="shrink-0 text-blue-400" />
-                <span>Standard room amenities included</span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-auto">
-            <p className="text-[11px] text-gray-400 mb-1">
-              {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
             </p>
-            <div className="flex flex-col gap-1 mb-4">
-              <span className="text-xl font-bold text-gray-900">
-                INR {truncateToTwoDecimals(perNightTotalPrice)}
-              </span>
-              {nights >= 1 && (
-                <span className="text-blue-600 text-[12px] font-bold">
-                  Total INR {truncateToTwoDecimals(Number(price))} for {nights} night{nights > 1 ? 's' : ''}
-                </span>
-              )}
-              {taxesAmountInINR > 0 ? (
-                <div className="flex flex-col mt-2 bg-gray-50 p-2 rounded border border-gray-100">
-                  <span className="text-xs text-blue-600 font-bold">
-                    + INR {truncateToTwoDecimals(taxesAmountInINR)} Taxes & Fees
-                  </span>
-                  <p className="text-[10px] text-gray-400 italic mt-1 leading-tight">
-                    * Taxes/fees are securely collected.
-                  </p>
-                </div>
-              ) : (
-                <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
-                  Inclusive of all taxes
-                </span>
-              )}
-            </div>
 
-            {offers && offers.length > 0 && (
-              <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
-                <div className="text-[10px] uppercase font-bold text-blue-600 mb-1">Special Offers</div>
-                {offers.map((offer: any, idx: number) => (
-                  <div key={idx} className="text-xs text-gray-700 font-medium">
-                    {(offer.name || offer.description || 'Offer').replace(/\s?\(\d+\)/g, '')}: <span className="text-blue-700">{offer.value || 'Applied'}</span>
-                  </div>
-                ))}
+            {/* Bed Config */}
+            {hasValidBedConfig && (
+              <p className="text-[16px] font-medium text-[#3C3B3D] leading-none flex items-center gap-1.5" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span className="shrink-0">🛏️</span>
+                <span>{formattedBedConfig}</span>
+              </p>
+            )}
+
+            {/* Meal Plan */}
+            {mealStr && (
+              <p className="text-[16px] font-medium text-[#3C3B3D] leading-none flex items-center gap-1.5" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span className="shrink-0">🍽️</span>
+                <span>{mealStr}</span>
+              </p>
+            )}
+
+            {/* Amenities */}
+            {cleanAmenities && (
+              <div className="flex items-start gap-1.5 text-[14px] font-medium text-[#000000] leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <svg width="16" height="13" viewBox="0 0 18 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 mt-0.5">
+                  <path d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z" fill="#000000" />
+                </svg>
+                <span className="line-clamp-1">{cleanAmenities}</span>
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-4">
-              <button
-                onClick={handleSelect}
-                disabled={isCapacityExceeded}
-                className={`flex-1 font-bold py-3 rounded text-sm uppercase transition-colors ${isCapacityExceeded ? 'bg-gray-400 text-white cursor-not-allowed' : 'bg-[#2C599D] hover:bg-blue-800 text-white'}`}
-              >
-                {isCapacityExceeded ? 'Capacity Exceeded' : 'BOOK NOW'}
-              </button>
+            {/* Cancellation Policy */}
+            <p className={`text-[16px] font-medium leading-none ${isRefundable ? 'text-green-600' : 'text-[#F22329]'}`} style={{ fontFamily: 'Inter, sans-serif' }}>
+              {formattedCancelStr}
+            </p>
+          </div>
+
+          {/* Downpart */}
+          <div className="flex flex-col gap-4 mt-auto mb-2 w-[353px] max-w-full">
+            {/* Price */}
+            <div className="flex flex-col gap-[6px]">
+              <p className="text-[#737474] text-[14px] font-normal leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
+                {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
+              </p>
+              <p className="text-[16px] font-semibold text-[#1C1B20] leading-none flex items-center flex-wrap gap-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span>INR {Math.round(perNightTotalPrice)}</span>
+                {taxesAmountInINR > 0 ? (
+                  <span className="text-[16px] font-semibold text-[#1C1B20]">
+                    + INR {Math.round(taxesAmountInINR)} taxes & fees
+                  </span>
+                ) : (
+                  <span className="text-[14px] text-gray-500 font-medium ml-1">
+                    (Incl. taxes)
+                  </span>
+                )}
+              </p>
             </div>
+
+            {/* Book Now Button */}
+            <button
+              onClick={handleSelect}
+              disabled={isCapacityExceeded || isPrechecking}
+              className={`w-full h-[46px] rounded-[5px] uppercase font-bold text-white text-sm flex items-center justify-center transition-all ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : 'bg-[#F22329E5] hover:bg-[#D31F25] active:scale-95 shadow-md'}`}
+            >
+              {isCapacityExceeded ? (
+                'Capacity Exceeded'
+              ) : isPrechecking ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Verifying
+                </span>
+              ) : (buttonLabel || 'BOOK NOW')}
+            </button>
           </div>
         </div>
       </div>
@@ -776,21 +729,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
           <div className="flex flex-col gap-1.5 mt-1 text-[#000000] text-[14px] font-medium leading-snug" style={{ fontFamily: 'Inter, sans-serif', width: '354px', maxWidth: '100%' }}>
             {(() => {
               const mealStr = features.find(f => f.includes('Room Only') || f.includes('Breakfast') || f.includes('Board') || f.includes('Inclusive')) || mealBasis;
-              const rawCancelStr = features.find(f => f.includes('Cancellation') || f.includes('Refundable')) ||
+              const cancelStr = features.find(f => f.includes('Cancellation') || f.includes('Refundable')) ||
                 (cancellationPolicies && cancellationPolicies.length > 0 ?
                   (cancellationPolicies.some(p => p.isRefundable) ? '✓ Refundable' : 'X Non Refundable') :
                   'X Non Refundable');
-
-              const shortenCancelPolicy = (policy: string) => {
-                if (policy === 'X Non Refundable') return 'Non-Refundable';
-                if (policy === '✓ Refundable') return 'Free Cancellation';
-                const match = policy.match(/apply from (.*)/i);
-                if (match) return `Free cancellation till ${match[1]}`;
-                return policy;
-              };
-              const cancelStr = rawCancelStr ? shortenCancelPolicy(rawCancelStr) : null;
-
-              const otherFeatures = features.filter(f => f !== mealStr && f !== rawCancelStr);
+              const otherFeatures = features.filter(f => f !== mealStr && f !== cancelStr);
               const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])];
 
               return (
@@ -873,27 +816,24 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
         {/* Right Column: Pricing & Action */}
         <div className="flex flex-col flex-grow justify-start xl:w-[353px] relative">
-          <div className="flex flex-col items-start xl:w-[250px]">
+          <div className="flex flex-col items-start xl:w-[250px] gap-0.5">
+            <p className="text-[#737474] text-[14px] font-normal leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
+              {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
+            </p>
             {perNightOldPrice && perNightOldPrice > perNightTotalPrice && (
-              <span className="text-[13px] text-gray-400 line-through font-medium mb-1">
-                ₹ {truncateToTwoDecimals(perNightOldPrice)}
+              <span className="text-[14px] text-gray-400 line-through font-medium mt-1">
+                INR {truncateToTwoDecimals(perNightOldPrice)}
               </span>
             )}
-
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[22px] font-black text-[#000000] tracking-tight">
-                ₹ {truncateToTwoDecimals((Number(price) - taxesAmountInINR) / nights)}
-              </span>
-            </div>
-
-            <p className="text-[12px] text-[#737474] font-medium mt-0.5 flex items-center gap-1">
+            <span className="text-[16px] font-medium text-[#1C1B20] leading-none mt-[10px] flex flex-wrap gap-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span>INR {truncateToTwoDecimals(perNightTotalPrice)}</span>
               {taxesAmountInINR > 0 || pricingBreakdown ? (
                 pricingBreakdown ? (
                   <div className="relative group/tooltip inline-block">
-                    <span className="text-blue-600 cursor-pointer border-b border-dashed border-blue-600">
-                      + ₹ {truncateToTwoDecimals(taxesAmountInINR / nights)} taxes & fees
+                    <span className="text-[13px] font-semibold text-blue-600 cursor-pointer border-b border-dashed border-blue-600">
+                      + INR {truncateToTwoDecimals(taxesAmountInINR)} taxes & fees
                     </span>
-                    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
+                    <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
                       <div className="font-bold border-b border-gray-700 pb-1 mb-1">Price Breakdown</div>
                       <div className="flex justify-between">
                         <span>Base:</span>
@@ -922,27 +862,31 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <span>+ ₹ {truncateToTwoDecimals(taxesAmountInINR / nights)} taxes & fees</span>
+                  <span className="text-[13px] font-semibold">
+                    + INR {truncateToTwoDecimals(taxesAmountInINR)} taxes & fees
+                  </span>
                 )
               ) : (
-                <span>Includes taxes & fees</span>
+                <span className="text-[13px] font-semibold">
+                  (Incl. taxes)
+                </span>
               )}
-              <span className="text-gray-400">/ per night</span>
-            </p>
-
-            {nights > 1 && (
-              <div className="mt-2">
-                {/* <span className="text-[#000000] text-[12px] font-bold bg-gray-100 px-2 py-1 rounded">
-                  Total ₹ {truncateToTwoDecimals(Number(price))} for {nights} nights
-                </span> */}
-              </div>
+            </span>
+            {pricingBreakdown && (
+              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">
+                Room Net (Base): INR {truncateToTwoDecimals(pricingBreakdown.basePrice)}
+              </span>
             )}
-
-            <div className="mt-3">
-              {/* <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider border border-gray-200 px-1.5 py-0.5 rounded bg-white">
-                B2B Net: ₹ {truncateToTwoDecimals(pricingBreakdown?.basePrice || perNightNetPrice || 0)}
-              </span> */}
-            </div>
+            {!pricingBreakdown && perNightNetPrice && (
+              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">
+                Net Price: INR {truncateToTwoDecimals(perNightNetPrice)}
+              </span>
+            )}
+            {nights >= 1 && (
+              <span className="text-[#1e1e6e] text-[11px] font-bold mt-1">
+                Total INR {truncateToTwoDecimals(Number(price))} ({nights} night{nights > 1 ? 's' : ''})
+              </span>
+            )}
           </div>
 
           {precheckErrorMsg && (
@@ -1391,9 +1335,10 @@ const HotelDetailPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [isMapInteractive, setIsMapInteractive] = useState(false);
-  const [activeAttractionTab, setActiveAttractionTab] = useState('Monuments');
+  const [activeAttractionTab, setActiveAttractionTab] = useState('Restaurants');
   const [selectedAttraction, setSelectedAttraction] = useState<string | null>(null);
   const [customMapSearch, setCustomMapSearch] = useState('');
+  const [googlePlaces, setGooglePlaces] = useState<NearbyPlace[]>([]);
 
   const dynamicAttractions = React.useMemo(() => {
     let textToParse = '';
@@ -1403,7 +1348,7 @@ const HotelDetailPage: React.FC = () => {
     textToParse += safeString(hotelData?.locationInfo);
     textToParse += safeString(hotelData?.facilities);
 
-    const attractions: { name: string, dist: string, type: string }[] = [];
+    const attractions: NearbyPlace[] = [];
     const regex = /(.*?)\s*-\s*([\d.]+)\s*km(?:\s*\/\s*[\d.]+\s*mi)?/g;
     let match;
     while ((match = regex.exec(textToParse)) !== null) {
@@ -1417,36 +1362,40 @@ const HotelDetailPage: React.FC = () => {
       }
       name = name.replace(/nearest airports are/i, '').trim();
 
-      let type = 'Monuments';
+      let type = 'Monuments & Tourist Attractions';
       const nameLower = name.toLowerCase();
       if (nameLower.includes('airport') || nameLower.includes('station') || nameLower.includes('transit') || nameLower.includes('metro') || nameLower.includes('train')) {
-        type = 'Trasnsportation';
+        type = 'Transportation (Airports / Metro / Transit)';
       } else if (nameLower.includes('restaurant') || nameLower.includes('cafe') || nameLower.includes('dining') || nameLower.includes('bar') || nameLower.includes('bistro')) {
         type = 'Restaurants';
-      } else if (nameLower.includes('gallery') || nameLower.includes('museum') || nameLower.includes('art')) {
-        type = 'Galleries';
+      } else if (nameLower.includes('mall') || nameLower.includes('shopping') || nameLower.includes('store') || nameLower.includes('market')) {
+        type = 'Shopping Malls';
       }
 
       if (name && name.length > 2 && name.length < 60) {
         if (!attractions.find(a => a.name === name)) {
-          attractions.push({ name, dist, type });
+          attractions.push({ name, dist, type, lat: 0, lng: 0 });
         }
       }
     }
     return attractions;
   }, [hotelData]);
 
-  const getAttractionsForTab = (tab: string) => {
-    if (dynamicAttractions.length > 0) {
-      return dynamicAttractions.filter(a => a.type === tab);
+  const getAttractionsForTab = (tab: string): NearbyPlace[] => {
+    if (googlePlaces.length > 0) {
+      return googlePlaces.filter(a => a.type === tab);
     }
-    return [];
+    return dynamicAttractions.filter(a => a.type === tab);
   };
 
   const dynamicTabs = React.useMemo(() => {
-    const tabs = Array.from(new Set(dynamicAttractions.map(a => a.type)));
-    return tabs.length > 0 ? tabs : ['Monuments'];
-  }, [dynamicAttractions]);
+    return [
+      'Restaurants',
+      'Monuments & Tourist Attractions',
+      'Transportation (Airports / Metro / Transit)',
+      'Shopping Malls'
+    ];
+  }, []);
 
   useEffect(() => {
     if (dynamicTabs.length > 0 && !dynamicTabs.includes(activeAttractionTab)) {
@@ -2257,50 +2206,59 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Image Grid (Responsive for all screens) */}
-          <div className="grid grid-cols-1 lg:grid-cols-[786px_1fr] gap-4 mb-4 items-stretch">
-            <div className="h-[220px] lg:h-auto">
-              <div className="grid grid-cols-[65%_35%] md:grid-cols-[500px_1fr] gap-2 md:gap-[10px] h-full">
-                <div className="rounded-xl overflow-hidden shadow-sm h-full w-full">
-                  {sortedImages[0] ? (
-                    <div className="relative h-full w-full">
-                      <img src={sortedImages[0]} alt="Main" loading="lazy" className="w-full h-full object-cover block" />
-                      {hotelData.offers && hotelData.offers.length > 0 && (
-                        <div className="absolute top-3 right-3 flex flex-col gap-1.5">
-                          {hotelData.offers.map((offer: any, idx: number) => {
-                            const cleanedName = (offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '');
-                            return (
-                              <div key={idx} className="bg-green-600/90 backdrop-blur-sm shadow-sm text-white px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 border border-white/20">
-                                <FaCheckCircle className="text-[8px]" />
-                                {cleanedName}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs italic">No hotel photo available</div>
-                  )}
-                </div>
-                <div className="grid grid-rows-2 gap-2 md:gap-[10px] h-full">
-                  <div className="rounded-xl overflow-hidden shadow-sm h-full w-full">
-                    <img src={sortedImages[1] || sortedImages[0]} alt="Secondary" loading="lazy" className="w-full h-full object-cover block" />
-                  </div>
-                  <div className="rounded-xl overflow-hidden shadow-sm relative h-full w-full">
-                    <img src={sortedImages[2] || sortedImages[0]} alt="Tertiary" loading="lazy" className="w-full h-full object-cover block" />
-                    {sortedImages.length > 3 && (
-                      <div className="absolute bottom-2 right-2 md:bottom-4 md:right-4 bg-white/90 px-2 py-1 md:px-3 md:py-1.5 rounded-lg flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs font-bold text-gray-700 backdrop-blur-sm cursor-pointer shadow-lg hover:bg-white transition-all transform hover:scale-105" onClick={() => setIsGalleryOpen(true)}>
-                        <FaCamera className="text-blue-600 w-3 h-3 md:w-3.5 md:h-3.5" />
-                        <span>{sortedImages.length} Photos</span>
+          {/* Image Grid + Room Card – always side-by-side on one screen */}
+          <div className="flex flex-row items-stretch justify-between w-full max-w-[1210px] mx-auto mb-4 font-sans gap-3" style={{ height: 'clamp(260px, 32vw, 385px)' }}>
+            {/* Images block – grows to fill available space */}
+            <div className="flex flex-row justify-between items-stretch gap-2 flex-1 min-w-0 h-full">
+              {/* Left Column: Single Main Image */}
+              <div className="flex-[1.8] h-full rounded-[8.78px] overflow-hidden shadow-sm relative min-w-0">
+                {sortedImages[0] ? (
+                  <div className="relative h-full w-full">
+                    <img src={sortedImages[0]} alt="Main" loading="lazy" className="w-full h-full object-cover block" />
+                    {hotelData.offers && hotelData.offers.length > 0 && (
+                      <div className="absolute top-3 right-3 flex flex-col gap-1.5">
+                        {hotelData.offers.map((offer: any, idx: number) => {
+                          const cleanedName = (offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '');
+                          return (
+                            <div key={idx} className="bg-green-600/90 backdrop-blur-sm shadow-sm text-white px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 border border-white/20">
+                              <FaCheckCircle className="text-[8px]" />
+                              {cleanedName}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs italic">No hotel photo available</div>
+                )}
+              </div>
+
+              {/* Right Column: Two stacked images */}
+              <div className="flex-1 h-full flex flex-col justify-between gap-2 min-w-0">
+                {/* Secondary Image */}
+                <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm">
+                  <img src={sortedImages[1] || sortedImages[0]} alt="Secondary" loading="lazy" className="w-full h-full object-cover block" />
+                </div>
+                {/* Tertiary Image */}
+                <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm relative">
+                  <img src={sortedImages[2] || sortedImages[0]} alt="Tertiary" loading="lazy" className="w-full h-full object-cover block" />
+                  {sortedImages.length > 3 && (
+                    <div className="absolute bottom-2 right-2 bg-black/60 px-2.5 py-1 rounded-[5px] flex items-center gap-1.5 text-[11px] font-bold text-white cursor-pointer hover:bg-black/85 transition-all" onClick={() => setIsGalleryOpen(true)}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <polyline points="21 15 16 10 5 21" />
+                      </svg>
+                      <span>{sortedImages.length} Photos</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="h-full">
+            {/* Room Card – fixed width, full height of row */}
+            <div className="w-[33%] max-w-[407px] min-w-[280px] h-full flex-shrink-0">
               {(() => {
                 const availableRooms = selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType);
                 if (availableRooms.length > 0) {
@@ -2357,7 +2315,7 @@ const HotelDetailPage: React.FC = () => {
                   );
                 }
                 return (
-                  <div className="h-full bg-white rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-400">
+                  <div className="h-full bg-[#E9EBF8B2] rounded-[20px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex items-center justify-center text-gray-400 italic text-sm p-4 font-sans">
                     {roomProducts.length === 0 ? 'Loading best room option...' : 'No rooms match this filter.'}
                   </div>
                 );
@@ -2862,63 +2820,101 @@ const HotelDetailPage: React.FC = () => {
           <div className="mb-20" id="location">
 
             <div className="flex flex-col lg:flex-row gap-4 justify-center items-center w-full my-6 px-4 lg:px-0">
-              {/* Left Column - Attractions */}
-              <div className="w-full lg:w-[500.56px] h-[450px] lg:h-[384.94px] rounded-[8.78px] flex-shrink-0 bg-white shadow-sm border border-gray-200 flex flex-col overflow-hidden relative z-10">
-                {/* Sub Tabs */}
-                <div className="flex flex-wrap gap-3 p-5 border-b border-gray-200 bg-white">
-                  {dynamicTabs.map((tab) => (
-                    <button
-                      key={tab}
-                      onClick={() => {
-                        setActiveAttractionTab(tab);
-                        setSelectedAttraction(null);
-                      }}
-                      className={`px-4 py-2 text-[13px] font-bold rounded-full border transition-colors ${activeAttractionTab === tab
-                        ? 'bg-[#1565D8] text-white border-[#1565D8]'
-                        : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-                        }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
+              {/* Left Column – Nearby Places */}
+              <div className="w-full lg:w-[500.56px] h-[384.94px] flex-shrink-0 rounded-[8.78px] bg-white shadow-sm border border-gray-200 flex flex-col overflow-hidden relative z-10">
+
+                {/* Category Icon Tabs */}
+                <div className="flex items-center gap-0 border-b border-gray-100 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+                  {dynamicTabs.map((tab) => {
+                    const tabMeta: Record<string, { icon: string; color: string }> = {
+                      'Restaurants':                                     { icon: '🍽️', color: '#EF4444' },
+                      'Monuments & Tourist Attractions':                  { icon: '🏛️', color: '#8B5CF6' },
+                      'Transportation (Airports / Metro / Transit)':      { icon: '🚆', color: '#3B82F6' },
+                      'Shopping Malls':                                  { icon: '🛍️', color: '#F59E0B' },
+                    };
+                    const meta = tabMeta[tab] || { icon: '📍', color: '#6B7280' };
+                    const isActive = activeAttractionTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        onClick={() => { setActiveAttractionTab(tab); setSelectedAttraction(null); }}
+                        className="flex flex-col items-center gap-1 px-4 py-2.5 flex-1 min-w-[80px] transition-all relative hover:bg-gray-50/50"
+                        style={{ borderBottom: isActive ? `3px solid ${meta.color}` : '3px solid transparent' }}
+                      >
+                        <span className="text-lg leading-none">{meta.icon}</span>
+                        <span className="text-[10px] font-bold whitespace-nowrap" style={{ color: isActive ? meta.color : '#9CA3AF' }}>
+                          {tab.split(' ')[0]}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="p-5 flex-1 overflow-y-auto custom-scrollbar">
+                {/* Places List */}
+                <div className="flex-1 overflow-y-auto font-sans" style={{ maxHeight: 320 }}>
+                  {getAttractionsForTab(activeAttractionTab).length > 0 ? (
+                    <div className="divide-y divide-gray-50">
+                      {getAttractionsForTab(activeAttractionTab).map((attr, idx) => {
+                        const categoryMeta: Record<string, { icon: string; color: string; bg: string }> = {
+                          'Restaurants':                                     { icon: '🍽️', color: '#EF4444', bg: '#FEF2F2' },
+                          'Monuments & Tourist Attractions':                  { icon: '🏛️', color: '#8B5CF6', bg: '#F5F3FF' },
+                          'Transportation (Airports / Metro / Transit)':      { icon: '🚆', color: '#3B82F6', bg: '#EFF6FF' },
+                          'Shopping Malls':                                  { icon: '🛍️', color: '#F59E0B', bg: '#FFFBEB' },
+                        };
+                        const meta = categoryMeta[attr.type] || { icon: '📍', color: '#6B7280', bg: '#F9FAFB' };
+                        const isSelected = selectedAttraction === attr.name;
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => setSelectedAttraction(isSelected ? null : attr.name)}
+                            className="w-full flex items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-gray-50/50"
+                            style={{ background: isSelected ? '#EFF6FF' : 'white' }}
+                          >
+                            {/* Category Icon Circle */}
+                            <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-base" style={{ background: meta.bg }}>
+                              {meta.icon}
+                            </div>
 
+                            {/* Place Name */}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[14px] font-semibold truncate" style={{ color: isSelected ? '#1565D8' : '#1F2937' }}>
+                                {attr.name}
+                              </p>
+                            </div>
 
-                  <div className="space-y-4">
-                    {getAttractionsForTab(activeAttractionTab).length > 0 ? (
-                      getAttractionsForTab(activeAttractionTab).map((attr, idx) => (
-                        <label key={idx} className="flex items-center justify-between group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded-lg transition-colors">
-                          <div className="flex items-center gap-4">
-                            <input
-                              type="checkbox"
-                              checked={selectedAttraction === attr.name}
-                              onChange={() => {
-                                setSelectedAttraction(attr.name);
-                              }}
-                              className="w-5 h-5 rounded border-gray-300 text-[#1565D8] focus:ring-[#1565D8] cursor-pointer"
-                            />
-                            <span className={`text-[15px] font-medium group-hover:text-[#1565D8] ${selectedAttraction === attr.name ? 'text-[#1565D8]' : 'text-gray-700'}`}>{attr.name}</span>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span className="text-[14px] font-medium text-gray-800">{attr.dist}</span>
-                            <FaChevronRight className="text-[#1565D8] w-4 h-4" />
-                          </div>
-                        </label>
-                      ))
-                    ) : (
-                      <div className="py-8 text-center">
-                        <p className="text-[13px] font-medium text-gray-400">No nearby locations found for {activeAttractionTab.toLowerCase()}.</p>
-                      </div>
-                    )}
-                  </div>
+                            {/* Distance Badge */}
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              {attr.dist !== 'Check map' && (
+                                <span
+                                  className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                                  style={{ background: meta.bg, color: meta.color }}
+                                >
+                                  {attr.dist}
+                                </span>
+                              )}
+                              <FaChevronRight className="w-3 h-3" style={{ color: isSelected ? '#1565D8' : '#D1D5DB' }} />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="py-12 text-center">
+                      <span className="text-4xl">🔍</span>
+                      <p className="text-[13px] font-medium text-gray-400 mt-3">No nearby {activeAttractionTab.toLowerCase()} found.</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Right Column - Map */}
               <div className="w-full lg:w-[500.56px] h-[300px] lg:h-[384.94px] rounded-[8.78px] flex-shrink-0 relative bg-gray-100 shadow-sm border border-gray-200 overflow-hidden">
-                <InteractiveHotelMap hotelData={hotelData} selectedAttraction={selectedAttraction} />
+                <InteractiveHotelMap
+                  hotelData={hotelData}
+                  selectedAttraction={selectedAttraction}
+                  nearbyPlaces={googlePlaces}
+                  onPlacesFetched={(places) => setGooglePlaces(places)}
+                />
 
 
                 {/* Map Overlay Controls */}
