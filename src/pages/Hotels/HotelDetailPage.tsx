@@ -640,12 +640,22 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   // Grid variant (Available Rooms section)
   return (
-    <div className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col xl:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg ${isSelected ? 'ring-2 ring-blue-600' : ''}`}>
+    <div 
+      className={`bg-[#F0F1FA] w-full max-w-[1214px] mx-auto flex flex-col md:flex-row transition-all duration-300 hover:shadow-lg ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
+      style={{
+        borderRadius: '15px',
+        border: '1px solid #D2D2D2',
+        padding: '10px 20px',
+        gap: '36px',
+        boxShadow: '0px 4px 4px 0px #00000040'
+      }}
+    >
 
       {/* Left Column: Image & View Details */}
-      <div className="flex flex-col shrink-0 w-full xl:w-[276.6px]">
+      <div className="flex flex-col shrink-0 w-full md:w-[276.6px]">
         <div
-          className="relative w-full h-[200px] xl:h-[237px] rounded-[8px] overflow-hidden bg-[#D9D9D9] group/room mb-2"
+          className="relative w-full overflow-hidden bg-[#D9D9D9] group/room"
+          style={{ height: '237px', borderRadius: '8px' }}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -701,22 +711,37 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
         </div>
-        <button className="text-[#1A1F4D] text-[13px] font-bold text-left hover:underline px-1 py-1">
+        <button 
+          className="text-[#1A1F4D] text-[13px] font-bold text-left hover:underline w-full"
+          style={{ padding: '10px', gap: '10px', marginTop: 'auto' }}
+        >
           View more Details
         </button>
       </div>
 
       {/* Details Container */}
-      <div className="flex flex-col md:flex-row flex-grow gap-6 md:gap-[81px] py-2 xl:py-[10px]">
+      <div className="flex flex-col md:flex-row flex-grow gap-6 md:gap-[81px] py-2 md:py-[10px]">
 
         {/* Middle Column: Room Info */}
-        <div className="flex flex-col md:w-[398px] shrink-0 justify-start">
-          <h3 className="text-[20px] font-bold text-[#000000] leading-none mb-[12px]" style={{ fontFamily: 'Inter, sans-serif' }}>
+        <div 
+          className="flex flex-col md:w-[398px] shrink-0 justify-start"
+          style={{ gap: '11px' }}
+        >
+          <h3 
+            style={{ 
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 700,
+              fontSize: '20px',
+              lineHeight: '100%',
+              color: '#000000',
+              margin: 0
+            }}
+          >
             {(optionType === 'CRCM' || optionType === 'CRSM') ? 'Mixed Rooms / Mixed Meals' : title}
           </h3>
 
           {optionType && optionType !== 'SRSM' && roomInfo && roomInfo.length > 0 && (
-            <div className="mt-2 space-y-1.5 mb-[12px]">
+            <div className="mt-2 space-y-1.5">
               {roomInfo.map((ri, idx) => (
                 <div key={idx} className="text-xs text-gray-600 bg-gray-50 px-2 py-1.5 rounded border border-gray-100 flex flex-col">
                   <span className="font-semibold text-gray-800 line-clamp-1">Room {idx + 1}: {optionType === 'SRCM' ? title : (ri?.name || title)}</span>
@@ -733,28 +758,75 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
           {/* Guest Capacity */}
           {roomInfo && roomInfo.length > 1 ? (
-            <p className="text-xs text-gray-500 mt-2">
+            <p 
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
+                fontSize: '16px',
+                lineHeight: '100%',
+                color: '#3C3B3D',
+                margin: 0
+              }}
+            >
               <span className="font-semibold text-gray-700">Package Capacity:</span> {totalAdults} Adults, {totalChildren} Children (Across {totalRooms} Rooms)
             </p>
           ) : (
-            <p className="text-xs text-gray-400 mt-2">Fits {adults} Adult - {children} Child</p>
+            <p 
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
+                fontSize: '16px',
+                lineHeight: '100%',
+                color: '#3C3B3D',
+                margin: 0
+              }}
+            >
+              Fits {adults} Adult - {children} Child
+            </p>
           )}
 
-          <div className="flex items-start gap-2 mb-[12px] text-[#000000] text-[12px] font-bold leading-snug">
-            <svg width="18" height="15" viewBox="0 0 18 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 mt-0.5">
+          <div className="flex items-start" style={{ gap: '6px' }}>
+            <svg width="18" height="15" viewBox="0 0 18 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 mt-[2px]">
               <path d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z" fill="#000000" />
             </svg>
-            <span className="line-clamp-2">
+            <span 
+              className="line-clamp-2"
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
+                fontSize: '14px',
+                lineHeight: '100%',
+                color: '#000000'
+              }}
+            >
               {features.length > 0 ? features.slice(0, 4).join(', ') : 'Standard amenities included'}
             </span>
           </div>
 
           {cancellationPolicies && cancellationPolicies.length > 0 ? (
-            <p className="text-[#E81919] text-[12px] font-bold">
+            <p 
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
+                fontSize: '16px',
+                lineHeight: '100%',
+                color: '#EF4348',
+                margin: 0
+              }}
+            >
               {cancellationPolicies.some(p => p.isRefundable) ? '✓ Refundable' : 'X Non Refundable'}
             </p>
           ) : (
-            <p className="text-[#E81919] text-[12px] font-bold">
+            <p 
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
+                fontSize: '16px',
+                lineHeight: '100%',
+                color: '#EF4348',
+                margin: 0
+              }}
+            >
               X Non Refundable
             </p>
           )}
@@ -787,22 +859,43 @@ const RoomCard: React.FC<RoomCardProps> = ({
         </div>
 
         {/* Right Column: Pricing & Action */}
-        <div className="flex flex-col flex-grow justify-start relative">
-          <p className="text-[#848484] text-[11px] font-bold mb-1">
+        <div 
+          className="flex flex-col flex-grow justify-start relative w-full lg:max-w-[353px] lg:ml-auto"
+        >
+          <p 
+            style={{
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 400,
+              fontSize: '14px',
+              lineHeight: '100%',
+              color: '#737474',
+              margin: 0,
+              marginBottom: '4px'
+            }}
+          >
             {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
           </p>
-          <div className="flex flex-col items-start gap-0.5 mb-[12px]">
+          <div className="flex flex-col items-start gap-0.5">
             {perNightOldPrice && perNightOldPrice > perNightTotalPrice && (
               <span className="text-xs text-gray-400 line-through font-medium">
                 INR {truncateToTwoDecimals(perNightOldPrice)}
               </span>
             )}
-            <span className="text-[14px] font-bold text-[#000000] leading-tight flex flex-wrap gap-1">
+            <span 
+              className="flex flex-wrap gap-1"
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
+                fontSize: '16px',
+                lineHeight: '100%',
+                color: '#1C1B20'
+              }}
+            >
               <span>INR {truncateToTwoDecimals(perNightTotalPrice)}</span>
               {taxesAmountInINR > 0 || pricingBreakdown ? (
                 pricingBreakdown ? (
                   <div className="relative group/tooltip inline-block">
-                    <span className="text-[13px] font-semibold text-blue-600 cursor-pointer border-b border-dashed border-blue-600">
+                    <span className="cursor-pointer">
                       + INR {truncateToTwoDecimals(taxesAmountInINR)} taxes & fees
                     </span>
                     <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
@@ -834,7 +927,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <span className="text-[13px] font-semibold">
+                  <span>
                     + INR {truncateToTwoDecimals(taxesAmountInINR)} taxes & fees
                   </span>
                 )
@@ -867,28 +960,47 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
 
-          <div className="w-full flex items-center justify-start gap-[24px] mt-auto pt-6">
+          <div className="w-full flex items-center justify-between mt-auto pt-6">
             <button
               onClick={handleSelect}
               disabled={isCapacityExceeded || isPrechecking}
-              className={`font-bold py-[8px] px-[24px] rounded-[5px] uppercase text-[11px] transition-all shadow-sm ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
+              className={`transition-all shadow-sm flex items-center justify-center ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
+              style={{
+                width: '95.69px',
+                height: '35px',
+                borderRadius: '5px',
+                padding: '10px',
+                gap: '10px',
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 600,
+                fontSize: '12px',
+                color: '#FFFFFF'
+              }}
             >
               {isCapacityExceeded ? (
-                'Capacity Exceeded'
+                'Exceeded'
               ) : isPrechecking ? (
                 <span className="flex items-center justify-center gap-2">
-                  <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Verifying
+                  <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 </span>
               ) : isSelected ? (
                 <span className="flex items-center justify-center gap-1 text-white">
-                  <FaCheckCircle size={10} /> Selected
+                  <FaCheckCircle size={10} />
                 </span>
               ) : (buttonLabel || 'BOOK NOW')}
             </button>
-
-            <button className="text-[#1A1F4D] text-[12px] font-bold hover:underline">
+            <span
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 600,
+                fontSize: '15px',
+                lineHeight: '100%',
+                color: '#1A1F4D',
+                cursor: 'pointer'
+              }}
+            >
               1 More Options
-            </button>
+            </span>
           </div>
         </div>
       </div>
@@ -2465,23 +2577,44 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-[#ebf4fa] p-3 md:p-4 rounded-xl border border-blue-50/50 shadow-sm">
-              <div className="w-full lg:flex-1 flex overflow-x-auto gap-2 md:gap-3 items-center no-scrollbar pb-2 lg:pb-0">
-                {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
-                  <div key={idx} className="whitespace-nowrap px-4 md:px-5 py-2 md:py-2.5 bg-white rounded-lg md:rounded-xl text-[12px] md:text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default">
-                    {amenity}
-                  </div>
-                ))}
-              </div>
-              <div className="w-full lg:w-auto flex items-center bg-white px-4 md:px-5 py-2 md:py-3 rounded-lg md:rounded-xl shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-white flex-shrink-0 min-w-0 md:min-w-[280px]">
-                <span className="text-[13px] text-gray-500 font-medium mr-3">Room Type :</span>
-                <div className="relative flex-1" ref={dropdownRef}>
-                  <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full flex items-center justify-between text-[14px] font-bold text-[#1e1e6e] bg-transparent cursor-pointer select-none py-0.5">
-                    <span className="truncate pr-4">{selectedRoomType === 'All' ? 'All Rooms' : selectedRoomType}</span>
-                    <svg className={`fill-current h-4 w-4 text-gray-600 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" /></svg>
+            <div 
+              className="flex flex-col lg:flex-row items-start lg:items-center justify-between mx-auto mb-6 w-full"
+              style={{ maxWidth: '1214px', minHeight: '39px', gap: '16px' }}
+            >
+              {/* Room Type Dropdown Container */}
+              <div 
+                className="flex items-center shrink-0 w-full lg:w-auto"
+                style={{ minWidth: '221px', height: '19px', gap: '16px' }}
+              >
+                <span 
+                  className="shrink-0"
+                  style={{
+                    fontFamily: 'Inter, sans-serif',
+                    fontWeight: 400,
+                    fontSize: '16px',
+                    lineHeight: '100%',
+                    color: '#000000'
+                  }}
+                >
+                  Room Type :
+                </span>
+                <div className="relative flex-1 lg:flex-none" ref={dropdownRef} style={{ maxWidth: '150px', height: '19px' }}>
+                  <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-full flex items-center justify-between bg-transparent cursor-pointer select-none" style={{ gap: '12px' }}>
+                    <span 
+                      className="truncate"
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 600,
+                        fontSize: '14px',
+                        color: '#000000'
+                      }}
+                    >
+                      {selectedRoomType === 'All' ? 'All Rooms' : selectedRoomType}
+                    </span>
+                    <svg className={`fill-current h-4 w-4 text-gray-800 shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" /></svg>
                   </div>
                   {isDropdownOpen && (
-                    <div className="absolute top-full right-[-20px] mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute top-full left-0 mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
                       <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                         <div className={`px-5 py-3 cursor-pointer text-[13.5px] transition-colors flex items-center justify-between ${selectedRoomType === 'All' ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`} onClick={() => { setSelectedRoomType('All'); setIsDropdownOpen(false); }}>
                           All Rooms
@@ -2497,6 +2630,41 @@ const HotelDetailPage: React.FC = () => {
                     </div>
                   )}
                 </div>
+              </div>
+
+              {/* Properties Pills */}
+              <div 
+                className="flex items-center overflow-x-auto no-scrollbar w-full lg:flex-1 lg:max-w-[511px] lg:ml-auto min-w-0"
+                style={{ minHeight: '39px', gap: '15px' }}
+              >
+                {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
+                  <div 
+                    key={idx} 
+                    className="flex items-center justify-center whitespace-nowrap flex-shrink-0 transition-all cursor-default"
+                    style={{
+                      minWidth: '108px',
+                      height: '38.34px',
+                      borderRadius: '13.76px',
+                      border: '0.98px solid #E2E2E2',
+                      padding: '8.9px',
+                      background: '#FFFFFFF7',
+                      gap: '8.9px'
+                    }}
+                  >
+                    <span
+                      className="truncate"
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 400,
+                        fontSize: '15px',
+                        lineHeight: '100%',
+                        color: '#000000'
+                      }}
+                    >
+                      {amenity}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
