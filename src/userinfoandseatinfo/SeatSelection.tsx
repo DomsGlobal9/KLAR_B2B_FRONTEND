@@ -1984,10 +1984,6 @@ export default function SeatSelection({
                 <Utensils className="w-5 h-5" />
                 Meal
               </button>
-
-              <button className="ml-auto text-blue-600 hover:text-blue-700 text-sm font-medium">
-                Skip to Payment &gt;
-              </button>
             </div>
 
             {/* Content Area */}

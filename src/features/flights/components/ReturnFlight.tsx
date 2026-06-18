@@ -253,8 +253,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
-      setFetchError('An error occurred while searching for flights');
-      error('An error occurred while searching for flights', 'Error');
+      // setFetchError('An error occurred while searching for flights');
+      // error('An error occurred while searching for flights', 'Error');
     } finally {
       setIsFetching(false);
       setIsLoadingMoreOnward(false);
