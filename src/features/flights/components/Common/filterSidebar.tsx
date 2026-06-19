@@ -66,22 +66,22 @@ export default function FlightFilterSidebar({
     }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
 
     // Click outside handler
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
-                // Close all sections when clicking outside
-                setOpenSections({
-                    priceRange: false,
-                    sortBy: false,
-                    stops: false,
-                    arrivalTime: false,
-                    airlines: false,
-                });
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    // useEffect(() => {
+    //     const handleClickOutside = (event: MouseEvent) => {
+    //         if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
+    //             // Close all sections when clicking outside
+    //             setOpenSections({
+    //                 priceRange: false,
+    //                 sortBy: false,
+    //                 stops: false,
+    //                 arrivalTime: false,
+    //                 airlines: false,
+    //             });
+    //         }
+    //     };
+    //     document.addEventListener('mousedown', handleClickOutside);
+    //     return () => document.removeEventListener('mousedown', handleClickOutside);
+    // }, []);
 
     const toggleSection = (section: keyof typeof openSections) => {
         setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -495,8 +495,8 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={() => handleSortSelect('PRICE')}
                                 className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${primarySort === 'PRICE'
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
                                 Price {primarySort === 'PRICE' && '✓'}
@@ -506,8 +506,8 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={() => handleSortSelect('STOPS_MINIMUM')}
                                 className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${primarySort === 'STOPS_MINIMUM'
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
                                 Stops {primarySort === 'STOPS_MINIMUM' && '✓'}
@@ -517,8 +517,8 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={() => handleSortSelect('DURATION_MINIMUM')}
                                 className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${primarySort === 'DURATION_MINIMUM'
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
                                 Duration {primarySort === 'DURATION_MINIMUM' && '✓'}
@@ -528,8 +528,8 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={() => handleSortSelect('ARRIVAL_EARLIEST')}
                                 className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${primarySort === 'ARRIVAL_EARLIEST'
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
                                 Arrival {primarySort === 'ARRIVAL_EARLIEST' && '✓'}
@@ -539,8 +539,8 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={() => handleSortSelect('DEPARTURE_EARLIEST')}
                                 className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${primarySort === 'DEPARTURE_EARLIEST'
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
                                 Departure {primarySort === 'DEPARTURE_EARLIEST' && '✓'}
@@ -550,8 +550,8 @@ export default function FlightFilterSidebar({
                             <button
                                 onClick={() => handleSortSelect('AIRLINE')}
                                 className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${primarySort === 'AIRLINE'
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                             >
                                 Airline {primarySort === 'AIRLINE' && '✓'}
@@ -565,8 +565,8 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => handleSecondarySortSelect('LOW_TO_HIGH')}
                                         className={`px-2 py-1 sm:px-4 sm:py-1.5 text-[10px] sm:text-xs font-medium rounded-md transition-colors ${secondarySort === 'LOW_TO_HIGH'
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
                                         Low to High {secondarySort === 'LOW_TO_HIGH' && '✓'}
@@ -574,8 +574,8 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => handleSecondarySortSelect('HIGH_TO_LOW')}
                                         className={`px-2 py-1 sm:px-4 sm:py-1.5 text-[10px] sm:text-xs font-medium rounded-md transition-colors ${secondarySort === 'HIGH_TO_LOW'
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
                                         High to Low {secondarySort === 'HIGH_TO_LOW' && '✓'}
@@ -590,8 +590,8 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => handleSecondarySortSelect('A_TO_Z')}
                                         className={`px-2 py-1 sm:px-4 sm:py-1.5 text-[10px] sm:text-xs font-medium rounded-md transition-colors ${secondarySort === 'A_TO_Z'
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
                                         A to Z {secondarySort === 'A_TO_Z' && '✓'}
@@ -599,8 +599,8 @@ export default function FlightFilterSidebar({
                                     <button
                                         onClick={() => handleSecondarySortSelect('Z_TO_A')}
                                         className={`px-2 py-1 sm:px-4 sm:py-1.5 text-[10px] sm:text-xs font-medium rounded-md transition-colors ${secondarySort === 'Z_TO_A'
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                             }`}
                                     >
                                         Z to A {secondarySort === 'Z_TO_A' && '✓'}
@@ -631,8 +631,8 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleStopChange('NON_STOP')}
                             className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${selectedStops.includes('NON_STOP')
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
                             Non-stop {selectedStops.includes('NON_STOP') && '✓'}
@@ -640,8 +640,8 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleStopChange('ONE_STOP')}
                             className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${selectedStops.includes('ONE_STOP')
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
                             1 Stop {selectedStops.includes('ONE_STOP') && '✓'}
@@ -649,8 +649,8 @@ export default function FlightFilterSidebar({
                         <button
                             onClick={() => handleStopChange('TWO_PLUS_STOPS')}
                             className={`px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-sm font-medium rounded-md transition-colors ${selectedStops.includes('TWO_PLUS_STOPS')
-                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                         >
                             2+ Stops {selectedStops.includes('TWO_PLUS_STOPS') && '✓'}
@@ -683,14 +683,14 @@ export default function FlightFilterSidebar({
                                     key={airlineData.airline}
                                     onClick={() => handleAirlineChange(airlineData.airline)}
                                     className={`w-full flex items-center justify-between px-2 py-1.5 sm:px-3 sm:py-2 rounded-md transition-colors text-[10px] sm:text-sm ${selectedAirlines.includes(airlineData.airline)
-                                            ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                         }`}
                                 >
                                     <span className="truncate">{airlineData.airline}</span>
                                     <span className={`text-[8px] sm:text-xs px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full ${selectedAirlines.includes(airlineData.airline)
-                                            ? 'bg-white text-blue-600'
-                                            : 'bg-gray-200 text-gray-600'
+                                        ? 'bg-white text-blue-600'
+                                        : 'bg-gray-200 text-gray-600'
                                         }`}>
                                         {airlineData.flights}
                                     </span>
