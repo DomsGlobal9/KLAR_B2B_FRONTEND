@@ -8,7 +8,7 @@ import MobileLandingContent from '../../components/DashboardComponents/MobileLan
 import BottomNav from '../../components/layout/BottomNav';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User, Menu, X, Plane, Building2, Umbrella, ShieldCheck, ShieldAlert, Car } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
 import BackGroundImage from '../../../public/images/LandingPage.png';
@@ -62,15 +62,26 @@ const heroContent: Record<string, { main: React.ReactNode; tagline: string }> = 
 };
 
 export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState('flights');
-  const [isSearchMode, setIsSearchMode] = useState(false);
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  
+  const [activeTab, setActiveTab] = useState(tabParam || 'flights');
+  const [isSearchMode, setIsSearchMode] = useState(!!tabParam);
   const { user } = useAuth();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   // const [showMobileMenu, setShowMobileMenu] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  // const currentContent = isSearchMode ? (heroContent[activeTab] || heroContent.landing) : heroContent.landing;
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) {
+      setActiveTab(tab);
+      setIsSearchMode(true);
+    }
+  }, [searchParams]);
+
+  const currentContent = isSearchMode ? (heroContent[activeTab] || heroContent.landing) : heroContent.landing;
 
   // Handle login button click - navigate to /b2b
   // const handleLoginClick = () => {
