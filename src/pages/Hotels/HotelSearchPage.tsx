@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import HotelFilters, { getPropertyTypeLabel } from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
-import { FaChevronRight, FaFilter, FaTimes, FaPen, FaFilePdf, FaSearch, FaList, FaMapMarkedAlt } from 'react-icons/fa';
+import { FaChevronRight, FaFilter, FaTimes, FaPen, FaFilePdf, FaSearch, FaList, FaMapMarkedAlt, FaArrowLeft } from 'react-icons/fa';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
@@ -890,9 +890,9 @@ const HotelSearchPage = () => {
         </div>
 
         {/* Search Header - Hidden on mobile unless opened */}
-        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white/90 backdrop-blur-md py-4 sticky top-[66px] lg:top-0 z-[60] shadow-md border-b border-gray-200 px-4`}>
+        <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white/90 backdrop-blur-md py-4 sticky top-[66px] lg:top-0 z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}>
           <div
-            className="w-full max-w-[1216px] mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
+            className="w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
             style={{ minHeight: '76px' }}
           >
             {/* Fields row */}
@@ -1043,19 +1043,21 @@ const HotelSearchPage = () => {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 py-4">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-0 mb-6 font-sans">
-            <span
-              onClick={() => navigate('/')}
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
-            >
-              Home
-            </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
-            <span className="text-[#000000] font-semibold text-base leading-none">
-              Hotels In {searchParams?.location || 'Selected Location'}
-            </span>
+          <div className="flex items-center gap-2 mb-6 font-sans">
+            <div className="flex items-center gap-0">
+              <span
+                onClick={() => navigate('/')}
+                className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              >
+                Home
+              </span>
+              <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+              <span className="text-[#000000] font-semibold text-base leading-none">
+                Hotels In {searchParams?.location || 'Selected Location'}
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-col lg:flex-row gap-6">
@@ -1154,9 +1156,18 @@ const HotelSearchPage = () => {
                     {isLoading ? (
                       <div className="h-7 w-64 bg-gray-200 animate-pulse rounded-lg" />
                     ) : (
-                      <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-                        Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
-                        <span className="text-[#1e1e6e]">{searchParams?.location || 'Selected Location'}</span>
+                      <h2 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(-1)}
+                          className="p-1.5 hover:bg-gray-100 rounded-full transition-colors shrink-0"
+                          title="Go Back"
+                        >
+                          <FaArrowLeft className="text-[#1A1F4D]" size={18} />
+                        </button>
+                        <span>
+                          Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
+                          <span className="text-[#1e1e6e]">{searchParams?.location || 'Selected Location'}</span>
+                        </span>
                       </h2>
                     )}
                   </div>

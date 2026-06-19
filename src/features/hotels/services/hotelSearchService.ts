@@ -316,10 +316,7 @@ export const getCancellationPolicyString = (hotel: any): string | null => {
       }
       return `Free Cancellation from ${formatCancellationDateShort(freePolicy.from)}`;
     } else if (firstPaidPolicy) {
-      const amount = parseFloat(firstPaidPolicy.amount);
-      const roundedAmount = Math.round(amount);
-      const penalty = roundedAmount + (firstPaidPolicy.amount.toString().includes('%') ? '' : ' ' + (firstPaidPolicy.currency || 'INR'));
-      return `Cancellation charges of ${penalty} apply from ${formatCancellationDateShort(firstPaidPolicy.from)}`;
+      return `Cancellation charges apply from ${formatCancellationDateShort(firstPaidPolicy.from)}`;
     } else {
       return 'Non-Refundable';
     }

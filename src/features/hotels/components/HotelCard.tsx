@@ -215,7 +215,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   return (
     <div
       onClick={handleClick}
-      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:flex-row w-full max-w-[926px] mb-4 mx-auto overflow-hidden"
+      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:flex-row w-full max-w-full mb-4 overflow-hidden"
     >
       {/* ── Image container ── */}
       <div

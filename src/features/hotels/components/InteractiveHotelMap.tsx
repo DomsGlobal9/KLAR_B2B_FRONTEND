@@ -203,7 +203,9 @@ export default function InteractiveHotelMap({
   }, [selectedAttraction, nearbyPlaces, mapRef]);
 
   // ------- Fallback iframe -------
-  if (loadError || authError || !import.meta.env.VITE_GOOGLE_MAPS_API_KEY) {
+  const hasValidCoords = hotelData?.latitude && hotelData?.longitude && !isNaN(parseFloat(hotelData.latitude)) && !isNaN(parseFloat(hotelData.longitude)) && parseFloat(hotelData.latitude) !== 0;
+
+  if (loadError || authError || !import.meta.env.VITE_GOOGLE_MAPS_API_KEY || !hasValidCoords) {
     return (
       <iframe
         width="100%"

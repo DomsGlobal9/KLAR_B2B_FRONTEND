@@ -10,9 +10,10 @@ import {
   FaInfoCircle,
   FaUserCircle,
   FaLock,
-  FaEdit
+  FaEdit,
+  FaChevronRight
 } from 'react-icons/fa';
-import { CheckCircle2, X, Clock, Calendar, Users, Bed, MapPin, Building, Wifi, Check } from 'lucide-react';
+import { CheckCircle2, X, Clock, Calendar, Users, Bed, MapPin, Building, Wifi, Check, ArrowLeft } from 'lucide-react';
 
 import {
   getSpecialRequests,
@@ -1674,27 +1675,45 @@ const HotelReviewBooking = () => {
 
       <div className="flex-grow">
         {/* Breadcrumb */}
-        <div className="bg-white border-b border-gray-200 py-2 px-6">
-          <div className="max-w-7xl mx-auto flex items-center text-xs text-blue-600">
-            <span className="cursor-pointer hover:underline" onClick={() => navigate('/dashboard')}>
+        <div className="bg-white border-b border-gray-200 py-4 px-6">
+          <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex items-center gap-0 font-sans">
+            <span
+              onClick={() => navigate('/dashboard')}
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+            >
               Home
             </span>
-            <span className="mx-2 text-gray-400">›</span>
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
             <span
-              className="cursor-pointer hover:underline"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
               onClick={() => navigate('/hotels/search')}
             >
               Hotels in {hotelData.city || ''}
             </span>
-            <span className="mx-2 text-gray-400">›</span>
-            <span className="text-gray-600">Review Your Booking</span>
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <span
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none truncate max-w-[150px] sm:max-w-[300px]"
+              onClick={() => navigate(-1)}
+              title={hotelData.name}
+            >
+              {hotelData.name || 'Hotel Details'}
+            </span>
+            {/* <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} /> */}
+            {/* <span className="text-[#000000] font-semibold text-base leading-none">
+              Review Your Booking
+            </span> */}
           </div>
         </div>
 
         {/* Full-width Blue Header */}
         <div className="bg-[#1e1e6e] text-white px-6 py-4 flex items-center justify-between shadow-md">
-          <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-            <h1 className="text-lg font-medium tracking-tight">Review your booking</h1>
+          <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button onClick={() => navigate(-1)} className="hover:opacity-80 transition-opacity flex items-center">
+                <ArrowLeft className="w-5 h-5 text-white" />
+              </button>
+              <h1 className="text-lg font-medium tracking-tight">Review your booking</h1>
+            </div>
             <div className="flex items-center gap-2 font-medium">
               <Clock className={`w-4 h-4 ${timeLeft < 120 ? 'text-red-300 animate-pulse' : 'text-white'}`} />
               <span className="text-sm">Time Left : {formatTime(timeLeft)}</span>
@@ -1702,7 +1721,7 @@ const HotelReviewBooking = () => {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 py-6">
           {/* Booking Error Modal */}
           {bookingError && (
             <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
@@ -2050,98 +2069,7 @@ const HotelReviewBooking = () => {
                 </div>
               </div>
 
-              {/* Room Details Card */}
-              <div id="room-details-section" className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-                {/* Per-room breakdown */}
-                <div className="space-y-4">
-                  {roomsToBook.map((room: any, idx: number) => {
-                    const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
-                    const displayAdults = searchRoom.Adults || room.adults || 1;
-                    const displayChildren = searchRoom.Children ?? room.children ?? 0;
-
-                    return (
-                      <div key={idx} className={`${isMultiRoom ? 'border border-gray-100 rounded-lg p-3' : ''}`}>
-                        {isMultiRoom && (
-                          <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">
-                            Room {idx + 1}
-                          </p>
-                        )}
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <p className="text-sm font-semibold text-gray-900">1x {room.title || room.roomName || 'Standard Room'}</p>
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {(room.boardName) && (
-                                <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
-                                  {room.boardName}
-                                </span>
-                              )}
-                              {room.cancellationPolicies && room.cancellationPolicies.length > 0 && (
-                                <span className="text-[10px] px-2 py-1 bg-gray-50 text-gray-600 rounded border border-gray-200 font-medium">
-                                  {(() => {
-                                    const policy = room.cancellationPolicies[0];
-                                    if (policy.amount && policy.fromDate) {
-                                      const formattedDate = new Date(policy.fromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                                      const amount = truncateToTwoDecimals(Number(policy.amount));
-                                      return `Cancellation Charges Of ${amount} INR Apply From ${formattedDate}`;
-                                    }
-                                    return null;
-                                  })()}
-                                </span>
-                              )}
-                              {room.amenities && room.amenities.length > 0 && (
-                                room.amenities.slice(0, 3).map((amt: string, i: number) => (
-                                  <span key={i} className="text-[10px] px-2 py-1 bg-gray-100 text-gray-600 rounded flex items-center gap-1 border border-gray-200 capitalize">
-                                    {amt.toLowerCase().includes('wifi') && <FaWifi size={8} />}
-                                    {amt.toLowerCase()}
-                                  </span>
-                                ))
-                              )}
-                            </div>
-                          </div>
-                          <div className="text-right ml-2">
-                            <p className="font-bold text-sm">
-                              {displayAdults} Adult{displayAdults > 1 ? 's' : ''}
-                              {displayChildren ? `, ${displayChildren} Child` : ''}
-                            </p>
-                            {isMultiRoom && !hotelData?.id?.startsWith('TJ:') && (
-                              <p className="text-xs text-[#E81919] font-semibold mt-1">
-                                ₹{truncateToTwoDecimals(convertToINR(
-                                  Number(room.price || 0),
-                                  hotelData?.currency || 'INR'
-                                ))}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-
-
-                {/* Special Offers — show from first room */}
-                {roomsToBook[0]?.offers && roomsToBook[0].offers.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-gray-100">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Applied Offers</p>
-                    <div className="flex flex-wrap gap-2">
-                      {(onHoldAllowed || selectedRoom?.onHoldAllowed || roomsToBook[0]?.onHoldAllowed) && (
-                        <div className="bg-purple-50 border border-purple-100 rounded-md px-2 py-1 flex items-center gap-1.5 animate-pulse">
-                          <div className="w-1 h-1 bg-purple-400 rounded-full"></div>
-                          <span className="text-[10px] font-bold text-purple-600 uppercase tracking-tight">
-                            Hold Available
-                          </span>
-                        </div>
-                      )}
-                      {roomsToBook[0].offers.map((offer: any, idx: number) => (
-                        <div key={idx} className="flex items-center gap-1.5 bg-green-50 px-2 py-1 rounded border border-green-200">
-                          <FaCheckCircle className="text-green-600" size={10} />
-                          <span className="text-[10px] font-bold text-green-800">{offer.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+              {/* Room Details Card Removed per user request */}
 
               {/* Selected Special Requests Summary */}
               {(selectedRequests.length > 0 || customRemark) && (
@@ -2403,7 +2331,7 @@ const HotelReviewBooking = () => {
                   </div>
                 )}
               </div>
-               {/* Box 1: Guest/Traveller Details */}
+              {/* Box 1: Guest/Traveller Details */}
               <div
                 style={{
                   maxWidth: '806.42px',
