@@ -125,7 +125,7 @@ const AirportAutocomplete: React.FC<{
           placeholder={placeholder}
           value={query}
           onChange={(e) => handleSearch(e.target.value)}
-          className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none placeholder:text-gray-400 placeholder:font-normal"
+          className="w-full bg-transparent text-[16px] font-semibold text-[#2c3e50] outline-none placeholder:text-gray-400 placeholder:font-normal truncate"
         />
         {isOpen && (
           <div className="absolute left-[-16px] z-[200] w-[320px] mt-4 bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100 text-left">
@@ -423,13 +423,13 @@ const InsuranceSearchSection: React.FC = () => {
     }
   };
 
-  // Desktop Responsive Form Component Fields
+  // Desktop Responsive Form Fields (Breakpoints optimized down to Tablet view grid metrics)
   const renderDesktopForm = () => {
     switch (activeTab) {
       case 'Annual Multi Trip':
         return (
-          <div className="w-full grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 h-full items-center">
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+          <div className="w-full grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 h-full items-center gap-y-4 md:gap-y-0 py-2 md:py-0">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Region</span>
               <select
                 value={formData.region}
@@ -440,7 +440,7 @@ const InsuranceSearchSection: React.FC = () => {
                 <option value="Worldwide excl US & Canada">Excl US & CA</option>
               </select>
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Duration</span>
               <select
                 value={formData.duration}
@@ -453,7 +453,7 @@ const InsuranceSearchSection: React.FC = () => {
                 <option value="90 Days">90 Days</option>
               </select>
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Start Date</span>
               <input
                 type="date"
@@ -462,7 +462,7 @@ const InsuranceSearchSection: React.FC = () => {
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
             </div>
-            <div className="px-4 lg:border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 md:border-r lg:border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">End Date</span>
               <input
                 type="date"
@@ -471,7 +471,7 @@ const InsuranceSearchSection: React.FC = () => {
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
             </div>
-            <div className="px-4 h-[60px] flex flex-col justify-center col-span-2 md:col-span-1 text-left relative">
+            <div className="px-4 h-[55px] flex flex-col justify-center col-span-2 md:col-span-2 lg:col-span-1 text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Travellers</span>
               <TravellerSelector
                 travellerDetails={formData.travellerDetails}
@@ -488,12 +488,12 @@ const InsuranceSearchSection: React.FC = () => {
 
       case 'Students':
         return (
-          <div className="w-full grid grid-cols-2 lg:grid-cols-4 h-full items-center">
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+          <div className="w-full grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 h-full items-center gap-y-4 md:gap-y-0 py-2 md:py-0">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Destination</span>
               <AirportAutocomplete value={formData.destination} onSelect={handleAirportSelect} placeholder="Where to?" isDesktopInline={true} />
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Start Date</span>
               <input
                 type="date"
@@ -502,7 +502,7 @@ const InsuranceSearchSection: React.FC = () => {
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 md:border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Coverage Period</span>
               <select
                 value={formData.coverageDuration}
@@ -514,7 +514,7 @@ const InsuranceSearchSection: React.FC = () => {
                 <option value="365">1 Year</option>
               </select>
             </div>
-            <div className="px-4 h-[60px] flex flex-col justify-center text-left relative">
+            <div className="px-4 h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Students</span>
               <TravellerSelector
                 travellerDetails={formData.travellerDetails}
@@ -531,12 +531,12 @@ const InsuranceSearchSection: React.FC = () => {
 
       default:
         return (
-          <div className="w-full grid grid-cols-2 md:grid-cols-4 h-full items-center">
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+          <div className="w-full grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 h-full items-center gap-y-4 md:gap-y-0 py-2 md:py-0">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Destination</span>
               <AirportAutocomplete value={formData.destination} onSelect={handleAirportSelect} placeholder="Where to?" isDesktopInline={true} />
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Start Date</span>
               <input
                 type="date"
@@ -545,7 +545,7 @@ const InsuranceSearchSection: React.FC = () => {
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[60px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">End Date</span>
               <input
                 type="date"
@@ -554,7 +554,7 @@ const InsuranceSearchSection: React.FC = () => {
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
             </div>
-            <div className="px-4 h-[60px] flex flex-col justify-center text-left relative">
+            <div className="px-4 h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">{activeTab === 'Group' ? 'Members' : 'Travellers'}</span>
               <TravellerSelector
                 travellerDetails={formData.travellerDetails}
@@ -572,8 +572,8 @@ const InsuranceSearchSection: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 md:px-6 relative">
-      {/* MOBILE & TABLET FORM OVERVIEW */}
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 relative">
+      {/* MOBILE FORM VIEW (< 768px Breakpoint Context) */}
       <div className="flex flex-col md:hidden mt-2">
         <div className="flex items-center gap-4 mb-4 overflow-x-auto pb-2 scrollbar-none">
           {(['International', 'Annual Multi Trip', 'Students', 'Group'] as TabType[]).map((tab) => (
@@ -587,7 +587,8 @@ const InsuranceSearchSection: React.FC = () => {
                 />
                 {activeTab === tab && <div className="absolute w-2.5 h-2.5 bg-red-500 rounded-full" />}
               </div>
-              <span className={`text-sm font-medium transition-colors ${activeTab === tab ? 'text-white font-bold' : 'text-white/60'}`}>
+              {/* FIXED MOBILE LABEL TEXT COLORS FOR CONTRAST AGAINST THE CREAM LAYOUT BACKGROUND */}
+              <span className={`text-sm font-medium transition-colors ${activeTab === tab ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>
                 {tab}
               </span>
             </label>
@@ -606,9 +607,10 @@ const InsuranceSearchSection: React.FC = () => {
         </div>
       </div>
 
-      {/* LAPTOP & LARGE SCREEN DESKTOP VIEW */}
+      {/* TABLET, LAPTOP & DESKTOP MULTI-BREAKPOINT MATRIX (>= 768px Breakpoint Framework) */}
       <div className="hidden md:flex flex-col items-center w-full relative">
-        <div className="flex items-center gap-6 mb-3 w-full max-w-[1050px] justify-start px-2">
+        {/* Navigation Mode Container */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-3 w-full max-w-[1050px] justify-start px-2">
           {(['International', 'Annual Multi Trip', 'Students', 'Group'] as TabType[]).map((tab) => (
             <label key={tab} className="flex items-center gap-2 cursor-pointer group">
               <div className="relative flex items-center justify-center">
@@ -627,10 +629,10 @@ const InsuranceSearchSection: React.FC = () => {
           ))}
         </div>
 
+        {/* Dynamic Card Area */}
         <div
-          className="bg-white relative w-full max-w-[1050px] flex items-center px-6 py-4"
+          className="bg-white relative w-full max-w-[1050px] flex items-center px-4 md:px-6 py-4 md:py-3 lg:py-4 transition-all duration-200 h-auto md:min-h-[90px] lg:min-h-[110px]"
           style={{
-            minHeight: '110px',
             borderRadius: '20px',
             borderWidth: '1px',
             borderColor: '#e5d9c5',
@@ -640,11 +642,12 @@ const InsuranceSearchSection: React.FC = () => {
           {renderDesktopForm()}
         </div>
 
+        {/* Global Action Trigger Button */}
         <button
           onClick={handleSearch}
           disabled={isSubmitting}
-          className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-xl shadow-xl transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed"
-          style={{ width: '240px', height: '50px', marginTop: '-25px', position: 'relative', zIndex: 15 }}
+          className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-xl shadow-xl transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed active:scale-95"
+          style={{ width: '240px', height: '48px', marginTop: '-24px', position: 'relative', zIndex: 15 }}
         >
           {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
           <span className="text-[16px]">Search Insurance</span>
@@ -716,10 +719,10 @@ const TravellerSelector: React.FC<{
           <div 
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
-            className="absolute z-[300] right-[-20px] top-[45px] w-[360px] md:w-[480px] bg-white rounded-2xl shadow-2xl border border-gray-100 p-5 text-left animate-in slide-in-from-top-2 duration-200"
+            className="absolute z-[300] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-[-20px] top-[45px] w-[290px] sm:w-[350px] md:w-[420px] bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 sm:p-5 text-left animate-in slide-in-from-top-2 duration-200"
           >
             <div className="flex justify-between items-center mb-4">
-              <span className="font-bold text-gray-800 text-md flex items-center gap-1.5">
+              <span className="font-bold text-gray-800 text-sm sm:text-md flex items-center gap-1.5">
                 <Users size={18} /> Select {label}
               </span>
               <div className="flex items-center gap-3 border rounded-xl px-2.5 py-1 bg-gray-50">
@@ -733,7 +736,7 @@ const TravellerSelector: React.FC<{
               </div>
             </div>
 
-            <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
               {travellerDetails.map((traveller, index) => (
                 <div key={index} className="p-3 border border-gray-100 rounded-xl bg-white shadow-sm space-y-2">
                   <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wide">
