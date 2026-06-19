@@ -22,6 +22,15 @@ const api = axios.create({
 let activeSearchPromise: Promise<HotelSearchResponse> | null = null;
 let activeSearchParams: string | null = null;
 
+/**
+ * Cancel any in-flight hotel search. Call this on component unmount to prevent
+ * stale promises resolving into unmounted components.
+ */
+export const cancelActiveSearch = () => {
+  activeSearchPromise = null;
+  activeSearchParams = null;
+};
+
 api.interceptors.request.use(
   (config) => {
     const token = tokenStore.getToken();

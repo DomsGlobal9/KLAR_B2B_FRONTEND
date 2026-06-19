@@ -230,7 +230,14 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 key={idx}
                 src={formatHotelImageUrl(imgUrl)}
                 alt={`${name} - view ${idx + 1}`}
-                loading={idx === 0 ? "lazy" : "eager"}
+                loading={idx === 0 ? "eager" : "lazy"}
+                decoding="async"
+                onError={(e) => {
+                  const t = e.currentTarget;
+                  if (!t.src.includes('unsplash')) {
+                    t.src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60';
+                  }
+                }}
                 className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}
               />
             ))}

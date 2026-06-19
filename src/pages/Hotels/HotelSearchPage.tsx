@@ -9,13 +9,12 @@ import { jsPDF } from 'jspdf';
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
-import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import { searchHotels, cancelActiveSearch } from '@/features/hotels/services/hotelSearchService';
 import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl } from '@/utils/hotelUtils';
-import { config } from '@/config/env.config';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
 
@@ -332,11 +331,13 @@ const HotelSearchPage = () => {
 
   // allHotels = full unfiltered API result
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
-  // Initialize isLoading to true if we have search params but no results yet (or if a fresh search is triggered)
+  // Only show loader if we have params but NO cached results — avoids loader flash on back navigation
   const [isLoading, setIsLoading] = useState(() => {
     const hasParams = !!sessionStorage.getItem('hotelSearchParams');
     const hasResults = !!sessionStorage.getItem('hotelSearchResults');
-    return hasParams && !hasResults;
+    // If results are already cached, never start in loading state
+    if (hasResults) return false;
+    return hasParams;
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
@@ -392,7 +393,10 @@ const HotelSearchPage = () => {
 
   useEffect(() => {
     isMountedRef.current = true;
-    return () => { isMountedRef.current = false; };
+    return () => {
+      isMountedRef.current = false;
+      cancelActiveSearch(); // clear any in-flight search when leaving the page
+    };
   }, []);
 
   useEffect(() => {
@@ -905,23 +909,13 @@ const HotelSearchPage = () => {
                   <span className="text-[#272E7C] font-semibold text-[10px] tracking-widest uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>Location</span>
                 </div>
                 <div className="flex items-center h-[24px] relative w-full">
-                  {config.dashboardSearchEnabled ? (
-                    <HotelAutocomplete
-                      value={searchParams?.location || ''}
-                      onChange={handleAutocompleteChange}
-                      placeholder="Where are you going?"
-                      className="w-full h-full bg-transparent !border-0 text-[15px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
-                      style={{ fontFamily: 'Poppins, sans-serif' }}
-                    />
-                  ) : (
-                    <DestinationAutocomplete
-                      value={searchParams?.location || ''}
-                      onChange={handleAutocompleteChange}
-                      placeholder="Where are you going?"
-                      className="w-full h-full bg-transparent !border-0 text-[15px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
-                      style={{ fontFamily: 'Poppins, sans-serif' }}
-                    />
-                  )}
+                  <DestinationAutocomplete
+                    value={searchParams?.location || ''}
+                    onChange={handleAutocompleteChange}
+                    placeholder="Where are you going?"
+                    className="w-full h-full bg-transparent !border-0 text-[15px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
+                    style={{ fontFamily: 'Poppins, sans-serif' }}
+                  />
                 </div>
               </div>
 

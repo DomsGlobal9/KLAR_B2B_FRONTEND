@@ -39,7 +39,6 @@ import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { config } from '@/config/env.config';
 import { SimilarHotels } from '@/features/hotels/components/SimilarHotels';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
@@ -2064,23 +2063,13 @@ const HotelDetailPage: React.FC = () => {
                 <span className="text-[#272E7C] font-semibold text-[10px] tracking-widest uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>Location</span>
               </div>
               <div className="flex items-center h-[24px] relative w-full">
-                {config.dashboardSearchEnabled ? (
-                  <HotelAutocomplete
-                    value={searchParams?.location || ''}
-                    onChange={handleAutocompleteChange}
-                    placeholder="Where are you going?"
-                    className="w-full h-full bg-transparent !border-0 text-[14px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
-                    style={{ fontFamily: 'Poppins, sans-serif' }}
-                  />
-                ) : (
-                  <DestinationAutocomplete
-                    value={searchParams?.location || ''}
-                    onChange={handleAutocompleteChange}
-                    placeholder="Where are you going?"
-                    className="w-full h-full bg-transparent !border-0 text-[14px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
-                    style={{ fontFamily: 'Poppins, sans-serif' }}
-                  />
-                )}
+                <DestinationAutocomplete
+                  value={searchParams?.location || ''}
+                  onChange={handleAutocompleteChange}
+                  placeholder="Where are you going?"
+                  className="w-full h-full bg-transparent !border-0 text-[14px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
+                  style={{ fontFamily: 'Poppins, sans-serif' }}
+                />
               </div>
             </div>
 
