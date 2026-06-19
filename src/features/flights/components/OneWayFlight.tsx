@@ -1,5 +1,3 @@
-// OneWayFlight.tsx - Updated version
-
 import { useState, useEffect, useRef } from 'react';
 import { Home, ChevronRight, Plane } from 'lucide-react';
 
@@ -73,7 +71,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
 
-  // Ref for the main content container to handle scrolling
+
   const mainContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -363,9 +361,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   };
 
   const handleViewFareRules = (flight: FlightData, fare: any) => {
-    // Prepare data for FareRulesPage
+    const flightWithFareRule = flight as FlightData & {
+      fareRuleData?: any;
+      basePrice?: number;
+      tax?: number;
+    };
+
     const fareData = {
-      fareRuleData: fare?.fareRuleData || flight?.fareRuleData || {
+      fareRuleData: fare?.fareRuleData || flightWithFareRule?.fareRuleData || {
         fareRule: {
           'ROUTE1': {
             tfr: {
@@ -380,10 +383,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       flightDetails: {
         flightNumber: flight?.flightNumber || 'N/A',
         airline: flight?.airline || 'N/A',
-        origin: flight?.origin || searchParams?.from || 'N/A',
-        destination: flight?.destination || searchParams?.to || 'N/A',
-        departureTime: flight?.departureTime || 'N/A',
-        arrivalTime: flight?.arrivalTime || 'N/A'
+        origin: flight?.from?.city || searchParams?.from || 'N/A',
+        destination: flight?.to?.city || searchParams?.to || 'N/A',
+        departureTime: flight?.departureTime || flight?.from?.time || 'N/A',
+        arrivalTime: flight?.arrivalTime || flight?.to?.time || 'N/A'
       },
       selectedFare: fare || {
         FareIdentifierType: 'Economy',
@@ -400,8 +403,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         priceSummary: {
           AdultFare: {
             total: flight?.price || 5000,
-            baseFare: flight?.basePrice || 4500,
-            tax: flight?.tax || 500
+            baseFare: flightWithFareRule?.basePrice || 4500,
+            tax: flightWithFareRule?.tax || 500
           }
         }
       },
@@ -478,28 +481,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     return dates;
   };
 
-  // Calculate total pages based on metadata from API
-  const totalPages = Math.ceil((searchMetadata.totalFlights || 0) / itemsPerPage);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-
-      if (searchParams && lastSearchPayload) {
-        const payload = {
-          ...lastSearchPayload,
-          page: newPage,
-          limit: itemsPerPage,
-        };
-        scrollToTop();
-      }
-    }
-  };
-
   if (!searchParams) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>
@@ -508,9 +489,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   return (
     <div className="min-h-screen bg-gray-50 pt-5">
-      {/* Header & Common Search Bar */}
+      {/* Header & Common Search Bar - Full Width */}
       <div className="mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10">
           <CommonSearchBar
             onSearch={handleSearch}
             isLoading={isFetching}
@@ -531,7 +512,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             }}
           />
 
-          {/* Breadcrumbs under search box */}
+          {/* Breadcrumbs - Aligned to the left */}
           <div className="mt-3">
             <Breadcrumb>
               <BreadcrumbList>
@@ -555,16 +536,15 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         </div>
       </div>
 
-      {/* Main Content - Side by Side Layout */}
+      {/* Main Content - Full Width */}
       <div
         ref={mainContentRef}
-        className="max-w-7xl mx-auto px-4 py-6"
+        className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6"
       >
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar - Fixed width on large screens */}
-          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
+        <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
+          {/* Sidebar - Responsive width */}
+          <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
             {lastSearchPayload && (
-              // Changed from sticky to relative positioning to work with page scroll
               <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
                 <FlightFilterSidebar
                   searchQuery={lastSearchPayload}
@@ -598,7 +578,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                       <button
                         onClick={loadMoreFlights}
                         disabled={isLoadingMore}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
                         {isLoadingMore ? (
                           <div className="flex items-center gap-2">

@@ -1019,9 +1019,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-
-      <div className="bg-white pb-8 pt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Header - Full Width Search Bar */}
+      <div className="bg-white pb-4 pt-16">
+        <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 text-white mb-8">
             <button
               onClick={onBack}
@@ -1031,6 +1031,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             </button>
             {/* <h1 className="text-2xl font-bold text-black">Search Results</h1> */}
           </div>
+          
+          {/* Search Bar - Full Width */}
           <CommonSearchBar
             key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
             onSearch={handleSearch}
@@ -1046,33 +1048,36 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               paxInfo: initialPaxInfo,
             }}
           />
-          {/* Breadcrumbs under search box */}
-          <div className="mt-3">
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href="/">
-                    <Home className="h-4 w-4" />
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator>
-                  <ChevronRight className="h-4 w-4" />
-                </BreadcrumbSeparator>
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="flex items-center gap-1">
-                    <Plane className="h-4 w-4" />
-                    Multi City Flight
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-10 w-full">
-        <div className="flex gap-10 items-start">
-          <div className="w-72 flex-shrink-0 sticky top-4">
+      {/* Breadcrumbs - Left aligned, below the search bar */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">
+                <Home className="h-4 w-4" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <ChevronRight className="h-4 w-4" />
+            </BreadcrumbSeparator>
+            <BreadcrumbItem>
+              <BreadcrumbPage className="flex items-center gap-1">
+                <Plane className="h-4 w-4" />
+                Multi City Flight
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* Main Content - Full Width */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 mb-10">
+        <div className="flex gap-6 lg:gap-10 items-start">
+          {/* Sidebar - Fixed width */}
+          <div className="w-64 lg:w-72 flex-shrink-0 sticky top-4">
             <FlightFilterSidebar
               searchQuery={searchPayload?.searchQuery || searchPayload}
               onFilterChange={handleFilterChange}
@@ -1087,6 +1092,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             />
           </div>
 
+          {/* Flight List - Takes remaining space */}
           <div className="flex-1 min-w-0">
             <div className="space-y-4">
               {!isInternationalFlight && segments.length > 0 && (
