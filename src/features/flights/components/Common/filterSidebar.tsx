@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, Sliders, Printer } from 'lucide-react';
+import { ChevronDown, ChevronUp, Sliders, Printer } from 'lucide-react';
 import {
     searchOneWayFilterFlights,
     searchReturnFilterFlights,
     searchMultiCityFilterFlights,
     searchReturnFlightsPrint,
     searchMultiCityFlightsPrint,
+    searchOneWayFlightsPrint
     searchOneWayFlightsPrint
 } from '@/api/flightService.api';
 
@@ -41,11 +43,31 @@ export default function FlightFilterSidebar({
     // State for filter values
     const [primarySort, setPrimarySort] = useState<string>('');
     const [secondarySort, setSecondarySort] = useState<string>('');
+    // Add ref for click outside handling
+    const filterBarRef = useRef<HTMLDivElement>(null);
+
+    // State for open sections (like the main file)
+    const [openSections, setOpenSections] = useState({
+        priceRange: true,
+        sortBy: true,
+        stops: true,
+        arrivalTime: true,
+        airlines: true,
+    });
+
+    // State for filter values
+    const [primarySort, setPrimarySort] = useState<string>('');
+    const [secondarySort, setSecondarySort] = useState<string>('');
     const [selectedStops, setSelectedStops] = useState<string[]>([]);
     const [minPrice, setMinPrice] = useState<number>(0);
     const [maxPrice, setMaxPrice] = useState<number>(100000);
     const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
+    const [minPrice, setMinPrice] = useState<number>(0);
+    const [maxPrice, setMaxPrice] = useState<number>(100000);
+    const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
     const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
+
+    // UI states
 
     // UI states
     const [isApplying, setIsApplying] = useState(false);
@@ -53,8 +75,11 @@ export default function FlightFilterSidebar({
     const [isPrinting, setIsPrinting] = useState(false);
 
     // Check if any filter is active
+    // Check if any filter is active
     useEffect(() => {
         const hasActiveFilters =
+            primarySort !== '' ||
+            secondarySort !== '' ||
             primarySort !== '' ||
             secondarySort !== '' ||
             selectedStops.length > 0 ||
@@ -62,13 +87,26 @@ export default function FlightFilterSidebar({
             maxPrice < 100000 ||
             selectedArrivalTimes.length > 0 ||
             selectedAirlines.length > 0;
+            maxPrice < 100000 ||
+            selectedArrivalTimes.length > 0 ||
+            selectedAirlines.length > 0;
         setHasChanges(hasActiveFilters);
     }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
+    }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
 
+    // Click outside handler
     // Click outside handler
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
+                // Close all sections when clicking outside
+                setOpenSections({
+                    priceRange: false,
+                    sortBy: false,
+                    stops: false,
+                    arrivalTime: false,
+                    airlines: false,
+                });
                 // Close all sections when clicking outside
                 setOpenSections({
                     priceRange: false,
@@ -93,6 +131,7 @@ export default function FlightFilterSidebar({
         );
     };
 
+    // Handle airline selection with toggle/deselect
     const handleAirlineChange = (airline: string) => {
         setSelectedAirlines(prev =>
             prev.includes(airline) ? prev.filter(a => a !== airline) : [...prev, airline]
@@ -106,10 +145,16 @@ export default function FlightFilterSidebar({
     };
 
     // Reset all filters
+    // Reset all filters
     const resetAllFilters = async () => {
         setPrimarySort('');
         setSecondarySort('');
+        setPrimarySort('');
+        setSecondarySort('');
         setSelectedStops([]);
+        setMinPrice(0);
+        setMaxPrice(100000);
+        setSelectedArrivalTimes([]);
         setMinPrice(0);
         setMaxPrice(100000);
         setSelectedArrivalTimes([]);
@@ -176,6 +221,7 @@ export default function FlightFilterSidebar({
     };
 
     // Apply filters
+    // Apply filters
     const applyFilters = async () => {
         if (!searchQuery) {
             onError?.('No search query available');
@@ -187,8 +233,23 @@ export default function FlightFilterSidebar({
 
         try {
             let sortBy: string | undefined;
+            let sortBy: string | undefined;
             let sortOrder: string | undefined;
 
+            if (primarySort === 'PRICE') {
+                sortBy = 'price';
+                sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
+            } else if (primarySort === 'STOPS_MINIMUM') {
+                sortBy = 'stops';
+                sortOrder = 'asc';
+            } else if (primarySort === 'DURATION_MINIMUM') {
+                sortBy = 'duration';
+                sortOrder = 'asc';
+            } else if (primarySort === 'ARRIVAL_EARLIEST') {
+                sortBy = 'arrivalTime';
+                sortOrder = 'asc';
+            } else if (primarySort === 'DEPARTURE_EARLIEST') {
+                sortBy = 'departureTime';
             if (primarySort === 'PRICE') {
                 sortBy = 'price';
                 sortOrder = secondarySort === 'LOW_TO_HIGH' ? 'asc' : 'desc';
@@ -207,10 +268,14 @@ export default function FlightFilterSidebar({
             } else if (primarySort === 'AIRLINE') {
                 sortBy = 'airline';
                 sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
+            } else if (primarySort === 'AIRLINE') {
+                sortBy = 'airline';
+                sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
             }
 
             const filters: any = {};
 
+            // Stops filter
             // Stops filter
             if (selectedStops.length > 0) {
                 const stopValues = selectedStops.map(stop => {
@@ -226,9 +291,12 @@ export default function FlightFilterSidebar({
 
             // Price range filter
             if (minPrice > 0 || maxPrice < 100000) {
+            // Price range filter
+            if (minPrice > 0 || maxPrice < 100000) {
                 filters.priceRange = { min: minPrice, max: maxPrice };
             }
 
+            // Airlines filter
             // Airlines filter
             if (selectedAirlines.length > 0) {
                 filters.airlines = selectedAirlines;
@@ -237,7 +305,14 @@ export default function FlightFilterSidebar({
             // Arrival time filter
             if (selectedArrivalTimes.length > 0) {
                 const timeRanges = selectedArrivalTimes.map(time => {
+            // Arrival time filter
+            if (selectedArrivalTimes.length > 0) {
+                const timeRanges = selectedArrivalTimes.map(time => {
                     switch (time) {
+                        case 'BEFORE_6AM': return { start: "00:00", end: "06:00" };
+                        case '6AM_TO_12PM': return { start: "06:00", end: "12:00" };
+                        case '12PM_TO_6PM': return { start: "12:00", end: "18:00" };
+                        case 'AFTER_6PM': return { start: "18:00", end: "23:59" };
                         case 'BEFORE_6AM': return { start: "00:00", end: "06:00" };
                         case '6AM_TO_12PM': return { start: "06:00", end: "12:00" };
                         case '12PM_TO_6PM': return { start: "12:00", end: "18:00" };
@@ -245,6 +320,10 @@ export default function FlightFilterSidebar({
                         default: return null;
                     }
                 }).filter(range => range !== null);
+
+                if (timeRanges.length > 0) {
+                    filters.arrivalTimeRange = timeRanges[0];
+                }
 
                 if (timeRanges.length > 0) {
                     filters.arrivalTimeRange = timeRanges[0];
@@ -259,11 +338,14 @@ export default function FlightFilterSidebar({
             let response;
             if (flightType === 'return') {
                 response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
+                response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("returnFlightSessionId", response.data.sessionId);
             } else if (flightType === 'multicity') {
                 response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
+                response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
             } else {
+                response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
                 response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
                 sessionStorage.setItem("onewayFlightSessionId", response.data.sessionId);
             }
@@ -308,6 +390,7 @@ export default function FlightFilterSidebar({
         }
     };
 
+    // Print data handler
     // Print data handler
     const handlePrintData = async () => {
         if (!searchQuery) {
@@ -539,6 +622,8 @@ export default function FlightFilterSidebar({
                             </button>
 
                             {/* Airline */}
+
+                            {/* Airline */}
                             <button
                                 onClick={() => {
                                     if (primarySort === 'AIRLINE') {
@@ -609,6 +694,7 @@ export default function FlightFilterSidebar({
                         )}
                     </div>
                 )}
+                )}
             </div>
 
             {/* STOPS */}
@@ -646,6 +732,8 @@ export default function FlightFilterSidebar({
                         >
                             2+ Stops
                         </button>
+                    </div>
+                )}
                     </div>
                 )}
             </div>

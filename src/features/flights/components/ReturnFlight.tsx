@@ -1,3 +1,5 @@
+// ReturnFlight.tsx - Updated with full-width search bar, sidebar, and flight list
+
 import { parseLocation } from '../utils/utils';
 import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
 import { useToast } from '../components/useToast';
@@ -75,6 +77,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
   const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
   const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
+
+  // Ref for main content to scroll to top
+  const mainContentRef = useRef<HTMLDivElement>(null);
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId?: string) => {
     if (flightType === 'departure') {
@@ -253,8 +258,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
-      // setFetchError('An error occurred while searching for flights');
-      // error('An error occurred while searching for flights', 'Error');
     } finally {
       setIsFetching(false);
       setIsLoadingMoreOnward(false);
@@ -326,6 +329,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setOnwardHasMore(false);
     setReturnHasMore(false);
     success('Filters applied successfully', 'Success');
+
+    // Scroll to top when filters are applied
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   useEffect(() => {
@@ -398,6 +406,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setSelectedRoundTrip(null);
     setIsFilterApplied(false);
     setLastSearchPayload(searchQuery);
+
+    // Scroll to top when searching
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     await fetchFlights(searchQuery);
   };
 
@@ -544,13 +558,14 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header - Keep centered */}
+      {/* Header - Search Bar - Full Width */}
       <div className="sticky top-0 z-30 bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold mt-22 text-gray-900"></h1>
           </div>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 pb-2">
+          {/* Search Bar - Full Width */}
+          <div className="w-full mt-4 pb-2">
             <CommonSearchBar
               onSearch={handleSearch}
               isLoading={isFetching}
@@ -584,38 +599,42 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 })(),
               }}
             />
-            {/* Breadcrumbs under search box */}
-          <div className="mt-3">
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href="/">
-                    <Home className="h-4 w-4" />
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator>
-                  <ChevronRight className="h-4 w-4" />
-                </BreadcrumbSeparator>
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="flex items-center gap-1">
-                    <Plane className="h-4 w-4" />
-                    Return Flight
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
           </div>
         </div>
       </div>
 
-      {/* Main Content - Sidebar 30% | Flight Cards 70% */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      {/* Breadcrumbs - Left aligned, below the search bar */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">
+                <Home className="h-4 w-4" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <ChevronRight className="h-4 w-4" />
+            </BreadcrumbSeparator>
+            <BreadcrumbItem>
+              <BreadcrumbPage className="flex items-center gap-1">
+                <Plane className="h-4 w-4" />
+                Return Flight
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* Main Content - Full Width */}
+      <div
+        ref={mainContentRef}
+        className="w-full px-4 sm:px-6 lg:px-8 py-4"
+      >
         <div className="flex flex-col lg:flex-row gap-6">
 
-          {/* Sidebar - 30% width */}
-          <div className="w-full lg:w-[30%] flex-shrink-0">
-            <div className="sticky top-24">
+          {/* Sidebar - Responsive width */}
+          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
+            <div className="lg:sticky lg:top-24 h-[calc(100vh-140px)] overflow-y-auto scrollbar-hide">
               <FlightFilterSidebar
                 searchQuery={lastSearchPayload}
                 onFilterChange={handleFilteredFlights}
@@ -627,10 +646,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Flight Cards - 70% width */}
-          <div className="w-full lg:w-[70%] min-w-0">
+          {/* Flight Cards - Takes remaining width */}
+          <div className="flex-1 min-w-0">
             {isFilterApplied && (
-              <div className="mb-3 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="mb-3 p-2 bg-blue-50 border border-blue-200 rounded-lg flex-shrink-0">
                 <p className="text-xs text-blue-700">
                   Showing filtered results •
                   <button
@@ -649,7 +668,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {(isFetching || isFilterLoading) && (
-              <div className="flex items-center justify-center py-12">
+              <div className="flex items-center justify-center py-12 h-[calc(100vh-140px)]">
                 <div className="text-center">
                   <Loader2 className="w-10 h-10 text-blue-600 animate-spin mx-auto mb-3" />
                   <h3 className="text-base font-semibold text-gray-900">Searching for flights</h3>
@@ -672,11 +691,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     isReturnFlightSearch={true}
                   />
                 ) : (
-                  /* Domestic flights - Fixed height container */
-                  <div className="flex-1 min-h-0">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-full">
-                      {/* Departure Flights */}
-                      <div className="overflow-y-auto pr-2 scrollbar-hide h-full">
+                  /* Domestic flights - Same height as sidebar with independent scrolling */
+                  <div className="h-[calc(100vh-140px)]">
+                    <div className="flex flex-col lg:flex-row gap-4 h-full">
+                      {/* Departure Flights - Independent scroll */}
+                      <div className="flex-1 min-w-0 h-full">
                         <FlightList
                           title="Departure Flights"
                           flights={onwardFlights}
@@ -700,11 +719,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                           isLoading={false}
                           onFareRuleLoaded={handleFareRuleLoaded}
                           isReturnFlight={true}
+                          type="departure"
                         />
                       </div>
 
-                      {/* Return Flights */}
-                      <div className="overflow-y-auto pr-2 scrollbar-hide h-full">
+                      {/* Return Flights - Independent scroll */}
+                      <div className="flex-1 min-w-0 h-full">
                         <FlightList
                           title="Return Flights"
                           flights={returnFlights}
@@ -728,6 +748,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                           isLoading={false}
                           onFareRuleLoaded={handleFareRuleLoaded}
                           isReturnFlight={true}
+                          type="return"
                         />
                       </div>
                     </div>
@@ -737,7 +758,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {fetchError && !isFetching && !isFilterLoading && (
-              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex-shrink-0">
                 <p>{fetchError}</p>
               </div>
             )}
