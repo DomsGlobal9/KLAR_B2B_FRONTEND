@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
+import KlarLogo from "../../../../public/klar-logo.png";
 
 const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
-    <nav className="bg-white shadow-md fixed w-full z-50">
+    <nav className="bg-black/50 backdrop-blur-sm shadow-none fixed w-full z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <div className="flex items-center">
-            <h1 className="text-2xl font-bold text-indigo-600">Hlar</h1>
+            <img 
+              src={KlarLogo} 
+              alt="Klar Logo" 
+              className="h-8 w-auto md:h-10" 
+            />
           </div>
 
           {/* Desktop Menu */}

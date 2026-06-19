@@ -18,6 +18,8 @@ import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import CookiePolicy from '@/pages/Terms/CookiePolicy';
 import ScrollToTop from './ScrollToTop';
 import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePage';
+// Add this import
+import ResponsiveRedirect from '../components/ResponsiveRedirect';
 
 
 // Loading component
@@ -84,7 +86,8 @@ export const AppRouter = () => {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
-          <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<PageLoader />}>
+          <ResponsiveRedirect>
             <Routes>
               {/* Root redirect or Home */}
               <Route path="/" element={<HomePage />} />
@@ -171,7 +174,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Suspense>
+          </ResponsiveRedirect>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

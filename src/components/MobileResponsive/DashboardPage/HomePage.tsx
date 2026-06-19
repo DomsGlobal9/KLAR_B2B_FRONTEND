@@ -1,10 +1,7 @@
 import React from 'react';
 import Navbar from '../../../components/MobileResponsive/DashboardPage/Navbar';
-import Hero from '../Pages/DashboardPage/Hero';
-import Services from '../Pages/DashboardPage/Services';
-// import Navbar from '../components/Navbar/Navbar';
-// import Hero from '../components/Hero/Hero';
-// import Services from '../components/Services/Services';
+import Hero from './Hero';
+
 
 const HomePage: React.FC = () => {
   return (
@@ -12,7 +9,6 @@ const HomePage: React.FC = () => {
       <Navbar />
       <main>
         <Hero />
-        <Services />
       </main>
     </div>
   );
