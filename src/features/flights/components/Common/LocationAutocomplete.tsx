@@ -130,8 +130,9 @@ export default function LocationAutocomplete({
           autoFocus={autoFocus}
           placeholder={placeholder}
           className={`w-full h-full text-gray-900 bg-transparent focus:outline-none ${className}`}
+          style={{ paddingRight: '2rem' }}
         />
-        <Search className="absolute right-0 w-4 h-4 text-gray-400 pointer-events-none" />
+        <Search className="absolute right-3 w-4 h-4 text-gray-400 pointer-events-none" />
       </div>
 
       {showSuggestions && (suggestions.length > 0 || isLoading) && (
