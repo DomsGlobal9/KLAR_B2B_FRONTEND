@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Users, Plus, Minus } from 'lucide-react';
 import type { RoomOccupancy } from '../types/hotelTypes';
 
@@ -6,6 +6,7 @@ interface RoomGuestSelectorProps {
   rooms: RoomOccupancy[];
   onChange: (rooms: RoomOccupancy[]) => void;
   className?: string;
+  style?: React.CSSProperties;
   maxRooms?: number;
 }
 
@@ -13,6 +14,7 @@ const RoomGuestSelector = ({
   rooms,
   onChange,
   className = '',
+  style,
   maxRooms = 9,
 }: RoomGuestSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -113,7 +115,7 @@ const RoomGuestSelector = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full flex items-center text-left transition-all ${className}`}
-        style={{ minHeight: (className.includes('h-') || className.includes('min-h-')) ? 'unset' : '52px' }}
+        style={style}
       >
         <span className="truncate">
           {getSummaryText()}

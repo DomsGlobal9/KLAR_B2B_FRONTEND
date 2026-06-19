@@ -215,7 +215,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   return (
     <div
       onClick={handleClick}
-      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:flex-row w-full max-w-[926px] mb-4 mx-auto overflow-hidden"
+      className="group bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col md:flex-row w-full max-w-full mb-4 overflow-hidden"
     >
       {/* ── Image container ── */}
       <div
@@ -230,7 +230,14 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 key={idx}
                 src={formatHotelImageUrl(imgUrl)}
                 alt={`${name} - view ${idx + 1}`}
-                loading={idx === 0 ? "lazy" : "eager"}
+                loading={idx === 0 ? "eager" : "lazy"}
+                decoding="async"
+                onError={(e) => {
+                  const t = e.currentTarget;
+                  if (!t.src.includes('unsplash')) {
+                    t.src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60';
+                  }
+                }}
                 className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}
               />
             ))}
