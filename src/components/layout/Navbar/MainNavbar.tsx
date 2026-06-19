@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
 import klar from '/logo/klarLogo.png';
+import { Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { Menu, User, Plane, Hotel, FileText, Shield, Calendar } from 'lucide-react';
 
@@ -9,7 +9,8 @@ interface MainNavbarProps {
 }
 
 const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
-  const location = useLocation();
+  
+  // const location = useLocation();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 

@@ -266,8 +266,9 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
         return (
             <div
-                className="w-full rounded-2xl p-6 bg-gray-100"
+                className="w-full rounded-2xl p-6"
                 style={{
+                    backgroundColor: '#FAF5F5',
                     border: '1px solid #D4AF37',
                     borderRadius: '16px',
                     boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
@@ -467,11 +468,12 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
 
     const renderMultiCityContent = () => (
         <div
-            className="w-full rounded-2xl p-6 bg-gray-100"
+            className="w-full rounded-2xl p-6"
             style={{
+                backgroundColor: '#FAF5F5',
                 border: '1px solid #D4AF37',
                 borderRadius: '16px',
-                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
+                boxShadow: '0px 4px 12px rgba(3, 0, 0, 0.1)',
             }}
         >
             {/* Header labels for multi-city */}
@@ -650,7 +652,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     );
 
     return (
-        <div className="flex-1 flex flex-col justify-between">
+        <div className="flex-1 flex flex-col">
             {/* Trip Type Selector - Centered */}
             <div className="flex justify-center mb-2">
                 <div className="flex items-center gap-6 backdrop-blur-sm px-6 py-2">
@@ -676,15 +678,16 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
                 </div>
             </div>
 
-            <div className="space-y-5">
+            {/* Content - Removed space-y-5 */}
+            <div>
                 {tripType === 'multicity' ? renderMultiCityContent() : renderOneWayReturnContent()}
             </div>
 
-            {/* Footer */}
-            <div className="mt-3 flex justify-center">
+            {/* Footer - Reduced margin top */}
+            <div className="mt-2 flex justify-center">
                 <button
                     onClick={handleFlightSearch}
-                    className="text-white font-semibold flex items-center gap-2 px-8 py-3.5 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap"
+                    className="text-white font-semibold flex items-center gap-2 px-8 py-3 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap"
                     style={{
                         backgroundColor: '#600505',
                     }}

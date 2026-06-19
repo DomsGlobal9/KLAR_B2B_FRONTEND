@@ -66,16 +66,16 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
   const [isSearchMode, setIsSearchMode] = useState(false);
   const { user } = useAuth();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  // const [showMobileMenu, setShowMobileMenu] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  const currentContent = isSearchMode ? (heroContent[activeTab] || heroContent.landing) : heroContent.landing;
+  // const currentContent = isSearchMode ? (heroContent[activeTab] || heroContent.landing) : heroContent.landing;
 
   // Handle login button click - navigate to /b2b
-  const handleLoginClick = () => {
-    navigate(ROUTES.LOGIN); // This will navigate to '/b2b'
-  };
+  // const handleLoginClick = () => {
+  //   navigate(ROUTES.LOGIN); // This will navigate to '/b2b'
+  // };
 
   useEffect(() => {
     if (user) {
