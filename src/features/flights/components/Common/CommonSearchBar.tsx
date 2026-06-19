@@ -31,7 +31,7 @@ export const TripTypeField = ({ tripType, className = '' }: TripTypeFieldProps) 
 };
 
 /**
- * 2. FROM FIELD - FIXED
+ * 2. FROM FIELD
  */
 interface FromFieldProps {
   value: string;
@@ -115,7 +115,7 @@ export const SwapArrow = ({ onSwap, className = '' }: SwapArrowProps) => {
 };
 
 /**
- * 4. TO FIELD - FIXED
+ * 4. TO FIELD
  */
 interface ToFieldProps {
   value: string;
@@ -208,6 +208,12 @@ export const DepartureDateField = ({
 
   const handleClick = () => {
     setIsEditing(true);
+    // Open the date picker automatically when editing starts
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.showPicker?.();
+      }
+    }, 50);
   };
 
   const handleBlur = () => {
@@ -217,28 +223,32 @@ export const DepartureDateField = ({
   return (
     <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
-        <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
         {isEditing ? (
-          <div onClick={(e) => e.stopPropagation()}>
+          // EDIT MODE: Show only input, no label
+          <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <input
               ref={inputRef}
               type="date"
               value={value}
               onChange={(e) => onChange(e.target.value)}
               min={min}
-              className="text-[13px] sm:text-[14px] font-semibold border rounded px-1 sm:px-1.5 py-0.5 w-full bg-transparent leading-[19px] sm:leading-[22.08px]"
+              className="w-full h-full text-[13px] sm:text-[14px] font-semibold bg-transparent border-0 outline-none p-0 leading-[19px] sm:leading-[22.08px]"
               onBlur={handleBlur}
               autoFocus
             />
           </div>
         ) : (
-          <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
-            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
-            <span>{formatDisplayDate(value)}</span>
+          // DISPLAY MODE: Show label + value
+          <div className="flex flex-col w-full">
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
+            <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+              <span>{formatDisplayDate(value)}</span>
+            </div>
           </div>
         )}
       </div>
@@ -247,7 +257,7 @@ export const DepartureDateField = ({
 };
 
 /**
- * 6. RETURN DATE FIELD
+ * 6. RETURN DATE FIELD 
  */
 interface ReturnDateFieldProps {
   value: string;
@@ -274,6 +284,12 @@ export const ReturnDateField = ({
 
   const handleClick = () => {
     setIsEditing(true);
+    // Open the date picker automatically when editing starts
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.showPicker?.();
+      }
+    }, 50);
   };
 
   const handleBlur = () => {
@@ -283,28 +299,32 @@ export const ReturnDateField = ({
   return (
     <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
-        <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Return</div>
         {isEditing ? (
-          <div onClick={(e) => e.stopPropagation()}>
+          // EDIT MODE: Show only input, no label
+          <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <input
               ref={inputRef}
               type="date"
               value={value}
               onChange={(e) => onChange(e.target.value)}
               min={minDate}
-              className="text-[13px] sm:text-[14px] font-semibold border rounded px-1 sm:px-1.5 py-0.5 w-full bg-transparent leading-[19px] sm:leading-[22.08px]"
+              className="w-full h-full text-[13px] sm:text-[14px] font-semibold bg-transparent border-0 outline-none p-0 leading-[19px] sm:leading-[22.08px]"
               onBlur={handleBlur}
               autoFocus
             />
           </div>
         ) : (
-          <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
-            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
-            <span>{formatDisplayDate(value)}</span>
+          // DISPLAY MODE: Show label + value
+          <div className="flex flex-col w-full">
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Return</div>
+            <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+              <span>{formatDisplayDate(value)}</span>
+            </div>
           </div>
         )}
       </div>
@@ -350,18 +370,25 @@ export const PassengerClassField = ({
     const handleClickOutside = (event: MouseEvent) => {
       if (travelerRef.current && !travelerRef.current.contains(event.target as Node)) {
         if (onDropdownToggle) onDropdownToggle(false);
+        if (onFieldEdit) onFieldEdit('');
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [onDropdownToggle]);
+  }, [onDropdownToggle, onFieldEdit]);
 
-  const handleFieldClick = () => {
-    if (onFieldEdit) {
-      onFieldEdit('passenger');
-    }
-    if (onDropdownToggle) {
-      onDropdownToggle(!showDropdown);
+  const handleFieldClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const isCurrentlyOpen = showDropdown && editingField === 'passenger';
+
+    if (isCurrentlyOpen) {
+      // If already open, close it
+      if (onDropdownToggle) onDropdownToggle(false);
+      if (onFieldEdit) onFieldEdit('');
+    } else {
+      // If closed, open it
+      if (onFieldEdit) onFieldEdit('passenger');
+      if (onDropdownToggle) onDropdownToggle(true);
     }
   };
 
@@ -396,7 +423,10 @@ export const PassengerClassField = ({
         </div>
 
         {showDropdown && editingField === 'passenger' && (
-          <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72">
+          <div
+            className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="space-y-3 sm:space-y-4">
               {['ADULT', 'CHILD', 'INFANT'].map((type) => (
                 <div key={type} className="flex justify-between items-center">
@@ -408,6 +438,7 @@ export const PassengerClassField = ({
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3">
                     <button
+                      type="button"
                       onClick={() => {
                         const newPax = { ...paxInfo, [type]: Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1) };
                         onPaxChange(newPax);
@@ -418,6 +449,7 @@ export const PassengerClassField = ({
                     </button>
                     <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
                     <button
+                      type="button"
                       onClick={() => {
                         const newPax = { ...paxInfo, [type]: paxInfo[type as keyof typeof paxInfo] + 1 };
                         onPaxChange(newPax);
@@ -444,6 +476,7 @@ export const PassengerClassField = ({
             </div>
             <div className="mt-3 pt-3 border-t flex justify-end">
               <button
+                type="button"
                 onClick={handleApply}
                 className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700"
               >
