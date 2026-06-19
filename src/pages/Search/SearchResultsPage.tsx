@@ -33,7 +33,7 @@ const SearchResultsPage = () => {
           <ReturnFlight searchParams={searchParams} onBack={handleBack} onBookNow={handleBookNow} />
         )}
       </div>
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 };
