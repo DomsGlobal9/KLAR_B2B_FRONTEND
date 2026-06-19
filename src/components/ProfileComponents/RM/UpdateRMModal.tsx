@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Mail, Lock, User, Phone, Loader2, Save } from 'lucide-react';
-import { updateRM, UpdateRMPayload, RM } from '@/api/auth.api';
+import { updateRM } from '@/api/auth.api';
+import { RM, UpdateRMPayload } from '@/types/auth.type';
 
 interface UpdateRMModalProps {
     isOpen: boolean;

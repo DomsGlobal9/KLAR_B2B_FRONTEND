@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import Header from './TravellerInfo/Header';
 import ProgressSteps from './TravellerInfo/ProgressSteps';
 import TimerBanner from './TravellerInfo/TimerBanner';
-import FlightSummaryCard from './TravellerInfo/FlightSummaryCard';
 import TravellerFormCard from './TravellerInfo/TravellerFormCard';
 import ContactDetailsForm from './TravellerInfo/ContactDetailsForm';
 import ActionButtons from './TravellerInfo/ActionButtons';
@@ -11,6 +10,9 @@ import Loader from './TravellerInfo/Loader';
 import GSTInfoForm from './TravellerInfo/GSTInfoForm';
 import EmergencyContactForm from './TravellerInfo/EmergencyContactForm';
 import { initLocalBooking } from '@/api/flightService.api';
+import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
+import PriceInfoCard from './TravellerInfo/PriceInfoCard';
+import { FlightSegment } from '@/services/flightSearch';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -48,6 +50,31 @@ interface DateRange {
   max: string;
 }
 
+interface FlightSegment {
+  origin: string;
+  destination: string;
+  originAirport: string;
+  destinationAirport: string;
+  departureDate: string;
+  departureTime: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  duration: string;
+  stops: number;
+  airline: string;
+  flightNumber: string;
+  refundableType?: number;
+  baggage: {
+    checkIn: string;
+    cabin: string;
+  };
+  segmentType?: 'outbound' | 'return' | 'multicity';
+  tripNumber?: number;
+  segmentNumber?: number;
+  totalSegmentsInTrip?: number;
+  priceDetails?: any;
+}
+
 export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('flights');
@@ -66,8 +93,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [hasTimerExpired, setHasTimerExpired] = useState(false);
   const [reviewData, setReviewData] = useState<any>(null);
+  const [flightSegments, setFlightSegments] = useState<FlightSegment[]>([]);
+  const [tripType, setTripType] = useState<string>('oneway');
 
-  // New state for GST and Emergency Contact
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
     registeredName: '',
@@ -85,7 +113,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   const getDateRangeForType = (type: 'ADULT' | 'CHILD' | 'INFANT'): DateRange => {
     const today = new Date();
-    const formatDate = (date: Date): string => date.toISOString().split('T')[0];
+    const formatDate = (date: Date): string => date.toISOString().split('T')[0] as string;
 
     switch (type) {
       case 'ADULT':
@@ -205,18 +233,232 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     }
 
     return {
-      airline: 'Air India', flightNumber: 'AI-640', from, to, departureDate,
-      departureTime: '06:00 PM', arrivalDate: departureDate, arrivalTime: '01:10 AM',
-      duration: '4h 50m', stops: '1 Stop',
+      airline: 'Air India',
+      flightNumber: 'AI-640',
+      from,
+      to,
+      departureDate,
+      departureTime: '06:00 PM',
+      arrivalDate: departureDate,
+      arrivalTime: '01:10 AM',
+      duration: '4h 50m',
+      stops: '1 Stop',
       baggage: { cabin: '7 Kg', checkin: '15 kg' }
     };
   };
 
   const flightDetails = getFlightDetails();
   const steps = [
-    { id: 1, name: 'Flights' }, { id: 2, name: 'Traveller Information' },
-    { id: 3, name: 'Seat & Meal' }, { id: 4, name: 'Payment method' }, { id: 5, name: 'Booking Confirmed' }
+    { id: 1, name: 'Flights' },
+    { id: 2, name: 'Traveller Information' },
+    { id: 3, name: 'Seat & Meal' },
+    { id: 4, name: 'Payment method' },
+    { id: 5, name: 'Booking Confirmed' }
   ];
+
+  const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: number = 0, segmentIndex: number = 0) => {
+    try {
+      const tripInfo = data?.TripInformation?.[tripIndex] || data?.mappedData?.TripInformation?.[tripIndex];
+      if (!tripInfo) {
+        return null;
+      }
+
+      const segmentInfo = tripInfo?.SegmentInformation?.[segmentIndex];
+      if (!segmentInfo) {
+        return null;
+      }
+
+      const departureAirport = segmentInfo.DepartureAirport;
+      const arrivalAirport = segmentInfo.ArrivalAirport;
+      const flightDetailsData = segmentInfo.FlightDetails;
+      const departureTime = segmentInfo.DepartureTime;
+      const arrivalTime = segmentInfo.ArrivalTime;
+      const duration = segmentInfo.Duration;
+      const paxInfo = data?.searchQuery?.paxInfo || data?.mappedData?.searchQuery?.paxInfo;
+      const ssrInfo = segmentInfo.ssrInfo || {};
+      const baggageOptions = ssrInfo.BAGGAGE || [];
+      const mealOptions = ssrInfo.MEAL || [];
+
+      const totalPriceList = tripInfo?.TotalPriceList;
+      const fareDetails = totalPriceList?.[0]?.FareDetails?.AdultFare;
+      const baggage = fareDetails?.BaggageInfo || {};
+
+      const fareComponents = fareDetails?.FareComponents || {};
+      const additionalFareComponents = fareDetails?.AdditionalFareComponents?.TotalAdditionalFare || {};
+
+      const baseFare = fareComponents.BaseFare || 0;
+      const totalFare = fareComponents.TotalFare || 0;
+      const netFare = fareComponents.NetFare || 0;
+      const totalAdditionalFare = fareComponents.TotalAdditionalFare || 0;
+
+      const airlineGSTComponent = additionalFareComponents.AirlineGSTComponent || 0;
+      const fuelSurcharge = additionalFareComponents.FuelSurcharge || 0;
+      const otherTaxes = additionalFareComponents.OtherTaxes || 0;
+      const managementFee = additionalFareComponents.ManagementFee || 0;
+      const managementFeeTax = additionalFareComponents.ManagementFeeTax || 0;
+
+      const totalPriceInfo = data?.totalPriceInfo;
+      let totalFareFromPriceInfo = 0;
+      let baseFareFromPriceInfo = 0;
+      let additionalFareFromPriceInfo = 0;
+
+      if (totalPriceInfo?.totalFareDetail) {
+        const priceInfoFareComponents = totalPriceInfo.totalFareDetail.FareComponents || {};
+        baseFareFromPriceInfo = priceInfoFareComponents.BaseFare || 0;
+        totalFareFromPriceInfo = priceInfoFareComponents.TotalFare || 0;
+        additionalFareFromPriceInfo = priceInfoFareComponents.TotalAdditionalFare || 0;
+      }
+
+      const finalBaseFare = baseFare || baseFareFromPriceInfo;
+      const finalTotalFare = totalFare || totalFareFromPriceInfo;
+      const finalAdditionalFare = totalAdditionalFare || additionalFareFromPriceInfo;
+
+      const addOnsTotal = 0;
+      const totalAmount = finalTotalFare + addOnsTotal;
+
+      const totalPassengers = (paxInfo?.AdultFare || 0) + (paxInfo?.ChildFare || 0) + (paxInfo?.INFANT || 0);
+
+      const hours = Math.floor(duration / 60);
+      const minutes = duration % 60;
+      const formattedDuration = `${hours}h ${minutes}m`;
+
+      const formatDateTime = (dateTimeStr: string) => {
+        if (!dateTimeStr) return { date: '', time: '' };
+        const date = new Date(dateTimeStr);
+        return {
+          date: date.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+          time: date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+        };
+      };
+
+      const formatDateFull = (dateTimeStr: string) => {
+        if (!dateTimeStr) return '';
+        const date = new Date(dateTimeStr);
+        return date.toLocaleDateString('en-US', {
+          weekday: 'short',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        });
+      };
+
+      const departure = formatDateTime(departureTime);
+      const arrival = formatDateTime(arrivalTime);
+
+      const refundableType = fareDetails?.RefundableType;
+
+      let checkInBaggage = baggage.CheckInBaggage || '';
+      if (checkInBaggage) {
+        checkInBaggage = checkInBaggage.replace('Kilograms', 'Kg').trim();
+      }
+
+      return {
+        origin: departureAirport?.city || '',
+        destination: arrivalAirport?.city || '',
+        originAirport: departureAirport?.AirlineName || '',
+        destinationAirport: arrivalAirport?.AirlineName || '',
+        departureDate: departure.date || '',
+        departureTime: departure.time || '',
+        arrivalDate: formatDateFull(arrivalTime),
+        arrivalTime: arrival.time || '',
+        duration: formattedDuration,
+        stops: segmentInfo.NumberOfStops || 0,
+        airline: flightDetailsData?.AirlineInfo?.AirlineName || '',
+        flightNumber: flightDetailsData?.FlightNumber || '',
+        refundableType: refundableType,
+        baggage: {
+          checkIn: checkInBaggage || '',
+          cabin: baggage.ClassCode || ''
+        },
+        passengerCount: totalPassengers,
+        adultCount: paxInfo?.AdultFare || 0,
+        childCount: paxInfo?.ChildFare || 0,
+        infantCount: paxInfo?.INFANT || 0,
+        baggageOptions: baggageOptions,
+        mealOptions: mealOptions,
+        priceDetails: {
+          baseFare: finalBaseFare,
+          airlineGSTComponent: airlineGSTComponent,
+          fuelSurcharge: fuelSurcharge,
+          otherTaxes: otherTaxes,
+          managementFee: managementFee,
+          managementFeeTax: managementFeeTax,
+          totalFare: finalTotalFare,
+          addOnsTotal: addOnsTotal,
+          totalAmount: totalAmount
+        }
+      };
+    } catch (error) {
+      console.error('Error extracting flight details from onewayReviewData:', error);
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    const onewayReviewData = sessionStorage.getItem('onewayReviewData');
+    const tripTypeFromStorage = sessionStorage.getItem('tripType') || 'oneway';
+
+    if (onewayReviewData) {
+      try {
+        const parsedData = JSON.parse(onewayReviewData);
+        const tripInfoArray = parsedData?.TripInformation || parsedData?.mappedData?.TripInformation || [];
+
+        // Get search type from data
+        const searchType = parsedData?.mappedData?.searchQuery?.searchType ||
+          parsedData?.searchQuery?.searchType ||
+          tripTypeFromStorage;
+
+        let allSegments: FlightSegment[] = [];
+
+        // Process each trip
+        tripInfoArray.forEach((trip: any, tripIndex: number) => {
+          const segmentInfoArray = trip?.SegmentInformation || [];
+
+          // Process each segment within the trip
+          segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
+            const extractedData = extractFlightDetailsFromOnewayReview(
+              parsedData,
+              tripIndex,
+              segmentIndex
+            );
+
+            if (extractedData) {
+              // Determine segment type based on search type and position
+              let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
+
+              if (searchType === 'RETURN') {
+                segmentType = tripIndex === 0 ? 'outbound' : 'return';
+              } else if (searchType === 'MULTICITY') {
+                segmentType = 'multicity';
+              }
+
+              allSegments.push({
+                ...extractedData,
+                segmentType: segmentType,
+                tripNumber: tripIndex + 1,
+                segmentNumber: segmentIndex + 1,
+                totalSegmentsInTrip: segmentInfoArray.length
+              });
+            }
+          });
+        });
+
+        // Set the trip type
+        let finalTripType = 'oneway';
+        if (searchType === 'RETURN') {
+          finalTripType = 'roundtrip';
+        } else if (searchType === 'MULTICITY') {
+          finalTripType = 'multicity';
+        }
+
+        setTripType(finalTripType);
+        setFlightSegments(allSegments);
+
+      } catch (error) {
+        console.error('Error parsing onewayReviewData:', error);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const storedReviewData = sessionStorage.getItem('reviewData');
@@ -224,14 +466,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       try {
         const parsedReviewData = JSON.parse(storedReviewData);
         setReviewData(parsedReviewData);
-        console.log('Loaded review data from sessionStorage:', parsedReviewData);
       } catch (error) {
         console.error('Error parsing review data:', error);
       }
     }
   }, []);
 
-  // Timer effect
   useEffect(() => {
     if (timeLeft <= 0) {
       setHasTimerExpired(true);
@@ -281,7 +521,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     }
   }, [timeLeft]);
 
-  // Load saved data
   useEffect(() => {
     const priceAvailabilityResponse = sessionStorage.getItem('priceAvailabilityResponse');
     if (priceAvailabilityResponse) {
@@ -317,23 +556,41 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           const initialTravelers: TravelerFormData[] = [];
           for (let i = 0; i < counts.ADULT; i++) {
             initialTravelers.push({
-              type: 'ADULT', title: 'Mr', firstName: '', lastName: '',
-              dateOfBirth: '', passportNumber: '',
-              passportNationality: '', passportIssueDate: '', passportExpiryDate: ''
+              type: 'ADULT',
+              title: 'Mr',
+              firstName: '',
+              lastName: '',
+              dateOfBirth: '',
+              passportNumber: '',
+              passportNationality: '',
+              passportIssueDate: '',
+              passportExpiryDate: ''
             });
           }
           for (let i = 0; i < counts.CHILD; i++) {
             initialTravelers.push({
-              type: 'CHILD', title: 'Master', firstName: '', lastName: '',
-              dateOfBirth: '', passportNumber: '',
-              passportNationality: '', passportIssueDate: '', passportExpiryDate: ''
+              type: 'CHILD',
+              title: 'Master',
+              firstName: '',
+              lastName: '',
+              dateOfBirth: '',
+              passportNumber: '',
+              passportNationality: '',
+              passportIssueDate: '',
+              passportExpiryDate: ''
             });
           }
           for (let i = 0; i < counts.INFANT; i++) {
             initialTravelers.push({
-              type: 'INFANT', title: 'Master', firstName: '', lastName: '',
-              dateOfBirth: '', passportNumber: '',
-              passportNationality: '', passportIssueDate: '', passportExpiryDate: ''
+              type: 'INFANT',
+              title: 'Master',
+              firstName: '',
+              lastName: '',
+              dateOfBirth: '',
+              passportNumber: '',
+              passportNationality: '',
+              passportIssueDate: '',
+              passportExpiryDate: ''
             });
           }
           setTravelers(initialTravelers);
@@ -387,7 +644,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     const newErrors: { [key: string]: string } = {};
 
     travelers.forEach((traveler, index) => {
-      // First Name validation
       if (!traveler.firstName.trim()) {
         newErrors[`firstName_${index}`] = 'First name is required';
         hasErrors = true;
@@ -396,7 +652,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         hasErrors = true;
       }
 
-      // Last Name validation
       if (!traveler.lastName.trim()) {
         newErrors[`lastName_${index}`] = 'Last name is required';
         hasErrors = true;
@@ -405,7 +660,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         hasErrors = true;
       }
 
-      // Date of Birth validation
       if (!traveler.dateOfBirth) {
         newErrors[`dob_${index}`] = 'Date of birth is required';
         hasErrors = true;
@@ -414,13 +668,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         hasErrors = true;
       }
 
-      // Passport validation - only if any passport field is filled
       const hasAnyPassportField = traveler.passportNumber ||
         traveler.passportIssueDate ||
         traveler.passportExpiryDate;
 
       if (hasAnyPassportField) {
-        // Passport number validation
         if (!traveler.passportNumber) {
           newErrors[`passport_${index}`] = 'Passport number is required when filling passport details';
           hasErrors = true;
@@ -429,19 +681,16 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           hasErrors = true;
         }
 
-        // Passport issue date validation
         if (!traveler.passportIssueDate) {
           newErrors[`passport_issue_${index}`] = 'Passport issue date is required';
           hasErrors = true;
         }
 
-        // Passport expiry date validation
         if (!traveler.passportExpiryDate) {
           newErrors[`passport_expiry_${index}`] = 'Passport expiry date is required';
           hasErrors = true;
         }
 
-        // Date validation (if both dates are provided)
         if (traveler.passportIssueDate && traveler.passportExpiryDate) {
           if (!validatePassportDates(traveler.passportIssueDate, traveler.passportExpiryDate)) {
             newErrors[`passport_dates_${index}`] = 'Passport expiry date must be after issue date';
@@ -451,7 +700,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     });
 
-    // Contact validation
     if (!email) {
       newErrors['email'] = 'Email is required';
       hasErrors = true;
@@ -468,7 +716,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       hasErrors = true;
     }
 
-    // Emergency Contact validation (only if any field is filled)
     const hasAnyEmergencyField = emergencyContact.name || emergencyContact.email || emergencyContact.phone;
 
     if (hasAnyEmergencyField) {
@@ -486,7 +733,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     }
 
-    // GST validation (only if GST is shown and has GST number)
     if (showGST && gstInfo.gstNumber) {
       if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstInfo.gstNumber)) {
         newErrors['gst_number'] = 'Please enter a valid GST number';
@@ -509,14 +755,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     setIsLoading(true);
 
     try {
-      // Get booking ID from session storage
       const storedBookingId = sessionStorage.getItem('bookingId');
       const finalBookingId = storedBookingId || bookingId;
 
-      console.log('Using Booking ID:', finalBookingId);
-
-      // REMOVED: All price/amount related calculations
-      // Now payload only contains booking and traveller information
       const payload = {
         bookingId: finalBookingId,
         email: email.trim().toLowerCase(),
@@ -560,15 +801,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         }
       };
 
-      console.log('Final Booking Payload (without amount):', payload);
       const bookingResponse = await initLocalBooking(payload);
       if (bookingResponse.success && bookingResponse.data.travellers) {
         const travellerIds = bookingResponse.data.travellers.map((t: any) => t.travellerId);
         sessionStorage.setItem('travellerIds', JSON.stringify(travellerIds));
       }
 
-
-      // Store the response
       sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
       sessionStorage.setItem('bookingInitResponse', JSON.stringify(bookingResponse));
       sessionStorage.setItem('travelerInfo', JSON.stringify(payload.travellers));
@@ -580,25 +818,16 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       sessionStorage.removeItem('bookingTimer');
       sessionStorage.removeItem('timerStartTime');
 
-      /**
-       * Use the booking ID from response if available, otherwise use the stored one
-       */
       const responseBookingId = bookingResponse.data?.bookingId || finalBookingId;
       if (responseBookingId) {
         sessionStorage.setItem('bookingId', responseBookingId);
-        // REMOVED: getSeatDetails call - will be done in SeatSelection component
       }
 
-      // Remove the seatMapError flag setting code too
-      // Remove the entire try-catch block that called getSeatDetails
-
-      // Store other data as before
       sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
       sessionStorage.setItem('bookingInitResponse', JSON.stringify(bookingResponse));
 
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // Navigate with reviewData as state
       if (onContinue) {
         onContinue();
       } else {
@@ -635,57 +864,94 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       <ProgressSteps steps={steps} currentStep={currentStep} />
       <TimerBanner timeLeft={timeLeft} formatTime={formatTime} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
-        <div className="flex flex-col lg:flex-row gap-6">
-          <div className="flex-1 max-w-3xl ml-44">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Fill Traveller Details</h2>
-            {/* <FlightSummaryCard flightDetails={flightDetails} /> */}
+      <div className="w-full max-w-[1800px] mx-auto px-6 py-8">
+        <h2 className="text-xl font-bold text-gray-900 mb-6">
+          Fill Traveller Details
+        </h2>
 
-            <div className="space-y-3 sm:space-y-4">
-              {travelers.map((traveler, index) => (
-                <TravellerFormCard
-                  key={index}
-                  traveler={traveler}
-                  index={index}
-                  travelers={travelers}
-                  updateTraveler={updateTraveler}
-                  getDateRangeForType={getDateRangeForType}
-                  isDateValidForType={isDateValidForType}
-                  validateNameInput={validateNameInput}
+        <div className="flex flex-col lg:flex-row gap-8">
+          <div className="w-full lg:w-[70%]">
+            <TravellerInfoCard
+              flightSegments={flightSegments}
+              tripType={tripType}
+              passengerCount={{
+                adult: travelerCounts.ADULT,
+                child: travelerCounts.CHILD,
+                infant: travelerCounts.INFANT
+              }}
+              onContinue={(travellerData) => { }}
+            />
+
+            <div className="mt-8">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">
+                Traveller Information
+              </h2>
+
+              <div className="space-y-4">
+                {travelers.map((traveler, index) => (
+                  <TravellerFormCard
+                    key={index}
+                    traveler={traveler}
+                    index={index}
+                    travelers={travelers}
+                    updateTraveler={updateTraveler}
+                    getDateRangeForType={getDateRangeForType}
+                    isDateValidForType={isDateValidForType}
+                    validateNameInput={validateNameInput}
+                    nameErrors={nameErrors}
+                    setNameErrors={setNameErrors}
+                  />
+                ))}
+
+                <ContactDetailsForm
+                  email={email}
+                  setEmail={setEmail}
+                  countryCode={countryCode}
+                  setCountryCode={setCountryCode}
+                  mobileNumber={mobileNumber}
+                  setMobileNumber={setMobileNumber}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
                 />
-              ))}
 
-              <ContactDetailsForm
-                email={email}
-                setEmail={setEmail}
-                countryCode={countryCode}
-                setCountryCode={setCountryCode}
-                mobileNumber={mobileNumber}
-                setMobileNumber={setMobileNumber}
-                nameErrors={nameErrors}
-                setNameErrors={setNameErrors}
-              />
+                <GSTInfoForm
+                  showGST={showGST}
+                  setShowGST={setShowGST}
+                  gstInfo={gstInfo}
+                  setGstInfo={setGstInfo}
+                  nameErrors={nameErrors}
+                  setNameErrors={setNameErrors}
+                />
 
-              <GSTInfoForm
-                showGST={showGST}
-                setShowGST={setShowGST}
-                gstInfo={gstInfo}
-                setGstInfo={setGstInfo}
-                nameErrors={nameErrors}
-                setNameErrors={setNameErrors}
-              />
-
-              <EmergencyContactForm
-                emergencyContact={emergencyContact}
-                setEmergencyContact={setEmergencyContact}
-                nameErrors={nameErrors}
-                setNameErrors={setNameErrors}
-              />
-
-              <ActionButtons onCancel={() => navigate('/')} onContinue={handleContinue} />
+                <EmergencyContactForm
+                  emergencyContact={emergencyContact}
+                  setEmergencyContact={setEmergencyContact}
+                  nameErrors={nameErrors}
+                  setNameErrors={setNameErrors}
+                />
+              </div>
             </div>
+          </div>
+
+          <div className="w-full lg:w-[30%] flex flex-col gap-4">
+            <PriceInfoCard
+              priceDetails={{
+                baseFare: flightSegments[0]?.priceDetails?.baseFare || 0,
+                airlineGSTComponent: flightSegments[0]?.priceDetails?.airlineGSTComponent || 0,
+                fuelSurcharge: flightSegments[0]?.priceDetails?.fuelSurcharge || 0,
+                otherTaxes: flightSegments[0]?.priceDetails?.otherTaxes || 0,
+                managementFee: flightSegments[0]?.priceDetails?.managementFee || 0,
+                managementFeeTax: flightSegments[0]?.priceDetails?.managementFeeTax || 0,
+                totalFare: flightSegments.reduce((sum, seg) => sum + (seg.priceDetails?.totalFare || 0), 0),
+                addOnsTotal: flightSegments.reduce((sum, seg) => sum + (seg.priceDetails?.addOnsTotal || 0), 0),
+                totalAmount: flightSegments.reduce((sum, seg) => sum + (seg.priceDetails?.totalAmount || 0), 0)
+              }}
+            />
+
+            <ActionButtons
+              onCancel={() => navigate('/')}
+              onContinue={handleContinue}
+            />
           </div>
         </div>
       </div>

@@ -4,7 +4,7 @@
  */
 export const formatRateComments = (comments: string | null | undefined): string[] => {
   if (!comments) return [];
-  
+
   // 1. Decode standard HTML entities
   let clean = comments
     .replace(/&lt;/g, '<')
@@ -26,7 +26,7 @@ export const formatRateComments = (comments: string | null | undefined): string[
 
   // 4. Split cleanly by newlines or multiple spaces
   const splitPattern = /[\n]|\s{4,}/;
-  
+
   return clean
     .split(splitPattern)
     .map(comment => {
@@ -37,43 +37,75 @@ export const formatRateComments = (comments: string | null | undefined): string[
 };
 
 /**
- * Formats a given Hotel image filename or partial path into a fully qualified image URL.
- * RateGain/Hotelbeds returns partial identifiers like "014216a_hb_f_003.jpg".
+ * Extracts a usable image URL from any image format returned by TripJack or RateGain.
+ * - TripJack static-detail: { links: { original: { href: "..." }, "1000px": { href: "..." } } }
+ * - TripJack pricing/rooms: { links: { XXL: { href: "..." } } }
+ * - RateGain: plain strings or partial filenames like "014216a_hb_f_003.jpg"
  */
-export const formatHotelImageUrl = (imagePath: string | null | undefined): string => {
+export const formatHotelImageUrl = (imagePath: any): string => {
   if (!imagePath) return '';
-  // If it's a full URL, return as is
-  if (imagePath.startsWith('http')) return imagePath;
 
-  // If it's a TripJack property ID (e.g., "TJ:123" or just numeric), it's not an image URL
-  if (imagePath.startsWith('TJ:') || /^\d+$/.test(imagePath)) return '';
-  
-  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
-  // These need the Giata prefix
-  if (imagePath.includes('_hb_')) {
-    return `https://photos.hotelbeds.com/giata/${imagePath}`;
+  let pathStr = '';
+
+  if (typeof imagePath === 'string') {
+    pathStr = imagePath;
+  } else if (typeof imagePath === 'object') {
+    if (imagePath instanceof String) {
+      pathStr = imagePath.toString();
+    } else {
+      // Try to extract URL from common object structures
+      const links = imagePath.links || {};
+      const firstLink = Object.values(links)[0] as any;
+      pathStr = imagePath.href || imagePath.url || imagePath.src || imagePath.link ||
+        links['1000px']?.href || links['XXL']?.href || links['XL']?.href || links['L']?.href || links['original']?.href || links['default']?.href || firstLink?.href || '';
+    }
+  } else {
+    // Number, boolean, etc.
+    pathStr = String(imagePath);
   }
-  
-  return imagePath;
+
+  // Trim whitespace
+  const trimmed = pathStr.trim();
+  if (!trimmed) return '';
+
+  // If it's already a full URL, return as is
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+
+  // If it's a TripJack property ID (e.g., "TJ:" or just numeric), it's not an image URL
+  if (trimmed.startsWith('TJ:') || trimmed.startsWith('RG:') || /^\d+$/.test(trimmed)) return '';
+
+  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
+  if (trimmed.includes('_hb_')) {
+    return `https://photos.hotelbeds.com/giata/${trimmed}`;
+  }
+
+  // If it looks like an image filename/path (has an image extension),
+  // assume it's a Hotelbeds/Giata partial path
+  if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(trimmed)) {
+    return `https://photos.hotelbeds.com/giata/${trimmed}`;
+  }
+
+  return trimmed;
 };
+
 /**
  * Calculates the number of nights between two dates.
  * Returns 1 if dates are missing, same, or invalid.
  */
 export const calculateNights = (checkIn: string | null | undefined, checkOut: string | null | undefined): number => {
   if (!checkIn || !checkOut) return 1;
-  
+
   try {
     const start = new Date(checkIn);
     const end = new Date(checkOut);
-    
+
     // Reset time to midnight for accurate day comparison
     start.setHours(0, 0, 0, 0);
     end.setHours(0, 0, 0, 0);
-    
+
     const diffTime = end.getTime() - start.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
+
     return diffDays > 0 ? diffDays : 1;
   } catch (error) {
     return 1;
@@ -86,7 +118,7 @@ export const calculateNights = (checkIn: string | null | undefined, checkOut: st
 export const encodeRoomsToUrl = (rooms: any[]): string => {
   try {
     return encodeURIComponent(JSON.stringify(rooms));
-  } catch(e) {
+  } catch (e) {
     return encodeURIComponent(JSON.stringify([{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }]));
   }
 };
@@ -98,7 +130,7 @@ export const decodeRoomsFromUrl = (roomsStr: string | null): any[] => {
   if (!roomsStr) return [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
   try {
     return JSON.parse(decodeURIComponent(roomsStr));
-  } catch(e) {
+  } catch (e) {
     return [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
   }
 };
@@ -134,3 +166,137 @@ export const getRecentSearches = (): any[] => {
     return [];
   }
 };
+
+/**
+ * Safely converts the bed_config (which can be a string or an object) into a clean, human-readable string.
+ */
+export const formatBedConfig = (bed: any): string => {
+  if (!bed) return '';
+
+  // Helper to resolve nested type objects (e.g. { name: 'Single' })
+  const formatSingleBedType = (type: any): string => {
+    if (!type) return 'Bed';
+    if (typeof type === 'string') {
+      return type.includes('[object Object]') ? 'Bed' : type;
+    }
+    if (typeof type === 'object') {
+      const name = type.name || type.type || type.code || type.title;
+      if (name && typeof name === 'string' && !name.includes('[object Object]')) {
+        return name;
+      }
+      try {
+        const str = JSON.stringify(type);
+        return str.includes('[object Object]') ? 'Bed' : str;
+      } catch (e) {
+        return 'Bed';
+      }
+    }
+    return String(type);
+  };
+
+  // If already string
+  if (typeof bed === 'string') {
+    if (bed.trim().startsWith('{')) {
+      try {
+        bed = JSON.parse(bed);
+      } catch (e) {
+        // Fall through
+      }
+    } else {
+      return bed.includes('[object Object]') ? '' : bed;
+    }
+  }
+
+  if (typeof bed === 'object') {
+    // 1. If configuration is an array
+    if (Array.isArray(bed.configuration)) {
+      const formatted = bed.configuration
+        .map((c: any) => {
+          if (!c) return '';
+          if (typeof c === 'string') return c.includes('[object Object]') ? '' : c;
+          if (typeof c === 'object') {
+            const count = c.count || 1;
+            const bedType = formatSingleBedType(c.type || c.bed_type);
+            return `${count} ${bedType}`;
+          }
+          return String(c);
+        })
+        .filter(Boolean)
+        .join(', ');
+
+      if (formatted && !formatted.includes('[object Object]')) {
+        return formatted;
+      }
+    }
+
+    // 2. If configuration is an object
+    if (bed.configuration && typeof bed.configuration === 'object') {
+      const isNumericKeys = Object.keys(bed.configuration).some(k => !isNaN(Number(k)));
+      if (isNumericKeys) {
+        const keys = Object.keys(bed.configuration).filter(k => !isNaN(Number(k)));
+        const formatted = keys.map(k => {
+          const c = bed.configuration[k];
+          if (!c) return '';
+          const count = c.quantity || c.count || 1;
+          const bedType = formatSingleBedType(c.type || c.bed_type);
+          return `${count} ${bedType}`;
+        }).filter(Boolean).join(', ');
+        
+        if (formatted && !formatted.includes('[object Object]')) {
+          return formatted;
+        }
+      }
+      
+      // Fallback for single object structure
+      const c = bed.configuration;
+      const count = c.count || c.bed_count || 1;
+      const bedType = formatSingleBedType(c.type || c.bed_type);
+      const formatted = `${count} ${bedType}`;
+      if (!formatted.includes('[object Object]')) {
+        return formatted;
+      }
+    }
+
+    // 3. If configuration is a string
+    if (typeof bed.configuration === 'string' && !bed.configuration.includes('[object Object]')) {
+      return bed.configuration;
+    }
+
+    // 4. Fallback if configuration is present but primitive
+    if (bed.configuration !== undefined && bed.configuration !== null && typeof bed.configuration !== 'object') {
+      const formatted = String(bed.configuration);
+      if (!formatted.includes('[object Object]')) {
+        return formatted;
+      }
+    }
+
+    // 5. Fallback using bed_count / bedroom_count
+    if (bed.bed_count !== undefined || bed.bedroom_count !== undefined) {
+      const parts = [];
+      const bedCount = Number(bed.bed_count);
+      const bedroomCount = Number(bed.bedroom_count);
+
+      if (!isNaN(bedCount) && bedCount > 0) {
+        parts.push(`${bedCount} Bed${bedCount > 1 ? 's' : ''}`);
+      }
+      if (!isNaN(bedroomCount) && bedroomCount > 0) {
+        parts.push(`${bedroomCount} Bedroom${bedroomCount > 1 ? 's' : ''}`);
+      }
+
+      if (parts.length > 0) {
+        return parts.join(', ');
+      }
+    }
+
+    // 6. Last resort JSON stringification
+    try {
+      const str = JSON.stringify(bed);
+      return str.includes('[object Object]') ? '' : str;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  return String(bed).includes('[object Object]') ? '' : String(bed);
+};
+

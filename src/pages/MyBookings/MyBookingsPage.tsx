@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle, FaCheckCircle, FaFileContract, FaKey, FaMoneyBillWave, FaExclamationTriangle, FaPrint, FaDownload } from 'react-icons/fa';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
@@ -81,10 +82,26 @@ const getEffectiveHotelStatus = (booking: HotelBooking) => {
 const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onPrint }: { booking: HotelBooking; onCancel: (b: HotelBooking) => void; onViewDetails: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; onPrint: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
+  const getTjData = (b: any) => {
+    let tjName = null, tjImg = null;
+    try {
+      let tjInfo = b.tripJackResponse?.itemInfos?.HOTEL || b.tripJackResponse?.body?.itemInfos?.HOTEL || b.tripJackRequest?.itemInfos?.HOTEL;
+      if (!tjInfo && typeof b.tripJackResponse === 'string') {
+        try { const p = JSON.parse(b.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+      if (tjInfo?.hInfo) {
+        tjName = tjInfo.hInfo.name;
+        tjImg = tjInfo.hInfo.img || (tjInfo.hInfo.images?.[0]?.links?.['1000px']?.href) || tjInfo.hInfo.images?.[0]?.url || tjInfo.hInfo.images?.[0];
+      }
+    } catch(e) {}
+    return { tjName, tjImg };
+  };
+
+  const { tjName, tjImg } = getTjData(booking);
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
   const roomType = (booking as any).roomType || booking.rateGainResponse?.body?.roomType || booking.rooms?.[0]?.roomType || 'Standard Room';
 
-  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
 
   // Dynamic Room and Guest Calculation (Fallback for older bookings missing `rooms` array)
@@ -329,8 +346,24 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
 
-  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || `Property ${booking.propertyCode}`;
-  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage;
+  const getTjData = (b: any) => {
+    let tjName = null, tjImg = null;
+    try {
+      let tjInfo = b.tripJackResponse?.itemInfos?.HOTEL || b.tripJackResponse?.body?.itemInfos?.HOTEL || b.tripJackRequest?.itemInfos?.HOTEL;
+      if (!tjInfo && typeof b.tripJackResponse === 'string') {
+        try { const p = JSON.parse(b.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+      if (tjInfo?.hInfo) {
+        tjName = tjInfo.hInfo.name;
+        tjImg = tjInfo.hInfo.img || (tjInfo.hInfo.images?.[0]?.links?.['1000px']?.href) || tjInfo.hInfo.images?.[0]?.url || tjInfo.hInfo.images?.[0];
+      }
+    } catch(e) {}
+    return { tjName, tjImg };
+  };
+
+  const { tjName, tjImg } = getTjData(booking);
+  const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
+  const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
   // Dynamic Room Extraction for UI
   const displayRooms = React.useMemo(() => {
@@ -824,6 +857,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
 // ============================================
 const MyBookingsPage = () => {
   // State
+  const navigate = useNavigate();
   const [mainTab, setMainTab] = useState('flight');
   const [subTab, setSubTab] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
@@ -1180,11 +1214,18 @@ const MyBookingsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <PackagesHeader activeService="flights" />
+      {/* Header with Logo as Back Button */}
+      <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center sticky top-0 z-50 shadow-sm">
+        <div className="container mx-auto max-w-5xl flex items-center">
+          <button onClick={() => navigate('/dashboard')} className="flex items-center cursor-pointer border-none bg-transparent p-0 hover:opacity-80 transition-opacity">
+            <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
+          </button>
+        </div>
+      </header>
 
-      <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
+    <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
         <div className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mt-30">My Bookings</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
           <p className="text-sm text-gray-500 mt-1">Manage and track all your flight bookings</p>
         </div>
 

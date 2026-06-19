@@ -1,5 +1,14 @@
 import React from 'react';
-import { X, Mail, Phone, Calendar, Shield, User, BadgeCheck, Clock, UserCheck } from 'lucide-react';
+import {
+  Mail,
+  Phone,
+  Calendar,
+  Shield,
+  User,
+  BadgeCheck,
+  Clock,
+  UserCheck,
+} from 'lucide-react';
 import { RM } from '@/api/auth.api';
 
 interface RMDetailsModalProps {
@@ -58,7 +67,9 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
     return createdBy || 'System';
   };
 
-  const statusConfig = getStatusConfig(rm?.status || 'pending');
+  const statusConfig = getStatusConfig(
+    rm?.status?.toLowerCase() || 'pending'
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -70,60 +81,43 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
 
       {/* Modal */}
       <div className="relative w-full max-w-md mx-4 bg-white rounded-2xl shadow-2xl animate-in fade-in zoom-in duration-200 overflow-hidden">
-        {/* Header with gradient */}
-        <div className="relative bg-gradient-to-r from-[#FF5A5F] to-[#ff4046] px-6 py-8 text-center">
-          <div className="absolute top-4 right-4">
-            <button
-              onClick={onClose}
-              className="p-1.5 bg-white/20 rounded-full hover:bg-white/30 transition-colors"
-            >
-              <X size={16} className="text-white" />
-            </button>
-          </div>
+        {/* Header */}
+        <div className="relative bg-gradient-to-r from-[#FF5A5F] to-[#ff4046] px-6 py-6">
+          {/* Profile Section */}
+          <div className="flex items-center gap-4 pr-10">
+            {/* Avatar */}
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg flex-shrink-0">
+              <span className="text-2xl font-bold text-[#FF5A5F]">
+                {(rm?.memberName?.charAt(0) || '?').toUpperCase()}
+              </span>
+            </div>
 
-          {/* Avatar */}
-          <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
-            <span className="text-2xl font-bold text-[#FF5A5F]">
-              {(rm?.memberName?.charAt(0) || '?').toUpperCase()}
-            </span>
-          </div>
+            {/* User Info */}
+            <div className="flex-1 min-w-0 ml-3">
+              <h3 className="text-lg font-bold text-white truncate">
+                {rm?.memberName || 'N/A'}
+              </h3>
 
-          <h3 className="text-xl font-bold text-white">
-            {rm?.memberName || 'N/A'}
-          </h3>
+              <p className="text-sm text-white/90 flex items-center gap-1 mt-1">
+                <Phone size={12} />
+                {rm?.mobile || 'N/A'}
+              </p>
 
-          <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-medium">
-            {statusConfig.icon}
-            {statusConfig.label}
+              <p className="text-sm text-white/90 flex items-center gap-1 truncate">
+                <Mail size={12} />
+                {rm?.email || 'N/A'}
+              </p>
+
+              <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-medium">
+                {statusConfig.icon}
+                {statusConfig.label}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Details */}
         <div className="p-6 space-y-5">
-          {/* ID */}
-          <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <span className="text-sm text-gray-500">Member Name</span>
-            <span className="text-sm font-mono text-gray-800">{rm.memberName}</span>
-          </div>
-
-          {/* Email */}
-          <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Mail size={16} />
-              <span>Email</span>
-            </div>
-            <span className="text-sm text-gray-800">{rm.email}</span>
-          </div>
-
-          {/* Mobile */}
-          <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Phone size={16} />
-              <span>Mobile</span>
-            </div>
-            <span className="text-sm text-gray-800">{rm.mobile}</span>
-          </div>
-
           {/* Role */}
           <div className="flex items-center justify-between py-2 border-b border-gray-100">
             <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -141,7 +135,9 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
               <User size={16} />
               <span>Created By</span>
             </div>
-            <span className="text-sm text-gray-800">{getCreatedByName(rm.createdBy)}</span>
+            <span className="text-sm text-gray-800">
+              {getCreatedByName(rm.createdBy)}
+            </span>
           </div>
 
           {/* Created At */}
@@ -150,7 +146,9 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
               <Calendar size={16} />
               <span>Created At</span>
             </div>
-            <span className="text-sm text-gray-800">{formatDate(rm.createdAt)}</span>
+            <span className="text-sm text-gray-800">
+              {formatDate(rm.createdAt)}
+            </span>
           </div>
 
           {/* Updated At */}
@@ -160,16 +158,18 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
                 <Calendar size={16} />
                 <span>Last Updated</span>
               </div>
-              <span className="text-sm text-gray-800">{formatDate(rm.updatedAt)}</span>
+              <span className="text-sm text-gray-800">
+                {formatDate(rm.updatedAt)}
+              </span>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-gray-100 bg-gray-50/30">
+        <div className="px-6 py-4 border-t border-gray-100 bg-gray-50">
           <button
             onClick={onClose}
-            className="w-full py-2.5 bg-white border border-gray-200 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-colors"
+            className="w-full py-2.5 bg-[#FF5A5F] text-white font-medium rounded-xl hover:bg-[#ff4046] transition-colors"
           >
             Close
           </button>

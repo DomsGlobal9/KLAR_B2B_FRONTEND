@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Search, MoreVertical, UserCheck, UserX, Mail, Phone, Calendar, Shield, Edit, Loader2 } from 'lucide-react';
+import { Plus, Search, MoreVertical, UserCheck, UserX, Mail, Phone, Calendar, Edit, Loader2 } from 'lucide-react';
 import { CreateRMModal } from './CreateRMModal';
 import { RMDetailsModal } from './RMDetailsModal';
 import { UpdateRMModal } from './UpdateRMModal';
-import { getAllRMs, RM, updateRM } from '@/api/auth.api';
+import { getAllRMs, getRMById, updateRM } from '@/api/auth.api';
+import { RM } from '@/types/auth.type';
 
 export const RMList: React.FC = () => {
     const [rms, setRms] = useState<RM[]>([]);
@@ -87,11 +88,28 @@ export const RMList: React.FC = () => {
         loadRMs();
     };
 
-    const handleViewDetails = (rm: RM) => {
-        if (rm) {
-            setSelectedRM(rm);
-            setIsDetailsModalOpen(true);
+    const handleViewDetails = async (rm: RM) => {
+        try {
+            const rmId = (rm as any)._id || rm.id;
+
+            if (!rmId) {
+                setError('Invalid RM ID');
+                return;
+            }
+
+            const response = await getRMById(rmId);
+
+            if (response.data.success) {
+                setSelectedRM(response.data.data);
+                setIsDetailsModalOpen(true);
+            } else {
+                setError(response.data.message || 'Failed to fetch RM details');
+            }
+        } catch (error: any) {
+            console.error('Failed to fetch RM details:', error);
+            setError(error.response?.data?.message || 'Failed to fetch RM details');
         }
+
         setOpenMenuId(null);
     };
 
@@ -109,11 +127,11 @@ export const RMList: React.FC = () => {
             setError('Invalid RM ID');
             return;
         }
-        
+
         setUpdatingStatusId(rmId);
         const currentStatus = rm.status?.toUpperCase() || 'ACTIVE';
         const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-        
+
         try {
             const response = await updateRM(rmId, { status: newStatus });
             if (response.data.success) {
@@ -170,14 +188,6 @@ export const RMList: React.FC = () => {
         }
     };
 
-    const getCreatedByName = (createdBy: any) => {
-        if (!createdBy) return 'System';
-        if (typeof createdBy === 'object' && createdBy !== null) {
-            return createdBy.memberName || createdBy.fullName || createdBy.email || 'System';
-        }
-        return createdBy || 'System';
-    };
-
     const getInitials = (name: string) => {
         if (!name) return '?';
         return name.charAt(0).toUpperCase();
@@ -194,14 +204,14 @@ export const RMList: React.FC = () => {
 
     if (loading && currentPage === 1) {
         return (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-12">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12">
                 <div className="text-center text-gray-400">Loading...</div>
             </div>
         );
     }
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-visible">
             <div className="p-6 border-b border-gray-100">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
@@ -254,7 +264,7 @@ export const RMList: React.FC = () => {
                 </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div >
                 <table className="w-full min-w-[800px]">
                     <thead className="bg-gray-50 border-b border-gray-100">
                         <tr>
@@ -270,9 +280,9 @@ export const RMList: React.FC = () => {
                             <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Created At
                             </th>
-                            <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                            {/* <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Created By
-                            </th>
+                            </th> */}
                             <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Actions
                             </th>
@@ -283,11 +293,15 @@ export const RMList: React.FC = () => {
                             <tr>
                                 <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
                                     {searchTerm || statusFilter !== 'all' ? 'No matching Relationship Managers found' : 'No Relationship Managers found'}
-                                  </td>
+                                </td>
                             </tr>
                         ) : (
                             rms.map((rm) => (
-                                <tr key={getRMId(rm) || Math.random()} className="hover:bg-gray-50/50 transition-colors relative">
+                                <tr
+                                    key={getRMId(rm) || Math.random()}
+                                    className={`hover:bg-gray-50/50 transition-colors relative ${openMenuId === getRMId(rm) ? 'z-50' : ''
+                                        }`}
+                                >
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="w-9 h-9 bg-gradient-to-br from-red-100 to-red-200 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">
@@ -318,14 +332,14 @@ export const RMList: React.FC = () => {
                                             {formatDate(rm?.createdAt)}
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    {/* <td className="px-6 py-4">
                                         <div className="flex items-center gap-1.5 text-sm text-gray-600">
                                             <Shield size={14} className="text-gray-400" />
                                             {getCreatedByName(rm?.createdBy)}
                                         </div>
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="relative">
+                                    </td> */}
+                                    <td className="px-6 py-4 text-right relative">
+                                        <div className="relative inline-block">
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
@@ -341,10 +355,13 @@ export const RMList: React.FC = () => {
                                                 )}
                                             </button>
                                             {openMenuId === getRMId(rm) && rm && (
-                                                <div 
+                                                <div
                                                     ref={activeMenuRef}
-                                                    className="absolute right-0 mt-2 z-10 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
-                                                    style={{ top: '100%' }}
+                                                    className="absolute right-0 mt-2 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-visible"
+                                                    style={{
+                                                        top: '100%',
+                                                        position: 'absolute'
+                                                    }}
                                                 >
                                                     <button
                                                         onClick={() => handleViewDetails(rm)}

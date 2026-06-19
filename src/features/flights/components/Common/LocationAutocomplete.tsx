@@ -17,6 +17,8 @@ interface LocationAutocompleteProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  onBlur?: () => void;
+  autoFocus?: boolean;
 }
 
 export default function LocationAutocomplete({
@@ -24,6 +26,8 @@ export default function LocationAutocomplete({
   onChange,
   placeholder = 'City or Airport',
   className = '',
+  onBlur,
+  autoFocus = false,
 }: LocationAutocompleteProps) {
   const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<Location[]>([]);
@@ -103,6 +107,8 @@ export default function LocationAutocomplete({
           value={query}
           onChange={handleInputChange}
           onFocus={handleFocus}
+          onBlur={onBlur}
+          autoFocus={autoFocus} 
           placeholder={placeholder}
           className={`w-full px-3 py-2.5 text-sm font-medium text-gray-900 bg-white border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all hover:border-gray-300 ${className}`}
         />

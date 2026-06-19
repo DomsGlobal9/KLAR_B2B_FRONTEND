@@ -1,32 +1,33 @@
 export interface FlightData {
-  // Core flight information from API
   flightKey: string;
   airline: string;
+  airlineCode?: string;
   flightNumber: string;
   cabinClass: string;
-  duration: string;  // Format: "4h 40m"
+  duration: string;
   price: number;
   stops: number;
-  
-  // Origin airport details
+  stopDetails?: {
+    count: number;
+    stopNames: string[];
+    stopCodes: string[];
+    stopCities: string[];
+    displayString: string;
+  };
   from: {
     airportCode: string;
     city: string;
-    date: string;    // Format: "19-04-26"
-    day: string;     // Format: "Sunday"
-    time: string;    // Format: "14:15"
+    date: string;
+    day: string;
+    time: string;
   };
-  
-  // Destination airport details
   to: {
     airportCode: string;
     city: string;
-    date: string;    // Format: "19-04-26"
-    day: string;     // Format: "Sunday"
-    time: string;    // Format: "20:50"
+    date: string;
+    day: string;
+    time: string;
   };
-  
-  // Optional fields for backward compatibility
   flightId?: string;
   segmentId?: string;
   aircraftType?: string;
@@ -34,8 +35,6 @@ export interface FlightData {
   isOutbound?: boolean;
   isRedEye?: boolean;
   refundable?: boolean;
-  
-  // For backward compatibility with existing components
   departure?: {
     airportCode: string;
     airportName?: string;
@@ -46,7 +45,6 @@ export interface FlightData {
     time: string;
     terminal?: string;
   };
-  
   arrival?: {
     airportCode: string;
     airportName?: string;
@@ -57,13 +55,11 @@ export interface FlightData {
     time: string;
     terminal?: string;
   };
-  
   airline_obj?: {
     code: string;
     name: string;
     isLcc: boolean;
   };
-  
   fareOptions?: Array<{
     id: string;
     totalFare: number;
@@ -82,10 +78,7 @@ export interface FlightData {
       cabin: string;
     };
   }>;
-  
-  // Optional legacy fields
   id?: string;
-  airlineCode?: string;
   from_legacy?: string;
   to_legacy?: string;
   departureTime?: string;
@@ -94,6 +87,36 @@ export interface FlightData {
   arrivalDate?: string;
   class?: string;
   baggage?: string;
+
+  // Add this property
+  fareRuleData?: {
+    fareRule?: {
+      [key: string]: {
+        tfr?: {
+          CANCELLATION?: Array<{
+            st?: string;
+            et?: string;
+            amount?: number;
+            additionalFee?: number;
+            policyInfo?: string;
+          }>;
+          DATECHANGE?: Array<{
+            st?: string;
+            et?: string;
+            amount?: number;
+            additionalFee?: number;
+            policyInfo?: string;
+          }>;
+          NO_SHOW?: Array<{
+            policyInfo?: string;
+          }>;
+          SEAT_CHARGEABLE?: Array<{
+            policyInfo?: string;
+          }>;
+        };
+      };
+    };
+  };
 }
 
 export interface SearchParams {

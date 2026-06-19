@@ -55,40 +55,41 @@ export default function HotelsContent() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <section className="mb-16">
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Why Book Hotels With Klar?</h2>
-          <div className="grid grid-cols-4 gap-6">
-            <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-6 text-center">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 hide-scrollbar">
+            <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-6 text-center">
               <div className="bg-blue-600 text-white rounded-full w-16 h-16 flex items-center justify-center text-2xl font-bold mx-auto mb-4">
                 96%
               </div>
-              <p className="text-gray-900 font-semibold">
+              <p className="text-gray-900 font-semibold text-sm md:text-base">
                 Best deals &<br />
                 prices on hotels
               </p>
             </div>
-            <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-6 text-center">
-              <div className="text-6xl mb-2">📞</div>
-              <p className="text-gray-900 font-semibold">
+            <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-6 text-center">
+              <div className="text-5xl md:text-6xl mb-2">📞</div>
+              <p className="text-gray-900 font-semibold text-sm md:text-base">
                 24x7
                 <br />
                 customer support
               </p>
             </div>
-            <div className="bg-gradient-to-br from-green-50 to-teal-50 rounded-2xl p-6 text-center">
-              <div className="text-6xl mb-2">🏨</div>
-              <p className="text-gray-900 font-semibold">
+            <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-green-50 to-teal-50 rounded-2xl p-6 text-center">
+              <div className="text-5xl md:text-6xl mb-2">🏨</div>
+              <p className="text-gray-900 font-semibold text-sm md:text-base">
                 Largest selection
                 <br />
                 of hotels
               </p>
             </div>
-            <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-2xl p-6 text-center">
-              <div className="text-6xl mb-2">🏪</div>
-              <p className="text-gray-900 font-semibold">
+            <div className="shrink-0 snap-start w-[160px] md:w-auto bg-gradient-to-br from-yellow-50 to-orange-50 rounded-2xl p-6 text-center">
+              <div className="text-5xl md:text-6xl mb-2">🏪</div>
+              <p className="text-gray-900 font-semibold text-sm md:text-base">
                 Pay at hotel
                 <br />
                 option available
               </p>
             </div>
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </section>
 
@@ -150,6 +151,7 @@ export default function HotelsContent() {
                   </div>
                 </div>
               ))}
+              <div className="w-1 shrink-0 md:hidden" />
             </div>
           </section>
         ) : null}
@@ -218,7 +220,7 @@ export default function HotelsContent() {
 
         <section className="mb-16">
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Browse by Property Type</h2>
-          <div className="grid grid-cols-6 gap-6">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-6 hide-scrollbar">
             {[
               {
                 name: 'Resorts',
@@ -251,7 +253,7 @@ export default function HotelsContent() {
                   'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=400',
               },
             ].map((type, index) => (
-              <div key={index} className="group cursor-pointer">
+              <div key={index} className="group cursor-pointer shrink-0 snap-start w-[140px] md:w-auto">
                 <div className="relative rounded-2xl overflow-hidden h-40 mb-3">
                   <img
                     src={type.image}
@@ -263,19 +265,20 @@ export default function HotelsContent() {
                 <h3 className="text-center font-semibold text-gray-900">{type.name}</h3>
               </div>
             ))}
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </section>
 
         <section className="mb-16">
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">Explore Travel Styles</h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-1">Explore Travel Styles</h2>
             <p className="text-gray-600">Curated lists for every kind of traveler</p>
           </div>
-          <div className="flex gap-4 mb-6">
+          <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2 w-full mb-6">
             {['Beach', 'Culture', 'Family', 'Wellness', 'Adventure'].map((style, index) => (
               <button
                 key={index}
-                className={`px-6 py-2 rounded-full font-medium transition-colors ${index === 0
+                className={`whitespace-nowrap px-6 py-2 rounded-full font-medium transition-colors ${index === 0
                   ? 'bg-blue-600 text-white'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
@@ -284,7 +287,7 @@ export default function HotelsContent() {
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-4 gap-6">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 hide-scrollbar">
             {[
               {
                 name: 'Maldives',
@@ -321,7 +324,7 @@ export default function HotelsContent() {
             ].map((destination, index) => (
               <div
                 key={index}
-                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+                className="shrink-0 snap-start w-[240px] md:w-auto bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
               >
                 <div className="relative">
                   <img
@@ -344,12 +347,13 @@ export default function HotelsContent() {
                 </div>
               </div>
             ))}
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </section>
 
         <section>
           <h2 className="text-3xl font-bold text-gray-900 mb-8">Popular Bundles</h2>
-          <div className="grid grid-cols-3 gap-6">
+          <div className="flex overflow-x-auto snap-x gap-4 pb-4 md:mx-0 md:px-0 md:grid md:grid-cols-3 hide-scrollbar">
             {[
               {
                 name: 'London Corporate',
@@ -384,7 +388,7 @@ export default function HotelsContent() {
             ].map((bundle, index) => (
               <div
                 key={index}
-                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+                className="shrink-0 snap-start w-[280px] md:w-auto bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
               >
                 <div className="relative">
                   <img src={bundle.image} alt={bundle.name} className="w-full h-48 object-cover" />
@@ -422,6 +426,7 @@ export default function HotelsContent() {
                 </div>
               </div>
             ))}
+            <div className="w-1 shrink-0 md:hidden" />
           </div>
         </section>
       </div>

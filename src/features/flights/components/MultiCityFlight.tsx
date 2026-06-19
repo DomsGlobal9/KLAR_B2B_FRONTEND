@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { parseLocation } from '../utils/utils';
 import FlightList from './MultiCity/FlightList';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
 import CommonSearchBar from './Common/CommonSearchBar';
 import FareOptionsModal from './modals/FareOptionsModal';
 import { searchMultiCityFlights } from '@/api/flightService.api';
@@ -10,6 +10,14 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import InternationalMultiFlightComboList from './MultiCity/InternationalMultiFlightComboList';
 import { FlightOption, FlightSegment, InternationalItinerary } from '../types/types.multiCityFlight';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../../@/components/ui/breadcrumb";
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -55,6 +63,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
   const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
   const [isInternationalFlight, setIsInternationalFlight] = useState(false);
+  const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
@@ -228,6 +237,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     try {
       const response = await searchMultiCityFlights(payload.searchQuery);
       sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
+
+      if (response.data?.airlineStats) {
+        setAirlineStats(response.data.airlineStats);
+      }
 
       if (response.success && response.data) {
         if (response.data.flights && Array.isArray(response.data.flights) && response.data.flights.length > 0) {
@@ -894,7 +907,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     // Helper function to map flights while preserving searchId and id
     const mapFlightsWithSearchId = (leg: any, legIndex: number) => {
       const flightOptions = leg.flights || [];
-      
+
       // Get original flights for this leg to preserve searchId
       const originalFlights = legFlights.get(legIndex) || [];
       const originalFlightMap = new Map(
@@ -904,7 +917,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       return flightOptions.map((flight: any, idx: number) => {
         const flightId = `${flight.flightKey}-${idx}`;
         const originalFlight = originalFlightMap.get(flightId);
-        
+
         return {
           flightId: flightId,
           segmentId: flight.flightKey,
@@ -1006,18 +1019,20 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-
-      <div className="bg-white pb-20 pt-35">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Header - Full Width Search Bar */}
+      <div className="bg-white pb-4 pt-16">
+        <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 text-white mb-8">
             <button
               onClick={onBack}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
-              <ArrowLeft className="w-6 h-6" />
+              {/* <ArrowLeft className="w-6 h-6" /> */}
             </button>
-            <h1 className="text-2xl font-bold text-black">Search Results</h1>
+            {/* <h1 className="text-2xl font-bold text-black">Search Results</h1> */}
           </div>
+
+          {/* Search Bar - Full Width */}
           <CommonSearchBar
             key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
             onSearch={handleSearch}
@@ -1036,26 +1051,50 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-10 w-full">
-        <div className="flex gap-6">
-          <div className="w-80 flex-shrink-0">
-            <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
-              <FlightFilterSidebar
-                searchQuery={searchPayload?.searchQuery || searchPayload}
-                onFilterChange={handleFilterChange}
-                onLoadingChange={(isLoading) => {
-                  setIsLoading(isLoading);
-                }}
-                onError={(error) => {
-                  console.error('Filter error:', error);
-                }}
-                flightType="multicity"
-              />
-            </div>
+      {/* Breadcrumbs - Left aligned, below the search bar */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">
+                <Home className="h-4 w-4" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <ChevronRight className="h-4 w-4" />
+            </BreadcrumbSeparator>
+            <BreadcrumbItem>
+              <BreadcrumbPage className="flex items-center gap-1">
+                <Plane className="h-4 w-4" />
+                Multi City Flight
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* Main Content - Full Width */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 mb-10">
+        <div className="flex gap-6 lg:gap-10 items-start">
+          {/* Sidebar - Fixed width */}
+          <div className="w-64 lg:w-72 flex-shrink-0 sticky top-4">
+            <FlightFilterSidebar
+              searchQuery={searchPayload?.searchQuery || searchPayload}
+              onFilterChange={handleFilterChange}
+              onLoadingChange={(isLoading) => {
+                setIsLoading(isLoading);
+              }}
+              onError={(error) => {
+                console.error('Filter error:', error);
+              }}
+              flightType="multicity"
+              availableAirlines={airlineStats}
+            />
           </div>
 
+          {/* Flight List - Takes remaining space */}
           <div className="flex-1 min-w-0">
-            <div className="max-h-[calc(100vh-8rem)] overflow-y-auto pr-2 scrollbar-hide">
+            <div className="space-y-4">
               {!isInternationalFlight && segments.length > 0 && (
                 <div className="mb-4">
                   <SelectedFlightsBottomBar
@@ -1118,7 +1157,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         </div>
       </div>
 
-      {showFareOptionsModal && modalFlight && !isInternationalFlight && (
+      {/* {showFareOptionsModal && modalFlight && !isInternationalFlight && (
         <FareOptionsModal
           modalFlight={modalFlight as any}
           title={`Select Fare for Segment ${currentSegment + 1}`}
@@ -1130,7 +1169,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             handleNextFlight();
           }}
         />
-      )}
+      )} */}
 
       {showFlightDetailsModal && modalFlight && (
         <React.Suspense fallback={null}>

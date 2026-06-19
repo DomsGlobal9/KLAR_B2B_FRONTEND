@@ -1,218 +1,16 @@
+import {
+  B2BAuthResponse, B2BLoginPayload, B2BSignupPayload,
+  Company, CreateCompanyPayload, CreateRMPayload,
+  GetAllCompaniesResponse, GetAllRMsResponse, GetCompanyByIdResponse,
+  GetRMByIdResponse, RequestLoginOTPPayload, RequestLoginOTPResponse,
+  RequestSignupOTPPayload, RequestSignupOTPResponse, RMResponse,
+  RMStatsResponse, UpdateCompanyPayload, UpdateCompanyResponse,
+  UpdateRMPayload, UpdateRMResponse, VerifyCreateCompanyPayload,
+  VerifyCreateRMOTPPayload, VerifyLoginOTPPayload, VerifyLoginOTPResponse,
+  VerifySignupOTPPayload, VerifySignupOTPResponse
+} from '@/types/auth.type';
 import API from './api';
 
-// ============= EXISTING INTERFACES =============
-export interface B2BSignupPayload {
-  businessName: string;
-  businessType: string;
-  contactPerson: string;
-  businessEmail: string;
-  businessMobile: string;
-  password: string;
-  gstNumber?: string;
-  panNumber?: string;
-  address: string;
-  city: string;
-  country: string;
-  confirmPassword?: string;
-  confirmPassword?: string;
-}
-
-export interface B2BLoginPayload {
-  email: string;
-  password: string;
-}
-
-export interface B2BAuthResponse {
-  user: any;
-  token: string | null;
-  success: boolean;
-  message: string;
-  data: {
-    token: string;
-    user: {
-      id: string;
-      email: string;
-      businessName: string;
-      businessType: string;
-      contactPerson: string;
-      businessMobile: string;
-      status: 'VERIFICATION_PENDING' | 'ACTIVE' | 'BLOCKED' | 'REJECTED' | 'TOO_MANY_ATTEMPTS';
-      verificationStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
-      pendingReason?: string;
-      blockReason?: string;
-      rejectedReason?: string;
-      createdAt: string;
-    };
-  };
-}
-
-// ============= SIGNUP OTP INTERFACES =============
-export interface RequestSignupOTPPayload {
-  email: string;
-}
-
-export interface RequestSignupOTPResponse {
-  success: boolean;
-  message: string;
-  otp?: string;
-}
-
-export interface VerifySignupOTPPayload {
-  email: string;
-  otp: string;
-  businessName: string;
-  businessType: string;
-  contactPerson: string;
-  businessMobile: string;
-  password: string;
-  gstNumber?: string;
-  panNumber?: string;
-  address: string;
-  city: string;
-  country: string;
-}
-
-export interface VerifySignupOTPResponse {
-  success: boolean;
-  message: string;
-  data: {
-    status: string;
-  };
-}
-
-// ============= LOGIN OTP INTERFACES =============
-export interface RequestLoginOTPPayload {
-  email: string;
-  password: string;
-}
-
-export interface RequestLoginOTPResponse {
-  success: boolean;
-  message: string;
-  otp?: string; // For testing only
-}
-
-export interface VerifyLoginOTPPayload {
-  email: string;
-  otp: string;
-}
-
-export interface VerifyLoginOTPResponse {
-  success: boolean;
-  message: string;
-  data: {
-    token: string;
-    user: {
-      id: string;
-      email: string;
-      roles: string[];
-      clientType: string;
-      status: string;
-    };
-  };
-}
-
-// ============= RM (RELATIONSHIP MANAGER) INTERFACES =============
-export interface CreateRMPayload {
-  memberName: string;
-  email: string;
-  password: string;
-  mobile: string;
-  role: string;
-}
-
-export interface VerifyCreateRMOTPPayload {
-  memberName: string;
-  email: string;
-  password: string;
-  mobile: string;
-  role: string;
-  otp: string;
-}
-
-export interface RMResponse {
-  success: boolean;
-  message: string;
-  data: {
-    id: string;
-    memberName: string;
-    email: string;
-    mobile: string;
-    role: string;
-    createdBy: string;
-    createdAt: string;
-  };
-}
-
-export interface UpdateRMPayload {
-  memberName?: string;
-  email?: string;
-  password?: string;
-  mobile?: string;
-  role?: string;
-  status?: 'ACTIVE' | 'INACTIVE';
-}
-
-export interface UpdateRMResponse {
-  success: boolean;
-  message: string;
-  data: {
-    id: string;
-    memberName: string;
-    email: string;
-    mobile: string;
-    role: string;
-    updatedBy: string;
-    updatedAt: string;
-  };
-}
-
-export interface RM {
-  id: string;
-  memberName: string;
-  email: string;
-  mobile: string;
-  role: string;
-  status: 'active' | 'inactive' | 'pending';
-  blockReason?: string;
-  createdBy: {
-    _id: string;
-    email: string;
-    memberName: string;
-  } | string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GetAllRMsResponse {
-  success: boolean;
-  message: string;
-  data: RM[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPrevPage: boolean;
-  };
-}
-
-export interface GetRMByIdResponse {
-  success: boolean;
-  message: string;
-  data: RM;
-}
-
-export interface RMStatsResponse {
-  success: boolean;
-  message: string;
-  data: {
-    total: number;
-    active: number;
-    inactive: number;
-  };
-}
 
 // ============= API CALLS =============
 
@@ -294,4 +92,88 @@ export const getRMById = (rmId: string) => {
 
 export const getRMStats = () => {
   return API.get<RMStatsResponse>('/user/rm/stats');
+};
+
+// ============= COMPANY API CALLS =============
+
+/**
+ * Send OTP for company creation
+ */
+export const createCompany = (payload: CreateCompanyPayload) => {
+  return API.post<{ success: boolean; message: string; data: { email: string } }>(
+    '/user/company/create',
+    payload
+  );
+};
+
+/**
+ * Verify OTP and create sub-company
+ */
+export const verifyCreateCompany = (payload: VerifyCreateCompanyPayload) => {
+  return API.post<{ success: boolean; message: string; data: Company }>(
+    '/user/company/verify-create-otp',
+    payload
+  );
+};
+
+/**
+ * Get all sub-companies created by this B2B_ADMIN
+ */
+export const getAllCompanies = (params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+}) => {
+  const queryParams = new URLSearchParams();
+  if (params?.page) queryParams.append('page', params.page.toString());
+  if (params?.limit) queryParams.append('limit', params.limit.toString());
+  if (params?.search) queryParams.append('search', params.search);
+  if (params?.status) queryParams.append('status', params.status);
+
+  const queryString = queryParams.toString();
+  const url = `/user/company${queryString ? `?${queryString}` : ''}`;
+
+  return API.get<GetAllCompaniesResponse>(url);
+};
+
+/**
+ * Get sub-company by ID
+ */
+export const getCompanyById = (companyId: string) => {
+  return API.get<GetCompanyByIdResponse>(`/user/company/${companyId}`);
+};
+
+/**
+ * Update sub-company
+ */
+export const updateCompany = (companyId: string, payload: UpdateCompanyPayload) => {
+  return API.put<UpdateCompanyResponse>(`/user/company/update/${companyId}`, payload);
+};
+
+/**
+ * Forgot Password APIs
+ */
+export const requestForgotPasswordOTP = async (payload: { email: string; mobile: string }) => {
+  const response = await API.post<{ success: boolean; message: string; otp: string }>(
+    '/user/auth/forgot-password/request-otp',
+    payload
+  );
+  return response.data;
+};
+
+export const verifyForgotPasswordOTP = async (payload: { email: string; otp: string }) => {
+  const response = await API.post<{ success: boolean; message: string; resetToken: string }>(
+    '/user/auth/forgot-password/verify-otp',
+    payload
+  );
+  return response.data;
+};
+
+export const resetPassword = async (payload: { resetToken: string; newPassword: string; confirmPassword: string }) => {
+  const response = await API.post<{ success: boolean; message: string }>(
+    '/user/auth/forgot-password/reset',
+    payload
+  );
+  return response.data;
 };

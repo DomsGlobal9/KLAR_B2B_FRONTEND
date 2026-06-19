@@ -1,26 +1,71 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ProfileEditForm from '../../components/ProfileComponents/settings/ProfileEditForm';
 import BusinessDetailsForm from '../../components/ProfileComponents/settings/BusinessDetailsForm';
 import KYCSection from '../../components/ProfileComponents/settings/KYCSection';
 import NotificationsForm from '../../components/ProfileComponents/settings/NotificationsForm';
 import SecurityForm from '../../components/ProfileComponents/settings/SecurityForm';
-import { User, Briefcase, FileText, Bell, Lock, Users } from 'lucide-react';
+import { User, Briefcase, FileText, Bell, Lock, Users, Building2 } from 'lucide-react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import RMPage from '@/components/ProfileComponents/RM/RmManagementPage';
+import { getMyProfile } from '@/api/user.api';
+import { CompanyList } from '@/components/ProfileComponents/Company/CompanyList';
 
 const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('profile');
+  const [isLoading, setIsLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState<any>(null);
   const navigate = useNavigate();
 
-  const tabs = [
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        setIsLoading(true);
+        const response = await getMyProfile();
+
+        if (response.data?.success && response.data?.data?.user) {
+          const user = response.data.data.user;
+          setUserProfile(user);
+        } else {
+          console.log('No user data found in response');
+        }
+      } catch (error) {
+        console.error('Error fetching user profile:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUserProfile();
+  }, []);
+
+  const allTabs = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'business', label: 'Business Details', icon: Briefcase },
     { id: 'kyc', label: 'KYC Documents', icon: FileText },
     { id: 'rm', label: 'RM Management', icon: Users },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'security', label: 'Security', icon: Lock },
+    { id: 'company', label: 'Company Management', icon: Building2 },
   ];
+
+  const tabs = allTabs.filter(tab => {
+    // Check if user has a createdBy field (indicating they are a sub-user)
+    const hasCreatedBy = userProfile?.createdBy && Object.keys(userProfile.createdBy).length > 0;
+
+    // If user has createdBy data, hide RM Management and Company Management
+    if (hasCreatedBy) {
+      return !['rm', 'company'].includes(tab.id);
+    }
+
+    // For B2B_ADMIN users without createdBy, show all tabs
+    if (userProfile?.roles === 'B2B_ADMIN') {
+      return true;
+    }
+
+    // For other users (non-B2B_ADMIN), hide business, kyc, rm
+    return !['business', 'kyc', 'rm', 'company'].includes(tab.id);
+  });
 
   const renderContent = () => {
     switch (activeTab) {
@@ -30,8 +75,10 @@ const SettingsPage: React.FC = () => {
         return <BusinessDetailsForm />;
       case 'kyc':
         return <KYCSection />;
+      case 'company':
+        return <CompanyList />;
       case 'rm':
-        return <RMPage />; 
+        return <RMPage />;
       case 'notifications':
         return <NotificationsForm />;
       case 'security':
@@ -41,16 +88,24 @@ const SettingsPage: React.FC = () => {
     }
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-black mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-white">
-      {/* <NavBar /> */}
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div
           className="mb-12 flex flex-col justify-center gap-[5.39px]"
           style={{ minHeight: '80.84px', width: 'fit-content' }}
         >
-          {/* Back Arrow Section */}
           <div className="mb-4">
             <button
               onClick={() => navigate(-1)}
@@ -60,13 +115,11 @@ const SettingsPage: React.FC = () => {
               <span className="text-sm font-medium">Back</span>
             </button>
           </div>
-          {/* Title Section */}
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Settings</h1>
           <p className="text-base text-gray-500">Account, business, security & team management</p>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-12">
-          {/* Sidebar Navigation */}
           <div className="w-full lg:w-64 flex-shrink-0">
             <div className="flex flex-col gap-[5.39px]">
               {tabs.map((tab) => (
@@ -78,8 +131,8 @@ const SettingsPage: React.FC = () => {
                     borderRadius: '21.56px',
                   }}
                   className={`flex items-center gap-3 px-6 text-sm font-medium transition-all ${activeTab === tab.id
-                      ? 'bg-black text-white shadow-lg'
-                      : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                    ? 'bg-black text-white shadow-lg'
+                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
                     }`}
                 >
                   <tab.icon size={18} />
@@ -89,7 +142,6 @@ const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Content Area - Wider for RM table */}
           <div className={`flex-1 ${activeTab === 'rm' ? 'max-w-6xl' : 'max-w-3xl'}`}>
             {renderContent()}
           </div>

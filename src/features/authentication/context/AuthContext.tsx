@@ -1,4 +1,3 @@
-// src/features/authentication/context/AuthContext.tsx
 import { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -31,30 +30,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const hasCheckedSession = useRef(false);
-
-    // Get auth state from Redux (now persisted)
+    
     const { user, token, isLoading } = useSelector((state: RootState) => state.auth);
 
-    // Add redirect effect
-    // useEffect(() => {
-    //     if (isSuccess && user && token) {
-    //         navigate('/dashboard'); // Redirect to dashboard
-    //     }
-    // }, [isSuccess, user, token, navigate]);
-
     const clearAllAuthState = () => {
-        // 1. Clear Redux state
         dispatch(reduxLogout());
-        // 2. Purge redux-persist so the old user's token is not rehydrated on next load
         persistor.purge();
-        // 3. Clear all possible token storage locations
         localStorage.removeItem('token');
         localStorage.removeItem('authToken');
         localStorage.removeItem('userId');
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('authToken');
         sessionStorage.removeItem('redirectPath');
-        // 4. Clear tokenStore in-memory
         tokenStore.setToken(null);
     };
 
@@ -65,7 +52,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             console.error('Logout API call failed (continuing anyway):', error);
         } finally {
             clearAllAuthState();
-            // Hard redirect so no stale in-memory state remains
             window.location.href = '/b2b';
         }
     };
@@ -101,7 +87,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [dispatch, token, navigate]);
 
-    // Sync token to localStorage AND tokenStore whenever token changes (including on rehydration)
     useEffect(() => {
         if (token) {
             localStorage.setItem('token', token);
