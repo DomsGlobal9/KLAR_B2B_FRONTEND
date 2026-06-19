@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, Calendar, Users, Plus, Minus, X, ArrowRightLeft, Edit2, Check, XCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
 import { Button } from "../../../../../@/components/ui/button";
@@ -211,40 +211,40 @@ export default function CommonSearchBarEnhanced({
     setEditingField(editingField === fieldName ? null : fieldName);
   };
 
-  // Multi-city rendering
+  // Multi-city rendering with responsive design
   const renderMultiCity = () => {
     return (
       <div className="space-y-2">
         {/* Main Box - First Row with Trip Type and Passenger Info */}
-        <div className="bg-white px-3 py-2 rounded-lg border-2 border-black">
-          <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
+        <div className="bg-white px-2 sm:px-3 py-2 rounded-lg border-2 border-black">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2">
             {/* Trip Type */}
-            <div className="flex-1 min-w-[70px] flex flex-col">
-              <div className="text-[10px] font-medium text-gray-600 mb-0.5">Trip Type</div>
-              <div className="text-[13px] font-semibold truncate">Multi City</div>
+            <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+              <div className="text-[8px] sm:text-[10px] font-medium text-gray-600 mb-0.5">Trip Type</div>
+              <div className="text-[11px] sm:text-[13px] font-semibold truncate">Multi City</div>
             </div>
 
-            <div className="hidden md:block h-8 w-px bg-gray-300 flex-shrink-0"></div>
-            <div className="md:hidden w-full h-px bg-gray-300"></div>
+            <div className="hidden lg:block h-8 w-px bg-gray-300 flex-shrink-0"></div>
+            <div className="lg:hidden w-full h-px bg-gray-300"></div>
 
             {/* First Segment - From, To, Depart */}
             {segments.length > 0 && (
               <>
-                <div className="flex-1 min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                    <div className="text-[10px] font-medium text-gray-600">From</div>
+                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">From</div>
                     {editingSegmentIndex === 0 && editingSegmentField === 'from' ? (
                       <LocationAutocomplete
                         value={segments[0]?.from || ''}
                         onChange={(val) => updateSegment(0, 'from', val)}
                         placeholder="From"
-                        className="w-full"
+                        className="w-full text-xs sm:text-sm"
                         onBlur={handleSegmentFieldBlur}
                         autoFocus
                       />
                     ) : (
                       <div
-                        className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                         onClick={() => handleSegmentFieldClick(0, 'from')}
                       >
                         {getCityName(segments[0]?.from || '')}
@@ -253,21 +253,21 @@ export default function CommonSearchBarEnhanced({
                   </div>
                 </div>
 
-                <div className="flex-1 min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                    <div className="text-[10px] font-medium text-gray-600">To</div>
+                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">To</div>
                     {editingSegmentIndex === 0 && editingSegmentField === 'to' ? (
                       <LocationAutocomplete
                         value={segments[0]?.to || ''}
                         onChange={(val) => updateSegment(0, 'to', val)}
                         placeholder="To"
-                        className="w-full"
+                        className="w-full text-xs sm:text-sm"
                         onBlur={handleSegmentFieldBlur}
                         autoFocus
                       />
                     ) : (
                       <div
-                        className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                         onClick={() => handleSegmentFieldClick(0, 'to')}
                       >
                         {getCityName(segments[0]?.to || '')}
@@ -276,22 +276,22 @@ export default function CommonSearchBarEnhanced({
                   </div>
                 </div>
 
-                <div className="flex-1 min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                    <div className="text-[10px] font-medium text-gray-600">Depart</div>
+                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">Depart</div>
                     {editingSegmentIndex === 0 && editingSegmentField === 'date' ? (
                       <input
                         type="date"
                         value={segments[0]?.date || ''}
                         onChange={(e) => updateSegment(0, 'date', e.target.value)}
                         min={today}
-                        className="text-xs border rounded px-1.5 py-0.5 w-full"
+                        className="text-[10px] sm:text-xs border rounded px-1 sm:px-1.5 py-0.5 w-full"
                         onBlur={handleSegmentFieldBlur}
                         autoFocus
                       />
                     ) : (
                       <div
-                        className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                         onClick={() => handleSegmentFieldClick(0, 'date')}
                       >
                         {formatDisplayDate(segments[0]?.date || '') || 'Select date'}
@@ -302,54 +302,54 @@ export default function CommonSearchBarEnhanced({
               </>
             )}
 
-            <div className="hidden md:block h-8 w-px bg-gray-300 flex-shrink-0"></div>
-            <div className="md:hidden w-full h-px bg-gray-300"></div>
+            <div className="hidden lg:block h-8 w-px bg-gray-300 flex-shrink-0"></div>
+            <div className="lg:hidden w-full h-px bg-gray-300"></div>
 
             {/* Passenger & Class */}
-            <div className="flex-1 min-w-[90px] relative flex flex-col" ref={travelerRef}>
-              <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                <div className="text-[10px] font-medium text-gray-600">Passenger & Class</div>
+            <div className="flex-1 min-w-[80px] sm:min-w-[90px] relative flex flex-col" ref={travelerRef}>
+              <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">Passenger & Class</div>
                 <div
-                  className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                  className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                   onClick={() => handleFieldEdit('passenger')}
                 >
                   {`${paxInfo.ADULT} Adult${paxInfo.ADULT > 1 ? 's' : ''}${paxInfo.CHILD > 0 ? `, ${paxInfo.CHILD} Child${paxInfo.CHILD > 1 ? 'ren' : ''}` : ''}${paxInfo.INFANT > 0 ? `, ${paxInfo.INFANT} Infant${paxInfo.INFANT > 1 ? 's' : ''}` : ''}, ${cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ')}`}
                 </div>
 
                 {showTravelerDropdown && editingField === 'passenger' && (
-                  <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-4 z-50 w-72">
-                    <div className="space-y-4">
+                  <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72">
+                    <div className="space-y-3 sm:space-y-4">
                       {['ADULT', 'CHILD', 'INFANT'].map((type) => (
                         <div key={type} className="flex justify-between items-center">
                           <div>
-                            <div className="font-medium text-sm">{type}</div>
-                            <div className="text-xs text-gray-500">
+                            <div className="font-medium text-xs sm:text-sm">{type}</div>
+                            <div className="text-[10px] sm:text-xs text-gray-500">
                               {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
                             </div>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2 sm:gap-3">
                             <button
                               onClick={() => setPaxInfo(prev => ({ ...prev, [type]: Math.max(0, prev[type as keyof typeof prev] - 1) }))}
-                              className="w-7 h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                             >
-                              <Minus className="w-3 h-3" />
+                              <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             </button>
-                            <span className="w-6 text-center text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
+                            <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
                             <button
                               onClick={() => setPaxInfo(prev => ({ ...prev, [type]: prev[type as keyof typeof prev] + 1 }))}
-                              className="w-7 h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             </button>
                           </div>
                         </div>
                       ))}
                     </div>
-                    <div className="mt-4 pt-3 border-t">
+                    <div className="mt-3 sm:mt-4 pt-3 border-t">
                       <select
                         value={cabinClass}
                         onChange={(e) => setCabinClass(e.target.value)}
-                        className="w-full border rounded px-2 py-1 text-sm"
+                        className="w-full border rounded px-2 py-1 text-xs sm:text-sm"
                       >
                         <option value="ECONOMY">Economy</option>
                         <option value="PREMIUM_ECONOMY">Premium Economy</option>
@@ -360,7 +360,7 @@ export default function CommonSearchBarEnhanced({
                     <div className="mt-3 pt-3 border-t flex justify-end">
                       <button
                         onClick={() => setEditingField(null)}
-                        className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
+                        className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700"
                       >
                         Apply
                       </button>
@@ -373,13 +373,14 @@ export default function CommonSearchBarEnhanced({
             {/* Search Button */}
             <Button
               onClick={handleSearch}
-              className="flex-shrink-0 text-[#1A1A1A] font-medium text-[12px] px-3 py-1.5 rounded-lg transition-opacity h-[42px] flex items-center hover:opacity-80"
+              className="flex-shrink-0 text-[#1A1A1A] font-medium text-[10px] sm:text-[12px] px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-opacity h-[36px] sm:h-[42px] flex items-center hover:opacity-80"
               style={{
                 background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)'
               }}
               aria-label="Search Results"
             >
-              Search Flights
+              <span className="hidden xs:inline">Search Flights</span>
+              <span className="xs:hidden">Search</span>
             </Button>
           </div>
         </div>
@@ -390,24 +391,24 @@ export default function CommonSearchBarEnhanced({
           const isLast = actualIndex === segments.length - 1;
 
           return (
-            <div key={actualIndex} className="bg-white px-3 py-2 rounded-lg border-2 border-black">
-              <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
+            <div key={actualIndex} className="bg-white px-2 sm:px-3 py-2 rounded-lg border-2 border-black">
+              <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2">
                 {/* From */}
-                <div className="flex-1 min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                    <div className="text-[10px] font-medium text-gray-600">From</div>
+                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">From</div>
                     {editingSegmentIndex === actualIndex && editingSegmentField === 'from' ? (
                       <LocationAutocomplete
                         value={segment.from || ''}
                         onChange={(val) => updateSegment(actualIndex, 'from', val)}
                         placeholder="From"
-                        className="w-full"
+                        className="w-full text-xs sm:text-sm"
                         onBlur={handleSegmentFieldBlur}
                         autoFocus
                       />
                     ) : (
                       <div
-                        className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                         onClick={() => handleSegmentFieldClick(actualIndex, 'from')}
                       >
                         {getCityName(segment.from || '')}
@@ -417,21 +418,21 @@ export default function CommonSearchBarEnhanced({
                 </div>
 
                 {/* To */}
-                <div className="flex-1 min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                    <div className="text-[10px] font-medium text-gray-600">To</div>
+                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">To</div>
                     {editingSegmentIndex === actualIndex && editingSegmentField === 'to' ? (
                       <LocationAutocomplete
                         value={segment.to || ''}
                         onChange={(val) => updateSegment(actualIndex, 'to', val)}
                         placeholder="To"
-                        className="w-full"
+                        className="w-full text-xs sm:text-sm"
                         onBlur={handleSegmentFieldBlur}
                         autoFocus
                       />
                     ) : (
                       <div
-                        className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                         onClick={() => handleSegmentFieldClick(actualIndex, 'to')}
                       >
                         {getCityName(segment.to || '')}
@@ -441,22 +442,22 @@ export default function CommonSearchBarEnhanced({
                 </div>
 
                 {/* Depart */}
-                <div className="flex-1 min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '42px' }}>
-                    <div className="text-[10px] font-medium text-gray-600">Depart</div>
+                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
+                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">Depart</div>
                     {editingSegmentIndex === actualIndex && editingSegmentField === 'date' ? (
                       <input
                         type="date"
                         value={segment.date || ''}
                         onChange={(e) => updateSegment(actualIndex, 'date', e.target.value)}
                         min={today}
-                        className="text-xs border rounded px-1.5 py-0.5 w-full"
+                        className="text-[10px] sm:text-xs border rounded px-1 sm:px-1.5 py-0.5 w-full"
                         onBlur={handleSegmentFieldBlur}
                         autoFocus
                       />
                     ) : (
                       <div
-                        className="text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
                         onClick={() => handleSegmentFieldClick(actualIndex, 'date')}
                       >
                         {formatDisplayDate(segment.date || '') || 'Select date'}
@@ -466,26 +467,27 @@ export default function CommonSearchBarEnhanced({
                 </div>
 
                 {/* Action Buttons - Add and Cross on right side */}
-                <div className="flex items-center justify-end gap-2 flex-shrink-0 ml-auto">
+                <div className="flex items-center justify-end gap-1 sm:gap-2 flex-shrink-0 ml-auto">
                   {/* Add button - shown only on the last segment */}
                   {isLast && segments.length < 5 && (
                     <button
                       onClick={handleAddSegment}
-                      className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1 px-2 py-1 rounded hover:bg-blue-50 transition-colors whitespace-nowrap"
+                      className="text-blue-600 hover:text-blue-800 text-[10px] sm:text-sm font-medium flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded hover:bg-blue-50 transition-colors whitespace-nowrap"
                       aria-label="Add another city"
                     >
-                      <Plus className="w-4 h-4" />
-                      Add another city
+                      <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
+                      <span className="hidden sm:inline">Add another city</span>
+                      <span className="sm:hidden">Add</span>
                     </button>
                   )}
 
                   {/* Cross button - shown for all segments except first */}
                   <button
                     onClick={() => handleRemoveSegment(actualIndex)}
-                    className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
+                    className="p-1 sm:p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
                     aria-label="Remove segment"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3 h-3 sm:w-4 sm:h-4" />
                   </button>
                 </div>
               </div>
@@ -496,18 +498,19 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
+  // Main return for oneway and return trips with responsive design
   return (
     <>
       <div className={`w-full ${className}`}>
         {tripType === 'multicity' ? (
           renderMultiCity()
         ) : (
-          <div className={`relative bg-white px-4 py-3 rounded-lg border-2 border-black transition-shadow`}>
+          <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-2 border-black transition-shadow">
             <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-2">
               {/* Trip Type */}
-              <div className="flex-1 min-w-[80px] flex flex-col">
-                <div className="text-[11px] font-medium text-gray-600 mb-1">Trip Type</div>
-                <div className="text-[14px] font-semibold truncate">
+              <div className="flex-1 min-w-[60px] sm:min-w-[80px] flex flex-col">
+                <div className="text-[9px] sm:text-[11px] font-medium text-gray-600 mb-0.5 sm:mb-1">Trip Type</div>
+                <div className="text-[12px] sm:text-[14px] font-semibold truncate">
                   {tripType === 'oneway' ? 'One Way' : 'Round Trip'}
                 </div>
               </div>
@@ -516,13 +519,14 @@ export default function CommonSearchBarEnhanced({
               <div className="md:hidden w-full h-px bg-gray-300"></div>
 
               {/* From */}
-              <div className="flex-1 min-w-[80px] flex flex-col">
-                <div className="bg-[#F8F9FA] border rounded p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '52px' }}>
-                  <div className="text-[11px] font-medium text-gray-600">From</div>
+              <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
+                <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
+                  <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">From</div>
                   <LocationAutocomplete
                     value={from}
                     onChange={setFrom}
                     placeholder="From"
+                    className="text-xs sm:text-sm"
                   />
                 </div>
               </div>
@@ -532,17 +536,18 @@ export default function CommonSearchBarEnhanced({
                 onClick={handleSwapLocations}
                 aria-label="Swap origin and destination"
               >
-                <ArrowRightLeft className="w-3 h-3 text-black" />
+                <ArrowRightLeft className="w-3 h-3 sm:w-4 sm:h-4 text-black" />
               </div>
 
               {/* To */}
-              <div className="flex-1 min-w-[80px] flex flex-col">
-                <div className="bg-[#F8F9FA] border rounded p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '52px' }}>
-                  <div className="text-[11px] font-medium text-gray-600">To</div>
+              <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
+                <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
+                  <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">To</div>
                   <LocationAutocomplete
                     value={to}
                     onChange={setTo}
                     placeholder="To"
+                    className="text-xs sm:text-sm"
                   />
                 </div>
               </div>
@@ -553,41 +558,41 @@ export default function CommonSearchBarEnhanced({
               {/* Departure/Return Dates */}
               {tripType === 'return' ? (
                 <>
-                  <div className="flex-1 min-w-[80px] flex flex-col">
-                    <div className="bg-[#F8F9FA] border rounded p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '52px' }}>
-                      <div className="text-[11px] font-medium text-gray-600">Depart</div>
+                  <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
+                    <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
+                      <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Depart</div>
                       <input
                         type="date"
                         value={departureDate}
                         onChange={(e) => setDepartureDate(e.target.value)}
                         min={today}
-                        className="text-xs border rounded px-2 py-1 w-full"
+                        className="text-[10px] sm:text-xs border rounded px-1.5 sm:px-2 py-1 w-full"
                       />
                     </div>
                   </div>
-                  <div className="flex-1 min-w-[80px] flex flex-col">
-                    <div className="bg-[#F8F9FA] border rounded p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '52px' }}>
-                      <div className="text-[11px] font-medium text-gray-600">Return</div>
+                  <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
+                    <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
+                      <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Return</div>
                       <input
                         type="date"
                         value={returnDate}
                         onChange={(e) => setReturnDate(e.target.value)}
                         min={departureDate}
-                        className="text-xs border rounded px-2 py-1 w-full"
+                        className="text-[10px] sm:text-xs border rounded px-1.5 sm:px-2 py-1 w-full"
                       />
                     </div>
                   </div>
                 </>
               ) : (
-                <div className="flex-1 min-w-[80px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '52px' }}>
-                    <div className="text-[11px] font-medium text-gray-600">Depart</div>
+                <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
+                  <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
+                    <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Depart</div>
                     <input
                       type="date"
                       value={departureDate}
                       onChange={(e) => setDepartureDate(e.target.value)}
                       min={today}
-                      className="text-xs border rounded px-2 py-1 w-full"
+                      className="text-[10px] sm:text-xs border rounded px-1.5 sm:px-2 py-1 w-full"
                     />
                   </div>
                 </div>
@@ -597,50 +602,50 @@ export default function CommonSearchBarEnhanced({
               <div className="md:hidden w-full h-px bg-gray-300"></div>
 
               {/* Passenger & Class */}
-              <div className="flex-1 min-w-[100px] relative flex flex-col" ref={travelerRef}>
-                <div className="bg-[#F8F9FA] border rounded p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '52px' }}>
-                  <div className="text-[11px] font-medium text-gray-600">Passenger & Class</div>
+              <div className="flex-1 min-w-[90px] sm:min-w-[100px] relative flex flex-col" ref={travelerRef}>
+                <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
+                  <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Passenger & Class</div>
                   <div
-                    className="text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600"
+                    className="text-[11px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600"
                     onClick={() => handleFieldEdit('passenger')}
                   >
                     {`${paxInfo.ADULT} Adult${paxInfo.ADULT > 1 ? 's' : ''}${paxInfo.CHILD > 0 ? `, ${paxInfo.CHILD} Child${paxInfo.CHILD > 1 ? 'ren' : ''}` : ''}${paxInfo.INFANT > 0 ? `, ${paxInfo.INFANT} Infant${paxInfo.INFANT > 1 ? 's' : ''}` : ''}, ${cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ')}`}
                   </div>
 
                   {showTravelerDropdown && editingField === 'passenger' && (
-                    <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-4 z-50 w-72">
-                      <div className="space-y-4">
+                    <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72">
+                      <div className="space-y-3 sm:space-y-4">
                         {['ADULT', 'CHILD', 'INFANT'].map((type) => (
                           <div key={type} className="flex justify-between items-center">
                             <div>
-                              <div className="font-medium text-sm">{type}</div>
-                              <div className="text-xs text-gray-500">
+                              <div className="font-medium text-xs sm:text-sm">{type}</div>
+                              <div className="text-[10px] sm:text-xs text-gray-500">
                                 {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
                               </div>
                             </div>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2 sm:gap-3">
                               <button
                                 onClick={() => setPaxInfo(prev => ({ ...prev, [type]: Math.max(0, prev[type as keyof typeof prev] - 1) }))}
-                                className="w-7 h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                               >
-                                <Minus className="w-3 h-3" />
+                                <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                               </button>
-                              <span className="w-6 text-center text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
+                              <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
                               <button
                                 onClick={() => setPaxInfo(prev => ({ ...prev, [type]: prev[type as keyof typeof prev] + 1 }))}
-                                className="w-7 h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                               >
-                                <Plus className="w-3 h-3" />
+                                <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                               </button>
                             </div>
                           </div>
                         ))}
                       </div>
-                      <div className="mt-4 pt-3 border-t">
+                      <div className="mt-3 sm:mt-4 pt-3 border-t">
                         <select
                           value={cabinClass}
                           onChange={(e) => setCabinClass(e.target.value)}
-                          className="w-full border rounded px-2 py-1 text-sm"
+                          className="w-full border rounded px-2 py-1 text-xs sm:text-sm"
                         >
                           <option value="ECONOMY">Economy</option>
                           <option value="PREMIUM_ECONOMY">Premium Economy</option>
@@ -651,7 +656,7 @@ export default function CommonSearchBarEnhanced({
                       <div className="mt-3 pt-3 border-t flex justify-end">
                         <button
                           onClick={() => setEditingField(null)}
-                          className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
+                          className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700"
                         >
                           Apply
                         </button>
@@ -664,13 +669,14 @@ export default function CommonSearchBarEnhanced({
               {/* Search Button */}
               <Button
                 onClick={handleSearch}
-                className="flex-shrink-0 text-[#1A1A1A] font-medium text-[13px] px-4 py-2 rounded-lg transition-opacity h-[52px] flex items-center hover:opacity-80"
+                className="flex-shrink-0 text-[#1A1A1A] font-medium text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg transition-opacity h-[44px] sm:h-[52px] flex items-center hover:opacity-80"
                 style={{
                   background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)'
                 }}
                 aria-label="Search Results"
               >
-                Search Flights
+                <span className="hidden xs:inline">Search Flights</span>
+                <span className="xs:hidden">Search</span>
               </Button>
             </div>
           </div>

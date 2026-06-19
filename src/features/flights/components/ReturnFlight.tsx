@@ -1,4 +1,4 @@
-// ReturnFlight.tsx - Updated with independent scrolling for flight lists
+// ReturnFlight.tsx - Updated with full-width search bar, sidebar, and flight list
 
 import { parseLocation } from '../utils/utils';
 import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
@@ -558,13 +558,14 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header - Keep centered */}
+      {/* Header - Search Bar - Full Width */}
       <div className="sticky top-0 z-30 bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold mt-22 text-gray-900"></h1>
           </div>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 pb-2">
+          {/* Search Bar - Full Width */}
+          <div className="w-full mt-4 pb-2">
             <CommonSearchBar
               onSearch={handleSearch}
               isLoading={isFetching}
@@ -598,40 +599,41 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 })(),
               }}
             />
-            {/* Breadcrumbs under search box */}
-            <div className="mt-3">
-              <Breadcrumb>
-                <BreadcrumbList>
-                  <BreadcrumbItem>
-                    <BreadcrumbLink href="/">
-                      <Home className="h-4 w-4" />
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator>
-                    <ChevronRight className="h-4 w-4" />
-                  </BreadcrumbSeparator>
-                  <BreadcrumbItem>
-                    <BreadcrumbPage className="flex items-center gap-1">
-                      <Plane className="h-4 w-4" />
-                      Return Flight
-                    </BreadcrumbPage>
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Main Content - Sidebar 30% | Flight Cards 70% */}
+      {/* Breadcrumbs - Left aligned, below the search bar */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">
+                <Home className="h-4 w-4" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <ChevronRight className="h-4 w-4" />
+            </BreadcrumbSeparator>
+            <BreadcrumbItem>
+              <BreadcrumbPage className="flex items-center gap-1">
+                <Plane className="h-4 w-4" />
+                Return Flight
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* Main Content - Full Width */}
       <div
         ref={mainContentRef}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"
+        className="w-full px-4 sm:px-6 lg:px-8 py-4"
       >
         <div className="flex flex-col lg:flex-row gap-6">
 
-          {/* Sidebar - 30% width - Fixed height and scrollable */}
-          <div className="w-full lg:w-[30%] flex-shrink-0">
+          {/* Sidebar - Responsive width */}
+          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
             <div className="lg:sticky lg:top-24 h-[calc(100vh-140px)] overflow-y-auto scrollbar-hide">
               <FlightFilterSidebar
                 searchQuery={lastSearchPayload}
@@ -644,8 +646,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Flight Cards - 70% width - Same height as sidebar */}
-          <div className="w-full lg:w-[70%] min-w-0">
+          {/* Flight Cards - Takes remaining width */}
+          <div className="flex-1 min-w-0">
             {isFilterApplied && (
               <div className="mb-3 p-2 bg-blue-50 border border-blue-200 rounded-lg flex-shrink-0">
                 <p className="text-xs text-blue-700">
