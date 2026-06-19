@@ -39,7 +39,6 @@ import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { config } from '@/config/env.config';
 import { SimilarHotels } from '@/features/hotels/components/SimilarHotels';
 import { precheckBooking } from '../../features/hotels/services/hotelBookingService';
 import { precheckTJ } from '../../features/hotels/services/tripjackBookingService';
@@ -505,14 +504,14 @@ const RoomCard: React.FC<RoomCardProps> = ({
         (cancellationPolicies.some(p => p.isRefundable) ? 'Refundable' : 'Non Refundable') :
         'Non Refundable');
     const isRefundable = cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non');
-    const formattedCancelStr = isRefundable 
-      ? `✓ ${cancelStr}` 
+    const formattedCancelStr = isRefundable
+      ? `✓ ${cancelStr}`
       : `X ${cancelStr.includes('Non') ? cancelStr : 'Non Refundable'}`;
 
     // Amenities
     const mealStr = features.find(f => f.includes('Room Only') || f.includes('Breakfast') || f.includes('Board') || f.includes('Inclusive') || f.includes('Meal')) || mealBasis || 'Room Only';
     const otherFeatures = features.filter(f => f !== mealStr && !f.toLowerCase().includes('cancellation') && !f.toLowerCase().includes('refundable') && !f.includes('left!'));
-    
+
     const cleanAmenities = React.useMemo(() => {
       const list = [...otherFeatures];
       if (list.length === 0) {
@@ -523,7 +522,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
     }, [otherFeatures, amenities]);
 
     return (
-      <div 
+      <div
         className={`w-full rounded-[20px] pt-[10px] pr-[20px] pb-[10px] pl-[20px] bg-[#E9EBF8B2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col justify-between shrink-0 font-sans transition-all select-none border-0 outline-none ring-0 h-full ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
       >
         <div className="flex flex-col justify-between h-full w-full">
@@ -2042,10 +2041,10 @@ const HotelDetailPage: React.FC = () => {
       </div>
 
       {/* Search Header */}
-      <div className={`bg-gray-50/50 py-6 sticky top-0 z-[60] shadow-sm border-b border-gray-200/50 backdrop-blur-md px-4 ${!isMobileSearchOpen ? 'hidden md:block' : 'block'}`}>
+      <div className={`bg-white/90 backdrop-blur-md py-4 sticky top-0 z-[60] shadow-md border-b border-gray-200 px-4 ${!isMobileSearchOpen ? 'hidden md:block' : 'block'}`}>
         <div
-          className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 bg-white border-[0.67px] border-slate-300 rounded-[10px] p-[12px]"
-          style={{ minHeight: '98px' }}
+          className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-stretch justify-between gap-3 md:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
+          style={{ minHeight: '76px' }}
         >
           {isMobileSearchOpen && (
             <div className="w-full flex justify-between items-center mb-2 md:hidden">
@@ -2054,89 +2053,94 @@ const HotelDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* Inside Box holding single input fields */}
-          <div className="flex flex-col md:flex-row gap-4 md:gap-[16px] items-center flex-1 md:h-[46.52px]">
+          {/* Fields row */}
+          <div className="flex flex-col md:flex-row gap-2 md:gap-2 items-stretch w-full md:flex-1">
 
             {/* Destination */}
-            <div className="relative w-full md:w-[194.2px] h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
-              <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>LOCATION</span>
-              <div className="flex items-center h-[22px] relative w-full">
-                <FaMapMarkerAlt className="text-gray-400 absolute left-1 z-10 shrink-0 w-3.5 h-3.5" />
-                {config.dashboardSearchEnabled ? (
-                  <HotelAutocomplete
-                    value={searchParams?.location || ''}
-                    onChange={handleAutocompleteChange}
-                    placeholder="Select Location"
-                    className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 pl-6 pr-0 py-0 placeholder-gray-400 truncate"
-                    style={{ fontFamily: 'Poppins, sans-serif' }}
-                  />
-                ) : (
-                  <DestinationAutocomplete
-                    value={searchParams?.location || ''}
-                    onChange={handleAutocompleteChange}
-                    placeholder="Select Location"
-                    className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 pl-6 pr-0 py-0 placeholder-gray-400 truncate"
-                    style={{ fontFamily: 'Poppins, sans-serif' }}
-                  />
-                )}
+            <div className="group relative flex-[1.5] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <FaMapMarkerAlt className="text-[#272E7C] w-2.5 h-2.5 shrink-0" />
+                <span className="text-[#272E7C] font-semibold text-[10px] tracking-widest uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>Location</span>
               </div>
-            </div>
-
-            {/* Check In */}
-            <div className="relative w-full md:w-[194.2px] h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
-              <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>CHECK IN</span>
-              <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
-                <span className="text-[12.6px] text-[#1e1e6e] shrink-0">📅</span>
-                <input
-                  type="date"
-                  value={searchParams?.checkIn || ''}
-                  min={new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setSearchParams((prev: any) => prev ? { ...prev, checkIn: e.target.value } : null)}
-                  className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 p-0 cursor-pointer [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
+              <div className="flex items-center h-[24px] relative w-full">
+                <DestinationAutocomplete
+                  value={searchParams?.location || ''}
+                  onChange={handleAutocompleteChange}
+                  placeholder="Where are you going?"
+                  className="w-full h-full bg-transparent !border-0 text-[14px] font-semibold text-gray-900 focus:outline-none focus:!ring-0 p-0 placeholder-gray-400 truncate"
                   style={{ fontFamily: 'Poppins, sans-serif' }}
                 />
               </div>
             </div>
 
-            {/* Check Out */}
-            <div className="relative w-full md:w-[194.2px] h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
-              <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>CHECK OUT</span>
-              <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
-                <span className="text-[12.6px] text-[#1e1e6e] shrink-0">📅</span>
-                <input
-                  type="date"
-                  value={searchParams?.checkOut || ''}
-                  min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setSearchParams((prev: any) => prev ? { ...prev, checkOut: e.target.value } : null)}
-                  className="w-full h-full bg-transparent !border-0 text-[14.98px] font-semibold text-black focus:outline-none focus:!ring-0 p-0 cursor-pointer [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
-                  style={{ fontFamily: 'Poppins, sans-serif' }}
-                />
+            {/* Check In — full-cover invisible input */}
+            <div className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible">
+              <input
+                type="date"
+                value={searchParams?.checkIn || ''}
+                min={new Date().toISOString().split('T')[0]}
+                onChange={(e) => setSearchParams((prev: any) => prev ? { ...prev, checkIn: e.target.value } : null)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                style={{ colorScheme: 'light' }}
+              />
+              <div className="flex items-center gap-1.5 pointer-events-none">
+                <svg className="text-[#272E7C] w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span className="text-[#272E7C] font-semibold text-[10px] tracking-widest uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>Check In</span>
               </div>
+              <span className="text-[14px] font-semibold text-gray-900 pointer-events-none mt-0.5" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                {searchParams?.checkIn
+                  ? new Date(searchParams.checkIn + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                  : <span className="text-gray-400 font-normal">Pick a date</span>
+                }
+              </span>
+            </div>
+
+            {/* Check Out — full-cover invisible input */}
+            <div className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible">
+              <input
+                type="date"
+                value={searchParams?.checkOut || ''}
+                min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
+                onChange={(e) => setSearchParams((prev: any) => prev ? { ...prev, checkOut: e.target.value } : null)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                style={{ colorScheme: 'light' }}
+              />
+              <div className="flex items-center gap-1.5 pointer-events-none">
+                <svg className="text-[#272E7C] w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span className="text-[#272E7C] font-semibold text-[10px] tracking-widest uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>Check Out</span>
+              </div>
+              <span className="text-[14px] font-semibold text-gray-900 pointer-events-none mt-0.5" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                {searchParams?.checkOut
+                  ? new Date(searchParams.checkOut + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                  : <span className="text-gray-400 font-normal">Pick a date</span>
+                }
+              </span>
             </div>
 
             {/* Rooms & Guests */}
-            <div className="relative w-full md:w-[194.2px] h-[46.52px] bg-[#F8F9FA] border-[0.79px] border-[#272E7C]/10 rounded-[4px] px-[8px] py-[4.73px] flex flex-col justify-between cursor-pointer">
-              <span className="text-[#3B3F47] font-medium text-[11.83px] leading-[15.77px] font-sans" style={{ fontFamily: 'Inter, sans-serif' }}>NO OF GUESTS</span>
-              <div className="flex items-center gap-1 h-[22px] relative w-full overflow-hidden">
-                <span className="text-[12.6px] text-[#1e1e6e] shrink-0">👥</span>
-                <RoomGuestSelector
-                  rooms={searchParams?.rooms || []}
-                  onChange={(rooms) => setSearchParams((prev: any) => prev ? { ...prev, rooms } : null)}
-                  className="!border-none !bg-transparent text-[14.98px] font-semibold !text-black focus:!ring-0 p-0 w-full h-[22px]"
-                  style={{ fontFamily: 'Poppins, sans-serif' }}
-                />
+            <div className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 overflow-visible">
+              <div className="flex items-center gap-1.5 pointer-events-none">
+                <svg className="text-[#272E7C] w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <span className="text-[#272E7C] font-semibold text-[10px] tracking-widest uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>Guests</span>
               </div>
+              <RoomGuestSelector
+                rooms={searchParams?.rooms || []}
+                onChange={(rooms) => setSearchParams((prev: any) => prev ? { ...prev, rooms } : null)}
+                className="!border-none !bg-transparent text-[14px] font-semibold !text-gray-900 focus:!ring-0 p-0 w-full text-left mt-0.5"
+                style={{ fontFamily: 'Poppins, sans-serif' }}
+              />
             </div>
 
           </div>
 
           {/* Search Button */}
-          <div className="w-full md:w-[109px] md:h-[45px] flex-shrink-0 mt-2 md:mt-0">
+          <div className="w-full md:w-[120px] flex-shrink-0 flex items-stretch">
             <button
               onClick={handleSearchClick}
-              className="w-full h-full text-[#1A1F4D] rounded-[8px] font-bold text-sm transition-all duration-150 active:scale-95 flex items-center justify-center gap-[8.06px] p-[8.06px] shadow-sm uppercase"
-              style={{ background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)' }}
+              className="w-full h-full min-h-[52px] rounded-[10px] font-bold text-[13px] text-[#1A1F4D] transition-all duration-200 active:scale-95 hover:brightness-105 flex items-center justify-center gap-2 px-4 shadow-md uppercase tracking-wide"
+              style={{ background: 'linear-gradient(135deg, #F8A90D 0%, #EFC269 100%)' }}
             >
+              <FaSearch className="w-3.5 h-3.5" />
               Search
             </button>
           </div>
@@ -2833,10 +2837,10 @@ const HotelDetailPage: React.FC = () => {
                 <div className="flex items-center gap-0 border-b border-gray-100 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
                   {dynamicTabs.map((tab) => {
                     const tabMeta: Record<string, { icon: string; color: string }> = {
-                      'Restaurants':                                     { icon: '🍽️', color: '#EF4444' },
-                      'Monuments & Tourist Attractions':                  { icon: '🏛️', color: '#8B5CF6' },
-                      'Transportation (Airports / Metro / Transit)':      { icon: '🚆', color: '#3B82F6' },
-                      'Shopping Malls':                                  { icon: '🛍️', color: '#F59E0B' },
+                      'Restaurants': { icon: '🍽️', color: '#EF4444' },
+                      'Monuments & Tourist Attractions': { icon: '🏛️', color: '#8B5CF6' },
+                      'Transportation (Airports / Metro / Transit)': { icon: '🚆', color: '#3B82F6' },
+                      'Shopping Malls': { icon: '🛍️', color: '#F59E0B' },
                     };
                     const meta = tabMeta[tab] || { icon: '📍', color: '#6B7280' };
                     const isActive = activeAttractionTab === tab;
@@ -2862,10 +2866,10 @@ const HotelDetailPage: React.FC = () => {
                     <div className="divide-y divide-gray-50">
                       {getAttractionsForTab(activeAttractionTab).map((attr, idx) => {
                         const categoryMeta: Record<string, { icon: string; color: string; bg: string }> = {
-                          'Restaurants':                                     { icon: '🍽️', color: '#EF4444', bg: '#FEF2F2' },
-                          'Monuments & Tourist Attractions':                  { icon: '🏛️', color: '#8B5CF6', bg: '#F5F3FF' },
-                          'Transportation (Airports / Metro / Transit)':      { icon: '🚆', color: '#3B82F6', bg: '#EFF6FF' },
-                          'Shopping Malls':                                  { icon: '🛍️', color: '#F59E0B', bg: '#FFFBEB' },
+                          'Restaurants': { icon: '🍽️', color: '#EF4444', bg: '#FEF2F2' },
+                          'Monuments & Tourist Attractions': { icon: '🏛️', color: '#8B5CF6', bg: '#F5F3FF' },
+                          'Transportation (Airports / Metro / Transit)': { icon: '🚆', color: '#3B82F6', bg: '#EFF6FF' },
+                          'Shopping Malls': { icon: '🛍️', color: '#F59E0B', bg: '#FFFBEB' },
                         };
                         const meta = categoryMeta[attr.type] || { icon: '📍', color: '#6B7280', bg: '#F9FAFB' };
                         const isSelected = selectedAttraction === attr.name;

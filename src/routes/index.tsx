@@ -17,6 +17,7 @@ import WalletPage from '@/pages/Wallet';
 import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import CookiePolicy from '@/pages/Terms/CookiePolicy';
 import ScrollToTop from './ScrollToTop';
+import HotelLayout from '../components/layout/HotelLayout';
 
 
 // Loading component
@@ -136,10 +137,12 @@ export const AppRouter = () => {
               </Route>
 
               {/* Public Pages */}
-              <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
-              <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
-              <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
-              <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+              <Route element={<HotelLayout />}>
+                <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
+                <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+                <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+                <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+              </Route>
               <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
               <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
               <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />

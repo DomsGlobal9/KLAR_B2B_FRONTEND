@@ -1,9 +1,586 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, Minus, X, ArrowRightLeft } from 'lucide-react';
+import { Plus, Minus, X, ArrowRightLeft, MapPin, Calendar, Users } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
 import { Button } from "../../../../../@/components/ui/button";
 
+/**
+ * 1. TRIP TYPE FIELD
+ */
+interface TripTypeFieldProps {
+  tripType: 'oneway' | 'return' | 'multicity';
+  className?: string;
+}
+
+export const TripTypeField = ({ tripType, className = '' }: TripTypeFieldProps) => {
+  const getTripTypeLabel = () => {
+    switch (tripType) {
+      case 'oneway': return 'One Way';
+      case 'return': return 'Round Trip';
+      case 'multicity': return 'Multi City';
+      default: return 'One Way';
+    }
+  };
+
+  return (
+    <div className={`flex-shrink-0 flex flex-col ${className}`} style={{ width: '8%', minWidth: '70px' }}>
+      <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 mb-0.5 sm:mb-1 uppercase leading-[14px] sm:leading-[15.77px]">Trip Type</div>
+      <div className="text-[13px] sm:text-[14px] font-semibold truncate leading-[19px] sm:leading-[22.08px]">{getTripTypeLabel()}</div>
+    </div>
+  );
+};
+
+/**
+ * 2. FROM FIELD
+ */
+interface FromFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  placeholder?: string;
+}
+
+export const FromField = ({ value, onChange, className = '', placeholder = 'From' }: FromFieldProps) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const getCityName = (location: string) => {
+    if (!location) return 'Select city';
+    return location.replace(/\([^)]*\)/g, '').trim();
+  };
+
+  const handleClick = () => {
+    setIsEditing(true);
+  };
+
+  const handleBlur = () => {
+    setIsEditing(false);
+  };
+
+  return (
+    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+      <div
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        style={{ borderWidth: '0.79px', height: '44px' }}
+        onClick={handleClick}
+      >
+        {isEditing ? (
+          // EDIT MODE: Show only input, no label
+          <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
+            <LocationAutocomplete
+              value={value}
+              onChange={(val) => {
+                onChange(val);
+              }}
+              placeholder={placeholder}
+              className="w-full h-full text-[13px] sm:text-[14px] font-semibold bg-transparent border-0 outline-none p-0"
+              onBlur={handleBlur}
+              autoFocus
+            />
+          </div>
+        ) : (
+          // DISPLAY MODE: Show label + value
+          <div className="flex flex-col w-full">
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">From</div>
+            <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+              <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+              <span>{getCityName(value)}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 3. SWAP ARROW BUTTON
+ */
+interface SwapArrowProps {
+  onSwap: () => void;
+  className?: string;
+}
+
+export const SwapArrow = ({ onSwap, className = '' }: SwapArrowProps) => {
+  return (
+    <div
+      className={`flex-shrink-0 p-1 rounded-full cursor-pointer transition-colors hover:bg-gray-100 flex items-center justify-center ${className}`}
+      style={{ width: '4%', minWidth: '28px' }}
+      onClick={onSwap}
+      aria-label="Swap origin and destination"
+    >
+      <ArrowRightLeft className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 text-black" />
+    </div>
+  );
+};
+
+/**
+ * 4. TO FIELD
+ */
+interface ToFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  placeholder?: string;
+}
+
+export const ToField = ({ value, onChange, className = '', placeholder = 'To' }: ToFieldProps) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const getCityName = (location: string) => {
+    if (!location) return 'Select city';
+    return location.replace(/\([^)]*\)/g, '').trim();
+  };
+
+  const handleClick = () => {
+    setIsEditing(true);
+  };
+
+  const handleBlur = () => {
+    setIsEditing(false);
+  };
+
+  return (
+    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+      <div
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        style={{ borderWidth: '0.79px', height: '44px' }}
+        onClick={handleClick}
+      >
+        {isEditing ? (
+          // EDIT MODE: Show only input, no label
+          <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
+            <LocationAutocomplete
+              value={value}
+              onChange={(val) => {
+                onChange(val);
+              }}
+              placeholder={placeholder}
+              className="w-full h-full text-[13px] sm:text-[14px] font-semibold bg-transparent border-0 outline-none p-0"
+              onBlur={handleBlur}
+              autoFocus
+            />
+          </div>
+        ) : (
+          // DISPLAY MODE: Show label + value
+          <div className="flex flex-col w-full">
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">To</div>
+            <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+              <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+              <span>{getCityName(value)}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+
+/**
+ * 5. DEPARTURE DATE FIELD
+ */
+interface DepartureDateFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  minDate?: string;
+  className?: string;
+}
+
+export const DepartureDateField = ({
+  value,
+  onChange,
+  minDate,
+  className = ''
+}: DepartureDateFieldProps) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const today = new Date().toISOString().split('T')[0];
+  const min = minDate || today;
+
+  const formatDisplayDate = (dateStr: string) => {
+    if (!dateStr) return 'Select date';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const handleClick = () => {
+    setIsEditing(true);
+    // Open the date picker automatically when editing starts
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.showPicker?.();
+      }
+    }, 50);
+  };
+
+  const handleBlur = () => {
+    setIsEditing(false);
+  };
+
+  return (
+    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+      <div
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        style={{ borderWidth: '0.79px', height: '44px' }}
+        onClick={handleClick}
+      >
+        {isEditing ? (
+          // EDIT MODE: Show only input, no label
+          <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
+            <input
+              ref={inputRef}
+              type="date"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              min={min}
+              className="w-full h-full text-[13px] sm:text-[14px] font-semibold bg-transparent border-0 outline-none p-0 leading-[19px] sm:leading-[22.08px]"
+              onBlur={handleBlur}
+              autoFocus
+            />
+          </div>
+        ) : (
+          // DISPLAY MODE: Show label + value
+          <div className="flex flex-col w-full">
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
+            <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+              <span>{formatDisplayDate(value)}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 6. RETURN DATE FIELD 
+ */
+interface ReturnDateFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  minDate?: string;
+  className?: string;
+}
+
+export const ReturnDateField = ({
+  value,
+  onChange,
+  minDate,
+  className = ''
+}: ReturnDateFieldProps) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const formatDisplayDate = (dateStr: string) => {
+    if (!dateStr) return 'Select date';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const handleClick = () => {
+    setIsEditing(true);
+    // Open the date picker automatically when editing starts
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.showPicker?.();
+      }
+    }, 50);
+  };
+
+  const handleBlur = () => {
+    setIsEditing(false);
+  };
+
+  return (
+    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+      <div
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        style={{ borderWidth: '0.79px', height: '44px' }}
+        onClick={handleClick}
+      >
+        {isEditing ? (
+          // EDIT MODE: Show only input, no label
+          <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
+            <input
+              ref={inputRef}
+              type="date"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              min={minDate}
+              className="w-full h-full text-[13px] sm:text-[14px] font-semibold bg-transparent border-0 outline-none p-0 leading-[19px] sm:leading-[22.08px]"
+              onBlur={handleBlur}
+              autoFocus
+            />
+          </div>
+        ) : (
+          // DISPLAY MODE: Show label + value
+          <div className="flex flex-col w-full">
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Return</div>
+            <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+              <span>{formatDisplayDate(value)}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 7. PASSENGER & CLASS FIELD
+ */
+interface PassengerClassFieldProps {
+  paxInfo: {
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
+  };
+  cabinClass: string;
+  onPaxChange: (paxInfo: any) => void;
+  onCabinChange: (cabinClass: string) => void;
+  className?: string;
+  showDropdown?: boolean;
+  onDropdownToggle?: (show: boolean) => void;
+  editingField?: string | null;
+  onFieldEdit?: (fieldName: string) => void;
+  onApply?: () => void;
+}
+
+export const PassengerClassField = ({
+  paxInfo,
+  cabinClass,
+  onPaxChange,
+  onCabinChange,
+  className = '',
+  showDropdown = false,
+  onDropdownToggle,
+  editingField = null,
+  onFieldEdit,
+  onApply,
+}: PassengerClassFieldProps) => {
+  const travelerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (travelerRef.current && !travelerRef.current.contains(event.target as Node)) {
+        if (onDropdownToggle) onDropdownToggle(false);
+        if (onFieldEdit) onFieldEdit('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [onDropdownToggle, onFieldEdit]);
+
+  const handleFieldClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const isCurrentlyOpen = showDropdown && editingField === 'passenger';
+
+    if (isCurrentlyOpen) {
+      // If already open, close it
+      if (onDropdownToggle) onDropdownToggle(false);
+      if (onFieldEdit) onFieldEdit('');
+    } else {
+      // If closed, open it
+      if (onFieldEdit) onFieldEdit('passenger');
+      if (onDropdownToggle) onDropdownToggle(true);
+    }
+  };
+
+  const handleApply = () => {
+    if (onApply) onApply();
+    if (onDropdownToggle) onDropdownToggle(false);
+  };
+
+  const formatPaxDisplay = () => {
+    let display = `${paxInfo.ADULT} Adult${paxInfo.ADULT > 1 ? 's' : ''}`;
+    if (paxInfo.CHILD > 0) {
+      display += `, ${paxInfo.CHILD} Child${paxInfo.CHILD > 1 ? 'ren' : ''}`;
+    }
+    if (paxInfo.INFANT > 0) {
+      display += `, ${paxInfo.INFANT} Infant${paxInfo.INFANT > 1 ? 's' : ''}`;
+    }
+    const formattedCabin = cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ');
+    return `${display}, ${formattedCabin}`;
+  };
+
+  return (
+    <div className={`flex-1 relative flex flex-col ${className}`} style={{ minWidth: '80px' }} ref={travelerRef}>
+      <div
+        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
+        style={{ borderWidth: '0.79px', height: '44px' }}
+        onClick={handleFieldClick}
+      >
+        <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Passenger & Class</div>
+        <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
+          <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+          <span>{formatPaxDisplay()}</span>
+        </div>
+
+        {showDropdown && editingField === 'passenger' && (
+          <div
+            className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-3 sm:space-y-4">
+              {['ADULT', 'CHILD', 'INFANT'].map((type) => (
+                <div key={type} className="flex justify-between items-center">
+                  <div>
+                    <div className="font-medium text-xs sm:text-sm">{type}</div>
+                    <div className="text-[10px] sm:text-xs text-gray-500">
+                      {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newPax = { ...paxInfo, [type]: Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1) };
+                        onPaxChange(newPax);
+                      }}
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                    >
+                      <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    </button>
+                    <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newPax = { ...paxInfo, [type]: paxInfo[type as keyof typeof paxInfo] + 1 };
+                        onPaxChange(newPax);
+                      }}
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
+                    >
+                      <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 sm:mt-4 pt-3 border-t">
+              <select
+                value={cabinClass}
+                onChange={(e) => onCabinChange(e.target.value)}
+                className="w-full border rounded px-2 py-1 text-xs sm:text-sm"
+              >
+                <option value="ECONOMY">Economy</option>
+                <option value="PREMIUM_ECONOMY">Premium Economy</option>
+                <option value="BUSINESS">Business</option>
+                <option value="FIRST">First Class</option>
+              </select>
+            </div>
+            <div className="mt-3 pt-3 border-t flex justify-end">
+              <button
+                type="button"
+                onClick={handleApply}
+                className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 8. SEARCH BUTTON
+ */
+interface SearchButtonProps {
+  onClick: () => void;
+  isLoading?: boolean;
+  className?: string;
+  buttonText?: string;
+  mobileText?: string;
+}
+
+export const SearchButton = ({
+  onClick,
+  isLoading = false,
+  className = '',
+  buttonText = 'Search Flights',
+  mobileText = 'Search Flights',
+}: SearchButtonProps) => {
+  return (
+    <Button
+      onClick={onClick}
+      disabled={isLoading}
+      className={`flex-shrink-0 text-[#1A1A1A] font-bold text-[14px] sm:text-[16px] px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg transition-opacity flex items-center hover:opacity-80 ${className}`}
+      style={{
+        background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)',
+        minWidth: '120px',
+        width: 'auto',
+        height: '44px'
+      }}
+      aria-label="Search Results"
+    >
+      {isLoading ? (
+        <span className="flex items-center gap-2">
+          <span className="inline-block w-3 h-3 border-2 border-gray-700 border-t-transparent rounded-full animate-spin"></span>
+          <span className="hidden xs:inline font-bold">Searching...</span>
+        </span>
+      ) : (
+        <>
+          <span className="hidden xs:inline font-bold">{buttonText}</span>
+          <span className="xs:hidden font-bold">{mobileText}</span>
+        </>
+      )}
+    </Button>
+  );
+};
+
+/**
+ * 9. ADD BUTTON FOR MULTI-CITY
+ */
+interface AddSegmentButtonProps {
+  onClick: () => void;
+  className?: string;
+}
+
+export const AddSegmentButton = ({ onClick, className = '' }: AddSegmentButtonProps) => {
+  return (
+    <button
+      onClick={onClick}
+      className={`text-blue-600 hover:text-blue-800 text-[11px] sm:text-sm font-medium flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded hover:bg-blue-50 transition-colors whitespace-nowrap flex-shrink-0 ${className}`}
+      aria-label="Add another city"
+    >
+      <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
+      <span className="hidden sm:inline">Add another city</span>
+      <span className="sm:hidden">Add</span>
+    </button>
+  );
+};
+
+/**
+ * 10. REMOVE SEGMENT BUTTON
+ */
+interface RemoveSegmentButtonProps {
+  onClick: () => void;
+  className?: string;
+}
+
+export const RemoveSegmentButton = ({ onClick, className = '' }: RemoveSegmentButtonProps) => {
+  return (
+    <button
+      onClick={onClick}
+      className={`p-1 sm:p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors flex-shrink-0 ${className}`}
+      aria-label="Remove segment"
+    >
+      <X className="w-3 h-3 sm:w-4 sm:h-4" />
+    </button>
+  );
+};
+
+/**
+ *  MAIN COMPONENT
+ */
 export default function CommonSearchBarEnhanced({
   onSearch,
   isLoading = false,
@@ -14,9 +591,9 @@ export default function CommonSearchBarEnhanced({
     initialParams?.tripType || 'oneway',
   );
 
-  const [from, setFrom] = useState(initialParams?.from || 'Mumbai (Bombay), India');
-  const [to, setTo] = useState(initialParams?.to || 'IXC – Chandigarh, India');
-  const [departureDate, setDepartureDate] = useState(initialParams?.departureDate || '2025-12-05');
+  const [from, setFrom] = useState(initialParams?.from || '');
+  const [to, setTo] = useState(initialParams?.to || '');
+  const [departureDate, setDepartureDate] = useState(initialParams?.departureDate || '');
   const [returnDate, setReturnDate] = useState(initialParams?.returnDate || '');
 
   const [segments, setSegments] = useState<Segment[]>(
@@ -36,9 +613,7 @@ export default function CommonSearchBarEnhanced({
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editingSegmentIndex, setEditingSegmentIndex] = useState<number | null>(null);
   const [editingSegmentField, setEditingSegmentField] = useState<string | null>(null);
-
   const [showTravelerDropdown, setShowTravelerDropdown] = useState(false);
-  const travelerRef = useRef<HTMLDivElement>(null);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -46,16 +621,6 @@ export default function CommonSearchBarEnhanced({
     if (!location) return 'Not selected';
     return location.replace(/\([^)]*\)/g, '').trim();
   };
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (travelerRef.current && !travelerRef.current.contains(event.target as Node)) {
-        setShowTravelerDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   useEffect(() => {
     if (initialParams?.tripType === 'multicity' && initialParams?.segments) {
@@ -211,477 +776,209 @@ export default function CommonSearchBarEnhanced({
     setEditingField(editingField === fieldName ? null : fieldName);
   };
 
-  // Multi-city rendering with responsive design
-  const renderMultiCity = () => {
+  // Render a single segment row for multi-city
+  const renderSegmentRow = (segment: Segment, index: number, isFirst: boolean, isLast: boolean) => {
+    const showAddButton = isLast && segments.length < 5;
+    const showRemoveButton = !isFirst;
+
     return (
-      <div className="space-y-2">
-        {/* Main Box - First Row with Trip Type and Passenger Info */}
-        <div className="bg-white px-2 sm:px-3 py-2 rounded-lg border-2 border-black">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2">
-            {/* Trip Type */}
-            <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-              <div className="text-[8px] sm:text-[10px] font-medium text-gray-600 mb-0.5">Trip Type</div>
-              <div className="text-[11px] sm:text-[13px] font-semibold truncate">Multi City</div>
-            </div>
+      <div key={index} className="bg-white px-2 sm:px-3 py-2 rounded-lg border-2 border-black w-full">
+        <div className="flex items-center gap-2 w-full">
+          {/* Trip Type - Only show on first row */}
+          {isFirst ? (
+            <TripTypeField tripType="multicity" className="w-[8%] min-w-[70px]" />
+          ) : (
+            <div className="w-[8%] min-w-[70px] flex-shrink-0"></div>
+          )}
 
-            <div className="hidden lg:block h-8 w-px bg-gray-300 flex-shrink-0"></div>
-            <div className="lg:hidden w-full h-px bg-gray-300"></div>
-
-            {/* First Segment - From, To, Depart */}
-            {segments.length > 0 && (
-              <>
-                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">From</div>
-                    {editingSegmentIndex === 0 && editingSegmentField === 'from' ? (
-                      <LocationAutocomplete
-                        value={segments[0]?.from || ''}
-                        onChange={(val) => updateSegment(0, 'from', val)}
-                        placeholder="From"
-                        className="w-full text-xs sm:text-sm"
-                        onBlur={handleSegmentFieldBlur}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                        onClick={() => handleSegmentFieldClick(0, 'from')}
-                      >
-                        {getCityName(segments[0]?.from || '')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">To</div>
-                    {editingSegmentIndex === 0 && editingSegmentField === 'to' ? (
-                      <LocationAutocomplete
-                        value={segments[0]?.to || ''}
-                        onChange={(val) => updateSegment(0, 'to', val)}
-                        placeholder="To"
-                        className="w-full text-xs sm:text-sm"
-                        onBlur={handleSegmentFieldBlur}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                        onClick={() => handleSegmentFieldClick(0, 'to')}
-                      >
-                        {getCityName(segments[0]?.to || '')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">Depart</div>
-                    {editingSegmentIndex === 0 && editingSegmentField === 'date' ? (
-                      <input
-                        type="date"
-                        value={segments[0]?.date || ''}
-                        onChange={(e) => updateSegment(0, 'date', e.target.value)}
-                        min={today}
-                        className="text-[10px] sm:text-xs border rounded px-1 sm:px-1.5 py-0.5 w-full"
-                        onBlur={handleSegmentFieldBlur}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                        onClick={() => handleSegmentFieldClick(0, 'date')}
-                      >
-                        {formatDisplayDate(segments[0]?.date || '') || 'Select date'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="hidden lg:block h-8 w-px bg-gray-300 flex-shrink-0"></div>
-            <div className="lg:hidden w-full h-px bg-gray-300"></div>
-
-            {/* Passenger & Class */}
-            <div className="flex-1 min-w-[80px] sm:min-w-[90px] relative flex flex-col" ref={travelerRef}>
-              <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">Passenger & Class</div>
+          {/* From */}
+          <div className="flex-1 min-w-[70px] flex flex-col">
+            <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
+              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">From</div>
+              {editingSegmentIndex === index && editingSegmentField === 'from' ? (
+                <LocationAutocomplete
+                  value={segment.from || ''}
+                  onChange={(val) => updateSegment(index, 'from', val)}
+                  placeholder="From"
+                  className="w-full text-[13px] sm:text-[14px] font-semibold leading-[19px] sm:leading-[22.08px]"
+                  onBlur={handleSegmentFieldBlur}
+                  autoFocus
+                />
+              ) : (
                 <div
-                  className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                  onClick={() => handleFieldEdit('passenger')}
+                  className="text-[13px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600 flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]"
+                  onClick={() => handleSegmentFieldClick(index, 'from')}
                 >
-                  {`${paxInfo.ADULT} Adult${paxInfo.ADULT > 1 ? 's' : ''}${paxInfo.CHILD > 0 ? `, ${paxInfo.CHILD} Child${paxInfo.CHILD > 1 ? 'ren' : ''}` : ''}${paxInfo.INFANT > 0 ? `, ${paxInfo.INFANT} Infant${paxInfo.INFANT > 1 ? 's' : ''}` : ''}, ${cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ')}`}
+                  <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+                  <span>{getCityName(segment.from || '') || 'Select city'}</span>
                 </div>
-
-                {showTravelerDropdown && editingField === 'passenger' && (
-                  <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72">
-                    <div className="space-y-3 sm:space-y-4">
-                      {['ADULT', 'CHILD', 'INFANT'].map((type) => (
-                        <div key={type} className="flex justify-between items-center">
-                          <div>
-                            <div className="font-medium text-xs sm:text-sm">{type}</div>
-                            <div className="text-[10px] sm:text-xs text-gray-500">
-                              {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 sm:gap-3">
-                            <button
-                              onClick={() => setPaxInfo(prev => ({ ...prev, [type]: Math.max(0, prev[type as keyof typeof prev] - 1) }))}
-                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
-                            >
-                              <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                            </button>
-                            <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
-                            <button
-                              onClick={() => setPaxInfo(prev => ({ ...prev, [type]: prev[type as keyof typeof prev] + 1 }))}
-                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
-                            >
-                              <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-3 sm:mt-4 pt-3 border-t">
-                      <select
-                        value={cabinClass}
-                        onChange={(e) => setCabinClass(e.target.value)}
-                        className="w-full border rounded px-2 py-1 text-xs sm:text-sm"
-                      >
-                        <option value="ECONOMY">Economy</option>
-                        <option value="PREMIUM_ECONOMY">Premium Economy</option>
-                        <option value="BUSINESS">Business</option>
-                        <option value="FIRST">First Class</option>
-                      </select>
-                    </div>
-                    <div className="mt-3 pt-3 border-t flex justify-end">
-                      <button
-                        onClick={() => setEditingField(null)}
-                        className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700"
-                      >
-                        Apply
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              )}
             </div>
+          </div>
 
-            {/* Search Button */}
-            <Button
-              onClick={handleSearch}
-              className="flex-shrink-0 text-[#1A1A1A] font-medium text-[10px] sm:text-[12px] px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-opacity h-[36px] sm:h-[42px] flex items-center hover:opacity-80"
-              style={{
-                background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)'
-              }}
-              aria-label="Search Results"
-            >
-              <span className="hidden xs:inline">Search Flights</span>
-              <span className="xs:hidden">Search</span>
-            </Button>
+          {/* Swap Arrow */}
+          <SwapArrow onSwap={() => { }} />
+
+          {/* To */}
+          <div className="flex-1 min-w-[70px] flex flex-col">
+            <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
+              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">To</div>
+              {editingSegmentIndex === index && editingSegmentField === 'to' ? (
+                <LocationAutocomplete
+                  value={segment.to || ''}
+                  onChange={(val) => updateSegment(index, 'to', val)}
+                  placeholder="To"
+                  className="w-full text-[13px] sm:text-[14px] font-semibold leading-[19px] sm:leading-[22.08px]"
+                  onBlur={handleSegmentFieldBlur}
+                  autoFocus
+                />
+              ) : (
+                <div
+                  className="text-[13px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600 flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]"
+                  onClick={() => handleSegmentFieldClick(index, 'to')}
+                >
+                  <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+                  <span>{getCityName(segment.to || '') || 'Select city'}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Depart Date */}
+          <div className="flex-1 min-w-[70px] flex flex-col">
+            <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
+              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
+              {editingSegmentIndex === index && editingSegmentField === 'date' ? (
+                <input
+                  type="date"
+                  value={segment.date || ''}
+                  onChange={(e) => updateSegment(index, 'date', e.target.value)}
+                  min={today}
+                  className="text-[13px] sm:text-[14px] font-semibold border rounded px-1 sm:px-1.5 py-0.5 w-full bg-transparent leading-[19px] sm:leading-[22.08px]"
+                  onBlur={handleSegmentFieldBlur}
+                  autoFocus
+                />
+              ) : (
+                <div
+                  className="text-[13px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600 flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]"
+                  onClick={() => handleSegmentFieldClick(index, 'date')}
+                >
+                  <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
+                  <span>{formatDisplayDate(segment.date || '') || 'Select date'}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Passenger & Class - Only show on first row */}
+          {isFirst ? (
+            <PassengerClassField
+              paxInfo={paxInfo}
+              cabinClass={cabinClass}
+              onPaxChange={setPaxInfo}
+              onCabinChange={setCabinClass}
+              showDropdown={showTravelerDropdown}
+              onDropdownToggle={setShowTravelerDropdown}
+              editingField={editingField}
+              onFieldEdit={handleFieldEdit}
+              onApply={() => setEditingField(null)}
+              className="flex-1 min-w-[80px]"
+            />
+          ) : (
+            <div className="flex-1 min-w-[80px] flex-shrink-0"></div>
+          )}
+
+          {/* Search Button - Only show on first row */}
+          {isFirst ? (
+            <SearchButton onClick={handleSearch} isLoading={isLoading} />
+          ) : (
+            <div className="flex-shrink-0" style={{ minWidth: '120px', width: 'auto', height: '44px' }}></div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+            {showAddButton && <AddSegmentButton onClick={handleAddSegment} />}
+            {showRemoveButton && <RemoveSegmentButton onClick={() => handleRemoveSegment(index)} />}
           </div>
         </div>
+      </div>
+    );
+  };
 
-        {/* Additional Segments - Each in its own box */}
-        {segments.slice(1).map((segment, index) => {
-          const actualIndex = index + 1;
-          const isLast = actualIndex === segments.length - 1;
+  // Render One-Way Trip
+  const renderOneWay = () => {
+    return (
+      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-2 border-black transition-shadow w-full" style={{ padding: '10px' }}>
+        <div className="flex items-center gap-2 w-full">
+          <TripTypeField tripType="oneway" />
+          <FromField value={from} onChange={setFrom} />
+          <SwapArrow onSwap={handleSwapLocations} />
+          <ToField value={to} onChange={setTo} />
+          <DepartureDateField value={departureDate} onChange={setDepartureDate} />
+          <PassengerClassField
+            paxInfo={paxInfo}
+            cabinClass={cabinClass}
+            onPaxChange={setPaxInfo}
+            onCabinChange={setCabinClass}
+            showDropdown={showTravelerDropdown}
+            onDropdownToggle={setShowTravelerDropdown}
+            editingField={editingField}
+            onFieldEdit={handleFieldEdit}
+            onApply={() => setEditingField(null)}
+          />
+          <SearchButton onClick={handleSearch} isLoading={isLoading} />
+        </div>
+      </div>
+    );
+  };
 
-          return (
-            <div key={actualIndex} className="bg-white px-2 sm:px-3 py-2 rounded-lg border-2 border-black">
-              <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2">
-                {/* From */}
-                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">From</div>
-                    {editingSegmentIndex === actualIndex && editingSegmentField === 'from' ? (
-                      <LocationAutocomplete
-                        value={segment.from || ''}
-                        onChange={(val) => updateSegment(actualIndex, 'from', val)}
-                        placeholder="From"
-                        className="w-full text-xs sm:text-sm"
-                        onBlur={handleSegmentFieldBlur}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                        onClick={() => handleSegmentFieldClick(actualIndex, 'from')}
-                      >
-                        {getCityName(segment.from || '')}
-                      </div>
-                    )}
-                  </div>
-                </div>
+  // Render Return Trip
+  const renderReturn = () => {
+    return (
+      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-2 border-black transition-shadow w-full" style={{ padding: '10px' }}>
+        <div className="flex items-center gap-2 w-full">
+          <TripTypeField tripType="return" />
+          <FromField value={from} onChange={setFrom} />
+          <SwapArrow onSwap={handleSwapLocations} />
+          <ToField value={to} onChange={setTo} />
+          <DepartureDateField value={departureDate} onChange={setDepartureDate} />
+          <ReturnDateField value={returnDate} onChange={setReturnDate} minDate={departureDate} />
+          <PassengerClassField
+            paxInfo={paxInfo}
+            cabinClass={cabinClass}
+            onPaxChange={setPaxInfo}
+            onCabinChange={setCabinClass}
+            showDropdown={showTravelerDropdown}
+            onDropdownToggle={setShowTravelerDropdown}
+            editingField={editingField}
+            onFieldEdit={handleFieldEdit}
+            onApply={() => setEditingField(null)}
+          />
+          <SearchButton onClick={handleSearch} isLoading={isLoading} />
+        </div>
+      </div>
+    );
+  };
 
-                {/* To */}
-                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">To</div>
-                    {editingSegmentIndex === actualIndex && editingSegmentField === 'to' ? (
-                      <LocationAutocomplete
-                        value={segment.to || ''}
-                        onChange={(val) => updateSegment(actualIndex, 'to', val)}
-                        placeholder="To"
-                        className="w-full text-xs sm:text-sm"
-                        onBlur={handleSegmentFieldBlur}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                        onClick={() => handleSegmentFieldClick(actualIndex, 'to')}
-                      >
-                        {getCityName(segment.to || '')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Depart */}
-                <div className="flex-1 min-w-[60px] sm:min-w-[70px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '36px sm:min-h-[42px]' }}>
-                    <div className="text-[8px] sm:text-[10px] font-medium text-gray-600">Depart</div>
-                    {editingSegmentIndex === actualIndex && editingSegmentField === 'date' ? (
-                      <input
-                        type="date"
-                        value={segment.date || ''}
-                        onChange={(e) => updateSegment(actualIndex, 'date', e.target.value)}
-                        min={today}
-                        className="text-[10px] sm:text-xs border rounded px-1 sm:px-1.5 py-0.5 w-full"
-                        onBlur={handleSegmentFieldBlur}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="text-[11px] sm:text-[13px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                        onClick={() => handleSegmentFieldClick(actualIndex, 'date')}
-                      >
-                        {formatDisplayDate(segment.date || '') || 'Select date'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Action Buttons - Add and Cross on right side */}
-                <div className="flex items-center justify-end gap-1 sm:gap-2 flex-shrink-0 ml-auto">
-                  {/* Add button - shown only on the last segment */}
-                  {isLast && segments.length < 5 && (
-                    <button
-                      onClick={handleAddSegment}
-                      className="text-blue-600 hover:text-blue-800 text-[10px] sm:text-sm font-medium flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded hover:bg-blue-50 transition-colors whitespace-nowrap"
-                      aria-label="Add another city"
-                    >
-                      <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
-                      <span className="hidden sm:inline">Add another city</span>
-                      <span className="sm:hidden">Add</span>
-                    </button>
-                  )}
-
-                  {/* Cross button - shown for all segments except first */}
-                  <button
-                    onClick={() => handleRemoveSegment(actualIndex)}
-                    className="p-1 sm:p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
-                    aria-label="Remove segment"
-                  >
-                    <X className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
+  // Render Multi-City Trip
+  const renderMultiCity = () => {
+    return (
+      <div className="space-y-2 w-full">
+        {segments.map((segment, index) => {
+          const isFirst = index === 0;
+          const isLast = index === segments.length - 1;
+          return renderSegmentRow(segment, index, isFirst, isLast);
         })}
       </div>
     );
   };
 
-  // Main return for oneway and return trips with responsive design
+  // Main render based on trip type
   return (
-    <>
-      <div className={`w-full ${className}`}>
-        {tripType === 'multicity' ? (
-          renderMultiCity()
-        ) : (
-          <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-2 border-black transition-shadow">
-            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-2">
-              {/* Trip Type */}
-              <div className="flex-1 min-w-[60px] sm:min-w-[80px] flex flex-col">
-                <div className="text-[9px] sm:text-[11px] font-medium text-gray-600 mb-0.5 sm:mb-1">Trip Type</div>
-                <div className="text-[12px] sm:text-[14px] font-semibold truncate">
-                  {tripType === 'oneway' ? 'One Way' : 'Round Trip'}
-                </div>
-              </div>
-
-              <div className="hidden md:block h-10 w-px bg-gray-300 flex-shrink-0"></div>
-              <div className="md:hidden w-full h-px bg-gray-300"></div>
-
-              {/* From */}
-              <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
-                <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
-                  <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">From</div>
-                  <LocationAutocomplete
-                    value={from}
-                    onChange={setFrom}
-                    placeholder="From"
-                    className="text-xs sm:text-sm"
-                  />
-                </div>
-              </div>
-
-              <div
-                className="flex-shrink-0 p-1 rounded-full cursor-pointer transition-colors hover:bg-gray-100 flex items-center"
-                onClick={handleSwapLocations}
-                aria-label="Swap origin and destination"
-              >
-                <ArrowRightLeft className="w-3 h-3 sm:w-4 sm:h-4 text-black" />
-              </div>
-
-              {/* To */}
-              <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
-                <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
-                  <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">To</div>
-                  <LocationAutocomplete
-                    value={to}
-                    onChange={setTo}
-                    placeholder="To"
-                    className="text-xs sm:text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="hidden md:block h-10 w-px bg-gray-300 flex-shrink-0"></div>
-              <div className="md:hidden w-full h-px bg-gray-300"></div>
-
-              {/* Departure/Return Dates */}
-              {tripType === 'return' ? (
-                <>
-                  <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
-                    <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
-                      <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Depart</div>
-                      <input
-                        type="date"
-                        value={departureDate}
-                        onChange={(e) => setDepartureDate(e.target.value)}
-                        min={today}
-                        className="text-[10px] sm:text-xs border rounded px-1.5 sm:px-2 py-1 w-full"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
-                    <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
-                      <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Return</div>
-                      <input
-                        type="date"
-                        value={returnDate}
-                        onChange={(e) => setReturnDate(e.target.value)}
-                        min={departureDate}
-                        className="text-[10px] sm:text-xs border rounded px-1.5 sm:px-2 py-1 w-full"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="flex-1 min-w-[70px] sm:min-w-[80px] flex flex-col">
-                  <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
-                    <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Depart</div>
-                    <input
-                      type="date"
-                      value={departureDate}
-                      onChange={(e) => setDepartureDate(e.target.value)}
-                      min={today}
-                      className="text-[10px] sm:text-xs border rounded px-1.5 sm:px-2 py-1 w-full"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="hidden md:block h-10 w-px bg-gray-300 flex-shrink-0"></div>
-              <div className="md:hidden w-full h-px bg-gray-300"></div>
-
-              {/* Passenger & Class */}
-              <div className="flex-1 min-w-[90px] sm:min-w-[100px] relative flex flex-col" ref={travelerRef}>
-                <div className="bg-[#F8F9FA] border rounded p-1.5 sm:p-2 flex flex-col justify-center" style={{ borderWidth: '0.79px', minHeight: '44px sm:min-h-[52px]' }}>
-                  <div className="text-[9px] sm:text-[11px] font-medium text-gray-600">Passenger & Class</div>
-                  <div
-                    className="text-[11px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600"
-                    onClick={() => handleFieldEdit('passenger')}
-                  >
-                    {`${paxInfo.ADULT} Adult${paxInfo.ADULT > 1 ? 's' : ''}${paxInfo.CHILD > 0 ? `, ${paxInfo.CHILD} Child${paxInfo.CHILD > 1 ? 'ren' : ''}` : ''}${paxInfo.INFANT > 0 ? `, ${paxInfo.INFANT} Infant${paxInfo.INFANT > 1 ? 's' : ''}` : ''}, ${cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ')}`}
-                  </div>
-
-                  {showTravelerDropdown && editingField === 'passenger' && (
-                    <div className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72">
-                      <div className="space-y-3 sm:space-y-4">
-                        {['ADULT', 'CHILD', 'INFANT'].map((type) => (
-                          <div key={type} className="flex justify-between items-center">
-                            <div>
-                              <div className="font-medium text-xs sm:text-sm">{type}</div>
-                              <div className="text-[10px] sm:text-xs text-gray-500">
-                                {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 sm:gap-3">
-                              <button
-                                onClick={() => setPaxInfo(prev => ({ ...prev, [type]: Math.max(0, prev[type as keyof typeof prev] - 1) }))}
-                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
-                              >
-                                <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                              </button>
-                              <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
-                              <button
-                                onClick={() => setPaxInfo(prev => ({ ...prev, [type]: prev[type as keyof typeof prev] + 1 }))}
-                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
-                              >
-                                <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-3 sm:mt-4 pt-3 border-t">
-                        <select
-                          value={cabinClass}
-                          onChange={(e) => setCabinClass(e.target.value)}
-                          className="w-full border rounded px-2 py-1 text-xs sm:text-sm"
-                        >
-                          <option value="ECONOMY">Economy</option>
-                          <option value="PREMIUM_ECONOMY">Premium Economy</option>
-                          <option value="BUSINESS">Business</option>
-                          <option value="FIRST">First Class</option>
-                        </select>
-                      </div>
-                      <div className="mt-3 pt-3 border-t flex justify-end">
-                        <button
-                          onClick={() => setEditingField(null)}
-                          className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700"
-                        >
-                          Apply
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Search Button */}
-              <Button
-                onClick={handleSearch}
-                className="flex-shrink-0 text-[#1A1A1A] font-medium text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg transition-opacity h-[44px] sm:h-[52px] flex items-center hover:opacity-80"
-                style={{
-                  background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)'
-                }}
-                aria-label="Search Results"
-              >
-                <span className="hidden xs:inline">Search Flights</span>
-                <span className="xs:hidden">Search</span>
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </>
+    <div className={`w-full ${className}`}>
+      {tripType === 'multicity' && renderMultiCity()}
+      {tripType === 'oneway' && renderOneWay()}
+      {tripType === 'return' && renderReturn()}
+    </div>
   );
 }
