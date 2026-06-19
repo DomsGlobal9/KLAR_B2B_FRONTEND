@@ -17,6 +17,7 @@ import WalletPage from '@/pages/Wallet';
 import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import CookiePolicy from '@/pages/Terms/CookiePolicy';
 import ScrollToTop from './ScrollToTop';
+import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePage';
 
 
 // Loading component
@@ -160,6 +161,11 @@ export const AppRouter = () => {
               <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
               <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
               <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
+
+
+              {/*Mobile Responsive routes*/}
+
+              <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

@@ -52,6 +52,11 @@ export const ROUTES = {
   CAB_SEARCH: '/cabs/search',
   CAB_REVIEW: '/cabs/review',
 
+
+  //Mobile Responsive for flight
+
+  MOBILE_HOME: '/mobile-home',
+
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
