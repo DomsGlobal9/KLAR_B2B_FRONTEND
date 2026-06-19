@@ -34,6 +34,7 @@ export default function LocationAutocomplete({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const isSelectingRef = useRef(false);
 
   useEffect(() => {
     setQuery(value);
@@ -61,7 +62,7 @@ export default function LocationAutocomplete({
       const results = await searchAirports(searchTerm);
 
       const locations: Location[] = results.map((airport) => ({
-        id: airport.code, // Using airport code as unique ID
+        id: airport.code,
         name: airport.name,
         code: airport.code,
         city: airport.city,
@@ -90,6 +91,10 @@ export default function LocationAutocomplete({
     setQuery(displayValue);
     onChange(displayValue);
     setShowSuggestions(false);
+    // Small delay to ensure the blur event doesn't close the parent before selection
+    setTimeout(() => {
+      if (onBlur) onBlur();
+    }, 100);
   };
 
   const handleFocus = () => {
@@ -99,20 +104,34 @@ export default function LocationAutocomplete({
     setShowSuggestions(true);
   };
 
+  const handleSuggestionMouseDown = (e: React.MouseEvent, location: Location) => {
+    e.preventDefault(); // Prevent blur from firing
+    handleSelectLocation(location);
+  };
+
+  const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    // Don't trigger blur if we're selecting a suggestion
+    if (isSelectingRef.current) {
+      isSelectingRef.current = false;
+      return;
+    }
+    if (onBlur) onBlur();
+  };
+
   return (
     <div className="relative w-full h-full" ref={containerRef}>
-      <div className="relative w-full h-full">
+      <div className="relative w-full h-full flex items-center">
         <input
           type="text"
           value={query}
           onChange={handleInputChange}
           onFocus={handleFocus}
-          onBlur={onBlur}
-          autoFocus={autoFocus} 
+          onBlur={handleInputBlur}
+          autoFocus={autoFocus}
           placeholder={placeholder}
-          className={`w-full px-3 py-2.5 text-sm font-medium text-gray-900 bg-white border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all hover:border-gray-300 ${className}`}
+          className={`w-full h-full text-gray-900 bg-transparent focus:outline-none ${className}`}
         />
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Search className="absolute right-0 w-4 h-4 text-gray-400 pointer-events-none" />
       </div>
 
       {showSuggestions && (suggestions.length > 0 || isLoading) && (
@@ -125,7 +144,7 @@ export default function LocationAutocomplete({
                 <li key={location.id}>
                   <button
                     type="button"
-                    onClick={() => handleSelectLocation(location)}
+                    onMouseDown={(e) => handleSuggestionMouseDown(e, location)}
                     className="w-full px-4 py-3 text-left hover:bg-gray-50 focus:bg-gray-50 focus:outline-none transition-colors"
                   >
                     <div className="flex items-start gap-3">
@@ -179,23 +198,6 @@ export default function LocationAutocomplete({
           ) : query.length >= 2 ? (
             <div className="p-4 text-center text-gray-500">No locations found</div>
           ) : null}
-        </div>
-      )}
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute bottom-full left-0 right-0 mb-1 px-3">
-          <div className="bg-gray-800 text-white text-xs rounded-lg py-2 px-3">
-            <div className="flex items-center justify-between">
-              <span>Search for cities, airports, or IATA codes</span>
-              <button
-                type="button"
-                onClick={() => setShowSuggestions(false)}
-                className="text-gray-400 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>

@@ -66,22 +66,22 @@ export default function FlightFilterSidebar({
     }, [primarySort, secondarySort, selectedStops, minPrice, maxPrice, selectedArrivalTimes, selectedAirlines]);
 
     // Click outside handler
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
-                // Close all sections when clicking outside
-                setOpenSections({
-                    priceRange: false,
-                    sortBy: false,
-                    stops: false,
-                    arrivalTime: false,
-                    airlines: false,
-                });
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    // useEffect(() => {
+    //     const handleClickOutside = (event: MouseEvent) => {
+    //         if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
+    //             // Close all sections when clicking outside
+    //             setOpenSections({
+    //                 priceRange: false,
+    //                 sortBy: false,
+    //                 stops: false,
+    //                 arrivalTime: false,
+    //                 airlines: false,
+    //             });
+    //         }
+    //     };
+    //     document.addEventListener('mousedown', handleClickOutside);
+    //     return () => document.removeEventListener('mousedown', handleClickOutside);
+    // }, []);
 
     const toggleSection = (section: keyof typeof openSections) => {
         setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
