@@ -1031,7 +1031,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             </button>
             {/* <h1 className="text-2xl font-bold text-black">Search Results</h1> */}
           </div>
-          
+
           {/* Search Bar - Full Width */}
           <CommonSearchBar
             key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
