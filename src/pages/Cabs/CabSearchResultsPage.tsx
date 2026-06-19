@@ -15,7 +15,10 @@ export default function CabSearchResultsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchParams, setSearchParams] = useState<any>(null);
-    const [activeFilter, setActiveFilter] = useState<'all' | 'sedan' | 'suv' | 'luxury'>('all');
+    const [activePax, setActivePax] = useState<string | null>(null);
+    const [activeFilter, setActiveFilter] = useState<'all' | 'sedan' | 'mini-bus' | 'mini-van' | 'suv' | 'convertable' | 'bus' | 'limousine' | 'hatchback'>('all');
+    const [priceMin, setPriceMin] = useState<number>(0);
+    const [priceMax, setPriceMax] = useState<number>(50000); 
     const hasFetched = useRef(false);
 
     useEffect(() => {
@@ -93,14 +96,14 @@ export default function CabSearchResultsPage() {
         return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80&w=400'; // Default Sedan
     };
 
-    const applyFilter = (filter: 'all' | 'sedan' | 'suv' | 'luxury') => {
-        setActiveFilter(filter);
-        if (filter === 'all') {
-            setFilteredCabs(cabs);
-        } else {
-            setFilteredCabs(cabs.filter(c => c.vehicleType.toLowerCase().includes(filter)));
-        }
-    };
+    const applyFilter = (filter: 'all' | 'sedan' | 'mini-bus' | 'mini-van' | 'suv' | 'convertable' | 'bus' | 'limousine' | 'hatchback') => {
+    setActiveFilter(filter);
+    if (filter === 'all') {
+        setFilteredCabs(cabs);
+    } else {
+        setFilteredCabs(cabs.filter(c => c.vehicleType.toLowerCase().includes(filter)));
+    }
+};
 
     const handleSelectCab = (cab: any) => {
         sessionStorage.setItem('selectedCab', JSON.stringify(cab));
@@ -172,35 +175,125 @@ export default function CabSearchResultsPage() {
                                     Reset
                                 </button>
                             </div>
+                        
 
                             <div className="space-y-6">
+        {/* PRICE RANGE SLIDER - UI ONLY */}
+<div>
+    <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Price</h3>
+    
+    <div className="relative px-1 py-2">
+        <div className="relative h-1 bg-gray-200 rounded-full">
+            {/* Selected Range Display */}
+            <div 
+                className="absolute h-1 bg-blue-600 rounded-full"
+                style={{
+                    left: `${(priceMin / 50000) * 100}%`,
+                    right: `${100 - (priceMax / 50000) * 100}%`
+                }}
+            ></div>
+            
+            {/* Min Handle */}
+            <input
+                type="range"
+                min="0"
+                max="50000"
+                value={priceMin}
+                onChange={(e) => {
+                    const val = Number(e.target.value);
+                    if (val < priceMax) {
+                        setPriceMin(val);
+                    }
+                }}
+                className="absolute top-1/2 -translate-y-1/2 w-full h-1 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-blue-600 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
+            />
+            
+            {/* Max Handle */}
+            <input
+                type="range"
+                min="0"
+                max="50000"
+                value={priceMax}
+                onChange={(e) => {
+                    const val = Number(e.target.value);
+                    if (val > priceMin) {
+                        setPriceMax(val);
+                    }
+                }}
+                className="absolute top-1/2 -translate-y-1/2 w-full h-1 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-blue-600 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
+            />
+        </div>
+    </div>
+
+    {/* Price Display */}
+    <div className="flex items-center justify-between mt-1">
+        <span className="text-sm font-bold text-gray-900">₹{priceMin.toLocaleString()}</span>
+        <span className="text-xs text-gray-400">—</span>
+        <span className="text-sm font-bold text-gray-900">₹{priceMax.toLocaleString()}</span>
+    </div>
+</div>
+        <div className="border-t border-gray-200 my-3"></div>       
+                            <div>
+        <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Pax</h3>
+        <div className="grid grid-cols-3 gap-1.5">
+            {[
+                { id: '4', label: '4 Pax' },
+                { id: '6', label: '6 Pax' },
+                { id: '12', label: '12 Pax' }
+            ].map((option) => (
+                <button
+                    key={option.id}
+                    onClick={() => {
+                        if (activePax === option.id) {
+                            setActivePax(null);
+                            setFilteredCabs(cabs);
+                        } else {
+                            setActivePax(option.id);
+                            const paxCount = parseInt(option.id);
+                            setFilteredCabs(cabs.filter(c => (c.seats || 4) >= paxCount));
+                        }
+                    }}
+                    className={`py-1.5 px-0.5 rounded-lg border text-[11px] font-semibold transition-all duration-200 text-center w-full ${
+                        activePax === option.id 
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100' 
+                        : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                    }`}
+                >
+                    {option.label}
+                </button>
+            ))}
+        </div>
+    </div>
+    {/* END PAX FILTER */}
+    <div className="border-t border-gray-200 my-2"></div>
+
                                 <div>
-                                    <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4">Vehicle Type</h3>
-                                    <div className="flex flex-col gap-2">
-                                        {[
-                                            { id: 'all', label: 'All Vehicles', icon: <Car className="w-4 h-4" /> },
-                                            { id: 'sedan', label: 'Sedan', icon: <Car className="w-4 h-4" /> },
-                                            { id: 'suv', label: 'SUV', icon: <Car className="w-4 h-4" /> },
-                                            { id: 'luxury', label: 'Luxury', icon: <ShieldCheck className="w-4 h-4" /> }
-                                        ].map((option) => (
-                                            <button
-                                                key={option.id}
-                                                onClick={() => applyFilter(option.id as any)}
-                                                className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${
-                                                    activeFilter === option.id 
-                                                    ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' 
-                                                    : 'bg-white border-gray-100 text-gray-600 hover:border-blue-200'
-                                                }`}
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    {option.icon}
-                                                    <span className="text-sm font-bold">{option.label}</span>
-                                                </div>
-                                                {activeFilter === option.id && <Check className="w-4 h-4" />}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
+    <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4">Vehicle Type</h3>
+    <div className="grid grid-cols-3 gap-2">
+        {[
+            { id: 'sedan', label: 'Sedan' },
+            { id: 'suv', label: 'SUV' },
+            { id: 'limousine', label: 'Limousine' },
+            { id: 'mini-bus', label: 'Mini Bus' },
+            { id: 'convertable', label: 'Convertab' },
+            { id: 'hatchback', label: 'Hatchback' },
+            { id: 'mini-van', label: 'Mini Van' },
+            { id: 'bus', label: 'Bus' }
+        ].map((option) => (
+            <button
+                key={option.id}
+                onClick={() => applyFilter(option.id as any)}
+                className={`py-2.5 px-1 rounded-xl border text-[13px] font-semibold transition-all duration-200 text-center break-words leading-tight min-h-[44px] flex items-center justify-center ${
+                    activeFilter === option.id 
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100' 
+                    : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                }`}
+            >
+                {option.label}
+            </button>
+        ))}
+    </div>
+</div>
 
                                 <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
                                     <div className="flex gap-3">
