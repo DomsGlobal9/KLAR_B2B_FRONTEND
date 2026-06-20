@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plane, Calendar, Users, Search, Plus, Trash2, AlertCircle, Loader2 } from 'lucide-react';
+import { Plane, Calendar, Users, Search, Plus, Trash2, AlertCircle, Loader2, Menu, Home, Clock, TrendingUp, DollarSign, Star, User } from 'lucide-react';
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
 import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
@@ -46,6 +46,15 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     const [isSearching, setIsSearching] = useState(false);
     const travelerCardRef = useRef<HTMLDivElement>(null);
     const travelerButtonRef = useRef<HTMLButtonElement>(null);
+    const [isMobile, setIsMobile] = useState(window.innerWidth <= 640);
+
+    useEffect(() => {
+        const handleResize = () => {
+            setIsMobile(window.innerWidth <= 640);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     useEffect(() => {
         const handler = (e: MouseEvent) => {
@@ -57,6 +66,238 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         document.addEventListener('mousedown', handler);
         return () => document.removeEventListener('mousedown', handler);
     }, []);
+
+    // ============= MOBILE RENDER =============
+    const renderMobileHeader = () => (
+        <header className="flex justify-between items-center py-4">
+            <div className="flex items-center gap-3">
+                <button className="p-1">
+                    <Menu size={24} className="text-gray-700" />
+                </button>
+                <div className="flex items-center gap-1">
+                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                        <span className="text-white font-bold text-sm">F</span>
+                    </div>
+                    <span className="font-semibold text-gray-800 text-lg">Flights</span>
+                </div>
+            </div>
+            <div className="flex items-center gap-3">
+                <button className="p-1">
+                    <Search size={22} className="text-gray-700" />
+                </button>
+                <button className="p-1">
+                    <User size={22} className="text-gray-700" />
+                </button>
+            </div>
+        </header>
+    );
+
+    const renderMobileHero = () => (
+        <section className="mt-2 mb-6">
+            <h1 className="text-3xl font-bold text-gray-800 leading-tight">
+                Where to<br />
+                <span className="text-blue-600">next?</span>
+            </h1>
+            <p className="text-gray-500 mt-2 text-sm">
+                Let's make your journey comfortable and memorable.
+            </p>
+        </section>
+    );
+
+    const renderMobileSearchForm = () => (
+        <div className="bg-white rounded-2xl shadow-lg p-5 mb-6 border border-gray-100">
+            {/* Trip Type Tabs */}
+            <div className="flex gap-1 bg-gray-50 rounded-xl p-1 mb-5">
+                {(['oneway', 'return', 'multicity'] as const).map((type) => (
+                    <button
+                        key={type}
+                        onClick={() => setTripType(type)}
+                        className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${tripType === type
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'text-gray-600 hover:bg-gray-100'
+                            }`}
+                    >
+                        {type === 'oneway' ? 'One Way' : type === 'return' ? 'Round Trip' : 'Multi City'}
+                    </button>
+                ))}
+            </div>
+
+            {/* From/To */}
+            <div className="space-y-3">
+                <div className="relative">
+                    <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50">
+                        <Plane size={18} className="text-blue-600 mr-3" />
+                        <input
+                            type="text"
+                            placeholder="From where?"
+                            value={from}
+                            onChange={(e) => setFrom(e.target.value)}
+                            className="bg-transparent outline-none flex-1 text-gray-700 placeholder-gray-400"
+                        />
+                    </div>
+                </div>
+
+                <div className="relative">
+                    <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50">
+                        <Plane size={18} className="text-blue-600 mr-3 rotate-90" />
+                        <input
+                            type="text"
+                            placeholder="Where to?"
+                            value={to}
+                            onChange={(e) => setTo(e.target.value)}
+                            className="bg-transparent outline-none flex-1 text-gray-700 placeholder-gray-400"
+                        />
+                    </div>
+                </div>
+
+                {/* Dates */}
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50">
+                        <Calendar size={18} className="text-blue-600 mr-3" />
+                        <input
+                            type="date"
+                            value={departureDate}
+                            min={today}
+                            onChange={(e) => setDepartureDate(e.target.value)}
+                            className="bg-transparent outline-none flex-1 text-gray-700 text-sm"
+                        />
+                    </div>
+                    {tripType === 'return' && (
+                        <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50">
+                            <Calendar size={18} className="text-blue-600 mr-3" />
+                            <input
+                                type="date"
+                                value={returnDate}
+                                min={departureDate || today}
+                                onChange={(e) => setReturnDate(e.target.value)}
+                                className="bg-transparent outline-none flex-1 text-gray-700 text-sm"
+                            />
+                        </div>
+                    )}
+                </div>
+
+                {/* Passengers */}
+                <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50">
+                    <Users size={18} className="text-blue-600 mr-3" />
+                    <div className="flex items-center justify-between flex-1">
+                        <span className="text-gray-700 text-sm">Passengers</span>
+                        <div className="flex items-center gap-3">
+                            <button
+                                onClick={() => setAdults(Math.max(1, adults - 1))}
+                                className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center font-bold"
+                            >
+                                -
+                            </button>
+                            <span className="font-semibold text-gray-800 w-4 text-center">
+                                {adults + children + infants}
+                            </span>
+                            <button
+                                onClick={() => setAdults(Math.min(9, adults + 1))}
+                                className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center font-bold"
+                            >
+                                +
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Search Button */}
+            <button
+                onClick={handleFlightSearch}
+                disabled={isSearching}
+                className="w-full mt-5 bg-blue-600 text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-colors duration-200 disabled:opacity-70"
+            >
+                {isSearching ? 'Searching...' : 'Search Flights'}
+            </button>
+        </div>
+    );
+
+    const renderMobileQuickLinks = () => {
+        const quickOptions = [
+            { icon: Clock, label: 'Best Deals', color: 'text-green-600' },
+            { icon: TrendingUp, label: 'Trending', color: 'text-purple-600' },
+            { icon: DollarSign, label: 'Cheapest', color: 'text-orange-600' },
+            { icon: Star, label: 'Top Rated', color: 'text-yellow-600' },
+        ];
+
+        return (
+            <div className="mb-6">
+                <h2 className="text-sm font-semibold text-gray-600 mb-3">Quick Options</h2>
+                <div className="grid grid-cols-4 gap-2">
+                    {quickOptions.map((option, index) => (
+                        <button
+                            key={index}
+                            className="flex flex-col items-center gap-2 py-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors duration-200"
+                        >
+                            <option.icon size={22} className={option.color} />
+                            <span className="text-xs text-gray-700">{option.label}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        );
+    };
+
+    const renderMobilePopularDestinations = () => {
+        const destinations = [
+            { city: 'Paris', country: 'France', price: '$450', image: '🇫🇷' },
+            { city: 'Tokyo', country: 'Japan', price: '$680', image: '🇯🇵' },
+            { city: 'New York', country: 'USA', price: '$520', image: '🇺🇸' },
+            { city: 'Dubai', country: 'UAE', price: '$380', image: '🇦🇪' },
+        ];
+
+        return (
+            <div>
+                <div className="flex justify-between items-center mb-3">
+                    <h2 className="text-sm font-semibold text-gray-600">Popular Destinations</h2>
+                    <button className="text-xs text-blue-600 font-medium">See All</button>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                    {destinations.map((dest, index) => (
+                        <div
+                            key={index}
+                            className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow duration-200"
+                        >
+                            <div className="text-3xl mb-2">{dest.image}</div>
+                            <h3 className="font-semibold text-gray-800 text-sm">{dest.city}</h3>
+                            <p className="text-xs text-gray-500">{dest.country}</p>
+                            <div className="flex items-center justify-between mt-2">
+                                <span className="text-sm font-bold text-blue-600">{dest.price}</span>
+                                <Plane size={14} className="text-gray-400" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    };
+
+    const renderMobileFooter = () => {
+        const navItems = [
+            { icon: Home, label: 'Home', active: true },
+            { icon: Plane, label: 'Flights', active: false },
+            { icon: Calendar, label: 'Trips', active: false },
+            { icon: User, label: 'Profile', active: false },
+        ];
+
+        return (
+            <footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-2">
+                <div className="flex justify-between items-center">
+                    {navItems.map((item, index) => (
+                        <button
+                            key={index}
+                            className={`flex flex-col items-center gap-0.5 py-1 px-3 ${item.active ? 'text-blue-600' : 'text-gray-400'
+                                }`}
+                        >
+                            <item.icon size={22} strokeWidth={item.active ? 2.5 : 2} />
+                            <span className="text-[10px] font-medium">{item.label}</span>
+                        </button>
+                    ))}
+                </div>
+            </footer>
+        );
+    };
 
     const validateTravelerCounts = () => {
         if (children > adults || infants > adults) {
@@ -815,6 +1056,21 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             </div>
         </div>
     );
+
+    if (isMobile) {
+    return (
+        <div className="w-full max-w-md mx-auto min-h-screen bg-white relative overflow-y-auto pb-20">
+            <div className="px-4">
+                {renderMobileHeader()}
+                {renderMobileHero()}
+                {renderMobileSearchForm()}
+                {renderMobileQuickLinks()}
+                {renderMobilePopularDestinations()}
+            </div>
+            {renderMobileFooter()}
+        </div>
+    );
+}
 
     return (
         <div className="flex-1 flex flex-col">
