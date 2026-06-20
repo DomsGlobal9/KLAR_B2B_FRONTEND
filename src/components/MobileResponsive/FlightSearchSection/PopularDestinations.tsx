@@ -44,7 +44,13 @@ const PopularDestinations: React.FC = () => {
         {routes.map((route, index) => (
           <div
             key={index}
-            className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition-shadow duration-200 flex items-center gap-3"
+            onClick={() => {
+              const searchSection = document.getElementById('search-section');
+              if (searchSection) {
+                searchSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }}
+            className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition-shadow duration-200 flex items-center gap-3 cursor-pointer hover:border-[#CB1822]"
           >
             {/* Image on the left */}
             <img
@@ -93,33 +99,39 @@ const PopularDestinations: React.FC = () => {
       </div>
 
       {/* Destination Cards */}
-<div className="grid grid-cols-2 gap-3">
-  {destinations.map((destination, index) => (
-    <div
-      key={index}
-      className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer relative"
-    >
-      {/* Image - Full card */}
-      <img
-        src={destination.image}
-        alt={destination.name}
-        className="w-full h-48 object-cover"
-      />
-      
-      {/* Overlay for text readability */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
-      
-      {/* Content - Overlay on image */}
-      <div className="absolute bottom-0 left-0 right-0 p-3">
-        <h3 className="font-semibold text-white text-sm">{destination.name}</h3>
-        <div className="flex items-center justify-between mt-1">
-          <span className="text-xs text-white/70">FROM</span>
-          <span className="font-bold text-sm text-white">₹ {destination.price}</span>
-        </div>
+      <div className="grid grid-cols-2 gap-3">
+        {destinations.map((destination, index) => (
+          <div
+            key={index}
+            onClick={() => {
+              const searchSection = document.getElementById('search-section');
+              if (searchSection) {
+                searchSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }}
+            className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer relative"
+          >
+            {/* Image - Full card */}
+            <img
+              src={destination.image}
+              alt={destination.name}
+              className="w-full h-48 object-cover"
+            />
+
+            {/* Overlay for text readability */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+
+            {/* Content - Overlay on image */}
+            <div className="absolute bottom-0 left-0 right-0 p-3">
+              <h3 className="font-semibold text-white text-sm">{destination.name}</h3>
+              <div className="flex items-center justify-between mt-1">
+                <span className="text-xs text-white/70">FROM</span>
+                <span className="font-bold text-sm text-white">₹ {destination.price}</span>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
-    </div>
-  ))}
-</div>
     </div>
   );
 };

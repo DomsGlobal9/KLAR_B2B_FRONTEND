@@ -40,11 +40,13 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         {/* <Header /> */}
         <HeroSection />
         {/* Pass tripType and setTripType to SearchForm */}
-        <SearchForm tripType={tripType} setTripType={setTripType} />
+        <div id="search-section">
+          <SearchForm tripType={tripType} setTripType={setTripType} />
+        </div>
         <QuickLinks />
         <PopularDestinations />
       </div>
-      <BottomNav/>
+      <BottomNav />
     </div>
   );
 };
