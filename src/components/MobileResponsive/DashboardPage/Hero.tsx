@@ -6,7 +6,7 @@ import CabLogo from '../../../../public/logo/Cab.png';
 import ToursLogo from '../../../../public/logo/Tours.png';
 import InsuranceLogo from '../../../../public/logo/Insurance.png';
 import VisaLogo from '../../../../public/logo/Visa.png';
-import DestinationsPage from '../DashboardPage/DestinationsPage'; // ← Add this import
+import DestinationsPage from '../DashboardPage/DestinationsPage';
 import LuxurySection from './LuxurySection';
 import JoinSection from './JoinSection';
 import BottomNav from './BottomNav';
@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 const Hero: React.FC = () => {
     const navigate = useNavigate();
     const services = [
-        { icon: FlightLogo, label: 'FLIGHTS', path: '/' },
+        { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
         { icon: HotelLogo, label: 'HOTELS', path: '/' },
         { icon: CabLogo, label: 'CABS', path: '/' },
         { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },

@@ -21,6 +21,7 @@ import HotelLayout from '../components/layout/HotelLayout';
 import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePage';
 // Add this import
 import ResponsiveRedirect from '../components/ResponsiveRedirect';
+import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
 
 
 // Loading component
@@ -170,8 +171,8 @@ export const AppRouter = () => {
 
 
               {/*Mobile Responsive routes*/}
-
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
+              <Route path={ROUTES.MOBILE_FLIGHT_SEARCH} element={<MobileFlightSearch />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

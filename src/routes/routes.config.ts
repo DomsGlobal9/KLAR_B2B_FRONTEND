@@ -54,12 +54,13 @@ export const ROUTES = {
 
 
   //Mobile Responsive for flight
-
   MOBILE_HOME: '/mobile-home',
+  MOBILE_FLIGHT_SEARCH: '/mobile-flight-search',
 
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
+
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
