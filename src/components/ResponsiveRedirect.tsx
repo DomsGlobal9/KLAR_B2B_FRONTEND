@@ -12,8 +12,8 @@ const ResponsiveRedirect: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsMobile(mobile);
       
       // Redirect based on screen size
-      if (mobile && location.pathname === '/') {
-        navigate('/mobile-home');
+      if (mobile && location.pathname === '/mobile-home') {
+        navigate('/');
       } else if (!mobile && location.pathname === '/mobile-home') {
         navigate('/');
       }
