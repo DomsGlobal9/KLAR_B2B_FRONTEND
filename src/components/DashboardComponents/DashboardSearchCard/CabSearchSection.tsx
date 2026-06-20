@@ -402,25 +402,25 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                     </div>
 
                     {/* Pickup Date */}
-                    <div className="w-[16%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative cursor-pointer" onClick={() => (pickupInputRef.current as any)?.showPicker?.()}>
-                        <div className="flex flex-col justify-center h-full">
-                            <span className="text-[13px] text-gray-500 font-medium mb-1">Pickup Date</span>
-                            <span className="text-[15px] font-semibold text-[#2c3e50] truncate">{formatDateDisplay(pickupDateRaw) || "Select"}</span>
-                        </div>
-                    </div>
+<div className="w-[20%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative cursor-pointer" onClick={() => (pickupInputRef.current as any)?.showPicker?.()}>
+    <div className="flex flex-col justify-center h-full w-full">
+        <span className="text-[13px] text-gray-500 font-medium mb-1">Pickup Date</span>
+        <span className="text-[15px] font-semibold text-[#2c3e50] truncate">{formatDateDisplay(pickupDateRaw) || "Select"}</span>
+    </div>
+</div>
 
-                    {/* Return Date */}
-                    <div className="w-[16%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative cursor-pointer" onClick={() => (returnInputRef.current as any)?.showPicker?.()}>
-                        <div className="flex flex-col justify-center h-full w-full">
-                            <span className="text-[13px] text-gray-500 font-medium mb-1">Return Date</span>
-                            <div className="flex items-center justify-between w-full">
-                                <span className="text-[15px] font-semibold text-[#2c3e50] truncate">{returnDateRaw ? formatDateDisplay(returnDateRaw) : "Optional"}</span>
-                                {returnDateRaw && (
-                                    <button onClick={(e) => { e.stopPropagation(); setReturnDateRaw(''); }} className="text-gray-400 hover:text-gray-600 bg-gray-100 rounded-full p-0.5"><X className="w-3 h-3" /></button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+{/* Return Date */}
+<div className="w-[20%] px-4 border-r border-[#e5d9c5] h-[80px] flex items-center relative cursor-pointer" onClick={() => (returnInputRef.current as any)?.showPicker?.()}>
+    <div className="flex flex-col justify-center h-full w-full">
+        <span className="text-[13px] text-gray-500 font-medium mb-1">Return Date</span>
+        <div className="flex items-center justify-between w-full">
+            <span className="text-[15px] font-semibold text-[#2c3e50] truncate">{returnDateRaw ? formatDateDisplay(returnDateRaw) : "Optional"}</span>
+            {returnDateRaw && (
+                <button onClick={(e) => { e.stopPropagation(); setReturnDateRaw(''); }} className="text-gray-400 hover:text-gray-600 bg-gray-100 rounded-full p-0.5"><X className="w-3 h-3" /></button>
+            )}
+        </div>
+    </div>
+</div>
 
                     {/* Passengers */}
                     <div className="w-[16%] px-6 h-[80px] flex items-center relative cursor-pointer" onClick={() => setShowPaxDropdown(!showPaxDropdown)}>
@@ -463,6 +463,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                     <Search className="w-5 h-5" />
                     <span className="text-[16px]">Search Cabs</span>
                 </button>
+               
             </div>
         </div>
     );

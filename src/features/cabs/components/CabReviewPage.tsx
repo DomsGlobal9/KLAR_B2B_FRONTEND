@@ -17,7 +17,8 @@ import {
     ArrowRight,
     Search,
     X,
-    AlertCircle
+    AlertCircle,
+    Calendar
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
@@ -583,30 +584,43 @@ export default function CabReviewPage() {
 
                             <div className="mt-8 relative">
                                 <div className="flex items-start gap-4">
-                                    <div className="mt-1 flex flex-col items-center shrink-0">
-                                        <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white" />
-                                        <div className="w-0.5 h-16 border-l-2 border-dashed border-gray-200" />
-                                        <div className="w-2.5 h-2.5 rounded-full border-2 border-gray-300 bg-white" />
-                                    </div>
-                                    <div className="flex flex-col gap-6">
+                                    
+                                    <div className="flex flex-row  gap-6">
                                         <div className="flex-1">
                                             <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">Pickup</p>
-                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.from || ''}</h3>
+                                           <h3 className="font-medium text-[20px] text-gray-900 leading-[140%] tracking-normal">{searchParams?.from || ''}</h3>
                                         </div>
+<div className="flex items-center gap-1">
+        <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
+        <div className="w-16 border-t-2 border-dashed border-gray-300" />
+        <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
+    </div>
+
                                         <div className="flex-1">
                                             <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">Drop</p>
-                                            <h3 className="font-bold text-gray-900 leading-tight">{searchParams?.to || ''}</h3>
+                                            <h3 className="font-medium text-[20px] text-gray-900 leading-[140%] tracking-normal">{searchParams?.to || ''}</h3>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="mt-6 flex flex-wrap items-center gap-4">
                                     <div className="flex items-center gap-2 text-xs font-bold text-gray-600 bg-gray-50 p-2 rounded-lg inline-flex">
-                                        <Clock className="w-3.5 h-3.5 text-orange-500" />
-                                        <span>Pickup: {searchParams.pickupDate}</span>
+                                        
+                                        <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
+    <Calendar className="w-4 h-4 text-gray-500" />
+    {new Date(searchParams.pickupDate).toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+    })} | {new Date(searchParams.pickupDate).toLocaleString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+    })}
+</span>
                                     </div>
                                     {searchParams?.returnDate && (
                                         <div className="flex items-center gap-2 text-xs font-bold text-gray-600 bg-gray-50 p-2 rounded-lg inline-flex">
-                                            <Clock className="w-3.5 h-3.5 text-blue-500" />
+                                            <Calendar className="w-3.5 h-3.5 text-blue-500" />
                                             <span>Return: {searchParams.returnDate}</span>
                                         </div>
                                     )}
@@ -893,21 +907,44 @@ export default function CabReviewPage() {
                         </div>
 
                         {/* Process Steps */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            {[
-                                { step: 1, title: 'Booking Confirmed', desc: 'Instant voucher generation.', icon: CheckCircle2, color: 'bg-blue-50', iconColor: 'text-blue-500' },
-                                { step: 2, title: 'Driver Details', desc: 'Shared 24 hours before.', icon: Car, color: 'bg-orange-50', iconColor: 'text-orange-500' },
-                                { step: 3, title: 'Safe Pickup', desc: 'On-time guarantee.', icon: MapPin, color: 'bg-green-50', iconColor: 'text-green-500' }
-                            ].map((s) => (
-                                <div key={s.step} className={`${s.color} rounded-2xl p-6 border border-white/50 group`}>
-                                    <div className={`${s.iconColor} mb-4 transform group-hover:scale-110 transition-transform duration-500`}>
-                                        <s.icon className="w-8 h-8" />
-                                    </div>
-                                    <h3 className="font-bold text-gray-900 mb-1">{s.title}</h3>
-                                    <p className="text-[11px] text-gray-500 font-bold">{s.desc}</p>
-                                </div>
-                            ))}
-                        </div>
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 w-full">
+    {/* Steps Header with Connecting Lines - LONGER LINES */}
+    <div className="flex items-center justify-between mb-6 w-full px-4">
+        <div className="flex items-center gap-6 flex-1">
+            <div className="px-4 py-1.5 bg-gray-200 text-gray-700 text-xs font-bold rounded-md whitespace-nowrap">
+                Step 1
+            </div>
+            <div className="flex-1 h-0.5 bg-gray-300"></div>
+        </div>
+        <div className="flex items-center gap-6 flex-1">
+            <div className="px-4 py-1.5 bg-gray-200 text-gray-700 text-xs font-bold rounded-md whitespace-nowrap">
+                Step 2
+            </div>
+            <div className="flex-1 h-0.5 bg-gray-300"></div>
+        </div>
+        <div className="flex items-center gap-6 flex-1">
+            <div className="px-4 py-1.5 bg-gray-200 text-gray-700 text-xs font-bold rounded-md whitespace-nowrap">
+                Step 3
+            </div>
+        </div>
+    </div>
+
+    {/* 3 Columns Content */}
+    <div className="grid  grid-cols-3 gap-4 mt-4">
+        <div className="text-left">
+            <h3 className="font-bold text-gray-900 text-sm mb-1">Booking Confirmed</h3>
+            <p className="text-xs text-gray-500 leading-relaxed">You'll receive your booking voucher right after the payment.</p>
+        </div>
+        <div className="text-left">
+            <h3 className="font-bold text-gray-900 text-sm mb-1">Cab & Driver Details</h3>
+            <p className="text-xs text-gray-500 leading-relaxed">We'll share your cab and driver details 24 hours before your trip.</p>
+        </div>
+        <div className="text-left">
+            <h3 className="font-bold text-gray-900 text-sm mb-1">On-Time Pickup</h3>
+            <p className="text-xs text-gray-500 leading-relaxed">Your cab will arrive at the pickup point at the scheduled time. Enjoy your trip!</p>
+        </div>
+    </div>
+</div>
 
                         {/* Confirmation Checkbox */}
                         <label className="flex items-start gap-4 p-5 bg-orange-50/50 rounded-2xl border border-orange-100 cursor-pointer select-none">
