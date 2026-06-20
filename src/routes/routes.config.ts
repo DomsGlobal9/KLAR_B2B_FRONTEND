@@ -56,6 +56,7 @@ export const ROUTES = {
   //Mobile Responsive for flight
   MOBILE_HOME: '/mobile-home',
   MOBILE_FLIGHT_SEARCH: '/mobile-flight-search',
+  ONEWAY_FLIGHT_CARD: '/mobile-oneway-card',
 
   // Error routes
   NOT_FOUND: '/404',
