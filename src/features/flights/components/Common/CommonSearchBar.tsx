@@ -60,12 +60,11 @@ export const FromField = ({ value, onChange, className = '', placeholder = 'From
   return (
     <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
         {isEditing ? (
-          // EDIT MODE: Show only input, no label
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <LocationAutocomplete
               value={value}
@@ -79,7 +78,6 @@ export const FromField = ({ value, onChange, className = '', placeholder = 'From
             />
           </div>
         ) : (
-          // DISPLAY MODE: Show label + value
           <div className="flex flex-col w-full">
             <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">From</div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
@@ -144,12 +142,11 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
   return (
     <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
         {isEditing ? (
-          // EDIT MODE: Show only input, no label
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <LocationAutocomplete
               value={value}
@@ -163,7 +160,6 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
             />
           </div>
         ) : (
-          // DISPLAY MODE: Show label + value
           <div className="flex flex-col w-full">
             <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">To</div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
@@ -176,7 +172,6 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
     </div>
   );
 };
-
 
 /**
  * 5. DEPARTURE DATE FIELD
@@ -208,7 +203,6 @@ export const DepartureDateField = ({
 
   const handleClick = () => {
     setIsEditing(true);
-    // Open the date picker automatically when editing starts
     setTimeout(() => {
       if (inputRef.current) {
         inputRef.current.showPicker?.();
@@ -223,12 +217,11 @@ export const DepartureDateField = ({
   return (
     <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
         {isEditing ? (
-          // EDIT MODE: Show only input, no label
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <input
               ref={inputRef}
@@ -242,7 +235,6 @@ export const DepartureDateField = ({
             />
           </div>
         ) : (
-          // DISPLAY MODE: Show label + value
           <div className="flex flex-col w-full">
             <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
@@ -284,7 +276,6 @@ export const ReturnDateField = ({
 
   const handleClick = () => {
     setIsEditing(true);
-    // Open the date picker automatically when editing starts
     setTimeout(() => {
       if (inputRef.current) {
         inputRef.current.showPicker?.();
@@ -299,12 +290,11 @@ export const ReturnDateField = ({
   return (
     <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
         {isEditing ? (
-          // EDIT MODE: Show only input, no label
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <input
               ref={inputRef}
@@ -318,7 +308,6 @@ export const ReturnDateField = ({
             />
           </div>
         ) : (
-          // DISPLAY MODE: Show label + value
           <div className="flex flex-col w-full">
             <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Return</div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
@@ -382,11 +371,9 @@ export const PassengerClassField = ({
     const isCurrentlyOpen = showDropdown && editingField === 'passenger';
 
     if (isCurrentlyOpen) {
-      // If already open, close it
       if (onDropdownToggle) onDropdownToggle(false);
       if (onFieldEdit) onFieldEdit('');
     } else {
-      // If closed, open it
       if (onFieldEdit) onFieldEdit('passenger');
       if (onDropdownToggle) onDropdownToggle(true);
     }
@@ -412,7 +399,7 @@ export const PassengerClassField = ({
   return (
     <div className={`flex-1 relative flex flex-col ${className}`} style={{ minWidth: '80px' }} ref={travelerRef}>
       <div
-        className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
+        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleFieldClick}
       >
@@ -587,7 +574,7 @@ export default function CommonSearchBarEnhanced({
   initialParams,
   className = '',
 }: CommonSearchBarProps) {
-  const [tripType, setTripType] = useState<'oneway' | 'return' | 'multicity'>(
+  const [tripType] = useState<'oneway' | 'return' | 'multicity'>(
     initialParams?.tripType || 'oneway',
   );
 
@@ -776,13 +763,15 @@ export default function CommonSearchBarEnhanced({
     setEditingField(editingField === fieldName ? null : fieldName);
   };
 
-  // Render a single segment row for multi-city
+  /**
+   * Render a single segment row for multi-city
+   */
   const renderSegmentRow = (segment: Segment, index: number, isFirst: boolean, isLast: boolean) => {
     const showAddButton = isLast && segments.length < 5;
     const showRemoveButton = !isFirst;
 
     return (
-      <div key={index} className="bg-white px-2 sm:px-3 py-2 rounded-lg border-2 border-black w-full">
+      <div key={index} className="bg-white px-2 sm:px-3 py-2 rounded-lg border-1 border-gray-500 w-full">
         <div className="flex items-center gap-2 w-full">
           {/* Trip Type - Only show on first row */}
           {isFirst ? (
@@ -793,7 +782,7 @@ export default function CommonSearchBarEnhanced({
 
           {/* From */}
           <div className="flex-1 min-w-[70px] flex flex-col">
-            <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
+            <div className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
               <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">From</div>
               {editingSegmentIndex === index && editingSegmentField === 'from' ? (
                 <LocationAutocomplete
@@ -821,7 +810,7 @@ export default function CommonSearchBarEnhanced({
 
           {/* To */}
           <div className="flex-1 min-w-[70px] flex flex-col">
-            <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
+            <div className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
               <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">To</div>
               {editingSegmentIndex === index && editingSegmentField === 'to' ? (
                 <LocationAutocomplete
@@ -846,7 +835,7 @@ export default function CommonSearchBarEnhanced({
 
           {/* Depart Date */}
           <div className="flex-1 min-w-[70px] flex flex-col">
-            <div className="bg-[#F8F9FA] border rounded p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
+            <div className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
               <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
               {editingSegmentIndex === index && editingSegmentField === 'date' ? (
                 <input
@@ -905,10 +894,12 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  // Render One-Way Trip
+  /**
+   * Render One-Way Trip
+   */
   const renderOneWay = () => {
     return (
-      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-2 border-black transition-shadow w-full" style={{ padding: '10px' }}>
+      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full" style={{ padding: '10px' }}>
         <div className="flex items-center gap-2 w-full">
           <TripTypeField tripType="oneway" />
           <FromField value={from} onChange={setFrom} />
@@ -932,10 +923,12 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  // Render Return Trip
+  /**
+   * Render Return Trip
+   */
   const renderReturn = () => {
     return (
-      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-2 border-black transition-shadow w-full" style={{ padding: '10px' }}>
+      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full" style={{ padding: '10px' }}>
         <div className="flex items-center gap-2 w-full">
           <TripTypeField tripType="return" />
           <FromField value={from} onChange={setFrom} />
@@ -960,7 +953,9 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  // Render Multi-City Trip
+  /**
+   * Render Multi-City Trip
+   */
   const renderMultiCity = () => {
     return (
       <div className="space-y-2 w-full">
@@ -973,7 +968,9 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  // Main render based on trip type
+  /**
+   * Main render based on trip type
+   */
   return (
     <div className={`w-full ${className}`}>
       {tripType === 'multicity' && renderMultiCity()}

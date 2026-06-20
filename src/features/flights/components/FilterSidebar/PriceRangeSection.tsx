@@ -1,0 +1,211 @@
+import { SectionHeader } from './SectionHeader';
+import { useState, useEffect, useRef } from 'react';
+
+interface PriceRangeSectionProps {
+    isOpen: boolean;
+    onToggle: () => void;
+    minPrice: number;
+    maxPrice: number;
+    onMinPriceChange: (value: number) => void;
+    onMaxPriceChange: (value: number) => void;
+}
+
+export const PriceRangeSection = ({
+    isOpen,
+    onToggle,
+    minPrice,
+    maxPrice,
+    onMinPriceChange,
+    onMaxPriceChange,
+}: PriceRangeSectionProps) => {
+    const MIN = 0;
+    const MAX = 500000;
+    const [localMin, setLocalMin] = useState(minPrice);
+    const [localMax, setLocalMax] = useState(maxPrice);
+    const sliderRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setLocalMin(minPrice);
+        setLocalMax(maxPrice);
+    }, [minPrice, maxPrice]);
+
+    const handleMinInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = Number(e.target.value);
+        if (value < localMax) {
+            setLocalMin(value);
+            onMinPriceChange(value);
+        }
+    };
+
+    const handleMaxInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = Number(e.target.value);
+        if (value > localMin) {
+            setLocalMax(value);
+            onMaxPriceChange(value);
+        }
+    };
+
+    const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>, type: 'min' | 'max') => {
+        const value = Number(e.target.value);
+
+        if (type === 'min' && value < localMax) {
+            setLocalMin(value);
+            onMinPriceChange(value);
+        } else if (type === 'max' && value > localMin) {
+            setLocalMax(value);
+            onMaxPriceChange(value);
+        }
+    };
+
+    const handleWheel = (e: React.WheelEvent<HTMLInputElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+    };
+
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+        e.target.addEventListener('wheel', (event) => {
+            event.preventDefault();
+        }, { passive: false });
+    };
+
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+        e.target.removeEventListener('wheel', (event) => {
+            event.preventDefault();
+        });
+    };
+
+    const getMinPercent = ((localMin - MIN) / (MAX - MIN)) * 100;
+    const getMaxPercent = ((localMax - MIN) / (MAX - MIN)) * 100;
+
+    return (
+        <div className="mb-5 sm:mb-6 border-b border-gray-100 pb-3 sm:pb-4">
+            <SectionHeader title="Price Range" isOpen={isOpen} onToggle={onToggle} />
+
+            {isOpen && (
+                <div className="space-y-3 sm:space-y-4">
+                    <div className="flex flex-row gap-2 xs:gap-3">
+                        <div className="flex-1 min-w-0">
+                            <label className="block text-[10px] sm:text-xs text-gray-600 mb-1">Min (₹)</label>
+                            <input
+                                type="number"
+                                value={localMin}
+                                onChange={handleMinInputChange}
+                                onWheel={handleWheel}
+                                onFocus={handleFocus}
+                                onBlur={handleBlur}
+                                placeholder="0"
+                                min={MIN}
+                                max={localMax - 1}
+                                className="w-full px-2 py-1.5 sm:px-3 sm:py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm"
+                            />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <label className="block text-[10px] sm:text-xs text-gray-600 mb-1">Max (₹)</label>
+                            <input
+                                type="number"
+                                value={localMax}
+                                onChange={handleMaxInputChange}
+                                onWheel={handleWheel}
+                                onFocus={handleFocus}
+                                onBlur={handleBlur}
+                                placeholder="500000"
+                                min={localMin + 1}
+                                max={MAX}
+                                className="w-full px-2 py-1.5 sm:px-3 sm:py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="relative pt-1 pb-2">
+                        <div
+                            ref={sliderRef}
+                            className="relative w-full h-2 bg-gray-200 rounded-full"
+                        >
+                            <div
+                                className="absolute h-full bg-[#1A1F4D] rounded-full"
+                                style={{
+                                    left: `${getMinPercent}%`,
+                                    right: `${100 - getMaxPercent}%`
+                                }}
+                            />
+
+                            <input
+                                type="range"
+                                min={MIN}
+                                max={MAX}
+                                value={localMin}
+                                onChange={(e) => handleSliderChange(e, 'min')}
+                                className="absolute w-full h-2 appearance-none bg-transparent pointer-events-none"
+                                style={{
+                                    zIndex: 2,
+                                    WebkitAppearance: 'none',
+                                }}
+                            />
+
+                            <input
+                                type="range"
+                                min={MIN}
+                                max={MAX}
+                                value={localMax}
+                                onChange={(e) => handleSliderChange(e, 'max')}
+                                className="absolute w-full h-2 appearance-none bg-transparent pointer-events-none"
+                                style={{
+                                    zIndex: 2,
+                                    WebkitAppearance: 'none',
+                                }}
+                            />
+
+                            <style>{`
+                                input[type="range"]::-webkit-slider-thumb {
+                                    -webkit-appearance: none;
+                                    appearance: none;
+                                    width: 14px;
+                                    height: 14px;
+                                    background: #1A1F4D;
+                                    border: 2px solid white;
+                                    border-radius: 50%;
+                                    cursor: pointer;
+                                    pointer-events: auto;
+                                    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                                    transition: all 0.1s ease;
+                                    position: relative;
+                                    z-index: 3;
+                                }
+                                
+                                input[type="range"]::-webkit-slider-thumb:hover {
+                                    transform: scale(1.1);
+                                    background: #2A2F6D;
+                                }
+                                
+                                input[type="range"]::-moz-range-thumb {
+                                    width: 14px;
+                                    height: 14px;
+                                    background: #1A1F4D;
+                                    border: 2px solid white;
+                                    border-radius: 50%;
+                                    cursor: pointer;
+                                    pointer-events: auto;
+                                    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                                }
+                                
+                                input[type="range"]::-moz-range-track {
+                                    background: transparent;
+                                    border: none;
+                                }
+                                
+                                input[type="range"]:focus {
+                                    outline: none;
+                                }
+                            `}</style>
+                        </div>
+
+                        <div className="flex justify-between mt-2 text-[10px] sm:text-xs text-gray-500">
+                            <span>₹{localMin.toLocaleString()}</span>
+                            <span>₹{localMax.toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
