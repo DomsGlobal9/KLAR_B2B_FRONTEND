@@ -12,17 +12,13 @@ const QuickLinks: React.FC = () => {
 
   return (
     <div className="mb-6">
-      <h2 className="text-sm font-semibold text-gray-600 mb-3">Quick Options</h2>
-      <div className="grid grid-cols-4 gap-2">
-        {quickOptions.map((option, index) => (
-          <button
-            key={index}
-            className="flex flex-col items-center gap-2 py-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors duration-200"
-          >
-            <option.icon size={22} className={option.color} />
-            <span className="text-xs text-gray-700">{option.label}</span>
-          </button>
-        ))}
+      <h2 className="text-xl font-bold text-black mb-3 text-center">Popular Flight Routes</h2>
+      
+      {/* Divider with Star in middle */}
+      <div className="flex items-center gap-4 mb-4">
+        <div className="flex-1 h-[2px] bg-[#D4AF37]"></div>
+        <Star size={16} className="text-[#D4AF37] fill-[#D4AF37]" />
+        <div className="flex-1 h-[2px] bg-[#D4AF37]"></div>
       </div>
     </div>
   );

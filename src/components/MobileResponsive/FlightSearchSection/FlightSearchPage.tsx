@@ -5,6 +5,7 @@ import SearchForm from './SearchForm';
 import QuickLinks from './QuickLinks';
 import PopularDestinations from './PopularDestinations';
 import Footer from './Footer';
+import BottomNav from '../DashboardPage/BottomNav';
 
 // Match the exact type from Dashboard
 interface FlightSearchPageProps {
@@ -43,7 +44,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         <QuickLinks />
         <PopularDestinations />
       </div>
-      <Footer />
+      <BottomNav/>
     </div>
   );
 };
