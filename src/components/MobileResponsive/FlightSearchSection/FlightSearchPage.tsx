@@ -36,7 +36,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
   return (
     <div className="max-w-md mx-auto bg-transparent min-h-screen relative overflow-y-auto">
       <div className="px-4 pb-20">
-        <Header />
+        {/* <Header /> */}
         <HeroSection />
         {/* Pass tripType and setTripType to SearchForm */}
         <SearchForm tripType={tripType} setTripType={setTripType} />
