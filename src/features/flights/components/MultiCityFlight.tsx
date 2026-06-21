@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { parseLocation } from '../utils/utils';
 import FlightList from './MultiCity/FlightList';
-import { ChevronRight, Home, Loader2, Plane } from 'lucide-react';
+import { ChevronRight, Home, Loader2, Plane, ArrowUpDown, ChevronDown, Check } from 'lucide-react';
 import CommonSearchBar from './Common/CommonSearchBar';
 import { searchMultiCityFlights } from '@/api/flightService.api';
 import FlightFilterSidebar from '../components/Common/filterSidebar';
@@ -22,6 +22,164 @@ interface MultiCityFlightProps {
   onBack: () => void;
   onBookNow?: () => void;
 }
+
+// Sort Options Component - Same as OneWay
+const SortOptions = ({
+  sortBy,
+  onSortChange,
+  sortOrder,
+  onSortOrderChange
+}: {
+  sortBy: string;
+  onSortChange: (value: string) => void;
+  sortOrder: 'asc' | 'desc';
+  onSortOrderChange: (value: 'asc' | 'desc') => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const sortOptions = [
+    { key: 'cheapest', label: 'Price' },
+    { key: 'stops', label: 'Stops' },
+    { key: 'quickest', label: 'Duration' },
+    { key: 'earliest', label: 'Departure' },
+    { key: 'arrival', label: 'Arrival' },
+    { key: 'airline', label: 'Airline' },
+  ];
+
+  const currentSortLabel = sortOptions.find(option => option.key === sortBy)?.label || 'Sort By';
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSortSelect = (key: string) => {
+    onSortChange(key);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="flex items-center gap-3" ref={dropdownRef}>
+      <div className="relative">
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:border-gray-400 transition-colors text-sm"
+        >
+          <ArrowUpDown className="h-4 w-4 text-gray-500" />
+          <span className="font-medium text-gray-700">Sort: {currentSortLabel}</span>
+          <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        {isOpen && (
+          <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-md shadow-lg z-50 py-1">
+            {sortOptions.map((option) => (
+              <div key={option.key}>
+                <button
+                  onClick={() => handleSortSelect(option.key)}
+                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                    }`}
+                >
+                  <span>{option.label}</span>
+                  {sortBy === option.key && <Check className="h-4 w-4" />}
+                </button>
+
+                {sortBy === option.key && option.key === 'cheapest' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Low→High
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      High→Low
+                    </button>
+                  </div>
+                )}
+
+                {sortBy === option.key && option.key === 'airline' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      A→Z
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Z→A
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {sortBy !== 'cheapest' && sortBy !== 'airline' && (
+        <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-md overflow-hidden">
+          <button
+            onClick={() => onSortOrderChange('asc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'asc'
+                ? 'bg-[#1A1F4D] text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Ascending"
+          >
+            ↑
+          </button>
+          <button
+            onClick={() => onSortOrderChange('desc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'desc'
+                ? 'bg-[#1A1F4D] text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Descending"
+          >
+            ↓
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
   const navigate = useNavigate();
@@ -61,6 +219,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
   const [isFilterLoading, setIsFilterLoading] = useState(false);
+
+  // Sort state
+  const [sortBy, setSortBy] = useState('cheapest');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
   const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
@@ -229,6 +391,57 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       window.removeEventListener('selectedFaresUpdated', loadStoredFares);
     };
   }, [loadStoredFares]);
+
+  // Handle sort change
+  const handleSortChange = (newSortBy: string) => {
+    setSortBy(newSortBy);
+    if (searchPayload) {
+      setCurrentPage(1);
+      setLegFlights(new Map());
+      setFilteredFlightsPerSegment(new Map());
+      setInternationalItineraries([]);
+      setIsInternationalFlight(false);
+      
+      const payloadWithSort = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          searchType: 'MULTICITY'
+        },
+        page: 1,
+        limit: itemsPerPage,
+        sortBy: newSortBy,
+        sortOrder: sortOrder
+      };
+      
+      loadFlights(payloadWithSort);
+    }
+  };
+
+  const handleSortOrderChange = (newSortOrder: 'asc' | 'desc') => {
+    setSortOrder(newSortOrder);
+    if (searchPayload) {
+      setCurrentPage(1);
+      setLegFlights(new Map());
+      setFilteredFlightsPerSegment(new Map());
+      setInternationalItineraries([]);
+      setIsInternationalFlight(false);
+      
+      const payloadWithSort = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          searchType: 'MULTICITY'
+        },
+        page: 1,
+        limit: itemsPerPage,
+        sortBy: sortBy,
+        sortOrder: newSortOrder
+      };
+      
+      loadFlights(payloadWithSort);
+    }
+  };
 
   const loadFlights = useCallback(async (payload: any) => {
     setIsFetching(true);
@@ -445,7 +658,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setInternationalItineraries([]);
       setIsInternationalFlight(false);
 
-      loadFlights({
+      const payloadWithSort = {
         ...searchPayload,
         searchQuery: {
           ...searchPayload.searchQuery,
@@ -453,7 +666,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         },
         page: currentPage,
         limit: itemsPerPage,
-      });
+        sortBy: sortBy,
+        sortOrder: sortOrder
+      };
+
+      loadFlights(payloadWithSort);
     }
   }, [searchPayload]);
 
@@ -996,7 +1213,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             }}
           />
 
-          {/* Breadcrumbs - Left aligned, below the search bar */}
+          {/* Breadcrumbs - Left aligned with Sort on right */}
           <div className="mt-3">
             <div className="flex items-center justify-between">
               <Breadcrumb>
@@ -1017,6 +1234,13 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
+
+              <SortOptions
+                sortBy={sortBy}
+                onSortChange={handleSortChange}
+                sortOrder={sortOrder}
+                onSortOrderChange={handleSortOrderChange}
+              />
             </div>
           </div>
         </div>

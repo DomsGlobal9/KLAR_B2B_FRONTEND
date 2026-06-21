@@ -1,4 +1,4 @@
-import { Plane, Loader2, AlertCircle, Clock } from 'lucide-react';
+import { Plane, Loader2, AlertCircle, Clock, CheckCircle } from 'lucide-react';
 import { PairedFlight } from '../../types/types.returnFlight';
 import { useState } from 'react';
 import { getReturnFareDetails } from '@/api/flightService.api';
@@ -14,22 +14,12 @@ interface InternationalReturnFlightComboCardProps {
     isReturnFlightSearch?: boolean;
 }
 
-interface DisplayFlightData {
-    airlineCode: string;
-    airlineName: string;
-    flightNumber: string;
-    departureTime: string;
-    departureAirportCode: string;
-    departureCity: string;
-    arrivalTime: string;
-    arrivalAirportCode: string;
-    arrivalCity: string;
-    duration: string;
-    stops: number;
-    stopsText: string;
-}
+// Helper functions - SAME as OneWay
+const formatDuration = (duration: string) => {
+    if (!duration) return 'N/A';
+    return duration;
+};
 
-// Helper functions
 const formatTime = (time: string) => {
     if (!time) return '--:--';
     try {
@@ -42,18 +32,38 @@ const formatTime = (time: string) => {
     }
 };
 
-const formatDuration = (duration: string) => {
-    if (!duration) return 'N/A';
-    return duration;
+const formatDateDisplay = (dateStr: string) => {
+    if (!dateStr) return 'N/A';
+    try {
+        const parts = dateStr.split('-');
+        if (parts.length === 3) {
+            const day = parts[0];
+            const month = parts[1];
+            const year = parts[2];
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const monthIndex = monthNames.indexOf(month as string);
+            const monthNum = (monthIndex + 1).toString().padStart(2, '0');
+            const dateObj = new Date(parseInt('20' + year), monthIndex, parseInt(day as string));
+            const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+            return `${dayName}, ${day}-${monthNum}-20${year}`;
+        }
+        return dateStr;
+    } catch {
+        return dateStr;
+    }
 };
 
-const getStopDisplay = (stops: number, stopsText: string) => {
-    if (stops === 0) return 'Non-stop';
-    if (stops === 1) return '1 Stop';
-    return `${stops} Stops`;
+const getStopDisplay = (stopDetails: any) => {
+    if (!stopDetails) return 'Non-stop';
+    if (stopDetails.count === 0) return 'Non-stop';
+    if (stopDetails.count === 1) {
+        const stopCity = stopDetails.stopCities?.[0] || '';
+        return `1 Stop via ${stopCity}`;
+    }
+    return `${stopDetails.count} Stops`;
 };
 
-const getCabinClassDisplay = (cabinClass?: string) => {
+const getCabinClassDisplay = (cabinClass: string) => {
     if (!cabinClass) return 'Economy';
     const classMap: Record<string, string> = {
         'ECONOMY': 'Economy',
@@ -65,16 +75,16 @@ const getCabinClassDisplay = (cabinClass?: string) => {
 };
 
 /**
- * Sub-components
+ * Sub-components - MATCHING OneWay design
  */
 interface AirlineInfoProps {
+    airline: string;
     airlineCode: string;
-    airlineName: string;
     flightNumber: string;
-    cabinClass?: string;
+    cabinClass: string;
 }
 
-const AirlineInfo = ({ airlineCode, airlineName, flightNumber, cabinClass }: AirlineInfoProps) => {
+const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: AirlineInfoProps) => {
     const airlineLogo = airlineCode ? `/airline-logos/${airlineCode}.png` : null;
     const cabinClassDisplay = getCabinClassDisplay(cabinClass);
 
@@ -84,22 +94,22 @@ const AirlineInfo = ({ airlineCode, airlineName, flightNumber, cabinClass }: Air
                 {airlineLogo ? (
                     <img
                         src={airlineLogo}
-                        alt={airlineName}
+                        alt={airline}
                         className="w-10 h-10 object-contain"
                         onError={(e) => {
                             e.currentTarget.style.display = 'none';
                             e.currentTarget.parentElement!.innerHTML =
-                                `<span className="text-lg font-bold text-blue-600">${airlineCode || airlineName?.substring(0, 2)}</span>`;
+                                `<span className="text-lg font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
                         }}
                     />
                 ) : (
                     <span className="text-lg font-bold text-blue-600">
-                        {airlineCode || airlineName?.substring(0, 2) || 'NA'}
+                        {airlineCode || airline?.substring(0, 2) || 'NA'}
                     </span>
                 )}
             </div>
             <div className="flex flex-col gap-0.5">
-                <p className="font-semibold text-sm">{airlineName || 'N/A'}</p>
+                <p className="font-semibold text-sm">{airline || 'N/A'}</p>
                 <p className="text-xs text-gray-500">{flightNumber || 'N/A'}</p>
                 <p className="text-xs text-gray-500">{cabinClassDisplay}</p>
             </div>
@@ -110,56 +120,73 @@ const AirlineInfo = ({ airlineCode, airlineName, flightNumber, cabinClass }: Air
 interface FlightPointProps {
     time: string;
     airportCode: string;
-    city: string;
+    date: string;
 }
 
-const FlightPoint = ({ time, airportCode, city }: FlightPointProps) => {
+const FlightPoint = ({ time, airportCode, date }: FlightPointProps) => {
     return (
         <div className="text-center">
             <p className="text-lg font-bold">{airportCode || 'N/A'}</p>
             <p className="text-sm font-medium">{formatTime(time)}</p>
-            <p className="text-xs text-gray-500">{city || 'N/A'}</p>
+            <p className="text-xs text-gray-500">{formatDateDisplay(date)}</p>
         </div>
     );
 };
 
 interface DurationStopsProps {
     duration: string;
-    stops: number;
-    stopsText: string;
+    stopDetails: any;
 }
 
-const DurationStops = ({ duration, stops, stopsText }: DurationStopsProps) => {
-    const stopDisplay = getStopDisplay(stops, stopsText);
+const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
+    const stopDisplay = getStopDisplay(stopDetails);
 
     return (
-        <div className="flex flex-col items-center">
-            <div className="relative w-full flex items-center justify-center px-2">
-                <div className="w-full border-t-2 border-gray-300 border-dashed"></div>
-                <div className="absolute bg-white px-2 flex items-center gap-1 text-xs text-gray-600 whitespace-nowrap">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>{formatDuration(duration)}</span>
-                </div>
+        <div className="flex flex-col items-center w-full">
+            {/* Duration */}
+            <p className="text-sm text-gray-600 mb-1">
+                {formatDuration(duration)}
+            </p>
+
+            {/* Line */}
+            <div className="relative w-full flex items-center">
+                <div className="w-full border-t-2 border-dashed border-gray-300"></div>
+
+                {/* Dots */}
+                <div className="absolute left-0 w-2 h-2 bg-indigo-700 rounded-full -translate-x-1/2"></div>
+                <div className="absolute right-0 w-2 h-2 bg-indigo-700 rounded-full translate-x-1/2"></div>
             </div>
-            <p className="text-xs text-gray-500 mt-1">{stopDisplay}</p>
+
+            {/* Stops */}
+            <p className="text-red-600 text-sm font-medium mt-1">
+                {stopDisplay}
+            </p>
         </div>
     );
 };
 
 interface PriceActionProps {
-    totalPrice: number;
+    price: number;
     isLoading: boolean;
     isFareSelected: boolean;
     onSelect: () => void;
     fareSelectionError?: string | null;
+    label?: string;
 }
 
-const PriceAction = ({ totalPrice, isLoading, isFareSelected, onSelect, fareSelectionError }: PriceActionProps) => {
+const PriceAction = ({ 
+    price, 
+    isLoading, 
+    isFareSelected, 
+    onSelect, 
+    fareSelectionError,
+    label = 'PER ADULT'
+}: PriceActionProps) => {
     return (
         <div className="flex flex-col items-end gap-2">
             <div className="text-right">
-                <p className="text-xl font-bold text-black">₹ {totalPrice?.toFixed(0) || '0'}</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-wide">Total for both flights</p>
+                <p className="text-xl font-bold text-black">₹ {price?.toFixed(0) || '0'}</p>
+                <p className="text-[10px] text-gray-500 uppercase tracking-wide">{label}</p>
             </div>
             <div className="flex flex-col items-end gap-1 w-full">
                 {fareSelectionError && (
@@ -171,17 +198,11 @@ const PriceAction = ({ totalPrice, isLoading, isFareSelected, onSelect, fareSele
                 <button
                     onClick={onSelect}
                     disabled={isLoading}
-                    className={`bg-blue-950 text-white px-8 py-1.5 rounded text-sm font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${isFareSelected ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-950 hover:bg-blue-800'
-                        }`}
+                    className={`bg-blue-950 text-white px-8 py-1.5 rounded text-sm font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${
+                        isFareSelected ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-950 hover:bg-blue-800'
+                    }`}
                 >
-                    {isLoading ? (
-                        <div className="flex items-center justify-center gap-2">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Loading...</span>
-                        </div>
-                    ) : (
-                        isFareSelected ? 'Fare Selected ✓' : 'Select Fare'
-                    )}
+                    {isLoading ? 'Loading...' : isFareSelected ? 'Selected ✓' : 'Select'}
                 </button>
             </div>
         </div>
@@ -189,30 +210,52 @@ const PriceAction = ({ totalPrice, isLoading, isFareSelected, onSelect, fareSele
 };
 
 interface FooterInfoProps {
+    baggageInfo?: string;
     onViewDetails?: () => void;
 }
 
-const FooterInfo = ({ onViewDetails }: FooterInfoProps) => {
+const FooterInfo = ({ 
+    baggageInfo = '15 KG / 7 KG',
+    onViewDetails 
+}: FooterInfoProps) => {
     return (
-        <div className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t border-amber-200/60 flex items-center justify-between text-xs bg-gradient-to-r from-rose-50 to-amber-100">
-            <div className="flex items-center gap-4">
-                <span className="text-green-600 font-medium">REFUNDABLE</span>
-                <span className="text-gray-400">|</span>
-                <span className="text-gray-600">15 KG / 7 KG</span>
+        <div
+            className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t flex items-center justify-between text-xs"
+            style={{
+                borderTop: '1px solid rgba(203, 139, 12, 0.25)',
+                background:
+                    'linear-gradient(90deg, rgba(250, 197, 93, 0.25) 11.01%, rgba(203, 139, 12, 0.25) 59.57%)',
+            }}
+        >
+            <div className="flex items-center gap-25">
+                <div className="flex items-center gap-1">
+                    <CheckCircle className="w-4 h-4 text-green-600" />
+                    <span className="text-green-600 font-medium font-semibold">REFUNDABLE</span>
+                </div>
+
+                <div className="flex items-center gap-1">
+                    <img
+                        src="/logo/luggage.png"
+                        alt="Baggage"
+                        className="w-4 h-4 object-contain"
+                    />
+                    <span className="text-gray-600">{baggageInfo}</span>
+                </div>
             </div>
 
-            <button
+            {/* <button
                 onClick={onViewDetails}
-                className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+                className="flex items-center gap-1 text-gray-900 hover:text-blue-800 hover:underline font-medium"
             >
-                Flight Details
-            </button>
+                <span>Flight Details</span>
+                <ChevronDown className="w-4 h-4" />
+            </button> */}
         </div>
     );
 };
 
 /**
- * Main Component
+ * Main Component - MATCHING OneWay design
  */
 export default function InternationalReturnFlightComboCard({
     comboFlight,
@@ -231,38 +274,6 @@ export default function InternationalReturnFlightComboCard({
 
     const onward = comboFlight.onward;
     const returnFlight = comboFlight.return;
-
-    // Create display data object for onward flight
-    const onwardDisplayData: DisplayFlightData = {
-        airlineCode: onward.airlineCode || 'Unknown',
-        airlineName: typeof onward.airline === 'string' ? onward.airline : onward.airline?.name || 'Unknown Airline',
-        flightNumber: onward.flightNumber || 'Unknown',
-        departureTime: onward.departure?.time || '--:--',
-        departureAirportCode: onward.departure?.airportCode || 'Unknown',
-        departureCity: onward.departure?.city || onward.departure?.airport || 'Unknown',
-        arrivalTime: onward.arrival?.time || '--:--',
-        arrivalAirportCode: onward.arrival?.airportCode || 'Unknown',
-        arrivalCity: onward.arrival?.city || onward.arrival?.airport || 'Unknown',
-        duration: String(onward.duration || 'Unknown'),
-        stops: onward.stops ?? 0,
-        stopsText: onward.stops === 0 ? 'Non-stop' : `${onward.stops} Stop${onward.stops > 1 ? 's' : ''}`
-    };
-
-    // Create display data object for return flight
-    const returnDisplayData: DisplayFlightData = {
-        airlineCode: returnFlight.airlineCode || 'Unknown',
-        airlineName: typeof returnFlight.airline === 'string' ? returnFlight.airline : returnFlight.airline?.name || 'Unknown Airline',
-        flightNumber: returnFlight.flightNumber || 'Unknown',
-        departureTime: returnFlight.departure?.time || '--:--',
-        departureAirportCode: returnFlight.departure?.airportCode || 'Unknown',
-        departureCity: returnFlight.departure?.city || returnFlight.departure?.airport || 'Unknown',
-        arrivalTime: returnFlight.arrival?.time || '--:--',
-        arrivalAirportCode: returnFlight.arrival?.airportCode || 'Unknown',
-        arrivalCity: returnFlight.arrival?.city || returnFlight.arrival?.airport || 'Unknown',
-        duration: String(returnFlight.duration || 'Unknown'),
-        stops: returnFlight.stops ?? 0,
-        stopsText: returnFlight.stops === 0 ? 'Non-stop' : `${returnFlight.stops} Stop${returnFlight.stops > 1 ? 's' : ''}`
-    };
 
     const handleSelectClick = async () => {
         if (isSelected && selectedFareId) {
@@ -349,7 +360,8 @@ export default function InternationalReturnFlightComboCard({
 
     return (
         <>
-            <div className="bg-white border border-2 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border"
+                style={{ border: '0.4px solid #F3393F' }}>
                 <div className="p-4 pb-0">
                     {/* Round Trip Badge */}
                     <div className="flex items-center justify-between mb-4">
@@ -361,98 +373,98 @@ export default function InternationalReturnFlightComboCard({
                         </div>
                     </div>
 
-                    {/* Onward Flight */}
+                    {/* Onward Flight - MATCHES OneWay layout */}
                     <div className="flex items-center justify-between gap-4">
                         {/* Airline Info */}
                         <div className="flex-1">
                             <AirlineInfo
-                                airlineCode={onwardDisplayData.airlineCode}
-                                airlineName={onwardDisplayData.airlineName}
-                                flightNumber={onwardDisplayData.flightNumber}
+                                airline={onward.airline}
+                                airlineCode={onward.airlineCode || ''}
+                                flightNumber={onward.flightNumber}
+                                cabinClass={onward.cabinClass}
                             />
                         </div>
 
                         {/* Departure */}
                         <div className="flex-1">
                             <FlightPoint
-                                time={onwardDisplayData.departureTime}
-                                airportCode={onwardDisplayData.departureAirportCode}
-                                city={onwardDisplayData.departureCity}
+                                time={onward.departure?.time}
+                                airportCode={onward.departure?.airportCode}
+                                date={onward.departure?.date}
                             />
                         </div>
 
                         {/* Duration & Stops */}
                         <div className="flex-[1.5]">
                             <DurationStops
-                                duration={onwardDisplayData.duration}
-                                stops={onwardDisplayData.stops}
-                                stopsText={onwardDisplayData.stopsText}
+                                duration={onward.duration}
+                                stopDetails={onward.stopDetails}
                             />
                         </div>
 
                         {/* Arrival */}
                         <div className="flex-1">
                             <FlightPoint
-                                time={onwardDisplayData.arrivalTime}
-                                airportCode={onwardDisplayData.arrivalAirportCode}
-                                city={onwardDisplayData.arrivalCity}
+                                time={onward.arrival?.time}
+                                airportCode={onward.arrival?.airportCode}
+                                date={onward.arrival?.date}
                             />
                         </div>
 
                         {/* Price & Action */}
                         <div className="flex-1 flex justify-end">
                             <PriceAction
-                                totalPrice={comboFlight.totalPrice || 0}
+                                price={comboFlight.totalPrice || 0}
                                 isLoading={isLoadingFare}
                                 isFareSelected={isFareSelected}
                                 onSelect={handleSelectClick}
                                 fareSelectionError={fareSelectionError}
+                                label="TOTAL FOR BOTH"
                             />
                         </div>
                     </div>
 
-                    {/* Return Flight */}
+                    {/* Return Flight - MATCHES OneWay layout */}
                     <div className="mt-6 pt-4 border-t border-gray-200">
                         <div className="flex items-center justify-between gap-4">
                             {/* Airline Info */}
                             <div className="flex-1">
                                 <AirlineInfo
-                                    airlineCode={returnDisplayData.airlineCode}
-                                    airlineName={returnDisplayData.airlineName}
-                                    flightNumber={returnDisplayData.flightNumber}
+                                    airline={returnFlight.airline}
+                                    airlineCode={returnFlight.airlineCode || ''}
+                                    flightNumber={returnFlight.flightNumber}
+                                    cabinClass={returnFlight.cabinClass}
                                 />
                             </div>
 
                             {/* Departure */}
                             <div className="flex-1">
                                 <FlightPoint
-                                    time={returnDisplayData.departureTime}
-                                    airportCode={returnDisplayData.departureAirportCode}
-                                    city={returnDisplayData.departureCity}
+                                    time={returnFlight.departure?.time}
+                                    airportCode={returnFlight.departure?.airportCode}
+                                    date={returnFlight.departure?.date}
                                 />
                             </div>
 
                             {/* Duration & Stops */}
                             <div className="flex-[1.5]">
                                 <DurationStops
-                                    duration={returnDisplayData.duration}
-                                    stops={returnDisplayData.stops}
-                                    stopsText={returnDisplayData.stopsText}
+                                    duration={returnFlight.duration}
+                                    stopDetails={returnFlight.stopDetails}
                                 />
                             </div>
 
                             {/* Arrival */}
                             <div className="flex-1">
                                 <FlightPoint
-                                    time={returnDisplayData.arrivalTime}
-                                    airportCode={returnDisplayData.arrivalAirportCode}
-                                    city={returnDisplayData.arrivalCity}
+                                    time={returnFlight.arrival?.time}
+                                    airportCode={returnFlight.arrival?.airportCode}
+                                    date={returnFlight.arrival?.date}
                                 />
                             </div>
 
-                            {/* Empty space for alignment */}
+                            {/* Return Flight Label */}
                             <div className="flex-1 flex justify-end">
-                                {/* Return flight label */}
                                 <div className="text-right">
                                     <span className="text-xs font-medium text-green-600 bg-green-50 px-3 py-1 rounded-full">
                                         Return
@@ -462,7 +474,7 @@ export default function InternationalReturnFlightComboCard({
                         </div>
                     </div>
 
-                    {/* Footer with Refundable Row */}
+                    {/* Footer - MATCHES OneWay exactly */}
                     <FooterInfo onViewDetails={handleViewDetails} />
                 </div>
             </div>
@@ -474,12 +486,12 @@ export default function InternationalReturnFlightComboCard({
                     fareData={flightDetails}
                     flightType="roundtrip"
                     fromLocation={{
-                        code: onwardDisplayData.departureAirportCode,
-                        city: onwardDisplayData.departureCity
+                        code: onward.departure?.airportCode,
+                        city: onward.departure?.city
                     }}
                     toLocation={{
-                        code: onwardDisplayData.arrivalAirportCode,
-                        city: onwardDisplayData.arrivalCity
+                        code: onward.arrival?.airportCode,
+                        city: onward.arrival?.city
                     }}
                     travelDate={onward.departure?.date}
                     onConfirm={handleFareConfirm}

@@ -1,5 +1,5 @@
 import { parseLocation } from '../utils/utils';
-import { ArrowLeft, ChevronRight, Home, Loader2, Plane, ArrowUpDown, ChevronDown, Check } from 'lucide-react';
+import { ChevronRight, Home, Loader2, Plane, ArrowUpDown, ChevronDown, Check } from 'lucide-react';
 import { useToast } from '../components/useToast';
 import FlightList from './ReturnFlight/FlightList';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -772,12 +772,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="sticky top-0 z-30 bg-white shadow-sm">
+      <div className="sticky top-0 z-30 bg-white">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold mt-22 text-gray-900"></h1>
           </div>
-          <div className="w-full mt-4 pb-2">
+          <div className="w-full">
             <CommonSearchBar
               onSearch={handleSearch}
               isLoading={isFetching}
@@ -815,7 +815,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         </div>
       </div>
 
-      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-white border-gray-200">
         <div className="flex items-center justify-between">
           <Breadcrumb>
             <BreadcrumbList className="text-base">
