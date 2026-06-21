@@ -23,6 +23,8 @@ import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePag
 import ResponsiveRedirect from '../components/ResponsiveRedirect';
 import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
 import OnewayFlightcard from '@/components/MobileResponsive/OnewayFlightCard/OnewayFlightcard';
+import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
+import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
 
 
 // Loading component
@@ -175,6 +177,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
               <Route path={ROUTES.MOBILE_FLIGHT_SEARCH} element={<MobileFlightSearch />} />
               <Route path={ROUTES.ONEWAY_FLIGHT_CARD} element={<OnewayFlightcard />} />
+              <Route path={ROUTES.RETURN_FLIGHT_CARD} element={<ReturnTripFlightcard />} />
+              <Route path={ROUTES.MULTICITY_FLIGHT_CARD} element={<MultiCityFlightcard />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
