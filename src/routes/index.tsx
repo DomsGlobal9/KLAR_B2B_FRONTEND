@@ -25,6 +25,8 @@ import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSecti
 import OnewayFlightcard from '@/components/MobileResponsive/OnewayFlightCard/OnewayFlightcard';
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
+import FareSelectionPage from '@/components/MobileResponsive/OnewayFareCard/FareSelectionPage';
+import MobileFareRulesPage from '@/components/MobileResponsive/OnewayFareCard/FareRulesPage';
 
 
 // Loading component
@@ -179,6 +181,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.ONEWAY_FLIGHT_CARD} element={<OnewayFlightcard />} />
               <Route path={ROUTES.RETURN_FLIGHT_CARD} element={<ReturnTripFlightcard />} />
               <Route path={ROUTES.MULTICITY_FLIGHT_CARD} element={<MultiCityFlightcard />} />
+              <Route path={ROUTES.ONEWAY_FARE_CARD} element={<FareSelectionPage />} />
+              <Route path={ROUTES.ONEWAY_FARE_RULE} element={<MobileFareRulesPage />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

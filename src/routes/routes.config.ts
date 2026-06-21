@@ -59,6 +59,9 @@ export const ROUTES = {
   ONEWAY_FLIGHT_CARD: '/mobile-oneway-card',
   RETURN_FLIGHT_CARD: '/mobile-return-card',
   MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
+  ONEWAY_FARE_CARD: '/mobile-oneway-fare-card',
+  ONEWAY_FARE_RULE: '/mobile-oneway-fare-rule',
+
 
   // Error routes
   NOT_FOUND: '/404',
