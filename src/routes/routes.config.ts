@@ -61,6 +61,7 @@ export const ROUTES = {
   MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
   ONEWAY_FARE_CARD: '/mobile-oneway-fare-card',
   ONEWAY_FARE_RULE: '/mobile-oneway-fare-rule',
+  MOBILE_FLIGHT_DETAILS: '/mobile-flight-details',
 
 
   // Error routes
