@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Check, ShieldCheck, Loader2, AlertCircle, Shield } from 'lucide-react';
-// Assuming your API file is named insuranceService.api
-import { reviewInsurancePlan } from '@/api/insuranceService.api'; 
+import { ChevronLeft, Loader2, AlertCircle } from 'lucide-react';
+import InsuranceNavbar from './InsuranceNavbar';
+import { reviewInsurancePlan } from '@/api/insuranceService.api';
 
-// --- Types updated to include plid for the Review API ---
 interface InsurancePlan {
-  id: string;        // matches pid
-  plid: string;      // matches plid (Package List ID)
+  id: string;
+  plid: string;
   name: string;
   tier: string;
   assistance: string;
@@ -22,7 +21,7 @@ interface InsurancePlan {
 const InsuranceSearchPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  
+
   const [plans, setPlans] = useState<InsurancePlan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,32 +29,28 @@ const InsuranceSearchPage: React.FC = () => {
 
   useEffect(() => {
     const apiResponse = location.state;
-    
-    // The plid is usually at the level of the pli array item
     const pliData = apiResponse?.body?.isr?.iinfo?.pli;
 
     if (pliData && Array.isArray(pliData)) {
       const allFormattedPlans: InsurancePlan[] = [];
 
       pliData.forEach((pliItem: any) => {
-        const packageListId = pliItem.plid; // Capture plid
-        
+        const packageListId = pliItem.plid;
+
         if (pliItem.pi && Array.isArray(pliItem.pi)) {
           pliItem.pi.forEach((plan: any) => {
             allFormattedPlans.push({
               id: plan.pid,
-              plid: packageListId, // Store plid alongside pid
-              name: plan.pi || 'Classic Plan', 
+              plid: packageListId,
+              name: plan.pi || 'Classic Plan',
               tier: (plan.pi || 'SILVER').toUpperCase(),
-              assistance: "24/7 Global Assistance",
-              travelCoverAmount: plan.pn || '$0', 
-              price: plan.ptf || 0, 
+              assistance: '24/7 Assistance',
+              travelCoverAmount: plan.pn || '$50,000',
+              price: plan.ptf || 0,
               earnPoints: Math.floor((plan.ptf || 0) * 0.05),
               provider: plan.ip === 'ABHI' ? 'Aditya Birla Health Insurance' : plan.ip,
               totalBenefitsCount: plan.pbft?.length || 0,
-              benefits: plan.pbft
-                ?.filter((b: any) => b.bv === "BANNER")
-                .map((b: any) => b.name) || []
+              benefits: plan.pbft?.map((b: any) => b.name) || [],
             });
           });
         }
@@ -68,9 +63,8 @@ const InsuranceSearchPage: React.FC = () => {
     }
   }, [location.state]);
 
-  // --- NEW: Handle the Review POST request ---
   const handleProceedToDetails = async () => {
-    const selectedPlan = plans.find(p => p.id === selectedPlanId);
+    const selectedPlan = plans.find((p) => p.id === selectedPlanId);
     if (!selectedPlan) return;
 
     setIsProcessing(true);
@@ -79,207 +73,202 @@ const InsuranceSearchPage: React.FC = () => {
       pli: [
         {
           plid: selectedPlan.plid,
-          pi: [
-            {
-              pid: selectedPlan.id
-            }
-          ]
-        }
-      ]
+          pi: [{ pid: selectedPlan.id }],
+        },
+      ],
     };
 
     try {
       const response = await reviewInsurancePlan(payload);
-      console.log("InsuranceSearchPage Review Response:", JSON.stringify(response, null, 2));
-      // Check for success status from your backend
       if (response.status === true || response.statusCode === 200) {
-        navigate('/insurance/dossier', { 
-          state: { 
-            reviewData: response.body, // The actual TripJack response is usually in 'body'
+        navigate('/insurance/dossier', {
+          state: {
+            reviewData: response.body,
             selectedPlan,
-            bookingId: response.bookingId 
-          } 
+            bookingId: response.bookingId,
+          },
         });
       } else {
-        // Handle case where backend returns 200 but status is false
-        alert(response.message || "Plan no longer available. Please refresh search.");
+        alert(response.message || 'Plan no longer available. Please refresh search.');
       }
     } catch (error: any) {
-      console.error("Review Error:", error);
-      
-      // If it's a 400 error, it's usually an expired session
-      const errorMsg = error.response?.data?.message || "This plan session has expired. Please go back and search again.";
-      alert(errorMsg);
+      console.error('Review Error:', error);
+      alert(error.response?.data?.message || 'Plan session expired. Please re-search.');
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const getTierColor = (tier: string) => {
+  // --- FIGMA GRADIENT GENERATOR FOR THE HEADER BARS ONLY ---
+  const getFigmaHeaderStyle = (tier: string) => {
     const t = tier.toUpperCase();
-    if (t.includes('TITANIUM')) return 'text-gray-800';
-    if (t.includes('PLATINUM')) return 'text-cyan-600';
-    if (t.includes('GOLD')) return 'text-yellow-600';
-    if (t.includes('SILVER')) return 'text-blue-600';
-    return 'text-blue-500';
-  };
-
-  const getHeaderBg = (tier: string) => {
-    if (tier.toUpperCase().includes('TITANIUM')) return 'bg-gradient-to-r from-gray-200 via-white to-gray-200 border-gray-300';
-    return 'bg-white border-gray-200';
+    if (t.includes('TITANIUM')) {
+      return { background: '#FFFFFF' };
+    }
+    if (t.includes('GOLD PLUS')) {
+      return { background: 'linear-gradient(90deg, #FFFFFF 79.49%, #FFCB30 180.29%)' };
+    }
+    if (t.includes('GOLD') || t.includes('CLASSIC GOLD')) {
+      return { background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(248, 169, 13, 0.7) 42.79%, rgba(239, 194, 105, 0.7) 100%)' };
+    }
+    if (t.includes('PLATINUM')) {
+      return { background: 'linear-gradient(90deg, #FFFFFF 83.64%, #11B3D8 119.53%, #2F52E0 126.66%)' };
+    }
+    // Default Classic Silver / Silver Plus
+    return { background: 'linear-gradient(90deg, #FFFFFF 70%, #9F9F9F 118.4%)' };
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FC]">
-        <Loader2 className="animate-spin text-[#2A3982] mb-4" size={48} />
-        <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Fetching available plans...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F7FA] font-sans">
+        <Loader2 className="animate-spin text-[#272E7C] mb-4" size={40} />
+        <p className="text-gray-400 text-xs font-bold uppercase tracking-wider">Fetching available packages...</p>
       </div>
     );
   }
 
   if (plans.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FC] p-4">
-        <AlertCircle className="text-red-500 mb-4" size={50} />
-        <h2 className="text-gray-800 font-black text-2xl uppercase tracking-tighter">No Plans Found</h2>
-        <p className="text-gray-500 text-center mt-2 mb-8 max-w-sm">Please try again with different criteria.</p>
-        <button onClick={() => navigate(-1)} className="bg-[#2A3982] text-white px-12 py-4 rounded-xl font-black text-xs tracking-widest shadow-xl">
-          MODIFY SEARCH
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F7FA] p-6 font-sans">
+        <AlertCircle className="text-red-500 mb-3" size={48} />
+        <h2 className="text-gray-800 font-bold text-xl">No Plans Available</h2>
+        <p className="text-gray-500 text-sm text-center mt-1 mb-6 max-w-xs">Try adjusting your tracking configurations or location criteria.</p>
+        <button onClick={() => navigate(-1)} className="bg-[#272E7C] text-white px-8 py-3 rounded-xl font-bold text-xs shadow-md">
+          GO BACK
         </button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FC] pb-32">
-      <header className="bg-[#2A3982] text-white p-5 md:p-6 shadow-md sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <h1 className="text-xl md:text-2xl font-black italic tracking-tighter">Choose Your Coverage Plan</h1>
+    <div className="min-h-screen bg-[#F5F7FA] pb-24 font-sans antialiased">
+      <InsuranceNavbar />
+
+      {/* Hero Header Strip Context */}
+      <div className="w-full bg-[#272E7C] text-white py-4 px-6 mb-6">
+        <div className="max-w-6xl mx-auto flex items-center justify-between text-xs font-semibold">
+          <span className="text-sm tracking-wide">Choose Your Coverage Plan</span>
+          <div className="flex items-center gap-1.5 opacity-60">
+            <span className="cursor-pointer hover:underline" onClick={() => navigate('/')}>Home</span>
+            <span>&gt;</span>
+            <span>Select insurance</span>
+          </div>
         </div>
-      </header>
+      </div>
 
-      <nav className="max-w-6xl mx-auto px-4 py-6">
-          <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-            <button onClick={() => navigate('/')} className="hover:text-blue-600 transition-colors">Home</button>
-            <span className="opacity-30">/</span>
-            <span className="text-blue-700">Insurance Selection</span>
-          </div>
-      </nav>
+      <main className="max-w-6xl mx-auto px-4 space-y-6">
+        {plans.map((plan) => {
+          const headerStyle = getFigmaHeaderStyle(plan.tier);
 
-      <main className="max-w-6xl mx-auto px-4 space-y-10">
-        {plans.map((plan) => (
-          <div key={plan.id} className={`rounded-[2rem] border shadow-sm transition-all hover:shadow-2xl hover:-translate-y-1 ${getHeaderBg(plan.tier)}`}>
-            {/* Card Header */}
-            <div className="p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100">
-              <div className="flex items-center gap-4">
-                <div className="h-14 w-14 rounded-2xl flex items-center justify-center italic font-black text-[#2A3982] bg-gray-50 border border-gray-100 text-xl shadow-inner">
-                  <img src="/public/images/logo.png"/>
-                </div>
-                <div>
-                   <h2 className={`text-2xl font-black uppercase tracking-tighter leading-none ${getTierColor(plan.tier)}`}>
-                      {plan.name}
-                   </h2>
-                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Official Provider: {plan.provider}</p>
-                </div>
-              </div>
+          return (
+            <div key={plan.id} className="bg-white rounded-xl shadow-sm border border-gray-200/80 overflow-hidden flex flex-col transition-all hover:shadow-md">
               
-              <div className="mt-6 md:mt-0 flex items-center gap-8">
-                {plan.earnPoints > 0 && (
-                  <div className="bg-green-50 text-green-700 px-4 py-2 rounded-2xl text-[10px] font-black border border-green-100 flex items-center gap-2">
-                    <Check size={14} /> EARN ₹{plan.earnPoints}*
-                  </div>
-                )}
-                <div className="text-right">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span className="text-xs font-black text-gray-400">INR</span>
-                    <span className="text-4xl font-black text-gray-900 tracking-tighter">₹{plan.price.toLocaleString()}</span>
-                  </div>
-                  <span className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Inclusive of taxes</span>
+              {/* Header Tier Banner Row (Applies Figma Gradients Safely Here) */}
+              <div 
+                style={headerStyle} 
+                className="px-6 py-3.5 flex flex-wrap justify-between items-center border-b border-gray-100"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-[15px] font-bold tracking-tight text-[#1A1F4D] uppercase">
+                    {plan.name}
+                  </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Content Body */}
-            <div className="p-6 md:p-10 bg-white/40 grid grid-cols-1 lg:grid-cols-12 gap-10">
-              <div className="lg:col-span-8">
-                <div className="flex flex-wrap gap-10 mb-10">
-                  <div>
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Coverage Limit</span>
-                    <p className="text-sm font-black text-gray-800">{plan.travelCoverAmount} USD</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Global Support</span>
-                    <p className="text-sm font-black text-gray-800">Across Assist 24/7</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Policy Status</span>
-                    <p className="text-sm font-black text-green-600 flex items-center gap-1"><Shield size={14} fill="currentColor" /> Active</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {plan.benefits.map((benefit, idx) => (
-                    <div key={idx} className="flex items-center gap-3 bg-white p-4 rounded-2xl border border-gray-100">
-                      <div className="bg-green-500 rounded-full p-1">
-                        <Check size={10} strokeWidth={5} className="text-white" />
-                      </div>
-                      <span className="text-[11px] font-black text-gray-700 uppercase tracking-tight">
-                        {benefit}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Selection Sidebar */}
-              <div className="lg:col-span-4 flex flex-col justify-center items-center lg:items-end border-t lg:border-t-0 lg:border-l border-gray-100 pt-10 lg:pt-0 lg:pl-10">
-                <button 
-                  onClick={() => setSelectedPlanId(plan.id)}
-                  className={`w-full py-5 rounded-[1.5rem] font-black text-xs uppercase tracking-[0.25em] transition-all shadow-2xl active:scale-95 ${
-                    selectedPlanId === plan.id 
-                    ? 'bg-green-600 text-white ring-8 ring-green-50' 
-                    : 'bg-[#2A3982] text-white hover:bg-[#1a2557]'
-                  }`}
-                >
-                  {selectedPlanId === plan.id ? (
-                    <span className="flex items-center justify-center gap-2"><ShieldCheck size={20}/> Selected</span>
-                  ) : (
-                    'Add Plan'
+                <div className="flex items-center gap-4 mt-1 sm:mt-0">
+                  {plan.earnPoints > 0 && (
+                    <span className="bg-[#E7FFE3] text-[#59595C] px-2.5 py-1 rounded-md text-[11px] font-semibold border border-green-200/50">
+                      Earn {plan.earnPoints}*
+                    </span>
                   )}
-                </button>
+                  <span className="text-base font-bold text-[#1A1F4D]">
+                    ₹{plan.price.toLocaleString()} <span className="text-xs font-normal opacity-70">Inc. GST</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* White Container Information Content Body */}
+              <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-white">
+                
+                {/* Column 1: Assistance Parameters */}
+                <div className="md:col-span-4 space-y-2 text-left">
+                  <h3 className="text-sm font-bold text-[#1A1F4D]">{plan.assistance}</h3>
+                  <p className="text-xs text-gray-400">Assistance by Across Assist and Klar</p>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {plan.benefits.slice(0, 3).map((benefit, bIdx) => (
+                      <span key={bIdx} className="bg-gray-50 border border-gray-100 text-gray-600 px-2 py-1 rounded-md text-[10px] inline-flex items-center gap-1 shadow-sm max-w-[160px] truncate">
+                        ✓ {benefit}
+                      </span>
+                    ))}
+                  </div>
+                  <button className="text-[11px] font-bold text-blue-600 hover:underline block pt-1">
+                    View all {plan.totalBenefitsCount || 57} benefits &gt;
+                  </button>
+                </div>
+
+                {/* Column 2: Protection Scope Limit */}
+                <div className="md:col-span-5 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6 text-left">
+                  <h3 className="text-sm font-bold text-[#1A1F4D]">
+                    {plan.travelCoverAmount} Travel Cover
+                  </h3>
+                  <p className="text-xs text-gray-400 mt-0.5">Insurance by {plan.provider}</p>
+                  <div className="flex flex-col gap-1.5 mt-3 text-[11px] text-gray-600">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                      <span>Emergency medical expenses up to {plan.travelCoverAmount}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                      <span>Trip cancellation, delay, or missed connection coverages</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Column 3: Selection Toggle Handler */}
+                <div className="md:col-span-3 flex justify-end items-center border-t md:border-t-0 border-gray-100 pt-4 md:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlanId(plan.id === selectedPlanId ? null : plan.id)}
+                    className={`w-full md:w-auto px-8 py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition-all border-2 flex items-center justify-center gap-1 h-9 ${
+                      selectedPlanId === plan.id
+                        ? 'bg-green-600 border-green-600 text-white shadow-sm'
+                        : 'bg-[#1A1F4D] border-[#1A1F4D] text-white hover:bg-[#272E7C] hover:border-[#272E7C]'
+                    }`}
+                  >
+                    {selectedPlanId === plan.id ? '✓ Added' : '⊕ Add'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Bottom Provider Disclaimer Strip */}
+              <div className="px-6 py-2 bg-gray-50/50 border-t border-gray-100 text-left text-gray-400">
+                <p className="text-[10px]">
+                  *Agent earnings are on non-insurance products | Insurance is through a group master policy with Aditya Birla Health Insurance.
+                </p>
               </div>
             </div>
-
-            <div className="px-10 py-4 bg-gray-50/60 flex justify-between items-center rounded-b-[2rem]">
-               <p className="text-[9px] text-gray-400 font-medium">
-                  *Policy issued by {plan.provider}. Ref: {plan.id.slice(0, 8)}
-               </p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </main>
 
-      {/* Persistent Footer */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-gray-200 p-6 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50">
+      {/* Persistent Flow Handler Bottom Bar */}
+      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-4 px-6 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-40">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
-          <button 
+          <button
             onClick={() => navigate(-1)}
             disabled={isProcessing}
-            className="px-8 py-3 border-2 border-gray-200 text-gray-400 font-black rounded-2xl text-[10px] tracking-widest hover:border-gray-800 hover:text-gray-800 transition-all flex items-center gap-2"
+            className="px-6 py-2 border-2 border-gray-300 text-gray-600 font-bold rounded-lg text-xs tracking-wider uppercase hover:border-[#272E7C] hover:text-[#272E7C] transition-colors"
           >
-             <ChevronLeft size={18} /> BACK
+            &laquo; Back
           </button>
-          <button 
+          <button
             onClick={handleProceedToDetails}
             disabled={!selectedPlanId || isProcessing}
-            className="px-14 py-4 bg-[#2A3982] text-white font-black rounded-2xl text-[10px] tracking-widest hover:bg-[#1a2557] disabled:opacity-20 transition-all shadow-2xl flex items-center gap-3"
+            className="px-8 py-2.5 bg-[#272E7C] text-white font-bold rounded-lg text-xs tracking-wider uppercase hover:bg-[#1f2462] disabled:opacity-20 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2"
           >
-             {isProcessing ? (
-               <>PROCESSING... <Loader2 className="animate-spin" size={18} /></>
-             ) : (
-               <>PROCEED TO DETAILS <ChevronRight size={18} /></>
-             )}
+            {isProcessing ? (
+              <>Processing... <Loader2 className="animate-spin" size={14} /></>
+            ) : (
+              <>Continue &raquo;</>
+            )}
           </button>
         </div>
       </footer>
