@@ -146,8 +146,8 @@ interface FlightPointProps {
 const FlightPoint = ({ time, airportCode, date }: FlightPointProps) => {
   return (
     <div className="text-center">
-      <p className="text-[10px] sm:text-xs md:text-base font-bold">{airportCode || 'N/A'}</p>
-      <p className="text-[10px] sm:text-xs md:text-sm font-medium">{formatTime(time)}</p>
+      <p className="text-[8px] sm:text-[10px] md:text-sm font-bold">{airportCode || 'N/A'}</p>
+      <p className="text-[7px] sm:text-[9px] md:text-xs font-medium">{formatTime(time)}</p>
       <p className="text-xs text-gray-500">{formatDateDisplay(date)}</p>
     </div>
   );
@@ -165,17 +165,17 @@ const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
 
   return (
     <div className="flex flex-col items-center w-full">
-      <p className="text-[10px] sm:text-sm text-gray-600 mb-0.5 sm:mb-1">
+      <p className="text-[8px] sm:text-[10px] md:text-sm text-gray-600 mb-0.5">
         {duration || '0h 0m'}
       </p>
 
       <div className="relative w-full flex items-center">
         <div className="w-full border-t border-dashed border-gray-300"></div>
-        <div className="absolute left-0 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-indigo-700 rounded-full -translate-x-1/2"></div>
-        <div className="absolute right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-indigo-700 rounded-full translate-x-1/2"></div>
+        <div className="absolute left-0 w-1 h-1 sm:w-1.5 sm:h-1.5 bg-indigo-700 rounded-full -translate-x-1/2"></div>
+        <div className="absolute right-0 w-1 h-1 sm:w-1.5 sm:h-1.5 bg-indigo-700 rounded-full translate-x-1/2"></div>
       </div>
 
-      <p className="text-red-600 text-[7px] sm:text-[9px] md:text-xs font-medium mt-0.5">
+      <p className="text-red-600 text-[5px] sm:text-[7px] md:text-[9px] font-medium mt-0.5">
         {stopDisplay}
       </p>
     </div>
@@ -194,7 +194,7 @@ const PriceAction = ({ price, isLoading, isSelected, onSelect, onDeselect }: Pri
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="text-left">
-        <p className="text-base sm:text-lg md:text-xl font-bold text-black text-left -ml-18 sm:-ml-22 md:-ml-26">₹ {price?.toFixed(0) || '0'}</p>
+        <p className="text-base sm:text-lg md:text-xl font-bold text-black text-left -ml-20 sm:-ml-24 md:-ml-28">₹ {price?.toFixed(0) || '0'}</p>
         <p className="text-[10px] text-gray-500 uppercase tracking-wide text-left -ml-16 sm:-ml-20 md:-ml-24">PER ADULT</p>
       </div>
       <div className="flex flex-col items-end gap-1 w-full">

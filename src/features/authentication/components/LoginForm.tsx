@@ -306,11 +306,11 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
             />
           </div>
           <div className="absolute inset-0 flex items-center justify-center p-4">
-            <img
-              src={OverlayImage}
-              alt="Boarding Pass"
-              className="w-[80%] h-[80%] object-contain rounded-2xl"
-            />
+              <img
+                src={OverlayImage}
+                alt="Boarding Pass"
+                className="w-[70%] h-[70%] object-contain rounded-2xl"
+              />
           </div>
         </div>
         <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
@@ -335,7 +335,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           <img
             src={OverlayImage}
             alt="Boarding Pass"
-            className="w-[80%] h-[80%] object-contain rounded-2xl"
+            className="w-[70%] h-[70%] object-contain rounded-3xl"
           />
         </div>
       </div>
