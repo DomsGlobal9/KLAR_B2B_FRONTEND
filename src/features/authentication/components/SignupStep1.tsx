@@ -163,13 +163,23 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
           />
         </div>
         <div className="absolute inset-0 flex items-center justify-center p-4">
-          <div className="w-[80%] h-[75%] rounded-3xl overflow-hidden">
-            <img
-              src={OverlayImage}
-              alt="Boarding Pass"
-              className="w-full h-full object-cover"
-            />
-          </div>
+          {!showOtpInput ? (
+            <div className="w-[80%] h-[55%] rounded-3xl overflow-hidden">
+              <img
+                src={OverlayImage}
+                alt="Boarding Pass"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="w-[70%] h-[70%] rounded-3xl overflow-hidden">
+              <img
+                src={OverlayImage}
+                alt="Verify Email"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
         </div>
       </div>
 

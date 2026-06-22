@@ -3,11 +3,12 @@ import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
 import { RootState } from '../../../app/store';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
 import ForgotPassword from "./ForgotPassword";
 import LoginBackground from "../../../../public/images/login_background.png";
 import OverlayImage from "../../../../public/images/OverlayImage.jpg";
+import KlarLogo from "../../../../public/logo/KLARBlue.png";
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -345,6 +346,15 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       {/* Right side form */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="max-w-md w-full">
+          <div className="flex justify-center mb-6 -ml-2">
+            <Link to="/" className="cursor-pointer">
+              <img
+                src={KlarLogo}
+                alt="Klar Travel"
+                className="h-12 w-auto object-contain transition-transform duration-300 hover:scale-105"
+              />
+            </Link>
+          </div>
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
