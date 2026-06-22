@@ -1,7 +1,5 @@
-// OneWayFlight.tsx - Updated version
-
 import { useState, useEffect, useRef } from 'react';
-import { Home, ChevronRight, Plane } from 'lucide-react';
+import { Home, ChevronRight, Plane, ArrowUpDown, ChevronDown, Check } from 'lucide-react';
 
 import CommonSearchBar from './Common/CommonSearchBar';
 import OneWayFlightList from './OneWayFlights/OnewayFlightlist';
@@ -29,6 +27,163 @@ interface OneWayFlightProps {
   onBack?: () => void;
   onBookNow?: () => void;
 }
+
+const SortOptions = ({
+  sortBy,
+  onSortChange,
+  sortOrder,
+  onSortOrderChange
+}: {
+  sortBy: string;
+  onSortChange: (value: string) => void;
+  sortOrder: 'asc' | 'desc';
+  onSortOrderChange: (value: 'asc' | 'desc') => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const sortOptions = [
+    { key: 'cheapest', label: 'Price' },
+    { key: 'stops', label: 'Stops' },
+    { key: 'quickest', label: 'Duration' },
+    { key: 'earliest', label: 'Departure' },
+    { key: 'arrival', label: 'Arrival' },
+    { key: 'airline', label: 'Airline' },
+  ];
+
+  const currentSortLabel = sortOptions.find(option => option.key === sortBy)?.label || 'Sort By';
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSortSelect = (key: string) => {
+    onSortChange(key);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="flex items-center gap-3" ref={dropdownRef}>
+      <div className="relative">
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:border-gray-400 transition-colors text-sm"
+        >
+          <ArrowUpDown className="h-4 w-4 text-gray-500" />
+          <span className="font-medium text-gray-700">Sort: {currentSortLabel}</span>
+          <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        {isOpen && (
+          <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-md shadow-lg z-50 py-1">
+            {sortOptions.map((option) => (
+              <div key={option.key}>
+                <button
+                  onClick={() => handleSortSelect(option.key)}
+                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                    }`}
+                >
+                  <span>{option.label}</span>
+                  {sortBy === option.key && <Check className="h-4 w-4" />}
+                </button>
+
+                {sortBy === option.key && option.key === 'cheapest' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Low→High
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      High→Low
+                    </button>
+                  </div>
+                )}
+
+                {sortBy === option.key && option.key === 'airline' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      A→Z
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Z→A
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {sortBy !== 'cheapest' && sortBy !== 'airline' && (
+        <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-md overflow-hidden">
+          <button
+            onClick={() => onSortOrderChange('asc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'asc'
+                ? 'bg-[#1A1F4D] text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Ascending"
+          >
+            ↑
+          </button>
+          <button
+            onClick={() => onSortOrderChange('desc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'desc'
+                ? 'bg-[#1A1F4D] text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Descending"
+          >
+            ↓
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
@@ -73,8 +228,20 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [isFilterApplied, setIsFilterApplied] = useState(false);
 
-  // Ref for the main content container to handle scrolling
+
   const mainContentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      toasts.forEach(toast => {
+        if (toast.type === 'warning' || toast.type === 'error') {
+          removeToast(toast.id);
+        }
+      });
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [toasts, removeToast]);
 
   useEffect(() => {
     if (initialFetchDone.current) return;
@@ -94,10 +261,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   }, []);
 
-  /**
-   * Fetch flight from API
-   * @param payload
-   */
   const fetchFlights = async (payload: any, isLoadMore = false, cursor?: string | null) => {
     try {
       if (isLoadMore) {
@@ -113,7 +276,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       setFetchError('');
 
-      // Prepare request payload with cursor-based pagination
       let requestPayload: any = { ...payload };
 
       if (cursor) {
@@ -133,6 +295,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
               return 'duration';
             case 'earliest':
               return 'departureTime';
+            case 'arrival':
+              return 'arrivalTime';
+            case 'stops':
+              return 'stops';
+            case 'airline':
+              return 'airline';
             default:
               return 'price';
           }
@@ -145,7 +313,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       const response = await searchOneWayFlights(requestPayload);
 
-      // Store sessionId correctly
       if (response.data?.sessionId) {
         sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
         console.log('Stored sessionId from response.data:', response.data.sessionId);
@@ -156,7 +323,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         console.warn('No sessionId found in response:', response);
       }
 
-      // Also store the sessionId from the API response if it's in a different location
       if (response.data?.sessionId) {
         sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
       }
@@ -167,7 +333,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         const hasMoreData = response.data.hasMore || false;
 
         if (flightsData.length === 0) {
-          // No flights found
           error(
             'No flights available for this route. Please try different dates or destinations or class.',
             'Flights Not Available'
@@ -175,11 +340,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         }
 
         if (isLoadMore) {
-          // Append new flights to existing list
           setFlights(prev => [...prev, ...flightsData]);
           setFilteredFlights(prev => [...prev, ...flightsData]);
         } else {
-          // Replace flights for new search
           setFlights(flightsData);
           setFilteredFlights(flightsData);
         }
@@ -196,7 +359,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
           airlineStats: response.data.airlineStats || []
         });
       } else {
-        // API returned success = false
         const errorMessage = response.message || 'No flights found for the selected route. Please try different search criteria.';
         error(
           errorMessage,
@@ -210,7 +372,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     } catch (err: any) {
       console.error('Error fetching flights:', err);
 
-      // Handle different types of errors
       if (err.code === 'NETWORK_ERROR') {
         error(
           'Network error occurred. Please check your internet connection and try again.',
@@ -248,12 +409,29 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
-  /**
-   * Function for handle search
-   * @param payload
-   */
+  const handleSortChange = (newSortBy: string) => {
+    setSortBy(newSortBy);
+    if (lastSearchPayload) {
+      setCurrentPage(1);
+      setNextCursor(null);
+      setHasMore(true);
+      setIsFilterApplied(false);
+      fetchFlights(lastSearchPayload, false, null);
+    }
+  };
+
+  const handleSortOrderChange = (newSortOrder: 'asc' | 'desc') => {
+    setSortOrder(newSortOrder);
+    if (lastSearchPayload) {
+      setCurrentPage(1);
+      setNextCursor(null);
+      setHasMore(true);
+      setIsFilterApplied(false);
+      fetchFlights(lastSearchPayload, false, null);
+    }
+  };
+
   const handleSearch = async (payload: any) => {
-    // Validate search parameters
     if (!payload.searchQuery.routeInfos[0].fromCityOrAirport.code) {
       error('Please select a departure city', 'Validation Error');
       return;
@@ -269,7 +447,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       return;
     }
 
-    // Transform the incoming payload to match new API format
     const transformedPayload = {
       cabinClass: payload.searchQuery.cabinClass || 'ECONOMY',
       paxInfo: {
@@ -289,13 +466,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     const sq = transformedPayload;
     const firstRoute = sq.routeInfos[0];
 
-    // Reset pagination for new search
     setCurrentPage(1);
     setNextCursor(null);
     setHasMore(true);
     setIsFilterApplied(false);
 
-    // Get traveler counts from the payload
     const adults = sq.paxInfo.ADULT || 1;
     const children = sq.paxInfo.CHILD || 0;
     const infants = sq.paxInfo.INFANT || 0;
@@ -318,7 +493,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
     setSelectedDate(firstRoute.travelDate);
 
-    // Scroll to top of results when searching
     if (mainContentRef.current) {
       mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -352,7 +526,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     setHasMore(false);
     setIsFilterApplied(true);
 
-    // Scroll to top when filters are applied
     if (mainContentRef.current) {
       mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -363,9 +536,14 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   };
 
   const handleViewFareRules = (flight: FlightData, fare: any) => {
-    // Prepare data for FareRulesPage
+    const flightWithFareRule = flight as FlightData & {
+      fareRuleData?: any;
+      basePrice?: number;
+      tax?: number;
+    };
+
     const fareData = {
-      fareRuleData: fare?.fareRuleData || flight?.fareRuleData || {
+      fareRuleData: fare?.fareRuleData || flightWithFareRule?.fareRuleData || {
         fareRule: {
           'ROUTE1': {
             tfr: {
@@ -380,10 +558,10 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       flightDetails: {
         flightNumber: flight?.flightNumber || 'N/A',
         airline: flight?.airline || 'N/A',
-        origin: flight?.origin || searchParams?.from || 'N/A',
-        destination: flight?.destination || searchParams?.to || 'N/A',
-        departureTime: flight?.departureTime || 'N/A',
-        arrivalTime: flight?.arrivalTime || 'N/A'
+        origin: flight?.from?.city || searchParams?.from || 'N/A',
+        destination: flight?.to?.city || searchParams?.to || 'N/A',
+        departureTime: flight?.departureTime || flight?.from?.time || 'N/A',
+        arrivalTime: flight?.arrivalTime || flight?.to?.time || 'N/A'
       },
       selectedFare: fare || {
         FareIdentifierType: 'Economy',
@@ -400,8 +578,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         priceSummary: {
           AdultFare: {
             total: flight?.price || 5000,
-            baseFare: flight?.basePrice || 4500,
-            tax: flight?.tax || 500
+            baseFare: flightWithFareRule?.basePrice || 4500,
+            tax: flightWithFareRule?.tax || 500
           }
         }
       },
@@ -446,6 +624,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         return 'duration';
       case 'earliest':
         return 'departureTime';
+      case 'arrival':
+        return 'arrivalTime';
+      case 'stops':
+        return 'stops';
+      case 'airline':
+        return 'airline';
       default:
         return 'price';
     }
@@ -478,28 +662,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     return dates;
   };
 
-  // Calculate total pages based on metadata from API
-  const totalPages = Math.ceil((searchMetadata.totalFlights || 0) / itemsPerPage);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-
-      if (searchParams && lastSearchPayload) {
-        const payload = {
-          ...lastSearchPayload,
-          page: newPage,
-          limit: itemsPerPage,
-        };
-        scrollToTop();
-      }
-    }
-  };
-
   if (!searchParams) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>
@@ -508,9 +670,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
   return (
     <div className="min-h-screen bg-gray-50 pt-5">
-      {/* Header & Common Search Bar */}
       <div className="mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10">
           <CommonSearchBar
             onSearch={handleSearch}
             isLoading={isFetching}
@@ -531,40 +692,46 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             }}
           />
 
-          {/* Breadcrumbs under search box */}
           <div className="mt-3">
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href="/">
-                    <Home className="h-4 w-4" />
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator>
-                  <ChevronRight className="h-4 w-4" />
-                </BreadcrumbSeparator>
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="flex items-center gap-1">
-                    <Plane className="h-4 w-4" />
-                    Oneway Flight
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <div className="flex items-center justify-between">
+              <Breadcrumb>
+                <BreadcrumbList className="text-base">
+                  <BreadcrumbItem>
+                    <BreadcrumbLink href="/" className="text-base">
+                      <Home className="h-5 w-5" />
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator>
+                    <ChevronRight className="h-5 w-5" />
+                  </BreadcrumbSeparator>
+                  <BreadcrumbItem>
+                    <BreadcrumbPage className="flex items-center gap-1 text-base">
+                      <Plane className="h-5 w-5" />
+                      Oneway Flight
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+
+              <SortOptions
+                sortBy={sortBy}
+                onSortChange={handleSortChange}
+                sortOrder={sortOrder}
+                onSortOrderChange={handleSortOrderChange}
+              />
+            </div>
           </div>
         </div>
+
       </div>
 
-      {/* Main Content - Side by Side Layout */}
       <div
         ref={mainContentRef}
-        className="max-w-7xl mx-auto px-4 py-6"
+        className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6"
       >
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar - Fixed width on large screens */}
-          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
+        <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
+          <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
             {lastSearchPayload && (
-              // Changed from sticky to relative positioning to work with page scroll
               <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
                 <FlightFilterSidebar
                   searchQuery={lastSearchPayload}
@@ -578,7 +745,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             )}
           </div>
 
-          {/* Flight Results - Takes remaining width */}
           <div className="flex-1 min-w-0">
             {(isFetching || isFilterLoading) ? (
               <div className="flex justify-center items-center py-20">
@@ -591,14 +757,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                   onViewFareRules={handleViewFareRules}
                 />
 
-                {/* Load More Button for Cursor-based Pagination */}
                 {!isFetching && !isFilterApplied && filteredFlights.length > 0 && (
                   <div className="flex flex-col items-center gap-4 mt-8">
                     {hasMore && (
                       <button
                         onClick={loadMoreFlights}
                         disabled={isLoadingMore}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
                         {isLoadingMore ? (
                           <div className="flex items-center gap-2">
@@ -622,7 +787,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         </div>
       </div>
 
-      {/* Flight Details Modal */}
       <OneWayFlightDetailsModal
         show={showFlightDetailsModal}
         onClose={() => setShowFlightDetailsModal(false)}
@@ -631,7 +795,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         setActiveTab={setActiveModalTab}
       />
 
-      {/* Fare Options Modal */}
       {showFareOptionsModal && selectedFlight && (
         <FareOptionsModal
           modalFlight={selectedFlight as any}
@@ -653,7 +816,6 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         />
       )}
 
-      {/* Toast Container */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Star, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 import { searchHotels } from '../services/hotelSearchService';
-import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, encodeRoomsToUrl, calculateNights } from '@/utils/hotelUtils';
 import type { Hotel, RoomOccupancy } from '../types/hotelTypes';
 
 interface SimilarHotelsProps {
@@ -215,7 +215,7 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
             Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
-                className="w-[280px] sm:w-[290px] shrink-0 bg-white rounded-2xl border border-gray-100 overflow-hidden flex flex-col h-[330px]"
+                className="w-[280px] sm:w-[290px] lg:w-[320px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-gray-100 overflow-hidden flex flex-col h-[330px]"
               >
                 <div className="h-[170px] bg-gray-100 animate-pulse w-full"></div>
                 <div className="p-4 flex-grow flex flex-col justify-between">
@@ -235,20 +235,24 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
             ))
           ) : (
             // Real Hotel Cards
-            hotels.map((hotel) => {
-              const primaryImg = hotel.images && hotel.images.length > 0
-                ? formatHotelImageUrl(hotel.images[0])
-                : 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg';
+            (() => {
+              const dates = (!checkIn || !checkOut) ? getDfltDates() : { checkIn, checkOut };
+              const nights = calculateNights(dates.checkIn, dates.checkOut) || 1;
+              return hotels.map((hotel) => {
+                const primaryImg = hotel.images && hotel.images.length > 0
+                  ? formatHotelImageUrl(hotel.images[0])
+                  : 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg';
 
-              const locationText = hotel.address || hotel.city || city;
-              const rating = hotel.starRating || hotel.rating || 0;
-              const price = hotel.price || hotel.minPrice || 0;
+                const locationText = hotel.address || hotel.city || city;
+                const rating = hotel.starRating || hotel.rating || 0;
+                const totalPrice = hotel.price || hotel.minPrice || 0;
+                const perNightPrice = Math.round(totalPrice / nights);
 
-              return (
-                <div
-                  key={hotel.id}
-                  onClick={() => handleCardClick(hotel)}
-                  className="w-[280px] sm:w-[290px] snap-start shrink-0 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden cursor-pointer hover:shadow-[0_10px_30px_-5px_rgba(0,0,0,0.1)] hover:-translate-y-1 transition-all duration-300 flex flex-col group h-[330px]"
+                return (
+                  <div
+                    key={hotel.id}
+                    onClick={() => handleCardClick(hotel)}
+                  className="w-[280px] sm:w-[290px] lg:w-[320px] xl:w-[360px] snap-start shrink-0 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden cursor-pointer hover:shadow-[0_10px_30px_-5px_rgba(0,0,0,0.1)] hover:-translate-y-1 transition-all duration-300 flex flex-col group h-[330px]"
                 >
                   {/* Card Image */}
                   <div className="relative h-[160px] w-full overflow-hidden bg-gray-100">
@@ -297,7 +301,7 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
                       <div>
                         <p className="text-[10px] text-gray-400 font-medium leading-none mb-1">Starting from</p>
                         <p className="text-base font-extrabold text-gray-900 leading-none">
-                          ₹ {Math.round(price).toLocaleString()}
+                          ₹ {perNightPrice.toLocaleString()}
                         </p>
                         <p className="text-[9px] text-gray-400 font-medium mt-1">/ per night</p>
                       </div>
@@ -308,7 +312,8 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
                   </div>
                 </div>
               );
-            })
+            });
+            })()
           )}
         </div>
       </div>

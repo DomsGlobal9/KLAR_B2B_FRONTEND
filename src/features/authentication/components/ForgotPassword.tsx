@@ -289,7 +289,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
                 {/* Header */}
                 <div className="text-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                        Forgot Password?
+                        Reset Password
                     </h1>
                     <p className="text-gray-600">
                         {step === 'request' && 'Enter your registered email and mobile number'}
@@ -366,6 +366,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
                             type="submit"
                             disabled={isLoading}
                             className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                            style={{ backgroundColor: '#234977' }}
                         >
                             {isLoading ? (
                                 <span className="flex items-center justify-center">

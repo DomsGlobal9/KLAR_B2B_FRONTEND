@@ -8,6 +8,7 @@ import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
 import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api';
 import { Plane, Hotel, FileText, Shield, User } from 'lucide-react';
+import BookingActionButtons from '@/components/BookingConfirmation/BookingActionButtons';
 
 export default function BookingConfirmation() {
   const [searchParams] = useSearchParams();
@@ -204,8 +205,8 @@ export default function BookingConfirmation() {
                 <button
                   onClick={() => setActiveMainTab('flights')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Plane className="w-4 h-4" />
@@ -214,8 +215,8 @@ export default function BookingConfirmation() {
                 <button
                   onClick={() => setActiveMainTab('hotels')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Hotel className="w-4 h-4" />
@@ -224,8 +225,8 @@ export default function BookingConfirmation() {
                 <button
                   onClick={() => setActiveMainTab('visa')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <FileText className="w-4 h-4" />
@@ -234,8 +235,8 @@ export default function BookingConfirmation() {
                 <button
                   onClick={() => setActiveMainTab('insurance')}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
                     }`}
                 >
                   <Shield className="w-4 h-4" />
@@ -259,10 +260,10 @@ export default function BookingConfirmation() {
                 <div className="flex flex-col items-center flex-1">
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${step.id < currentStep
+                      ? 'bg-orange-500 text-white'
+                      : step.id === currentStep
                         ? 'bg-orange-500 text-white'
-                        : step.id === currentStep
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-gray-200 text-gray-600'
+                        : 'bg-gray-200 text-gray-600'
                       }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
@@ -364,6 +365,10 @@ export default function BookingConfirmation() {
               </ul>
             </div>
           </div>
+        </div>
+
+        <div className='pt-4'>
+          <BookingActionButtons bookingId={bookingId} />
         </div>
       </div>
 
