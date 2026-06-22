@@ -18,11 +18,6 @@ interface Flight {
   refundable: boolean;
 }
 
-interface Traveller {
-  type: 'adult' | 'child' | 'infant';
-  count: number;
-}
-
 interface FlightPair {
   departure: Flight;
   return: Flight;
@@ -217,70 +212,70 @@ const ReturnTripFlightcard: React.FC = () => {
 
   const FlightCard = ({ flight, label }: { flight: Flight; label: string }) => (
     <div className="bg-white rounded-xl border border-[#0A2662] shadow-lg overflow-hidden hover:shadow-xl transition-shadow flex-1">
-      <div className="p-2.5">
+      <div className="p-2 sm:p-2.5">
         {/* Label - Departure/Return */}
-        <div className="text-[10px] font-bold text-[#060E49] mb-0.5 uppercase">{label}</div>
+        <div className="text-[8px] sm:text-[10px] font-bold text-[#060E49] mb-0.5 uppercase">{label}</div>
         
         {/* Airline Name & Refundable Badge */}
         <div className="flex items-center justify-between mb-0.5">
-          <span className="font-semibold text-gray-800 text-xs">{flight.airline}</span>
+          <span className="font-semibold text-gray-800 text-[10px] sm:text-xs">{flight.airline}</span>
           {flight.refundable ? (
-            <span className="text-[7px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">
+            <span className="text-[6px] sm:text-[7px] bg-green-100 text-green-700 px-1 sm:px-1.5 py-0.5 rounded-full font-medium">
               REFUNDABLE
             </span>
           ) : (
-            <span className="text-[7px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full font-medium">
+            <span className="text-[6px] sm:text-[7px] bg-red-100 text-red-700 px-1 sm:px-1.5 py-0.5 rounded-full font-medium">
               NON-REFUNDABLE
             </span>
           )}
         </div>
 
         {/* Flight Number & Cabin */}
-        <div className="flex items-center space-x-1 mb-1.5">
-          <span className="text-[9px] text-gray-600">{flight.flightNumber}</span>
-          <span className="text-gray-400 text-[9px]">•</span>
-          <span className="text-[9px] text-gray-600">{flight.cabin}</span>
+        <div className="flex items-center space-x-1 mb-1 sm:mb-1.5">
+          <span className="text-[8px] sm:text-[9px] text-gray-600">{flight.flightNumber}</span>
+          <span className="text-gray-400 text-[8px] sm:text-[9px]">•</span>
+          <span className="text-[8px] sm:text-[9px] text-gray-600">{flight.cabin}</span>
         </div>
 
         {/* Departure */}
         <div className="mb-0.5">
-          <div className="font-bold text-gray-800 text-sm">{flight.departure}</div>
-          <div className="text-[9px] text-gray-500 font-medium">{flight.origin}</div>
+          <div className="font-bold text-gray-800 text-xs sm:text-sm">{flight.departure}</div>
+          <div className="text-[8px] sm:text-[9px] text-gray-500 font-medium">{flight.origin}</div>
         </div>
 
         {/* Duration & Stops - with line */}
-        <div className="relative my-1">
+        <div className="relative my-0.5 sm:my-1">
           <div className="border-t border-gray-300"></div>
-          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-1">
+          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-0.5 sm:px-1">
             <div className="text-center">
-              <div className="text-[9px] text-gray-400">{flight.duration}</div>
-              <div className="text-[7px] text-[#EF4444]">{flight.stops}</div>
+              <div className="text-[8px] sm:text-[9px] text-gray-400">{flight.duration}</div>
+              <div className="text-[6px] sm:text-[7px] text-[#EF4444]">{flight.stops}</div>
             </div>
           </div>
         </div>
 
         {/* Arrival */}
-        <div className="text-right mb-1">
-          <div className="font-bold text-gray-800 text-sm">{flight.arrival}</div>
-          <div className="text-[9px] text-gray-500 font-medium">{flight.destination}</div>
+        <div className="text-right mb-0.5 sm:mb-1">
+          <div className="font-bold text-gray-800 text-xs sm:text-sm">{flight.arrival}</div>
+          <div className="text-[8px] sm:text-[9px] text-gray-500 font-medium">{flight.destination}</div>
         </div>
 
         {/* Divider */}
-        <div className="border-t border-gray-200 my-1"></div>
+        <div className="border-t border-gray-200 my-0.5 sm:my-1"></div>
 
         {/* Bottom Row */}
         <div className="flex items-center justify-between">
-          <button className="text-[7px] text-[#B01616] hover:underline">
+          <button className="text-[6px] sm:text-[7px] text-[#B01616] hover:underline">
             Flight Details ▼
           </button>
           <div className="text-right">
-            <div className="font-bold text-[#EF4444] text-sm">{flight.price}</div>
-            <div className="text-[7px] text-gray-400">{flight.perAdult}</div>
+            <div className="font-bold text-[#EF4444] text-xs sm:text-sm">{flight.price}</div>
+            <div className="text-[6px] sm:text-[7px] text-gray-400">{flight.perAdult}</div>
           </div>
         </div>
 
         {/* Select Button */}
-        <button className="w-full mt-1 bg-[#060E49] hover:bg-blue-700 text-white py-0.5 rounded-md text-[9px] font-medium transition-colors">
+        <button className="w-full mt-0.5 sm:mt-1 bg-[#060E49] hover:bg-blue-700 text-white py-0.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors">
           Select
         </button>
       </div>
@@ -288,20 +283,20 @@ const ReturnTripFlightcard: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 pb-24">
+    <div className="block md:hidden lg:hidden min-h-screen bg-gray-100 p-3 sm:p-4 pb-24">
       <div className="max-w-6xl mx-auto">
         {/* Header - Route & Trip Details with Edit Button */}
-        <div className="p-6 mb-4">
+        <div className="p-4 sm:p-6 mb-3 sm:mb-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-2 sm:space-x-3">
               {/* Back Arrow Button - Left of Route */}
               <button 
-                className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors shadow-md"
+                className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors shadow-md"
                 onClick={() => console.log('Back clicked')}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5 text-gray-600"
+                  className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -316,12 +311,10 @@ const ReturnTripFlightcard: React.FC = () => {
               </button>
 
               <span
-                className="font-bold tracking-normal"
+                className="font-bold tracking-normal text-xl sm:text-3xl"
                 style={{
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
-                  fontSize: '32px',
-                  lineHeight: '40px',
                   color: '#060E49',
                   verticalAlign: 'middle'
                 }}
@@ -329,12 +322,10 @@ const ReturnTripFlightcard: React.FC = () => {
                 DEL
               </span>
               <span
-                className="font-bold"
+                className="font-bold text-xl sm:text-3xl"
                 style={{
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
-                  fontSize: '32px',
-                  lineHeight: '40px',
                   color: '#060E49',
                   verticalAlign: 'middle'
                 }}
@@ -342,12 +333,10 @@ const ReturnTripFlightcard: React.FC = () => {
                 ←
               </span>
               <span
-                className="font-bold tracking-normal"
+                className="font-bold tracking-normal text-xl sm:text-3xl"
                 style={{
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
-                  fontSize: '32px',
-                  lineHeight: '40px',
                   color: '#060E49',
                   verticalAlign: 'middle'
                 }}
@@ -358,16 +347,16 @@ const ReturnTripFlightcard: React.FC = () => {
 
             {/* Edit/Save/Cancel Buttons */}
             {isEditing ? (
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2 sm:space-x-3">
                 <button
                   onClick={handleCancel}
-                  className="text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors"
+                  className="text-gray-500 hover:text-gray-700 font-medium text-xs sm:text-sm transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
-                  className="text-blue-600 hover:text-blue-800 font-medium text-sm transition-colors"
+                  className="text-blue-600 hover:text-blue-800 font-medium text-xs sm:text-sm transition-colors"
                 >
                   Save
                 </button>
@@ -380,7 +369,7 @@ const ReturnTripFlightcard: React.FC = () => {
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
+                  className="h-5 w-5 sm:h-6 sm:w-6"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -397,33 +386,33 @@ const ReturnTripFlightcard: React.FC = () => {
           </div>
 
           {/* Trip Details Display */}
-          <div className="text-sm text-gray-500 mt-2">
+          <div className="text-xs sm:text-sm text-gray-500 mt-2">
             {isEditing ? (
               <div className="flex flex-col space-y-2">
                 <div className="flex items-center space-x-2 flex-wrap">
-                  <label className="text-xs text-gray-600">Depart:</label>
+                  <label className="text-[10px] sm:text-xs text-gray-600">Depart:</label>
                   <input
                     type="date"
                     value={tripDetails.date}
                     onChange={handleDateChange}
-                    className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-40 focus:outline-none focus:border-blue-500"
+                    className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1.5 sm:px-2 py-0.5 sm:py-1 w-28 sm:w-40 focus:outline-none focus:border-blue-500"
                   />
-                  <label className="text-xs text-gray-600 ml-2">Return:</label>
+                  <label className="text-[10px] sm:text-xs text-gray-600 ml-1 sm:ml-2">Return:</label>
                   <input
                     type="date"
                     value={tripDetails.returnDate}
                     onChange={handleReturnDateChange}
-                    className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-40 focus:outline-none focus:border-blue-500"
+                    className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1.5 sm:px-2 py-0.5 sm:py-1 w-28 sm:w-40 focus:outline-none focus:border-blue-500"
                   />
                 </div>
-                <div className="flex items-center space-x-3 flex-wrap">
+                <div className="flex items-center space-x-2 sm:space-x-3 flex-wrap">
                   {tripDetails.travellers.map((traveller) => (
                     <div key={traveller.type} className="flex items-center space-x-1">
-                      <label className="text-xs text-gray-600 capitalize">{traveller.type}s:</label>
+                      <label className="text-[10px] sm:text-xs text-gray-600 capitalize">{traveller.type}s:</label>
                       <select
                         value={traveller.count}
                         onChange={(e) => handleTravellerChange(traveller.type, Number(e.target.value))}
-                        className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-16 focus:outline-none focus:border-blue-500"
+                        className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1 sm:px-2 py-0.5 sm:py-1 w-12 sm:w-16 focus:outline-none focus:border-blue-500"
                       >
                         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
                           <option key={num} value={num}>{num}</option>
@@ -435,7 +424,7 @@ const ReturnTripFlightcard: React.FC = () => {
                   <select
                     value={tripDetails.class}
                     onChange={handleClassChange}
-                    className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-32 focus:outline-none focus:border-blue-500"
+                    className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1 sm:px-2 py-0.5 sm:py-1 w-24 sm:w-32 focus:outline-none focus:border-blue-500"
                   >
                     <option value="Economy">Economy</option>
                     <option value="Premium Economy">Premium Economy</option>
@@ -445,15 +434,17 @@ const ReturnTripFlightcard: React.FC = () => {
                 </div>
               </div>
             ) : (
-              `${formatDate(tripDetails.date)} → ${formatDate(tripDetails.returnDate)} • ${getTravellerDisplay()} • ${tripDetails.class}`
+              <span className="text-xs sm:text-sm">
+                {formatDate(tripDetails.date)} → {formatDate(tripDetails.returnDate)} • {getTravellerDisplay()} • {tripDetails.class}
+              </span>
             )}
           </div>
         </div>
 
         {/* Flight Pairs - Departure & Return side by side */}
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {flightPairs.map((pair, index) => (
-            <div key={index} className="flex gap-3">
+            <div key={index} className="flex gap-2 sm:gap-3">
               <FlightCard flight={pair.departure} label="Departure" />
               <FlightCard flight={pair.return} label="Return" />
             </div>

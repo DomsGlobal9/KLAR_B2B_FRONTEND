@@ -75,7 +75,7 @@ const FareCard: React.FC<FareCardProps> = ({
 
   return (
     <div 
-      className={`rounded-xl border-2 p-5 relative transition-all duration-200 cursor-pointer ${
+      className={`block md:hidden lg:hidden rounded-xl border-2 p-4 sm:p-5 relative transition-all duration-200 cursor-pointer ${
         isSelected 
           ? `${styles.selectedBorder} ${styles.selectedBg}` 
           : `${styles.border} bg-white`
@@ -105,8 +105,8 @@ const FareCard: React.FC<FareCardProps> = ({
     >
       {/* SELECTED Badge - Top Left */}
       {isSelected && (
-        <div className="absolute top-3 left-3">
-          <span className="text-xs font-bold text-blue-600 bg-blue-100 px-3 py-1 rounded-full">
+        <div className="absolute top-2 sm:top-3 left-2 sm:left-3">
+          <span className="text-[10px] sm:text-xs font-bold text-blue-600 bg-blue-100 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
             SELECTED
           </span>
         </div>
@@ -114,7 +114,7 @@ const FareCard: React.FC<FareCardProps> = ({
 
       {/* Select Button - Top Right Corner with Blue Dot */}
       <button
-        className={`absolute top-3 right-3 w-8 h-8 rounded-full border-2 transition-all duration-200 flex items-center justify-center ${
+        className={`absolute top-2 sm:top-3 right-2 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-all duration-200 flex items-center justify-center ${
           isSelected 
             ? 'border-blue-500 bg-white' 
             : 'border-[#C5C5D7] bg-white hover:border-[#001B85]'
@@ -126,32 +126,32 @@ const FareCard: React.FC<FareCardProps> = ({
         aria-label="Select fare"
       >
         {isSelected ? (
-          <div className="w-5 h-5 bg-blue-500 rounded-full animate-scale-in"></div>
+          <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-500 rounded-full animate-scale-in"></div>
         ) : (
-          <div className="w-5 h-5 border-2 border-[#C5C5D7] rounded-full hover:border-[#001B85]"></div>
+          <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-[#C5C5D7] rounded-full hover:border-[#001B85]"></div>
         )}
       </button>
 
       {(isPopular || badge) && !isSelected && (
         <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-          <span className={`${isPopular ? 'bg-gradient-to-r from-orange-400 to-orange-500' : styles.badgeBg} text-white text-xs font-bold px-4 py-1 rounded-full`}>
+          <span className={`${isPopular ? 'bg-gradient-to-r from-orange-400 to-orange-500' : styles.badgeBg} text-white text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-0.5 sm:py-1 rounded-full`}>
             {isPopular ? 'MOST POPULAR' : badge}
           </span>
         </div>
       )}
 
-      <div className="mb-3 pr-10">
-        <h4 className="text-xl font-bold text-gray-800">{title}</h4>
-        {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+      <div className="mb-2 sm:mb-3 pr-8 sm:pr-10">
+        <h4 className="text-lg sm:text-xl font-bold text-gray-800">{title}</h4>
+        {subtitle && <p className="text-[10px] sm:text-xs text-gray-500">{subtitle}</p>}
       </div>
 
-      <ul className="space-y-2 mb-4">
+      <ul className="space-y-1.5 sm:space-y-2 mb-3 sm:mb-4">
         {features.map((feature, index) => {
           const isHighlighted = feature.includes('Free') || feature.includes('Complimentary');
           return (
-            <li key={index} className="flex items-start text-sm">
+            <li key={index} className="flex items-start text-xs sm:text-sm">
               <svg 
-                className={`w-4 h-4 mt-0.5 mr-2 flex-shrink-0 ${isHighlighted ? 'text-green-500' : 'text-gray-400'}`}
+                className={`w-3 h-3 sm:w-4 sm:h-4 mt-0.5 mr-1.5 sm:mr-2 flex-shrink-0 ${isHighlighted ? 'text-green-500' : 'text-gray-400'}`}
                 fill="currentColor" 
                 viewBox="0 0 20 20"
               >
@@ -165,10 +165,10 @@ const FareCard: React.FC<FareCardProps> = ({
         })}
       </ul>
 
-      <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+      <div className="flex items-center justify-between mt-3 sm:mt-4 pt-2 sm:pt-3 border-t border-gray-100">
         <div>
-          <div className="text-xs text-gray-400">Starting from</div>
-          <div className="text-2xl font-bold text-[#EF4444]">{price}</div>
+          <div className="text-[10px] sm:text-xs text-gray-400">Starting from</div>
+          <div className="text-xl sm:text-2xl font-bold text-[#EF4444]">{price}</div>
         </div>
       </div>
     </div>

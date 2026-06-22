@@ -249,20 +249,20 @@ const MultiCityFlightcard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 pb-24">
+    <div className="block md:hidden lg:hidden min-h-screen bg-gray-100 p-4 pb-24">
       <div className="max-w-3xl mx-auto">
         {/* Header - Route & Trip Details with Edit Button */}
-        <div className="p-6 mb-4">
+        <div className="p-4 sm:p-6 mb-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-2 sm:space-x-3">
               {/* Back Arrow Button - Left of Route */}
               <button 
-                className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors shadow-md"
+                className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors shadow-md"
                 onClick={() => console.log('Back clicked')}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5 text-gray-600"
+                  className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -277,12 +277,10 @@ const MultiCityFlightcard: React.FC = () => {
               </button>
 
               <span
-                className="font-bold tracking-normal"
+                className="font-bold tracking-normal text-xl sm:text-3xl"
                 style={{
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
-                  fontSize: '32px',
-                  lineHeight: '40px',
                   color: '#060E49',
                   verticalAlign: 'middle'
                 }}
@@ -290,12 +288,10 @@ const MultiCityFlightcard: React.FC = () => {
                 {tripDetails.cities[0]?.from || 'DEL'}
               </span>
               <span
-                className="font-bold"
+                className="font-bold text-xl sm:text-3xl"
                 style={{
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
-                  fontSize: '32px',
-                  lineHeight: '40px',
                   color: '#060E49',
                   verticalAlign: 'middle'
                 }}
@@ -303,47 +299,43 @@ const MultiCityFlightcard: React.FC = () => {
                 →
               </span>
               <span
-                className="font-bold tracking-normal"
+                className="font-bold tracking-normal text-xl sm:text-3xl"
                 style={{
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
-                  fontSize: '32px',
-                  lineHeight: '40px',
                   color: '#060E49',
                   verticalAlign: 'middle'
                 }}
               >
                 {tripDetails.cities[tripDetails.cities.length - 1]?.to || 'DXB'}
               </span>
-              {/* Removed stops display from here */}
             </div>
 
             {/* Edit/Save/Cancel Buttons */}
             {isEditing ? (
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2 sm:space-x-3">
                 <button
                   onClick={handleCancel}
-                  className="text-gray-600 hover:text-gray-800 font-medium text-sm transition-colors px-3 py-1 rounded-md border border-gray-300"
+                  className="text-gray-600 hover:text-gray-800 font-medium text-xs sm:text-sm transition-colors px-2 sm:px-3 py-1 rounded-md border border-gray-300"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
-                  className="bg-[#060E49] hover:bg-blue-800 text-white font-medium text-sm transition-colors px-4 py-1 rounded-md"
+                  className="bg-[#060E49] hover:bg-blue-800 text-white font-medium text-xs sm:text-sm transition-colors px-3 sm:px-4 py-1 rounded-md"
                 >
                   Save
                 </button>
               </div>
             ) : (
-              // Moved pencil button to be immediately after the route text, before the right-aligned content
               <button
                 onClick={handleEditToggle}
-                className="text-gray-700 hover:text-gray-900 transition-colors p-2 rounded-full hover:bg-gray-200 ml-2"
+                className="text-gray-700 hover:text-gray-900 transition-colors p-1.5 sm:p-2 rounded-full hover:bg-gray-200 ml-1 sm:ml-2"
                 title="Edit trip details"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
+                  className="h-4 w-4 sm:h-5 sm:w-5"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -360,7 +352,7 @@ const MultiCityFlightcard: React.FC = () => {
           </div>
 
           {/* Trip Details Display */}
-          <div className="text-sm text-gray-500 mt-2">
+          <div className="text-xs sm:text-sm text-gray-500 mt-2">
             {isEditing ? (
               <div className="flex flex-col space-y-3">
                 {/* City inputs */}
@@ -373,7 +365,7 @@ const MultiCityFlightcard: React.FC = () => {
                           value={city.from}
                           onChange={(e) => handleCityChange(index, 'from', e.target.value.toUpperCase())}
                           placeholder="From"
-                          className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-16 focus:outline-none focus:border-blue-500"
+                          className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-12 sm:w-16 focus:outline-none focus:border-blue-500"
                         />
                         <span className="text-gray-400">→</span>
                         <input
@@ -381,19 +373,19 @@ const MultiCityFlightcard: React.FC = () => {
                           value={city.to}
                           onChange={(e) => handleCityChange(index, 'to', e.target.value.toUpperCase())}
                           placeholder="To"
-                          className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-16 focus:outline-none focus:border-blue-500"
+                          className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-12 sm:w-16 focus:outline-none focus:border-blue-500"
                         />
                         <input
                           type="date"
                           value={city.date}
                           onChange={(e) => handleCityDateChange(index, e.target.value)}
-                          className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-32 focus:outline-none focus:border-blue-500"
+                          className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-24 sm:w-32 focus:outline-none focus:border-blue-500"
                         />
                       </div>
                       {tripDetails.cities.length > 2 && (
                         <button
                           onClick={() => handleRemoveCity(index)}
-                          className="text-red-500 hover:text-red-700 text-sm"
+                          className="text-red-500 hover:text-red-700 text-xs sm:text-sm"
                         >
                           ✕
                         </button>
@@ -403,18 +395,18 @@ const MultiCityFlightcard: React.FC = () => {
                 </div>
                 <button
                   onClick={handleAddCity}
-                  className="text-blue-600 hover:text-blue-800 text-sm font-medium text-left"
+                  className="text-blue-600 hover:text-blue-800 text-xs sm:text-sm font-medium text-left"
                 >
                   + Add City
                 </button>
-                <div className="flex items-center space-x-3 flex-wrap">
+                <div className="flex items-center space-x-2 sm:space-x-3 flex-wrap">
                   {tripDetails.travellers.map((traveller) => (
                     <div key={traveller.type} className="flex items-center space-x-1">
-                      <label className="text-xs text-gray-600 capitalize">{traveller.type}s:</label>
+                      <label className="text-[10px] sm:text-xs text-gray-600 capitalize">{traveller.type}s:</label>
                       <select
                         value={traveller.count}
                         onChange={(e) => handleTravellerChange(traveller.type, Number(e.target.value))}
-                        className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-16 focus:outline-none focus:border-blue-500"
+                        className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1 sm:px-2 py-1 w-12 sm:w-16 focus:outline-none focus:border-blue-500"
                       >
                         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
                           <option key={num} value={num}>{num}</option>
@@ -426,7 +418,7 @@ const MultiCityFlightcard: React.FC = () => {
                   <select
                     value={tripDetails.class}
                     onChange={handleClassChange}
-                    className="text-sm text-gray-500 border border-gray-300 rounded px-2 py-1 w-32 focus:outline-none focus:border-blue-500"
+                    className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1 sm:px-2 py-1 w-24 sm:w-32 focus:outline-none focus:border-blue-500"
                   >
                     <option value="Economy">Economy</option>
                     <option value="Premium Economy">Premium Economy</option>
@@ -437,18 +429,18 @@ const MultiCityFlightcard: React.FC = () => {
               </div>
             ) : (
               <div className="flex flex-col space-y-1">
-                <div className="flex items-center space-x-2 flex-wrap">
+                <div className="flex items-center space-x-1 sm:space-x-2 flex-wrap">
                   {tripDetails.cities.map((city, index) => (
                     <React.Fragment key={index}>
-                      <span className="font-medium text-gray-700">{city.from}</span>
-                      <span className="text-gray-400">→</span>
+                      <span className="font-medium text-gray-700 text-xs sm:text-sm">{city.from}</span>
+                      <span className="text-gray-400 text-xs sm:text-sm">→</span>
                       {index === tripDetails.cities.length - 1 && (
-                        <span className="font-medium text-gray-700">{city.to}</span>
+                        <span className="font-medium text-gray-700 text-xs sm:text-sm">{city.to}</span>
                       )}
                     </React.Fragment>
                   ))}
                 </div>
-                <div className="text-xs text-gray-400">
+                <div className="text-[10px] sm:text-xs text-gray-400">
                   {tripDetails.cities.map((city, index) => (
                     <span key={index}>
                       {formatDate(city.date)}
@@ -456,7 +448,7 @@ const MultiCityFlightcard: React.FC = () => {
                     </span>
                   ))}
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-xs sm:text-sm text-gray-500">
                   {getTravellerDisplay()} • {tripDetails.class}
                 </div>
               </div>
@@ -465,12 +457,12 @@ const MultiCityFlightcard: React.FC = () => {
         </div>
 
         {/* Route Tabs - All in one row, no dates */}
-        <div className="flex flex-nowrap gap-2 mb-4 overflow-x-auto pb-1">
+        <div className="flex flex-nowrap gap-1 sm:gap-2 mb-4 overflow-x-auto pb-1">
           {tripDetails.cities.map((city, index) => (
             <button
               key={index}
               onClick={() => setActiveTab(index)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                 activeTab === index
                   ? 'bg-[#060E49] text-white'
                   : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
@@ -482,76 +474,76 @@ const MultiCityFlightcard: React.FC = () => {
         </div>
 
         {/* Flight Cards - Filtered by active tab */}
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {getFilteredFlights().map((flight, index) => (
             <div key={index} className="bg-white rounded-xl border border-[#0A2662] shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
-              <div className="p-5">
+              <div className="p-3 sm:p-5">
                 {/* Top Row: Airline Name & Refundable Badge */}
-                <div className="flex items-center justify-between mb-3">
-                  <span className="font-semibold text-gray-800 text-xl">{flight.airline}</span>
+                <div className="flex items-center justify-between mb-2 sm:mb-3">
+                  <span className="font-semibold text-gray-800 text-lg sm:text-xl">{flight.airline}</span>
                   {flight.refundable ? (
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">
+                    <span className="text-[10px] sm:text-xs bg-green-100 text-green-700 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full font-medium">
                       REFUNDABLE
                     </span>
                   ) : (
-                    <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full font-medium">
+                    <span className="text-[10px] sm:text-xs bg-red-100 text-red-700 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full font-medium">
                       NON-REFUNDABLE
                     </span>
                   )}
                 </div>
 
                 {/* Flight Number & Cabin */}
-                <div className="flex items-center space-x-2 mb-4">
-                  <span className="text-sm text-gray-600">{flight.flightNumber}</span>
-                  <span className="text-gray-400">•</span>
-                  <span className="text-sm text-gray-600">{flight.cabin}</span>
+                <div className="flex items-center space-x-1 sm:space-x-2 mb-2 sm:mb-4">
+                  <span className="text-xs sm:text-sm text-gray-600">{flight.flightNumber}</span>
+                  <span className="text-gray-400 text-xs sm:text-sm">•</span>
+                  <span className="text-xs sm:text-sm text-gray-600">{flight.cabin}</span>
                 </div>
 
                 {/* Route Info - 3 columns */}
-                <div className="flex items-start justify-between mb-4">
+                <div className="flex items-start justify-between mb-3 sm:mb-4">
                   {/* Departure */}
                   <div>
-                    <div className="font-bold text-gray-800 text-xl">{flight.departure}</div>
-                    <div className="text-xs text-gray-500 font-medium">{flight.origin}</div>
-                    <div className="text-xs text-gray-400 mt-1">{flight.baggage}</div>
+                    <div className="font-bold text-gray-800 text-lg sm:text-xl">{flight.departure}</div>
+                    <div className="text-[10px] sm:text-xs text-gray-500 font-medium">{flight.origin}</div>
+                    <div className="text-[10px] sm:text-xs text-gray-400 mt-0.5 sm:mt-1">{flight.baggage}</div>
                   </div>
 
                   {/* Duration & Stops */}
-                  <div className="text-center flex-1 px-4">
-                    <div className="text-xs text-gray-400">{flight.duration}</div>
-                    <div className="relative my-1.5">
+                  <div className="text-center flex-1 px-2 sm:px-4">
+                    <div className="text-[10px] sm:text-xs text-gray-400">{flight.duration}</div>
+                    <div className="relative my-1 sm:my-1.5">
                       <div className="border-t border-gray-300"></div>
                       <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-red-500 rounded-full"></div>
                       </div>
                     </div>
-                    <div className="text-xs text-[#EF4444]">{flight.stops}</div>
+                    <div className="text-[10px] sm:text-xs text-[#EF4444]">{flight.stops}</div>
                   </div>
 
                   {/* Arrival */}
                   <div className="text-right">
-                    <div className="font-bold text-gray-800 text-xl">{flight.arrival}</div>
-                    <div className="text-xs text-gray-500 font-medium">{flight.destination}</div>
+                    <div className="font-bold text-gray-800 text-lg sm:text-xl">{flight.arrival}</div>
+                    <div className="text-[10px] sm:text-xs text-gray-500 font-medium">{flight.destination}</div>
                   </div>
                 </div>
 
                 {/* Divider */}
-                <div className="border-t border-gray-200 my-3"></div>
+                <div className="border-t border-gray-200 my-2 sm:my-3"></div>
 
                 {/* Bottom Row: Flight Details & Price */}
                 <div className="flex items-center justify-between">
                   {/* Flight Details Link */}
-                  <button className="text-xs text-[#B01616] hover:underline flex items-center">
+                  <button className="text-[10px] sm:text-xs text-[#B01616] hover:underline flex items-center">
                     Flight Details ▼
                   </button>
 
                   {/* Price & Select */}
-                  <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-2 sm:space-x-4">
                     <div className="text-right">
-                      <div className="font-bold text-[#EF4444] text-xl">{flight.price}</div>
-                      <div className="text-xs text-gray-400">{flight.perAdult}</div>
+                      <div className="font-bold text-[#EF4444] text-lg sm:text-xl">{flight.price}</div>
+                      <div className="text-[10px] sm:text-xs text-gray-400">{flight.perAdult}</div>
                     </div>
-                    <button className="bg-[#060E49] hover:bg-blue-700 text-white px-6 py-2 rounded-md text-sm font-medium transition-colors">
+                    <button className="bg-[#060E49] hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-colors">
                       Select
                     </button>
                   </div>
@@ -560,7 +552,7 @@ const MultiCityFlightcard: React.FC = () => {
             </div>
           ))}
           {getFilteredFlights().length === 0 && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-6 sm:py-8 text-gray-500 text-sm sm:text-base">
               No flights available for this route
             </div>
           )}
