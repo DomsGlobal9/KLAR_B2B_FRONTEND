@@ -1,4 +1,4 @@
-import { X, Clock, Plane, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { getFareRule } from '../../../../api/flightService.api';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +12,6 @@ interface FareDetailsCardProps {
     flowType?: 'SEARCH' | 'REVIEW' | 'BOOKING_DETAIL';
 }
 
-// Helper to get cabin class display name
 const getCabinDisplayName = (cabinClass: string): string => {
     if (!cabinClass) return 'Economy';
     const lower = cabinClass.toLowerCase();
@@ -23,7 +22,7 @@ const getCabinDisplayName = (cabinClass: string): string => {
     return cabinClass;
 };
 
-// Helper to get cabin class order for sorting
+
 const getCabinOrder = (cabinClass: string): number => {
     const lower = cabinClass?.toLowerCase() || '';
     if (lower.includes('first')) return 0;
@@ -33,7 +32,7 @@ const getCabinOrder = (cabinClass: string): number => {
     return 4;
 };
 
-// Helper to get color for cabin class
+
 const getCabinColor = (cabinClass: string): string => {
     const lower = cabinClass?.toLowerCase() || '';
     if (lower.includes('first')) return 'amber';
@@ -43,7 +42,7 @@ const getCabinColor = (cabinClass: string): string => {
     return 'gray';
 };
 
-// Helper to get description for cabin class
+
 const getCabinDescription = (cabinClass: string): string => {
     const lower = cabinClass?.toLowerCase() || '';
     if (lower.includes('first')) return 'Ultimate luxury with exclusive services';
@@ -54,29 +53,15 @@ const getCabinDescription = (cabinClass: string): string => {
 };
 
 export default function FareDetailsCard({ fare, onClose, onConfirm, onError, flightType, flowType = 'SEARCH' }: FareDetailsCardProps) {
-    const [expandedSections, setExpandedSections] = useState<string[]>([]);
     const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<string>('');
     const navigate = useNavigate();
 
-    const formatDuration = (minutes: number) => {
-        const hours = Math.floor(minutes / 60);
-        const mins = minutes % 60;
-        return `${hours}h ${mins}m`;
-    };
-
     const formatCurrency = (amount: number) =>
         new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
 
-    const toggleSection = (sectionId: string) => {
-        setExpandedSections(prev =>
-            prev.includes(sectionId) ? prev.filter(id => id !== sectionId) : [...prev, sectionId]
-        );
-    };
-
-    const isSectionExpanded = (sectionId: string) => expandedSections.includes(sectionId);
 
     const handleFareSelect = async (fareId: string, fareOption: any) => {
         setSelectedFareId(fareId);
@@ -135,19 +120,6 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
         }
     };
 
-    const calculateConnectionTime = (arrivalTime: string, departureTime: string) => {
-        const arrival = new Date(arrivalTime);
-        const departure = new Date(departureTime);
-        const diffMinutes = Math.floor((departure.getTime() - arrival.getTime()) / (1000 * 60));
-
-        if (diffMinutes < 60) {
-            return `${diffMinutes} min`;
-        }
-        const hours = Math.floor(diffMinutes / 60);
-        const mins = diffMinutes % 60;
-        return `${hours}h ${mins}m`;
-    };
-
     if (!fare?.data) return null;
 
     const { data } = fare;
@@ -156,10 +128,8 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
     const firstSegment = segments[0];
     const lastSegment = segments[segments.length - 1];
 
-    const totalStops = segments.length > 0 ? segments.length - 1 : 0;
     const fareOptions = data.fares || [];
 
-    // Group fares by cabin class
     const groupedFares: { [key: string]: any[] } = {};
 
     fareOptions.forEach((fareOption: any) => {
@@ -176,12 +146,11 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
         groupedFares[displayName].push(fareOption);
     });
 
-    // Sort cabin classes
+    
     const sortedCabinNames = Object.keys(groupedFares).sort((a, b) => {
         return getCabinOrder(a) - getCabinOrder(b);
     });
 
-    // Set active tab to first cabin class if not set
     if (sortedCabinNames.length > 0 && !activeTab) {
         setActiveTab(sortedCabinNames[0] as string);
     }
@@ -202,14 +171,12 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
     );
 
     // ── Fare Card Component ──────────────────────────────────────────────
-    const FareOptionRow = ({ fareOption, cabinColor, isSelected }: { fareOption: any; cabinColor: string; isSelected: boolean }) => {
+    const FareOptionRow = ({ fareOption, isSelected }: { fareOption: any; cabinColor: string; isSelected: boolean }) => {
         const fd = fareOption?.FareDetails?.AdultFare;
         const passengerFd = fareOption?.passengerBreakup?.AdultFare;
         const fareData = fd || passengerFd;
 
         const totalFare = fareOption?.priceSummary?.AdultFare?.total || 0;
-        const baseFare = fareOption?.priceSummary?.AdultFare?.baseFare || 0;
-        const taxFare = fareOption?.priceSummary?.AdultFare?.tax || 0;
         const isRefundable = fareData?.RefundableType === 1;
         const isMealIncluded = fareData?.MealIncluded === true;
         const cabinClass = fareData?.CabinClass || 'ECONOMY';
@@ -222,23 +189,6 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
         const checkInBaggage = baggageInfo?.CheckInBaggage || '15 Kgs';
 
         const isLoading = loadingFareId === fareOption.fareId;
-
-        // Color mapping for badges
-        const colorMap: { [key: string]: string } = {
-            amber: 'border-amber-200 bg-amber-50',
-            purple: 'border-purple-200 bg-purple-50',
-            blue: 'border-blue-200 bg-blue-50',
-            green: 'border-green-200 bg-green-50',
-            gray: 'border-gray-200 bg-gray-50'
-        };
-
-        const textColorMap: { [key: string]: string } = {
-            amber: 'text-amber-800',
-            purple: 'text-purple-800',
-            blue: 'text-blue-800',
-            green: 'text-green-800',
-            gray: 'text-gray-800'
-        };
 
         return (
             <div
@@ -370,7 +320,6 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
                     <div className="flex gap-1 overflow-x-auto border-b-2 border-[#27407C]">
                         {sortedCabinNames.map((cabinName) => {
                             const fares = groupedFares[cabinName] || [];
-                            const color = getCabinColor(cabinName);
                             const minFare = fares.length > 0
                                 ? Math.min(...fares.map((f: any) => f?.priceSummary?.AdultFare?.total || 0))
                                 : 0;
@@ -438,10 +387,4 @@ export default function FareDetailsCard({ fare, onClose, onConfirm, onError, fli
             </div>
         </div>
     );
-}
-
-function getStopText(stops: number) {
-    if (stops === 0) return 'Non-stop';
-    if (stops === 1) return '1 Stop';
-    return `${stops} Stops`;
 }

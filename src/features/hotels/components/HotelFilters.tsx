@@ -1,5 +1,10 @@
 import { useMemo, useState, useEffect } from 'react';
-import { FaSearch, FaMapMarkerAlt, FaStar } from 'react-icons/fa';
+import {
+  FaSearch, FaMapMarkerAlt, FaStar,
+  FaMoneyBillWave, FaMapPin, FaBuilding,
+  FaConciergeBell, FaUtensils, FaLayerGroup
+} from 'react-icons/fa';
+import { MdHotel } from 'react-icons/md';
 import { useLocation } from 'react-router-dom';
 import type { Hotel } from '@/features/hotels/types/hotelTypes';
 import HotelMapModal from './HotelMapModal';
@@ -436,7 +441,7 @@ const HotelFilters = ({
         </button>
       </div>
 
-      {/* Map Widget (No Fallback) */}
+      {/* Map Widget */}
       {hotels.some(h => h.latitude && h.longitude) && (
         <div
           onClick={() => setIsMapOpen(true)}
@@ -447,181 +452,217 @@ const HotelFilters = ({
             alt="Satellite Map Background"
             className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
           />
-          <button
-            className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5"
-          >
+          <button className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5">
             EXPLORE ON MAP <FaMapMarkerAlt size={12} />
           </button>
         </div>
       )}
 
-      {/* 1. Price Range Card */}
-      <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Price Range</h4>
-        <div className="flex flex-col gap-2.5">
-          {[
-            { id: 'under_1000', label: 'Under ₹1000' },
-            { id: '1000_2500', label: '₹1,000 – ₹2,500' },
-            { id: '2500_5000', label: '₹2,500 – ₹5,000' },
-            { id: 'above_5000', label: 'Above ₹5,000' },
-          ].map(opt => (
-            <label key={opt.id} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-              <input
-                type="checkbox"
-                checked={selectedPrices.includes(opt.id)}
-                onChange={() => handlePriceToggle(opt.id)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-              />
-              <span>{opt.label}</span>
-            </label>
-          ))}
+      {/* ── 1. Price Range ── */}
+      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-7 h-7 rounded-md bg-blue-50 flex items-center justify-center shrink-0">
+            <FaMoneyBillWave className="text-blue-500 w-3.5 h-3.5" />
+          </div>
+          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Price Range</h4>
         </div>
+        {[
+          { id: 'under_1000', label: 'Under ₹1,000' },
+          { id: '1000_2500', label: '₹1,000 – ₹2,500' },
+          { id: '2500_5000', label: '₹2,500 – ₹5,000' },
+          { id: 'above_5000', label: 'Above ₹5,000' },
+        ].map(opt => {
+          const checked = selectedPrices.includes(opt.id);
+          return (
+            <label key={opt.id} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-blue-500 border-blue-500' : 'border-gray-300 bg-white group-hover:border-blue-400'}`}>
+                {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+              </span>
+              <input type="checkbox" checked={checked} onChange={() => handlePriceToggle(opt.id)} className="sr-only" />
+              <span className={`text-sm transition-colors ${checked ? 'text-blue-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>{opt.label}</span>
+            </label>
+          );
+        })}
       </div>
 
-      {/* Top Locations Card */}
+      {/* ── Top Locations ── */}
       {topLocations && topLocations.length > 0 && (
-        <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-          <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Top Locations</h4>
-          <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
-            {topLocations.map(loc => (
-              <label key={loc.name} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <input
-                  type="checkbox"
-                  checked={selectedLocations.includes(loc.name)}
-                  onChange={() => onLocationToggle?.(loc.name)}
-                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <span className="truncate max-w-[190px]" title={loc.name}>
-                  {loc.name}<span className="text-gray-400 font-normal ml-1">({loc.count})</span>
-                </span>
-              </label>
-            ))}
+        <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-7 h-7 rounded-md bg-pink-50 flex items-center justify-center shrink-0">
+              <FaMapPin className="text-pink-500 w-3.5 h-3.5" />
+            </div>
+            <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Top Locations</h4>
+          </div>
+          <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[140px] pr-1">
+            {topLocations.map(loc => {
+              const checked = selectedLocations.includes(loc.name);
+              return (
+                <label key={loc.name} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-pink-500 border-pink-500' : 'border-gray-300 bg-white group-hover:border-pink-400'}`}>
+                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </span>
+                  <input type="checkbox" checked={checked} onChange={() => onLocationToggle?.(loc.name)} className="sr-only" />
+                  <span className={`text-sm truncate max-w-[185px] transition-colors ${checked ? 'text-pink-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`} title={loc.name}>
+                    {loc.name}<span className="text-gray-400 font-normal ml-1">({loc.count})</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
           {selectedLocations.length > 0 && (
-            <button onClick={onClearLocations} className="text-blue-500 text-xs hover:underline text-left mt-2 shrink-0">
-              Clear locations
-            </button>
+            <button onClick={onClearLocations} className="text-pink-500 text-xs hover:underline text-left mt-1 shrink-0">Clear locations</button>
           )}
         </div>
       )}
 
-      {/* 2. Star Category Card */}
-      <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-2.5" style={{ fontFamily: 'Inter, sans-serif' }}>Star Category</h4>
-        <div className="flex flex-col gap-2 overflow-y-auto pr-1">
-          {availableStars.length === 0 ? (
-            <p className="text-gray-400 text-xs py-1">No ratings available</p>
-          ) : (
-            availableStars.map(star => (
-              <label key={star} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <input
-                  type="checkbox"
-                  checked={selectedStars.includes(star)}
-                  onChange={() => handleStarToggle(star)}
-                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <span className="flex items-center">
-                  {star} Star <span className="text-gray-400 font-normal ml-1">({starRatingCounts[star]})</span>
+      {/* ── 2. Star Category ── */}
+      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-7 h-7 rounded-md bg-amber-50 flex items-center justify-center shrink-0">
+            <FaStar className="text-amber-400 w-3.5 h-3.5" />
+          </div>
+          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Star Category</h4>
+        </div>
+        {availableStars.length === 0 ? (
+          <p className="text-gray-400 text-xs py-1">No ratings available</p>
+        ) : (
+          availableStars.map(star => {
+            const checked = selectedStars.includes(star);
+            return (
+              <label key={star} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-amber-400 border-amber-400' : 'border-gray-300 bg-white group-hover:border-amber-300'}`}>
+                  {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                </span>
+                <input type="checkbox" checked={checked} onChange={() => handleStarToggle(star)} className="sr-only" />
+                <span className={`text-sm flex items-center gap-1 transition-colors ${checked ? 'text-amber-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                  {[...Array(star)].map((_, i) => <FaStar key={i} className="text-amber-400 w-3 h-3" />)}
+                  <span className="text-gray-400 font-normal ml-1">({starRatingCounts[star]})</span>
                 </span>
               </label>
-            ))
-          )}
-        </div>
+            );
+          })
+        )}
       </div>
 
-      {/* Hotel Providers Card */}
-      <div className="w-[280px] h-[140px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Hotel Providers</h4>
-        <div className="flex flex-col gap-2.5">
-          {[
-            { id: 'TJ', label: 'TripJack' },
-            { id: 'RG', label: 'RateGain' },
-          ].map(opt => (
-            <label key={opt.id} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-              <input
-                type="checkbox"
-                checked={selectedProviders.includes(opt.id)}
-                onChange={() => handleProviderToggle(opt.id)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-              />
-              <span>{opt.label} <span className="text-gray-400 font-normal ml-1">({providerCounts[opt.id] || 0})</span></span>
+      {/* ── Hotel Providers ── */}
+      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-7 h-7 rounded-md bg-indigo-50 flex items-center justify-center shrink-0">
+            <FaLayerGroup className="text-indigo-500 w-3.5 h-3.5" />
+          </div>
+          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Hotel Providers</h4>
+        </div>
+        {[{ id: 'TJ', label: 'TripJack' }, { id: 'RG', label: 'RateGain' }].map(opt => {
+          const checked = selectedProviders.includes(opt.id);
+          return (
+            <label key={opt.id} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-indigo-500 border-indigo-500' : 'border-gray-300 bg-white group-hover:border-indigo-400'}`}>
+                {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+              </span>
+              <input type="checkbox" checked={checked} onChange={() => handleProviderToggle(opt.id)} className="sr-only" />
+              <span className={`text-sm transition-colors ${checked ? 'text-indigo-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                {opt.label} <span className="text-gray-400 font-normal">({providerCounts[opt.id] || 0})</span>
+              </span>
             </label>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      {/* 3. Hotel Categories (Stay Type) Card */}
-      <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Stay Type</h4>
-        <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
+      {/* ── 3. Stay Type ── */}
+      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-7 h-7 rounded-md bg-teal-50 flex items-center justify-center shrink-0">
+            <MdHotel className="text-teal-500 w-4 h-4" />
+          </div>
+          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Stay Type</h4>
+        </div>
+        <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[150px] pr-1">
           {propertyTypesList.length === 0 ? (
             <p className="text-gray-400 text-xs py-1">No stay types available</p>
           ) : (
-            propertyTypesList.map(type => (
-              <label key={type} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <input
-                  type="checkbox"
-                  checked={selectedCategories.includes(type)}
-                  onChange={() => handleCategoryToggle(type)}
-                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <span>{type} <span className="text-gray-400 font-normal ml-1">({propertyTypeCounts[type]})</span></span>
-              </label>
-            ))
+            propertyTypesList.map(type => {
+              const checked = selectedCategories.includes(type);
+              return (
+                <label key={type} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-teal-500 border-teal-500' : 'border-gray-300 bg-white group-hover:border-teal-400'}`}>
+                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </span>
+                  <input type="checkbox" checked={checked} onChange={() => handleCategoryToggle(type)} className="sr-only" />
+                  <span className={`text-sm transition-colors ${checked ? 'text-teal-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                    {type} <span className="text-gray-400 font-normal">({propertyTypeCounts[type]})</span>
+                  </span>
+                </label>
+              );
+            })
           )}
         </div>
       </div>
 
-      {/* 4. Amenities Card */}
-      <div className="w-[280px] h-[240px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-2.5" style={{ fontFamily: 'Inter, sans-serif' }}>Amenities</h4>
-        {/* Inline Search Bar */}
+      {/* ── 4. Amenities ── */}
+      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col" style={{ minHeight: '200px', maxHeight: '260px' }}>
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-7 h-7 rounded-md bg-violet-50 flex items-center justify-center shrink-0">
+            <FaConciergeBell className="text-violet-500 w-3.5 h-3.5" />
+          </div>
+          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Amenities</h4>
+        </div>
         <div className="relative mb-2 shrink-0">
           <input
             type="text"
             placeholder="Search amenities..."
             value={amenitySearch}
             onChange={(e) => setAmenitySearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-gray-50/50"
+            className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-violet-400 bg-gray-50"
             style={{ fontFamily: 'Inter, sans-serif' }}
           />
-          <FaSearch className="absolute left-2.5 top-2.5 text-gray-400 w-3.5 h-3.5" />
+          <FaSearch className="absolute left-2.5 top-2.5 text-gray-400 w-3 h-3" />
         </div>
-        {/* Scrollable list of checkboxes */}
-        <div className="flex-grow overflow-y-auto pr-1 space-y-2.5">
+        <div className="flex-grow overflow-y-auto pr-1 flex flex-col gap-2.5">
           {filteredAmenitiesList.length === 0 ? (
             <p className="text-gray-400 text-xs py-1">No amenities found</p>
           ) : (
-            filteredAmenitiesList.map(opt => (
-              <label key={opt.name} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <input
-                  type="checkbox"
-                  checked={selectedAmenities.includes(opt.name)}
-                  onChange={() => handleAmenityToggle(opt.name)}
-                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <span>{opt.name} <span className="text-gray-400 font-normal ml-1">({opt.count})</span></span>
-              </label>
-            ))
+            filteredAmenitiesList.map(opt => {
+              const checked = selectedAmenities.includes(opt.name);
+              return (
+                <label key={opt.name} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-violet-500 border-violet-500' : 'border-gray-300 bg-white group-hover:border-violet-400'}`}>
+                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </span>
+                  <input type="checkbox" checked={checked} onChange={() => handleAmenityToggle(opt.name)} className="sr-only" />
+                  <span className={`text-sm transition-colors ${checked ? 'text-violet-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                    {opt.name} <span className="text-gray-400 font-normal">({opt.count})</span>
+                  </span>
+                </label>
+              );
+            })
           )}
         </div>
       </div>
 
-      {/* 5. Meal Plans Card */}
-      <div className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4 mb-4 flex flex-col justify-start">
-        <h4 className="font-semibold text-base leading-6 text-gray-800 mb-3" style={{ fontFamily: 'Inter, sans-serif' }}>Meal Plans</h4>
-        <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
-          {displayMealPlans.map(meal => (
-            <label key={meal} className="flex items-center gap-3 cursor-pointer text-sm font-normal text-gray-700 hover:text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>
-              <input
-                type="checkbox"
-                checked={selectedMealPlans.includes(meal)}
-                onChange={() => handleMealPlanToggle(meal)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-              />
-              <span>{meal} <span className="text-gray-400 font-normal ml-1">({mealTypeCounts[meal] || 0})</span></span>
-            </label>
-          ))}
+      {/* ── 5. Meal Plans ── */}
+      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-7 h-7 rounded-md bg-orange-50 flex items-center justify-center shrink-0">
+            <FaUtensils className="text-orange-500 w-3.5 h-3.5" />
+          </div>
+          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Meal Plans</h4>
+        </div>
+        <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[180px] pr-1">
+          {displayMealPlans.map(meal => {
+            const checked = selectedMealPlans.includes(meal);
+            return (
+              <label key={meal} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-orange-500 border-orange-500' : 'border-gray-300 bg-white group-hover:border-orange-400'}`}>
+                  {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                </span>
+                <input type="checkbox" checked={checked} onChange={() => handleMealPlanToggle(meal)} className="sr-only" />
+                <span className={`text-sm transition-colors ${checked ? 'text-orange-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                  {meal} <span className="text-gray-400 font-normal">({mealTypeCounts[meal] || 0})</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 

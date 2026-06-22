@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
 import klar from '/logo/klarLogo.png';
+import { Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { Menu, User, Plane, Hotel, FileText, Shield, Calendar } from 'lucide-react';
 
@@ -9,7 +9,8 @@ interface MainNavbarProps {
 }
 
 const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
-  const location = useLocation();
+
+  // const location = useLocation();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -38,7 +39,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
   ];
 
   return (
-    <nav 
+    <nav
       className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300 `}
     >
       <div
@@ -69,13 +70,17 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                   key={item.id}
                   to={item.path}
                   className={`flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-500 font-semibold group ${active
-                    ? 'bg-white text-gray-900 shadow-lg scale-105'
-                    : 'text-gray-500 hover:text-white hover:bg-white/10'
+                      ? 'text-white shadow-lg scale-105'
+                      : 'text-gray-500 hover:text-white hover:bg-white/10'
                     }`}
+                  style={{
+                    backgroundColor: active ? '#1A1F4D' : 'transparent'
+                  }}
                 >
                   <Icon
                     size={18}
-                    className={`transition-colors duration-500 ${active ? 'text-gray-900' : 'text-gray-500'}`}
+                    className={`transition-colors duration-500 ${active ? 'text-white' : 'text-gray-500'
+                      }`}
                   />
                   <span className="text-sm tracking-wide">{item.name}</span>
                 </Link>
@@ -115,10 +120,13 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
               <Link
                 key={item.id}
                 to={item.path}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-2xl transition-all duration-300 ${active ? 'text-blue-600 bg-blue-50/50 scale-110' : 'text-gray-400 hover:text-gray-900'
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-2xl transition-all duration-300 ${active ? 'text-white scale-110' : 'text-gray-400 hover:text-gray-900'
                   }`}
+                style={{
+                  backgroundColor: active ? '#1A1F4D' : 'transparent'
+                }}
               >
-                <div className={`p-2 rounded-xl ${active ? 'bg-blue-100/50' : ''}`}>
+                <div className={`p-2 rounded-xl ${active ? 'bg-white/10' : ''}`}>
                   <Icon size={22} />
                 </div>
                 <span className="text-[10px] font-bold mt-1 uppercase tracking-tighter">{item.name}</span>
