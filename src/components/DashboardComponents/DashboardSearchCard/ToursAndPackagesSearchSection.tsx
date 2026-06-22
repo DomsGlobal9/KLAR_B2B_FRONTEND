@@ -149,7 +149,7 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
     };
 
     const totalTravelers = adults + children + infants;
-    const errorTextClass = "text-red-500 text-xs mt-1 absolute bottom-[-18px] left-4";
+    const errorTextClass = "text-red-500 text-xs mt-1 absolute bottom-[-20px] left-5 font-sans font-medium";
 
     const renderFieldError = (fieldName: string) => {
         const error = getFieldError(fieldName);
@@ -162,130 +162,108 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
         );
     };
 
-    const containerStyle = {
-        backgroundColor: '#FFFFFF',
-        border: '1px solid #E6D5B8',
-        borderRadius: '24px',
-        boxShadow: '0px 10px 30px rgba(139, 92, 26, 0.05)',
-    };
-
     return (
-        <div className="w-full max-w-7xl mx-auto px-4 relative pb-16 pt-6">
+        <div className="w-full max-w-7xl mx-auto px-4 relative pb-20 pt-6 font-sans">
             
-            {/* Main Form Area */}
-            <div style={containerStyle} className="w-full relative p-2 md:p-0">
-                <div className="grid grid-cols-1 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+            {/* Unified Search Box Container Component with proper background tint matching Image 2 */}
+            <div className="w-full bg-[#FAF8F6] border border-[#E5D2B3] rounded-[24px] shadow-sm relative p-3 md:p-4">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                     
-                    {/* From Section */}
-                    <div className="p-5 relative flex flex-col justify-center min-h-[95px]">
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 block">From</span>
-                        <div className="flex items-center gap-3 relative">
-                            <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-gray-700 shrink-0">
-                                <svg className="w-4 h-4 transform -rotate-45" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <LocationAutocomplete
-                                    value={from}
-                                    onChange={(value) => { setFrom(value); markFieldAsTouched('from'); }}
-                                    placeholder="Departure city"
-                                    className="w-full bg-transparent font-serif text-lg font-bold text-gray-900 placeholder-gray-400 focus:outline-none border-0 p-0 m-0 leading-tight"
-                                />
-                                <div className="text-xs text-gray-400 mt-0.5">Location</div>
-                            </div>
+                    {/* Departure input zone */}
+                    <div className="relative flex flex-col w-full">
+                        <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">From</span>
+                        <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-4 relative group hover:border-gray-300 transition-colors">
+                            <LocationAutocomplete
+                                value={from}
+                                onChange={(value) => { setFrom(value); markFieldAsTouched('from'); }}
+                                placeholder="Departure city"
+                                className="w-full bg-transparent text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none border-0 h-full p-0 pr-6"
+                            />
+                            <Search className="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
+                        <span className="text-[11px] text-gray-400 mt-1 px-1 font-medium">City or airport</span>
                         {renderFieldError('from')}
                         
-                        {/* Swap indicator positioned over line gap */}
-                        <div className="hidden md:flex absolute -right-3.5 top-1/2 transform -translate-y-1/2 z-10 bg-white border border-gray-200 rounded-md p-1 cursor-pointer hover:bg-gray-50 text-slate-500 shadow-sm"
-                             onClick={() => { const temp = from; setFrom(to); setTo(temp); }}>
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+                        {/* Center inline swap button */}
+                        <div 
+                            className="hidden md:flex absolute -right-6 top-[38px] -translate-y-1/2 z-10 bg-white border border-gray-200 rounded-full w-7 h-7 items-center justify-center cursor-pointer shadow-sm hover:border-gray-300 hover:text-amber-700 text-gray-400 transition-all"
+                            onClick={() => { const temp = from; setFrom(to); setTo(temp); }}
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                            </svg>
                         </div>
                     </div>
 
-                    {/* To Section */}
-                    <div className="p-5 relative flex flex-col justify-center min-h-[95px]">
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 block">To</span>
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-gray-700 shrink-0">
-                                <svg className="w-4 h-4 transform rotate-45" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <LocationAutocomplete
-                                    value={to}
-                                    onChange={(value) => { setTo(value); markFieldAsTouched('to'); }}
-                                    placeholder="Destination city"
-                                    className="w-full bg-transparent font-serif text-lg font-bold text-gray-900 placeholder-gray-400 focus:outline-none border-0 p-0 m-0 leading-tight"
-                                />
-                                <div className="text-xs text-gray-400 mt-0.5">Location</div>
-                            </div>
+                    {/* Destination input zone */}
+                    <div className="relative flex flex-col w-full">
+                        <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">To</span>
+                        <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-4 relative group hover:border-gray-300 transition-colors">
+                            <LocationAutocomplete
+                                value={to}
+                                onChange={(value) => { setTo(value); markFieldAsTouched('to'); }}
+                                placeholder="Destination city"
+                                className="w-full bg-transparent text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none border-0 h-full p-0 pr-6"
+                            />
+                            <Search className="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
+                        <span className="text-[11px] text-gray-400 mt-1 px-1 font-medium">City or airport</span>
                         {renderFieldError('to')}
                     </div>
 
-                    {/* Departure Date Section */}
-                    <div className="p-5 relative flex flex-col justify-center min-h-[95px]">
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 block">Departure</span>
-                        <div className="flex items-center gap-3 relative">
-                            <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-gray-500 shrink-0">
-                                <Calendar className="w-4 h-4 text-gray-700" />
-                            </div>
-                            <div className="flex-1 min-w-0 relative">
-                                <input
-                                    type="date"
-                                    value={departureDate}
-                                    min={today}
-                                    onChange={(e) => { setDepartureDate(e.target.value); markFieldAsTouched('departureDate'); }}
-                                    className="w-full bg-transparent font-serif text-lg font-bold text-gray-900 focus:outline-none cursor-pointer appearance-none p-0 leading-tight"
-                                />
-                                <div className="text-xs text-gray-400 mt-0.5">Select date</div>
-                            </div>
+                    {/* Departure Date input zone */}
+                    <div className="relative flex flex-col w-full">
+                        <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Departure</span>
+                        <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-4 relative group hover:border-gray-300 transition-colors cursor-pointer">
+                            <input
+                                type="date"
+                                value={departureDate}
+                                min={today}
+                                onChange={(e) => { setDepartureDate(e.target.value); markFieldAsTouched('departureDate'); }}
+                                className="w-full bg-transparent text-sm font-medium text-gray-800 focus:outline-none cursor-pointer h-full appearance-none pr-6"
+                            />
+                            <Calendar className="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
+                        <span className="text-[11px] text-gray-400 mt-1 px-1 font-medium">Select date</span>
                         {renderFieldError('departureDate')}
                     </div>
 
-                    {/* Return Date Section */}
-                    <div className="p-5 relative flex flex-col justify-center min-h-[95px]">
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 block">Return</span>
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-gray-500 shrink-0">
-                                <Calendar className="w-4 h-4 text-gray-700" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <input
-                                    type="date"
-                                    value={returnDate}
-                                    min={departureDate || today}
-                                    onChange={(e) => { setReturnDate(e.target.value); markFieldAsTouched('returnDate'); }}
-                                    className="w-full bg-transparent font-serif text-lg font-bold text-gray-900 focus:outline-none cursor-pointer p-0 leading-tight"
-                                />
-                                <div className="text-xs text-gray-400 mt-0.5">Optional</div>
-                            </div>
+                    {/* Return Date input zone */}
+                    <div className="relative flex flex-col w-full">
+                        <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Return</span>
+                        <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-4 relative group hover:border-gray-300 transition-colors cursor-pointer">
+                            <input
+                                type="date"
+                                value={returnDate}
+                                min={departureDate || today}
+                                onChange={(e) => { setReturnDate(e.target.value); markFieldAsTouched('returnDate'); }}
+                                className="w-full bg-transparent text-sm font-medium text-gray-800 focus:outline-none cursor-pointer h-full appearance-none pr-6"
+                            />
+                            <Calendar className="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
+                        <span className="text-[11px] text-gray-400 mt-1 px-1 font-medium">Select date</span>
                         {renderFieldError('returnDate')}
                     </div>
 
-                    {/* No of Travellers Section */}
-                    <div className="p-5 relative flex flex-col justify-center min-h-[95px]">
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 block">No of Travellers</span>
+                    {/* Travellers & Class input zone */}
+                    <div className="relative flex flex-col w-full">
+                        <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Travellers & Class</span>
                         <button
                             ref={travelerButtonRef}
                             onClick={() => setShowTravelerCard(!showTravelerCard)}
-                            className="w-full text-left flex items-center gap-3 focus:outline-none"
+                            className="w-full bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-4 text-left group hover:border-gray-300 transition-colors focus:outline-none relative"
                         >
-                            <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-gray-500 shrink-0">
-                                <Users className="w-4 h-4 text-gray-700" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <div className="font-serif text-lg font-bold text-gray-900 leading-tight">
-                                    {totalTravelers} {totalTravelers === 1 ? 'Traveller' : 'Travellers'}
-                                </div>
-                                <div className="text-xs text-gray-400 mt-0.5">{travelClass || 'No of People'}</div>
-                            </div>
+                            <span className="text-sm font-medium text-gray-800 truncate pr-6">
+                                {totalTravelers} {totalTravelers === 1 ? 'Traveller' : 'Travellers'}
+                                {travelClass ? ` · ${travelClass}` : ' · Economy'}
+                            </span>
+                            <Users className="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </button>
+                        <span className="text-[11px] text-gray-400 mt-1 px-1 font-medium">Economy</span>
                         {renderFieldError('travelers')}
 
                         {showTravelerCard && (
-                            <div ref={travelerCardRef} className="absolute right-0 top-full mt-3 z-50 w-80 shadow-2xl rounded-xl bg-white border border-gray-100 p-1">
+                            <div ref={travelerCardRef} className="absolute right-0 bottom-full mb-3 z-50 w-80 shadow-2xl rounded-xl bg-white border border-gray-100 p-1">
                                 <TravelerDropdown
                                     adults={adults} children={children} infants={infants}
                                     travelClass={travelClass} fareType={fareType}
@@ -303,25 +281,26 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
                             </div>
                         )}
                     </div>
+
                 </div>
 
-                {/* Overlapping Seam Button Realignment (Exactly halfway intersected on border line like Image 2) */}
+                {/* Floating Seam Search Button - Completely pulled below the layout container box border edge line */}
                 <div className="absolute left-1/2 bottom-0 transform -translate-x-1/2 translate-y-1/2 z-20">
                     <button
                         onClick={handleFlightSearch}
                         disabled={isSearching}
-                        className="text-white font-medium flex items-center gap-2.5 px-10 py-3.5 rounded-full shadow-xl transition-all duration-200 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed text-sm uppercase tracking-wider hover:scale-[1.02] active:scale-[0.98]"
-                        style={{ backgroundColor: '#4A0000' }}
+                        className="text-white font-semibold flex items-center justify-center gap-2 px-10 h-12 rounded-full shadow-lg transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed text-sm select-none hover:bg-[#4E0404] active:scale-[0.98]"
+                        style={{ backgroundColor: '#620404' }}
                     >
                         {isSearching ? (
                             <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                Searching...
+                                <span>Searching...</span>
                             </>
                         ) : (
                             <>
-                                <Search className="w-4 h-4 text-gray-300" />
-                                Search Tours
+                                <Search className="w-4 h-4 text-white opacity-90" />
+                                <span>Search Tours</span>
                             </>
                         )}
                     </button>
