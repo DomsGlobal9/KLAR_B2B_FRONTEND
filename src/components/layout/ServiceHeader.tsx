@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Plane, Building2, FileText, Shield, CalendarDays, User } from 'lucide-react';
 import ProfileDropdown from '../ProfileComponents/ProfileDropdown';
-import { ROUTES } from '../../routes/routes.config';
+
 
 const tabs = [
   { id: 'flights', label: 'Flights', icon: Plane, path: '/dashboard?tab=flights' },

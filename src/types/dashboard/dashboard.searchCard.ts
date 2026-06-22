@@ -1,5 +1,3 @@
-
-
 export interface DashboardSearchCardProps {
   activeTab: string;
   onTabChange: (tab: string) => void;

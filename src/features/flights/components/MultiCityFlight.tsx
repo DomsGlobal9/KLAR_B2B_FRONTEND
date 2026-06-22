@@ -1,9 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { parseLocation } from '../utils/utils';
 import FlightList from './MultiCity/FlightList';
-import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
+import { ChevronRight, Home, Loader2, Plane, ArrowUpDown, ChevronDown, Check } from 'lucide-react';
 import CommonSearchBar from './Common/CommonSearchBar';
-import FareOptionsModal from './modals/FareOptionsModal';
 import { searchMultiCityFlights } from '@/api/flightService.api';
 import FlightFilterSidebar from '../components/Common/filterSidebar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -24,10 +23,169 @@ interface MultiCityFlightProps {
   onBookNow?: () => void;
 }
 
+// Sort Options Component - Same as OneWay
+const SortOptions = ({
+  sortBy,
+  onSortChange,
+  sortOrder,
+  onSortOrderChange
+}: {
+  sortBy: string;
+  onSortChange: (value: string) => void;
+  sortOrder: 'asc' | 'desc';
+  onSortOrderChange: (value: 'asc' | 'desc') => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const sortOptions = [
+    { key: 'cheapest', label: 'Price' },
+    { key: 'stops', label: 'Stops' },
+    { key: 'quickest', label: 'Duration' },
+    { key: 'earliest', label: 'Departure' },
+    { key: 'arrival', label: 'Arrival' },
+    { key: 'airline', label: 'Airline' },
+  ];
+
+  const currentSortLabel = sortOptions.find(option => option.key === sortBy)?.label || 'Sort By';
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSortSelect = (key: string) => {
+    onSortChange(key);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="flex items-center gap-3" ref={dropdownRef}>
+      <div className="relative">
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:border-gray-400 transition-colors text-sm"
+        >
+          <ArrowUpDown className="h-4 w-4 text-gray-500" />
+          <span className="font-medium text-gray-700">Sort: {currentSortLabel}</span>
+          <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        {isOpen && (
+          <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-md shadow-lg z-50 py-1">
+            {sortOptions.map((option) => (
+              <div key={option.key}>
+                <button
+                  onClick={() => handleSortSelect(option.key)}
+                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                    }`}
+                >
+                  <span>{option.label}</span>
+                  {sortBy === option.key && <Check className="h-4 w-4" />}
+                </button>
+
+                {sortBy === option.key && option.key === 'cheapest' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Low→High
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      High→Low
+                    </button>
+                  </div>
+                )}
+
+                {sortBy === option.key && option.key === 'airline' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      A→Z
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                          ? 'bg-[#1A1F4D] text-white'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Z→A
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {sortBy !== 'cheapest' && sortBy !== 'airline' && (
+        <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-md overflow-hidden">
+          <button
+            onClick={() => onSortOrderChange('asc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'asc'
+                ? 'bg-[#1A1F4D] text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Ascending"
+          >
+            ↑
+          </button>
+          <button
+            onClick={() => onSortOrderChange('desc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'desc'
+                ? 'bg-[#1A1F4D] text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Descending"
+          >
+            ↓
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightProps) {
   const navigate = useNavigate();
   const isEditingSearch = useRef(false);
   const initialLoadDone = useRef(false);
+  const mainContentRef = useRef<HTMLDivElement>(null);
 
   const getInitialSegments = () => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -59,16 +217,22 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [legFlights, setLegFlights] = useState<Map<number, FlightOption[]>>(new Map());
   const [searchPayload, setSearchPayload] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
+
+  // Sort state
+  const [sortBy, setSortBy] = useState('cheapest');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
   const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
   const [isInternationalFlight, setIsInternationalFlight] = useState(false);
-  const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
+
+  const [airlineStats, setAirlineStats] = useState<{ airline: string; airlineCode: string; flights: number }[]>([]);
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
-  const [selectedFareClass, setSelectedFareClass] = useState('');
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
   const [filteredFlightsPerSegment, setFilteredFlightsPerSegment] = useState<Map<number, FlightOption[]>>(new Map());
 
@@ -228,8 +392,59 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     };
   }, [loadStoredFares]);
 
+  // Handle sort change
+  const handleSortChange = (newSortBy: string) => {
+    setSortBy(newSortBy);
+    if (searchPayload) {
+      setCurrentPage(1);
+      setLegFlights(new Map());
+      setFilteredFlightsPerSegment(new Map());
+      setInternationalItineraries([]);
+      setIsInternationalFlight(false);
+      
+      const payloadWithSort = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          searchType: 'MULTICITY'
+        },
+        page: 1,
+        limit: itemsPerPage,
+        sortBy: newSortBy,
+        sortOrder: sortOrder
+      };
+      
+      loadFlights(payloadWithSort);
+    }
+  };
+
+  const handleSortOrderChange = (newSortOrder: 'asc' | 'desc') => {
+    setSortOrder(newSortOrder);
+    if (searchPayload) {
+      setCurrentPage(1);
+      setLegFlights(new Map());
+      setFilteredFlightsPerSegment(new Map());
+      setInternationalItineraries([]);
+      setIsInternationalFlight(false);
+      
+      const payloadWithSort = {
+        ...searchPayload,
+        searchQuery: {
+          ...searchPayload.searchQuery,
+          searchType: 'MULTICITY'
+        },
+        page: 1,
+        limit: itemsPerPage,
+        sortBy: sortBy,
+        sortOrder: newSortOrder
+      };
+      
+      loadFlights(payloadWithSort);
+    }
+  };
+
   const loadFlights = useCallback(async (payload: any) => {
-    setIsLoading(true);
+    setIsFetching(true);
     setLegFlights(new Map());
     setInternationalItineraries([]);
     setIsInternationalFlight(false);
@@ -239,7 +454,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
 
       if (response.data?.airlineStats) {
-        setAirlineStats(response.data.airlineStats);
+        const stats = response.data.airlineStats.map((stat: any) => ({
+          airline: stat.airline,
+          airlineCode: stat.airlineCode || stat.airline?.substring(0, 2).toUpperCase() || '',
+          flights: stat.flights
+        }));
+        setAirlineStats(stats);
       }
 
       if (response.success && response.data) {
@@ -264,7 +484,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 id: flight.id || `${flight.flightKey}-${idx}`,
                 airline: {
                   name: flight.airline,
-                  code: flight.airlineCode
+                  code: flight.airlineCode || flight.airline?.substring(0, 2).toUpperCase() || ''
                 },
                 flightNumber: flight.flightNumber,
                 departure: {
@@ -312,6 +532,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setLegFlights(new Map());
       setTotalFlights(0);
     } finally {
+      setIsFetching(false);
       setIsLoading(false);
     }
   }, [currentSegment]);
@@ -437,7 +658,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setInternationalItineraries([]);
       setIsInternationalFlight(false);
 
-      loadFlights({
+      const payloadWithSort = {
         ...searchPayload,
         searchQuery: {
           ...searchPayload.searchQuery,
@@ -445,7 +666,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         },
         page: currentPage,
         limit: itemsPerPage,
-      });
+        sortBy: sortBy,
+        sortOrder: sortOrder
+      };
+
+      loadFlights(payloadWithSort);
     }
   }, [searchPayload]);
 
@@ -551,51 +776,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
   };
 
-  const onFareSelected = (updatedFlight: FlightOption) => {
-    const newSelected = new Map(selectedFlights);
-    newSelected.set(currentSegment, updatedFlight);
-    setSelectedFlights(newSelected);
-
-    const segment = segments[currentSegment];
-    if (segment) {
-      const fromCode = extractCodeFromLocation(segment.from);
-      const toCode = extractCodeFromLocation(segment.to);
-
-      const newSelection = {
-        fromLocation: { code: fromCode, city: segment.from.split(' (')[0] },
-        toLocation: { code: toCode, city: segment.to.split(' (')[0] },
-        selectedFareId: updatedFlight.id,
-        fareType: updatedFlight.fareOptions?.[0]?.fareIdentifier || 'STANDARD',
-        totalFare: getFlightPrice(updatedFlight),
-        currency: 'INR',
-        flight: updatedFlight
-      };
-
-      const existingSelections = sessionStorage.getItem('selectedMultiCityFares');
-      let selections = [];
-
-      if (existingSelections) {
-        selections = JSON.parse(existingSelections);
-        selections = selections.filter((s: any) =>
-          !(s.fromLocation?.code === fromCode && s.toLocation?.code === toCode)
-        );
-      }
-
-      selections.push(newSelection);
-
-      sessionStorage.setItem('selectedMultiCityFares', JSON.stringify(selections));
-
-      const allFareIds = selections.map((s: any) => s.selectedFareId);
-      sessionStorage.setItem('selectedFareIds', JSON.stringify(allFareIds));
-
-      console.log("Updated stored fares:", selections);
-      console.log("All fare IDs:", allFareIds);
-
-      window.dispatchEvent(new Event('selectedFaresUpdated'));
-      window.dispatchEvent(new CustomEvent('fareIdsUpdated', { detail: allFareIds }));
-    }
-  };
-
   const handleViewDetails = async (flight: FlightOption) => {
     setModalFlight(flight);
     setShowFlightDetailsModal(true);
@@ -650,12 +830,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       console.log("Synced fare IDs to sessionStorage:", fareIds);
     }
   }, [selectedFlights, getAllSelectedFareIds]);
-
-  const handleNextFlight = () => {
-    if (currentSegment < segments.length - 1) {
-      setCurrentSegment(currentSegment + 1);
-    }
-  };
 
   const getFlightPrice = (flight: FlightOption): number => {
     if (flight.fareOptions && flight.fareOptions.length > 0) {
@@ -881,14 +1055,16 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
   };
 
-  // COMPLETE UPDATED FILTER HANDLER FUNCTION
   const handleFilterChange = (filteredResponse: any) => {
+    setIsFilterLoading(true);
+    
     if (filteredResponse?.type === 'international') {
       if (filteredResponse.data?.itineraries) {
         setInternationalItineraries(filteredResponse.data.itineraries);
         setIsInternationalFlight(true);
         setSelectedInternationalItinerary(null);
         setSelectedFlights(new Map());
+        setIsFilterLoading(false);
         return;
       }
       if (filteredResponse.data?.roundTrips) {
@@ -896,19 +1072,21 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         setIsInternationalFlight(true);
         setSelectedInternationalItinerary(null);
         setSelectedFlights(new Map());
+        setIsFilterLoading(false);
         return;
       }
     }
 
-    if (isInternationalFlight) return;
+    if (isInternationalFlight) {
+      setIsFilterLoading(false);
+      return;
+    }
 
     let flightsByLeg = new Map<number, FlightOption[]>();
 
-    // Helper function to map flights while preserving searchId and id
     const mapFlightsWithSearchId = (leg: any, legIndex: number) => {
       const flightOptions = leg.flights || [];
 
-      // Get original flights for this leg to preserve searchId
       const originalFlights = legFlights.get(legIndex) || [];
       const originalFlightMap = new Map(
         originalFlights.map(flight => [flight.flightId, flight])
@@ -925,7 +1103,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           id: originalFlight?.id || flight.id || `${flight.flightKey}-${idx}`,
           airline: {
             name: flight.airline,
-            code: flight.airlineCode
+            code: flight.airlineCode || flight.airline?.substring(0, 2).toUpperCase() || ''
           },
           flightNumber: flight.flightNumber,
           departure: {
@@ -955,7 +1133,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       });
     };
 
-    // Handle different response formats
     if (filteredResponse && filteredResponse.data && Array.isArray(filteredResponse.data.flights)) {
       filteredResponse.data.flights.forEach((leg: any) => {
         const legIndex = leg.legIndex;
@@ -992,7 +1169,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       const currentSegmentFlights = flightsByLeg.get(currentSegment) || [];
       setTotalFlights(currentSegmentFlights.length);
 
-      // Preserve selected flights that still exist in filtered results
       const newSelectedFlights = new Map(selectedFlights);
       for (const [segmentIndex, selectedFlight] of selectedFlights) {
         const segmentFlights = flightsByLeg.get(segmentIndex) || [];
@@ -1003,40 +1179,28 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       }
       setSelectedFlights(newSelectedFlights);
     }
+    
+    setIsFilterLoading(false);
   };
 
   const currentFlights = legFlights.get(currentSegment) || [];
 
-  const shouldShowBookingButton = (isInternationalFlight && selectedInternationalItinerary) ||
-    (!isInternationalFlight && selectedFlights.size === segments.length && segments.length > 0);
-
-  const getBookingTotalPrice = () => {
-    if (isInternationalFlight && selectedInternationalItinerary) {
-      return selectedInternationalItinerary.totalPrice;
+  // Scroll to top when changing segments
+  useEffect(() => {
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    return totalPrice;
-  };
+  }, [currentSegment]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 pt-5">
       {/* Header - Full Width Search Bar */}
-      <div className="bg-white pb-4 pt-16">
-        <div className="w-full px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 text-white mb-8">
-            <button
-              onClick={onBack}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
-            >
-              {/* <ArrowLeft className="w-6 h-6" /> */}
-            </button>
-            {/* <h1 className="text-2xl font-bold text-black">Search Results</h1> */}
-          </div>
-
-          {/* Search Bar - Full Width */}
+      <div className="mt-20">
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10">
           <CommonSearchBar
             key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
             onSearch={handleSearch}
-            isLoading={isLoading}
+            isLoading={isFetching || isLoading}
             initialParams={{
               tripType: 'multicity',
               segments: segments.map((s) => ({
@@ -1048,128 +1212,134 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
               paxInfo: initialPaxInfo,
             }}
           />
-        </div>
-      </div>
 
-      {/* Breadcrumbs - Left aligned, below the search bar */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/">
-                <Home className="h-4 w-4" />
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator>
-              <ChevronRight className="h-4 w-4" />
-            </BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbPage className="flex items-center gap-1">
-                <Plane className="h-4 w-4" />
-                Multi City Flight
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
+          {/* Breadcrumbs - Left aligned with Sort on right */}
+          <div className="mt-3">
+            <div className="flex items-center justify-between">
+              <Breadcrumb>
+                <BreadcrumbList className="text-base">
+                  <BreadcrumbItem>
+                    <BreadcrumbLink href="/" className="text-base">
+                      <Home className="h-5 w-5" />
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator>
+                    <ChevronRight className="h-5 w-5" />
+                  </BreadcrumbSeparator>
+                  <BreadcrumbItem>
+                    <BreadcrumbPage className="flex items-center gap-1 text-base">
+                      <Plane className="h-5 w-5" />
+                      Multi City Flight
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
 
-      {/* Main Content - Full Width */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 mb-10">
-        <div className="flex gap-6 lg:gap-10 items-start">
-          {/* Sidebar - Fixed width */}
-          <div className="w-64 lg:w-72 flex-shrink-0 sticky top-4">
-            <FlightFilterSidebar
-              searchQuery={searchPayload?.searchQuery || searchPayload}
-              onFilterChange={handleFilterChange}
-              onLoadingChange={(isLoading) => {
-                setIsLoading(isLoading);
-              }}
-              onError={(error) => {
-                console.error('Filter error:', error);
-              }}
-              flightType="multicity"
-              availableAirlines={airlineStats}
-            />
-          </div>
-
-          {/* Flight List - Takes remaining space */}
-          <div className="flex-1 min-w-0">
-            <div className="space-y-4">
-              {!isInternationalFlight && segments.length > 0 && (
-                <div className="mb-4">
-                  <SelectedFlightsBottomBar
-                    segments={segments}
-                    selectedFlights={selectedFlights}
-                    onBookNow={handleBookNow}
-                    getFlightPrice={getFlightPrice}
-                    currentSegment={currentSegment}
-                    onSegmentClick={handleSegmentClick}
-                  />
-                </div>
-              )}
-
-              {isInternationalFlight && internationalItineraries.length > 0 && (
-                <InternationalMultiFlightComboList
-                  itineraries={internationalItineraries}
-                  selectedItinerary={selectedInternationalItinerary}
-                  onSelectItinerary={handleSelectInternationalItinerary}
-                  onDeselectItinerary={handleDeselectInternationalItinerary}
-                  onFareRuleLoaded={handleFareRuleLoaded}
-                  isLoading={isLoading}
-                  isReturnFlightSearch={true}
-                />
-              )}
-
-              {!isInternationalFlight && !isLoading && legFlights.size > 0 && (
-                <FlightList
-                  currentSegment={currentSegment}
-                  flights={currentFlights}
-                  isLoading={isLoading}
-                  selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
-                  onSelectFlight={handleSelectFlight}
-                  onViewDetails={handleViewDetails}
-                  getFlightPrice={getFlightPrice}
-                  currentPage={currentPage}
-                  itemsPerPage={itemsPerPage}
-                  totalFlights={totalFlights}
-                  onPageChange={handlePageChange}
-                  onItemsPerPageChange={handleItemsPerPageChange}
-                />
-              )}
-
-              {isLoading && (
-                <div className="flex items-center justify-center py-20">
-                  <div className="text-center">
-                    <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900">Searching for flights</h3>
-                    <p className="text-gray-500">Finding the best deals for you...</p>
-                  </div>
-                </div>
-              )}
-
-              {!isLoading && !isInternationalFlight && legFlights.size === 0 && currentFlights.length === 0 && (
-                <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-                  <p className="text-gray-500">No flights found. Try different search criteria.</p>
-                </div>
-              )}
+              <SortOptions
+                sortBy={sortBy}
+                onSortChange={handleSortChange}
+                sortOrder={sortOrder}
+                onSortOrderChange={handleSortOrderChange}
+              />
             </div>
           </div>
         </div>
       </div>
 
-      {/* {showFareOptionsModal && modalFlight && !isInternationalFlight && (
-        <FareOptionsModal
-          modalFlight={modalFlight as any}
-          title={`Select Fare for Segment ${currentSegment + 1}`}
-          selectedFareClass={selectedFareClass}
-          setSelectedFareClass={setSelectedFareClass}
-          onFareSelected={(updatedFlight) => onFareSelected(updatedFlight as any)}
-          setShowFareOptionsModal={setShowFareOptionsModal}
-          onBookNow={() => {
-            handleNextFlight();
-          }}
-        />
-      )} */}
+      {/* Main Content - Full Width */}
+      <div
+        ref={mainContentRef}
+        className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6"
+      >
+        <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
+          {/* Sidebar - Fixed width with sticky positioning */}
+          <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
+            <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
+              <FlightFilterSidebar
+                searchQuery={searchPayload?.searchQuery || searchPayload}
+                onFilterChange={handleFilterChange}
+                onLoadingChange={(loading) => {
+                  setIsFilterLoading(loading);
+                }}
+                onError={(error) => {
+                  console.error('Filter error:', error);
+                }}
+                flightType="multicity"
+                availableAirlines={airlineStats}
+              />
+            </div>
+          </div>
+
+          {/* Flight List - Takes remaining space */}
+          <div className="flex-1 min-w-0">
+            {(isFetching || isFilterLoading) ? (
+              <div className="flex justify-center items-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {!isInternationalFlight && segments.length > 0 && (
+                  <div className="mb-4">
+                    <SelectedFlightsBottomBar
+                      segments={segments}
+                      selectedFlights={selectedFlights}
+                      onBookNow={handleBookNow}
+                      getFlightPrice={getFlightPrice}
+                      currentSegment={currentSegment}
+                      onSegmentClick={handleSegmentClick}
+                    />
+                  </div>
+                )}
+
+                {isInternationalFlight && internationalItineraries.length > 0 && (
+                  <InternationalMultiFlightComboList
+                    itineraries={internationalItineraries}
+                    selectedItinerary={selectedInternationalItinerary}
+                    onSelectItinerary={handleSelectInternationalItinerary}
+                    onDeselectItinerary={handleDeselectInternationalItinerary}
+                    onFareRuleLoaded={handleFareRuleLoaded}
+                    isLoading={isLoading}
+                    isReturnFlightSearch={true}
+                  />
+                )}
+
+                {!isInternationalFlight && !isLoading && legFlights.size > 0 && (
+                  <FlightList
+                    currentSegment={currentSegment}
+                    flights={currentFlights}
+                    isLoading={isLoading}
+                    selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
+                    onSelectFlight={handleSelectFlight}
+                    onViewDetails={handleViewDetails}
+                    getFlightPrice={getFlightPrice}
+                    currentPage={currentPage}
+                    itemsPerPage={itemsPerPage}
+                    totalFlights={totalFlights}
+                    onPageChange={handlePageChange}
+                    onItemsPerPageChange={handleItemsPerPageChange}
+                  />
+                )}
+
+                {isLoading && (
+                  <div className="flex items-center justify-center py-20">
+                    <div className="text-center">
+                      <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
+                      <h3 className="text-lg font-semibold text-gray-900">Searching for flights</h3>
+                      <p className="text-gray-500">Finding the best deals for you...</p>
+                    </div>
+                  </div>
+                )}
+
+                {!isLoading && !isInternationalFlight && legFlights.size === 0 && currentFlights.length === 0 && (
+                  <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
+                    <p className="text-gray-500">No flights found. Try different search criteria.</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
       {showFlightDetailsModal && modalFlight && (
         <React.Suspense fallback={null}>
