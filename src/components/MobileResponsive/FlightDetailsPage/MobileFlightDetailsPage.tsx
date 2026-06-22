@@ -5,9 +5,9 @@ import MobileFlightHeader from './FlightHeader';
 import MobileExtraBaggage from './ExtraBaggage';
 import MobileSeatSelection from './MobileSeatSelection';
 import MobileInflightMeals from './InflightMeals';
-import MobileMealList from './MealList';
 import MobileTravellerInfo from './MobileTravellerInfo';
 import SeatLogo from '../../../../public/logo/Seat.png';
+import MobilePriceInformation from './MobilePriceInformation';
 
 interface FlightDetailsPageProps {
   onBack?: () => void;
@@ -108,9 +108,6 @@ const MobileFlightDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, onC
         >
           <div>
             <MobileInflightMeals onViewMenu={() => console.log('View menu')} />
-            {/* <div className="mt-4">
-              <MobileMealList onMealAdd={(meal: any) => console.log(`Added ${meal}`)} />
-            </div> */}
           </div>
         </SectionCard>
 
@@ -134,6 +131,7 @@ const MobileFlightDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, onC
             onLastNameChange={setLastName}
           />
         </SectionCard>
+        <MobilePriceInformation/>
 
         {/* Continue Button */}
         <button

@@ -1,8 +1,10 @@
-// components/MobileInflightMeals.tsx
+// components/InflightMeals.tsx
 import React, { useState } from 'react';
 
 interface InflightMealsProps {
   onAddMeal?: (mealName: string, price: string) => void;
+  onViewMenu?: () => void; // Add this prop
+  price?: string;
 }
 
 interface MealOption {
@@ -12,7 +14,9 @@ interface MealOption {
 }
 
 const MobileInflightMeals: React.FC<InflightMealsProps> = ({ 
-  onAddMeal 
+  onAddMeal,
+  onViewMenu,
+  price = '₹350'
 }) => {
   const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
 
@@ -25,10 +29,8 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
 
   const handleAddMeal = (meal: MealOption) => {
     if (selectedMeals.includes(meal.id)) {
-      // Remove meal if already added
       setSelectedMeals(prev => prev.filter(id => id !== meal.id));
     } else {
-      // Add meal
       setSelectedMeals(prev => [...prev, meal.id]);
       onAddMeal?.(meal.name, meal.price);
     }
@@ -45,6 +47,19 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         Gourmet meals and snacks prepared by our curated kitchen.
       </p>
 
+      {/* View Menu Button */}
+      {onViewMenu && (
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-2xl font-bold text-[#EF4444]">From {price}</span>
+          <button 
+            onClick={onViewMenu}
+            className="bg-[#001B85] hover:bg-blue-900 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors"
+          >
+            View Menu
+          </button>
+        </div>
+      )}
+
       {/* Meal Options List */}
       <div className="space-y-3">
         {mealOptions.map((meal) => (
@@ -53,7 +68,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
             className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${
               isMealSelected(meal.id)
                 ? 'border-[#001B85] bg-blue-50'
-                : 'border-[#C5C5D7] bg-white hover:border-[#001B85]'
+                : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
             }`}
           >
             <span className="text-base font-semibold text-gray-800">
@@ -67,8 +82,8 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
                 onClick={() => handleAddMeal(meal)}
                 className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   isMealSelected(meal.id)
-                    ? 'bg-[#001B85] text-white'
-                    : 'text-[#001B85] border border-[#001B85] hover:bg-[#001B85] hover:text-white'
+                    ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
+                    : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
                 }`}
               >
                 {isMealSelected(meal.id) ? 'ADDED ✓' : '+ ADD'}
