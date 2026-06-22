@@ -8,7 +8,6 @@ import {
     searchOneWayFlightsPrint
 } from '@/api/flightService.api';
 
-
 import { PriceRangeSection } from '../FilterSidebar/PriceRangeSection';
 import { SortBySection } from '../FilterSidebar/SortBySection';
 import { StopsSection } from '../FilterSidebar/StopsSection';
@@ -243,49 +242,51 @@ export default function FlightFilterSidebar({
     return (
         <div
             ref={filterBarRef}
-            className="w-full lg:w-72 xl:w-80 bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 h-fit sticky top-24 overflow-hidden min-w-0"
+            className="w-full lg:w-72 xl:w-80 bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 h-fit sticky top-24 overflow-hidden min-w-0 max-w-full"
         >
-            <FilterActions
-                isApplying={isApplying}
-                isPrinting={isPrinting}
-                hasChanges={hasChanges}
-                onReset={resetAllFilters}
-                onApply={applyFilters}
-                onPrint={handlePrintData}
-            />
+            <div className="w-full overflow-x-hidden">
+                <FilterActions
+                    isApplying={isApplying}
+                    isPrinting={isPrinting}
+                    hasChanges={hasChanges}
+                    onReset={resetAllFilters}
+                    onApply={applyFilters}
+                    onPrint={handlePrintData}
+                />
 
-            <PriceRangeSection
-                isOpen={openSections.priceRange}
-                onToggle={() => toggleSection('priceRange')}
-                minPrice={minPrice}
-                maxPrice={maxPrice}
-                onMinPriceChange={setMinPrice}
-                onMaxPriceChange={setMaxPrice}
-            />
+                <PriceRangeSection
+                    isOpen={openSections.priceRange}
+                    onToggle={() => toggleSection('priceRange')}
+                    minPrice={minPrice}
+                    maxPrice={maxPrice}
+                    onMinPriceChange={setMinPrice}
+                    onMaxPriceChange={setMaxPrice}
+                />
 
-            <SortBySection
-                isOpen={openSections.sortBy}
-                onToggle={() => toggleSection('sortBy')}
-                primarySort={primarySort}
-                secondarySort={secondarySort}
-                onSortSelect={handleSortSelect}
-                onSecondarySortSelect={handleSecondarySortSelect}
-            />
+                <SortBySection
+                    isOpen={openSections.sortBy}
+                    onToggle={() => toggleSection('sortBy')}
+                    primarySort={primarySort}
+                    secondarySort={secondarySort}
+                    onSortSelect={handleSortSelect}
+                    onSecondarySortSelect={handleSecondarySortSelect}
+                />
 
-            <StopsSection
-                isOpen={openSections.stops}
-                onToggle={() => toggleSection('stops')}
-                selectedStops={selectedStops}
-                onStopChange={handleStopChange}
-            />
+                <StopsSection
+                    isOpen={openSections.stops}
+                    onToggle={() => toggleSection('stops')}
+                    selectedStops={selectedStops}
+                    onStopChange={handleStopChange}
+                />
 
-            <AirlinesSection
-                isOpen={openSections.airlines}
-                onToggle={() => toggleSection('airlines')}
-                selectedAirlines={selectedAirlines}
-                availableAirlines={availableAirlines}
-                onAirlineChange={handleAirlineChange}
-            />
+                <AirlinesSection
+                    isOpen={openSections.airlines}
+                    onToggle={() => toggleSection('airlines')}
+                    selectedAirlines={selectedAirlines}
+                    availableAirlines={availableAirlines}
+                    onAirlineChange={handleAirlineChange}
+                />
+            </div>
         </div>
     );
 }
