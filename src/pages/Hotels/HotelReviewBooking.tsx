@@ -31,29 +31,11 @@ import { formatRateComments, calculateNights, formatBedConfig } from '@/utils/ho
 import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
-import { getMyMarkups } from '@/api/markup.api';
 
-const convertToINR = (amount: number, currency: string = 'INR'): number => {
-  const rates: { [key: string]: number } = {
-    'INR': 1,
-    'USD': 83,
-    'EUR': 90,
-    'GBP': 105,
-    'AED': 22,
-    'THB': 2.3,
-  };
-  const rate = rates[currency.toUpperCase()] || 1;
-  return amount * rate;
-};
-
-// Helper: truncate (not round) to 2 decimal places for UI display only
-const truncateToTwoDecimals = (num: number): string => {
-  if (isNaN(num) || num === null || num === undefined) return '0';
-  const [integerPart, decimalPart] = num.toString().split('.');
-  if (!decimalPart) return integerPart;
-  const truncatedDecimal = decimalPart.slice(0, 2);
-  const paddedDecimal = truncatedDecimal.padEnd(2, '0');
-  return `${integerPart}.${paddedDecimal}`;
+// Format a number for display to 2 decimal places
+const formatPrice = (num: number | undefined | null): string => {
+  if (num === null || num === undefined || isNaN(Number(num))) return '0.00';
+  return Number(num).toFixed(2);
 };
 
 const formatDateWithDay = (dateString: string) => {
@@ -66,6 +48,8 @@ const formatDateWithDay = (dateString: string) => {
     year: 'numeric'
   });
 };
+
+const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
@@ -135,74 +119,24 @@ const HotelReviewBooking = () => {
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [bookingStep, setBookingStep] = useState('');
 
-  const baseFare = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      const netInINR = room?.netPriceInINR !== undefined
-        ? room.netPriceInINR
-        : convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
-      const discInINR = room?.discountAmountInINR || 0;
-      return sum + netInINR + discInINR;
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
+  // ── Pricing: read pre-computed values from backend with robust fallbacks ──
+  const r = roomsToBook[0] || {};
+  const backendPricing = r.pricing || r.pricingBreakdown || r.priceBreakup || {};
 
-  const taxesFees = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      if (room?.taxesAmountInINR !== undefined) return sum + room.taxesAmountInINR;
-      if (room?.taxesInfo?.taxes) {
-        let excludedTaxes = 0;
-        room.taxesInfo.taxes.forEach((t: any) => {
-          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
-          if (!isIncluded) {
-            excludedTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
-          }
-        });
-        return sum + excludedTaxes;
-      }
-      return sum + (room?.taxes || 0);
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
+  const supplierTotalPrice = Number(backendPricing.supplierTotalPrice ?? backendPricing.totalPrice ?? backendPricing.price ?? r.price ?? r.net ?? r.totalPrice ?? 0);
+  const providerTaxes      = Number(backendPricing.taxes ?? r.taxes ?? r.taxAmount ?? 0);
+  const providerMF         = Number(backendPricing.mf  ?? 0);
+  const providerMFT        = Number(backendPricing.mft ?? 0);
 
-  const includedTaxes = useMemo(() => {
-    return roomsToBook.reduce((sum, room) => {
-      if (room?.taxesInfo?.taxes) {
-        let included = 0;
-        room.taxesInfo.taxes.forEach((t: any) => {
-          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
-          if (isIncluded) {
-            included += convertToINR(Number(t.amount), t.currency || 'INR');
-          }
-        });
-        return sum + included;
-      }
-      return 0;
-    }, 0);
-  }, [roomsToBook, hotelData]);
+  const basePrice          = Number(backendPricing.basePrice ?? backendPricing.basefare ?? r.netPrice ?? r.netPriceInINR ?? Math.max(0, supplierTotalPrice - providerTaxes - providerMF - providerMFT));
+  const markupAmount       = Number(backendPricing.markupAmount ?? r.markupAmount ?? 0);
+  const perNightPrice      = Number(backendPricing.perNightPrice ?? (supplierTotalPrice / Math.max(nights, 1)));
+  const finalTotalPrice    = Number(backendPricing.finalTotalPrice ?? supplierTotalPrice);
+  const isTaxesIncluded    = Boolean(backendPricing.taxesIncluded ?? (providerTaxes + providerMF + providerMFT === 0));
 
-  const [markups, setMarkups] = useState<any[]>([]);
-  const adminMarkupInfo = useMemo(() => {
-    // Robustly handle backend response which could be an array or an object with a 'services' property
-    const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
-    // Check for both 'HOTELS' and 'HOTEL' for backward/forward compatibility
-    const item = services.find((m: any) => m.serviceType === 'HOTELS' || m.serviceType === 'HOTEL');
-
-    if (!item) return { amount: 0, display: '₹0' };
-
-    const base = Number(baseFare) || 0;
-    if (item.percentageMarkup) {
-      const amount = base * item.percentageMarkup / 100;
-      return { amount, display: `${item.percentageMarkup}%` };
-    }
-
-    const amount = Number(item.fixedMarkup) || 0;
-    return { amount, display: `₹${amount}` };
-  }, [markups, baseFare]);
-
-  const adminMarkup = adminMarkupInfo.amount;
   const agentCommission = useMemo(() => {
     const r = roomsToBook[0];
-    return Number(r?.commissionAmt || r?.commission || r?.pricing?.commission || r?.pricing?.commissionAmt || 0);
+    return Number(r?.commissionAmt || r?.commission || r?.pricing?.commission || r?.pricing?.commissionAmt || r?.pricingBreakdown?.commission || r?.pricingBreakdown?.commissionAmt || 0);
   }, [roomsToBook]);
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
@@ -376,84 +310,17 @@ const HotelReviewBooking = () => {
 
     fetchSpecialRequests();
     fetchWalletInfo();
-    fetchMarkups();
   }, [hotelData, selectedRoom, isHydrating, onHoldAllowed]); // Added dependencies for safety
 
-  const totalDiscount = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
-        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
-        return oSum + convertToINR(val, hotelData?.currency || 'INR');
-      }, 0);
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
+  const totalDiscount = 0; // Discounts are applied server-side in finalTotalPrice
 
-  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
-  const providerTotal = useMemo(() => {
-    // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
-    if (freshTotalNet) return Number(freshTotalNet);
+  // totalAmount = backend finalTotalPrice + optional agent additional markup entered via UI
+  // additionalMarkup is forwarded to commit — NOT added to display total here to avoid double-counting
+  const totalAmount = couponCode === import.meta.env.VITE_SECRET_COUPON
+    ? finalTotalPrice * 0.65
+    : finalTotalPrice + additionalMarkup - additionalDiscount - commissionTDS;
 
-    if (hotelData?.id?.startsWith('TJ:')) {
-      return Number(roomsToBook[0]?.price || 0);
-    }
 
-    const rawNet = roomsToBook.reduce((sum, room) => {
-      return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
-    }, 0);
-    return rawNet - (totalDiscount || 0);
-  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
-
-  // Pricing Helpers
-  const isTJ = useMemo(() => Boolean(hotelData?.id?.startsWith('TJ:')), [hotelData]);
-
-  const isTaxesIncluded = useMemo(() => {
-    if (isTJ) return false;
-    return Boolean(roomsToBook[0]?.taxesIncluded ?? (taxesFees === 0));
-  }, [isTJ, roomsToBook, taxesFees]);
-
-  const providerTaxes = useMemo(() => {
-    if (isTJ) {
-      if (freshPricingBreakdown) {
-        return Number(freshPricingBreakdown.taxes ?? freshPricingBreakdown.tax ?? 0);
-      }
-      return Number(roomsToBook[0]?.taxAmount || roomsToBook[0]?.taxes || 0);
-    } else {
-      return isTaxesIncluded ? 0 : taxesFees;
-    }
-  }, [isTJ, freshPricingBreakdown, roomsToBook, isTaxesIncluded, taxesFees]);
-
-  const providerMF = useMemo(() => {
-    if (!isTJ) return 0;
-    return Number(freshPricingBreakdown?.mf || roomsToBook[0]?.pricing?.mf || 0);
-  }, [isTJ, freshPricingBreakdown, roomsToBook]);
-
-  const providerMFT = useMemo(() => {
-    if (!isTJ) return 0;
-    return Number(freshPricingBreakdown?.mft || roomsToBook[0]?.pricing?.mft || 0);
-  }, [isTJ, freshPricingBreakdown, roomsToBook]);
-
-  const providerBasePrice = useMemo(() => {
-    if (isTJ) {
-      return providerTotal - providerTaxes - providerMF - providerMFT;
-    }
-    return providerTotal;
-  }, [isTJ, providerTotal, providerTaxes, providerMF, providerMFT]);
-
-  const netPayableBeforeMarkup = useMemo(() => {
-    return isTJ || isTaxesIncluded ? providerTotal : (providerTotal + taxesFees);
-  }, [isTJ, isTaxesIncluded, providerTotal, taxesFees]);
-
-  const totalAmount = useMemo(() => {
-    if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
-      return Number(netPayableBeforeMarkup) * 0.65; // 35% Adjustment
-    }
-    return Number(netPayableBeforeMarkup) +
-      Number(adminMarkup) +
-      Number(additionalMarkup) -
-      Number(additionalDiscount) -
-      Number(commissionTDS);
-  }, [netPayableBeforeMarkup, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
 
   // Hydration Effect
   useEffect(() => {
@@ -771,17 +638,6 @@ const HotelReviewBooking = () => {
     return `${datePart}, ${timePart}`;
   };
 
-  const fetchMarkups = async () => {
-    try {
-      const response = await getMyMarkups('HOTELS');
-      if (response.data.success) {
-        setMarkups(response.data.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch markups:', error);
-    }
-  };
-
   const fetchWalletInfo = async () => {
     try {
       const response = await walletService.getWallet();
@@ -854,7 +710,7 @@ const HotelReviewBooking = () => {
           BookingRate: Number(
             roomsToBook.reduce((s: any, r: any) => s + Number(r.netPrice || r.price || 0), 0).toFixed(2)
           ),
-          sellingRate: Number(providerTotal.toFixed(2)),
+          sellingRate: Number(finalTotalPrice.toFixed(2)),
           Session: sessionId,
           RoomSelection: roomsToBook.map((room, roomIdx) => {
             const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -883,7 +739,7 @@ const HotelReviewBooking = () => {
               ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
               RoomSelectionKey: roomRateKey,
               // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
-              RoomRate: Number((Number(room.netPrice || room.price || 0) / Math.max(nights, 1)).toFixed(2)),
+              RoomRate: Number(room.pricing?.perNightPrice || room.pricingBreakdown?.perNightPrice || (Number(room.netPrice || room.price || 0) / Math.max(nights, 1)).toFixed(2)),
               BoardName: room.boardName || hotelData.boardName || '',
               Guest: [
                 {
@@ -1036,7 +892,7 @@ const HotelReviewBooking = () => {
         }
 
         // --- UNIFIED PAYLOAD MAPPING ---
-        const finalNetPrice = Number(freshNet || netPayableBeforeMarkup);
+        const finalNetPrice = Number(freshNet || supplierTotalPrice);
         const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
 
         const bookingFormData = {
@@ -1207,12 +1063,14 @@ const HotelReviewBooking = () => {
                 nationality, gstDetails: showGSTForm ? gstDetails : null
               },
               pricingBreakdown: {
-                baseFare,
-                taxesFees,
-                adminMarkup,
+                basePrice,
+                markupAmount,
+                perNightPrice,
+                supplierTotalPrice,
+                finalTotalPrice,
+                taxesIncluded: isTaxesIncluded,
                 additionalMarkup,
                 additionalDiscount,
-                totalDiscount,
                 totalAmount
               },
               selectedRequests,
@@ -2671,198 +2529,227 @@ const HotelReviewBooking = () => {
                       Base Fare
                     </span>
                     <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      INR {truncateToTwoDecimals(providerBasePrice)}
+                      INR {formatPrice(basePrice)}
                     </span>
                   </div>
 
                   {/* Taxes & Fees Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      Taxes & Fees
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      {isTaxesIncluded ? 'Included' : `INR ${truncateToTwoDecimals(providerTaxes + providerMF + providerMFT)}`}
-                    </span>
-                  </div>
-
-                  {/* Markup Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '22px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
-                      Markup
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
-                      INR {truncateToTwoDecimals(adminMarkup)}
-                    </span>
-                  </div>
-
-                  {/* Commission Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      Commission
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      INR -{agentCommission}
-                    </span>
-                  </div>
-
-                  {/* Commission TDS Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      Commission TDS
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      INR {commissionTDS}
-                    </span>
-                  </div>
-
-                  {/* Additional Markup & Discount Selection and Counter */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    {/* Radio Options */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <label
-                        onClick={() => {
-                          setMarkupActive(true);
-                          setAdditionalDiscount(0);
-                        }}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
-                      >
-                        <div
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            border: markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxSizing: 'border-box'
-                          }}
-                        >
-                          {markupActive && (
-                            <div
-                              style={{
-                                width: '10px',
-                                height: '10px',
-                                borderRadius: '50%',
-                                backgroundColor: '#1E3A8A'
-                              }}
-                            />
-                          )}
-                        </div>
-                        <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: markupActive ? '#1E293B' : '#64748B' }}>
-                          Additional Markup
-                        </span>
-                      </label>
-
-                      <label
-                        onClick={() => {
-                          setMarkupActive(false);
-                          setAdditionalMarkup(0);
-                        }}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
-                      >
-                        <div
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            border: !markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxSizing: 'border-box'
-                          }}
-                        >
-                          {!markupActive && (
-                            <div
-                              style={{
-                                width: '10px',
-                                height: '10px',
-                                borderRadius: '50%',
-                                backgroundColor: '#1E3A8A'
-                              }}
-                            />
-                          )}
-                        </div>
-                        <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: !markupActive ? '#1E293B' : '#64748B' }}>
-                          Additional Discount
-                        </span>
-                      </label>
-                    </div>
-
-                    {/* Counter Control */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        border: '1px solid #E2E8F0',
-                        borderRadius: '6px',
-                        padding: '4px 10px',
-                        backgroundColor: '#FFFFFF',
-                        boxSizing: 'border-box'
-                      }}
-                    >
-                      <button
-                        onClick={() => {
-                          if (markupActive) {
-                            setAdditionalMarkup(prev => Math.max(0, prev - 100));
-                          } else {
-                            setAdditionalDiscount(prev => Math.max(0, prev - 100));
-                          }
-                        }}
-                        style={{
-                          fontSize: '16px',
-                          fontWeight: 600,
-                          color: '#3B82F6',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          padding: '0 4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        -
-                      </button>
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontSize: '14px',
-                          fontWeight: 600,
-                          color: '#1E3A8A',
-                          minWidth: '24px',
-                          textAlign: 'center'
-                        }}
-                      >
-                        {markupActive ? additionalMarkup : additionalDiscount}
+                  <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                      <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                        Taxes & Fees
                       </span>
-                      <button
-                        onClick={() => {
-                          if (markupActive) {
-                            setAdditionalMarkup(prev => prev + 100);
-                          } else {
-                            setAdditionalDiscount(prev => prev + 100);
-                          }
-                        }}
-                        style={{
-                          fontSize: '16px',
-                          fontWeight: 600,
-                          color: '#3B82F6',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          padding: '0 4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        +
-                      </button>
+                      <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                        {isTaxesIncluded ? 'Included' : `INR ${formatPrice(providerTaxes + providerMF + providerMFT)}`}
+                      </span>
                     </div>
+                    {/* TJ Tax Breakdown */}
+                    {hotelData?.id?.startsWith('TJ:') && !isTaxesIncluded && (providerTaxes > 0 || providerMF > 0 || providerMFT > 0) && (
+                      <div style={{ paddingLeft: '8px', marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {providerTaxes > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>• Provider Tax</span>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>INR {formatPrice(providerTaxes)}</span>
+                          </div>
+                        )}
+                        {providerMF > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>• Management Fee</span>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>INR {formatPrice(providerMF)}</span>
+                          </div>
+                        )}
+                        {providerMFT > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>• Management Fee Tax</span>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>INR {formatPrice(providerMFT)}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
+
+                  {isLocal && (
+                    <>
+                      {/* Markup Row */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '22px' }}>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
+                          Markup
+                        </span>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
+                          INR {formatPrice(markupAmount)}
+                        </span>
+                      </div>
+
+                      {/* Commission Row */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          Commission
+                        </span>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          INR -{agentCommission}
+                        </span>
+                      </div>
+
+                      {/* Commission TDS Row */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          Commission TDS
+                        </span>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          INR {commissionTDS}
+                        </span>
+                      </div>
+
+                      {/* Additional Markup & Discount Selection and Counter */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        {/* Radio Options */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                          <label
+                            onClick={() => {
+                              setMarkupActive(true);
+                              setAdditionalDiscount(0);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
+                          >
+                            <div
+                              style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                border: markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              {markupActive && (
+                                <div
+                                  style={{
+                                    width: '10px',
+                                    height: '10px',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#1E3A8A'
+                                  }}
+                                />
+                              )}
+                            </div>
+                            <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: markupActive ? '#1E293B' : '#64748B' }}>
+                              Additional Markup
+                            </span>
+                          </label>
+
+                          <label
+                            onClick={() => {
+                              setMarkupActive(false);
+                              setAdditionalMarkup(0);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
+                          >
+                            <div
+                              style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                border: !markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              {!markupActive && (
+                                <div
+                                  style={{
+                                    width: '10px',
+                                    height: '10px',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#1E3A8A'
+                                  }}
+                                />
+                              )}
+                            </div>
+                            <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: !markupActive ? '#1E293B' : '#64748B' }}>
+                              Additional Discount
+                            </span>
+                          </label>
+                        </div>
+
+                        {/* Counter Control */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '6px',
+                            padding: '4px 10px',
+                            backgroundColor: '#FFFFFF',
+                            boxSizing: 'border-box'
+                          }}
+                        >
+                          <button
+                            onClick={() => {
+                              if (markupActive) {
+                                setAdditionalMarkup(prev => Math.max(0, prev - 100));
+                              } else {
+                                setAdditionalDiscount(prev => Math.max(0, prev - 100));
+                              }
+                            }}
+                            style={{
+                              fontSize: '16px',
+                              fontWeight: 600,
+                              color: '#3B82F6',
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              padding: '0 4px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            -
+                          </button>
+                          <span
+                            style={{
+                              fontFamily: 'Poppins',
+                              fontSize: '14px',
+                              fontWeight: 600,
+                              color: '#1E3A8A',
+                              minWidth: '24px',
+                              textAlign: 'center'
+                            }}
+                          >
+                            {markupActive ? additionalMarkup : additionalDiscount}
+                          </span>
+                          <button
+                            onClick={() => {
+                              if (markupActive) {
+                                setAdditionalMarkup(prev => prev + 100);
+                              } else {
+                                setAdditionalDiscount(prev => prev + 100);
+                              }
+                            }}
+                            style={{
+                              fontSize: '16px',
+                              fontWeight: 600,
+                              color: '#3B82F6',
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              padding: '0 4px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
 
                   {/* Total Amount Box */}
                   <div
@@ -2881,7 +2768,7 @@ const HotelReviewBooking = () => {
                       Total Amount
                     </span>
                     <span style={{ fontFamily: 'Poppins', fontWeight: 700, fontSize: '16px', color: '#1E3A8A' }}>
-                      INR {truncateToTwoDecimals(totalAmount)}
+                      INR {formatPrice(totalAmount)}
                     </span>
                   </div>
                 </div>

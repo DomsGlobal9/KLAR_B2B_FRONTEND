@@ -53,11 +53,14 @@ export const useMarkup = (serviceType: string = 'HOTELS') => {
     return item.fixedMarkup || 0;
   }, [markups, serviceType]);
 
-  const applyMarkup = useMemo(() => (basePrice: number) => {
+  const applyMarkup = useMemo(() => (basePrice: number | string) => {
     if (!config.enableMarkups) return basePrice;
     
-    const markup = calculateMarkup(basePrice);
-    return basePrice + markup;
+    const numPrice = Number(basePrice);
+    if (isNaN(numPrice)) return basePrice;
+
+    const markup = calculateMarkup(numPrice);
+    return numPrice + markup;
   }, [calculateMarkup]);
 
   return {

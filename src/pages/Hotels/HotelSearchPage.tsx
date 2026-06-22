@@ -764,6 +764,7 @@ const HotelSearchPage = () => {
       ...hotel,
       apiPrice: hotel.price || 0,
       price: applyMarkup(hotel.price || 0),
+      basePrice: hotel.basePrice ? applyMarkup(hotel.basePrice) : applyMarkup(hotel.price || 0),
       originalPrice: hotel.originalPrice ? applyMarkup(hotel.originalPrice) : hotel.originalPrice,
       altDeal: hotel.altDeal ? { ...hotel.altDeal, price: applyMarkup(hotel.altDeal.price || 0) } : hotel.altDeal
     }));
