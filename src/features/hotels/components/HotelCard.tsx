@@ -287,18 +287,29 @@ const HotelCard: React.FC<HotelCardProps> = ({
       {/* ── Main content column ── */}
       <div className="flex-1 min-w-0 flex flex-col p-4">
 
-        {/* Hotel Name + Source Badge */}
-        <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate">
-          <span className="truncate">{name}</span>
-          {showSourceBadge && source && (
-            <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
-                ? 'bg-orange-50 text-orange-600 border-orange-100'
-                : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-              }`}>
-              {source === 'RG' ? 'RG' : 'TJ'}
-            </span>
-          )}
-        </h3>
+        {/* Hotel Name + Source Badge + Mobile Price */}
+        <div className="flex justify-between items-start gap-2">
+          <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate min-w-0">
+            <span className="truncate">{name}</span>
+            {showSourceBadge && source && (
+              <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
+                  ? 'bg-orange-50 text-orange-600 border-orange-100'
+                  : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                }`}>
+                {source === 'RG' ? 'RG' : 'TJ'}
+              </span>
+            )}
+          </h3>
+          {/* Mobile Only: Price next to label */}
+          <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
+            <span className="text-[17px] font-black text-gray-900 leading-none">₹ {perNightBasePrice.toLocaleString()}</span>
+            {perNightTaxAmount > 0 ? (
+              <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">+₹{perNightTaxAmount} tax</span>
+            ) : (
+              <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">Incl. taxes</span>
+            )}
+          </div>
+        </div>
 
         {/* Star Rating */}
         {rating > 0 && (
@@ -373,7 +384,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         <div className="flex-1" />
 
         {/* Pricing Block */}
-        <div className="flex flex-col items-end text-right w-full">
+        <div className="hidden md:flex flex-col items-end text-right w-full">
           <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
           <div className="flex items-baseline gap-1 justify-end flex-wrap">
             {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
@@ -381,12 +392,24 @@ const HotelCard: React.FC<HotelCardProps> = ({
             )}
             <span className="text-[23.8px] font-black text-gray-900 leading-none">₹ {perNightBasePrice.toLocaleString()}</span>
           </div>
-          <div className="mt-1.5 flex items-center justify-end gap-1 text-emerald-600 font-bold text-xs uppercase tracking-wider">
-            <span className="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[8px] text-emerald-700 font-extrabold">✓</span>
-            <span>Best Price</span>
-          </div>
+          {perNightTaxAmount > 0 ? (
+            <div className="flex flex-col items-end mt-1">
+              <span className="text-xs text-gray-500 font-medium tracking-tight">
+                + ₹ {perNightTaxAmount.toLocaleString()} taxes & fees
+              </span>
+              <span className="text-[10px] text-gray-400 italic mt-0.5 leading-tight">
+                * Per night
+              </span>
+            </div>
+          ) : (
+            <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
+              Inclusive of all taxes
+            </span>
+          )}
           {nights > 1 && (
-            <span className="text-blue-600 text-[11px] font-bold mt-1 block">Total ₹{price.toLocaleString()} for {nights} nights</span>
+            <span className="text-gray-600 text-[11px] font-bold mt-2 block">
+              Total ₹{price.toLocaleString()} for {nights} nights
+            </span>
           )}
         </div>
 

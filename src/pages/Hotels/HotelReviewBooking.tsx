@@ -1533,48 +1533,47 @@ const HotelReviewBooking = () => {
 
       <div className="flex-grow">
         {/* Breadcrumb */}
-        <div className="bg-white border-b border-gray-200 py-4 px-6">
-          <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex items-center gap-0 font-sans">
+        <div className="bg-white border-b border-gray-200 py-3 md:py-4">
+          <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex flex-wrap items-center gap-y-1 font-sans text-sm md:text-base">
             <span
               onClick={() => navigate('/dashboard')}
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none"
             >
               Home
             </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50 w-2 h-2.5 md:w-3 md:h-3 shrink-0" />
             <span
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none"
               onClick={() => navigate('/hotels/search')}
             >
               Hotels in {hotelData.city || ''}
             </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50 w-2 h-2.5 md:w-3 md:h-3 shrink-0" />
             <span
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none truncate max-w-[150px] sm:max-w-[300px]"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none truncate max-w-[120px] sm:max-w-[200px] md:max-w-[300px]"
               onClick={() => navigate(-1)}
               title={hotelData.name}
             >
               {hotelData.name || 'Hotel Details'}
             </span>
-            {/* <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} /> */}
-            {/* <span className="text-[#000000] font-semibold text-base leading-none">
-              Review Your Booking
-            </span> */}
           </div>
         </div>
 
         {/* Full-width Blue Header */}
-        <div className="bg-[#1e1e6e] text-white px-6 py-4 flex items-center justify-between shadow-md">
+        <div className="bg-[#1e1e6e] text-white py-3 md:py-4 shadow-md">
           <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button onClick={() => navigate(-1)} className="hover:opacity-80 transition-opacity flex items-center">
-                <ArrowLeft className="w-5 h-5 text-white" />
+            <div className="flex items-center gap-2 md:gap-3">
+              <button onClick={() => navigate(-1)} className="hover:opacity-80 transition-opacity flex items-center shrink-0">
+                <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 text-white" />
               </button>
-              <h1 className="text-lg font-medium tracking-tight">Review your booking</h1>
+              <h1 className="text-base md:text-lg lg:text-xl font-medium tracking-tight whitespace-nowrap">Review your booking</h1>
             </div>
-            <div className="flex items-center gap-2 font-medium">
-              <Clock className={`w-4 h-4 ${timeLeft < 120 ? 'text-red-300 animate-pulse' : 'text-white'}`} />
-              <span className="text-sm">Time Left : {formatTime(timeLeft)}</span>
+            <div className="flex items-center gap-1.5 md:gap-2 font-medium shrink-0">
+              <Clock className={`w-3.5 h-3.5 md:w-4 md:h-4 ${timeLeft < 120 ? 'text-red-300 animate-pulse' : 'text-white'}`} />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1 text-xs md:text-sm">
+                <span className="opacity-90">Time Left:</span>
+                <span className="font-bold">{formatTime(timeLeft)}</span>
+              </div>
             </div>
           </div>
         </div>

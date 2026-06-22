@@ -576,14 +576,14 @@ const RoomCard: React.FC<RoomCardProps> = ({
               <p className="text-[#737474] text-[14px] font-normal leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
                 {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
               </p>
-              <p className="text-[16px] font-semibold text-[#1C1B20] leading-none flex items-center flex-wrap gap-1" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <span>INR {formatPrice(perNightPrice)}</span>
+              <p className="flex flex-col gap-0.5" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span className="text-[18px] font-black text-[#1C1B20] leading-none">INR {formatPrice(perNightPrice)}</span>
                 {taxesAmountInINR > 0 ? (
-                  <span className="text-[16px] font-semibold text-[#1C1B20]">
+                  <span className="text-[12px] font-medium text-gray-500">
                     + INR {formatPrice(taxesAmountInINR)} taxes & fees
                   </span>
                 ) : (
-                  <span className="text-[14px] text-gray-500 font-medium ml-1">
+                  <span className="text-[12px] font-medium text-gray-500">
                     (Incl. taxes)
                   </span>
                 )}
@@ -612,10 +612,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   // Grid variant (Available Rooms section)
   return (
-    <div className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col xl:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg w-full overflow-hidden ${isSelected ? 'ring-2 ring-blue-600' : ''}`}>
+    <div className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col lg:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg w-full overflow-hidden ${isSelected ? 'ring-2 ring-blue-600' : ''}`}>
 
       {/* Left Column: Image & View Details */}
-      <div className="flex flex-col shrink-0 w-full xl:w-[276.6px] mt-0 xl:mt-[18.5px]">
+      <div className="flex flex-col shrink-0 w-full lg:w-[276.6px] mt-0 lg:mt-[18.5px]">
         <div
           className="relative w-full h-[200px] xl:h-[187.35px] rounded-[8.78px] overflow-hidden bg-[#D9D9D9] group/room mb-2"
           onMouseEnter={() => setIsHovered(true)}
@@ -678,7 +678,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       </div>
 
       {/* Details Container */}
-      <div className="flex flex-col md:flex-row flex-grow gap-6 md:gap-[81px] py-2 xl:py-0 mt-0 xl:mt-[18.5px]">
+      <div className="flex flex-col lg:flex-row flex-grow gap-6 xl:gap-[81px] py-2 xl:py-0 mt-0 xl:mt-[18.5px]">
 
         {/* Middle Column: Room Info */}
         <div className="flex flex-col flex-1 min-w-0 shrink justify-start gap-[11px]">
@@ -815,15 +815,15 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <p className="text-[#737474] text-[14px] font-normal leading-none" style={{ fontFamily: 'Inter, sans-serif' }}>
               {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
             </p>
-            <span className="text-[16px] font-medium text-[#1C1B20] leading-none mt-[10px] flex flex-wrap gap-1" style={{ fontFamily: 'Inter, sans-serif' }}>
-              <span>INR {formatPrice(perNightPrice)}</span>
+            <span className="flex flex-col gap-0.5 mt-[10px]" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className="text-[18px] font-black text-[#1C1B20] leading-none">INR {formatPrice(perNightPrice)}</span>
               {taxesAmountInINR > 0 || pricingBreakdown ? (
                 pricingBreakdown ? (
                   <div className="relative group/tooltip inline-block">
-                    <span className="text-[13px] font-semibold text-blue-600 cursor-pointer border-b border-dashed border-blue-600">
+                    <span className="text-[12px] font-medium text-gray-500 cursor-pointer border-b border-dashed border-gray-400">
                       {taxesAmountInINR > 0 ? `+ INR ${formatPrice(taxesAmountInINR)} taxes & fees` : '(Incl. taxes)'}
                     </span>
-                    <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
+                    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
                       <div className="font-bold border-b border-gray-700 pb-1 mb-1">Price Breakdown</div>
                       <div className="flex justify-between">
                         <span>Base:</span>
@@ -852,12 +852,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <span className="text-[13px] font-semibold">
+                  <span className="text-[12px] font-medium text-gray-500">
                     {taxesAmountInINR > 0 ? `+ INR ${formatPrice(taxesAmountInINR)} taxes & fees` : '(Incl. taxes)'}
                   </span>
                 )
               ) : (
-                <span className="text-[13px] font-semibold">
+                <span className="text-[12px] font-medium text-gray-500">
                   (Incl. taxes)
                 </span>
               )}
@@ -2016,7 +2016,7 @@ const HotelDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0 overflow-x-hidden">
       {/* Mobile Compact Header */}
       <div className="md:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
         <div className="flex flex-col truncate pr-4 justify-center">
@@ -2142,22 +2142,22 @@ const HotelDetailPage: React.FC = () => {
 
       <main className="flex-grow">
         <div className="max-w-7xl mx-auto px-4 py-4 md:py-6">
-          <div className="flex items-center gap-0 mb-6 font-sans">
+          <div className="flex flex-wrap items-center gap-y-1 mb-4 md:mb-6 font-sans text-sm md:text-base">
             <span
               onClick={() => navigate('/')}
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none"
             >
               Home
             </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50 w-2 h-2.5 md:w-3 md:h-3 shrink-0" />
             <span
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none"
               onClick={() => navigate('/hotels/search')}
             >
               Hotels In {searchParams?.location || 'Selected Location'}
             </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
-            <span className="text-[#000000] font-semibold text-base leading-none">
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50 w-2 h-2.5 md:w-3 md:h-3 shrink-0" />
+            <span className="text-[#000000] font-semibold leading-none truncate max-w-[120px] sm:max-w-[200px] md:max-w-[400px]" title={hotelData.name}>
               {hotelData.name}
             </span>
           </div>
@@ -2209,10 +2209,10 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Image Grid + Room Card – always side-by-side on one screen */}
-          <div className="flex flex-row items-stretch justify-between w-full max-w-[1210px] mx-auto mb-4 font-sans gap-3" style={{ height: 'clamp(260px, 32vw, 385px)' }}>
-            {/* Images block – grows to fill available space */}
-            <div className="flex flex-row justify-between items-stretch gap-2 flex-1 min-w-0 h-full">
+          {/* Image Grid + Room Card – stacked on mobile, side-by-side on desktop */}
+          <div className="flex flex-col md:flex-row items-stretch justify-between w-full max-w-[1210px] mx-auto mb-4 font-sans gap-3">
+            {/* Images block */}
+            <div className="flex flex-row justify-between items-stretch gap-2 w-full md:flex-1 min-w-0" style={{ height: 'clamp(200px, 50vw, 385px)' }}>
               {/* Left Column: Single Main Image */}
               <div className="flex-[1.8] h-full rounded-[8.78px] overflow-hidden shadow-sm relative min-w-0">
                 {sortedImages[0] ? (
@@ -2231,21 +2231,39 @@ const HotelDetailPage: React.FC = () => {
                         })}
                       </div>
                     )}
+                    {/* Photo count overlay on mobile */}
+                    {sortedImages.length > 1 && (
+                      <button
+                        onClick={() => setIsGalleryOpen(true)}
+                        className="md:hidden absolute bottom-2 right-2 bg-black/60 px-2 py-1 rounded-md flex items-center gap-1 text-[10px] font-bold text-white z-10"
+                      >
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                        {sortedImages.length} Photos
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs italic">No hotel photo available</div>
                 )}
               </div>
 
-              {/* Right Column: Two stacked images */}
-              <div className="flex-1 h-full flex flex-col justify-between gap-2 min-w-0">
+              {/* Right Column: Two stacked images — hidden on mobile to avoid tiny squished thumbnails */}
+              <div className="hidden sm:flex flex-1 h-full flex-col justify-between gap-2 min-w-0">
                 {/* Secondary Image */}
-                <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm">
-                  <img src={sortedImages[1] || sortedImages[0]} alt="Secondary" loading="lazy" className="w-full h-full object-cover block" />
+                <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm bg-gray-100">
+                  {(sortedImages[1] || sortedImages[0]) && (
+                    <img src={sortedImages[1] || sortedImages[0]} alt="" loading="lazy" className="w-full h-full object-cover block" />
+                  )}
                 </div>
                 {/* Tertiary Image */}
-                <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm relative">
-                  <img src={sortedImages[2] || sortedImages[0]} alt="Tertiary" loading="lazy" className="w-full h-full object-cover block" />
+                <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm relative bg-gray-100">
+                  {(sortedImages[2] || sortedImages[0]) && (
+                    <img src={sortedImages[2] || sortedImages[0]} alt="" loading="lazy" className="w-full h-full object-cover block" />
+                  )}
                   {sortedImages.length > 3 && (
                     <div className="absolute bottom-2 right-2 bg-black/60 px-2.5 py-1 rounded-[5px] flex items-center gap-1.5 text-[11px] font-bold text-white cursor-pointer hover:bg-black/85 transition-all" onClick={() => setIsGalleryOpen(true)}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
@@ -2260,8 +2278,8 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Room Card – fixed width, full height of row */}
-            <div className="w-[33%] max-w-[407px] min-w-[280px] h-full flex-shrink-0">
+            {/* Room Card – full width below images on mobile, sidebar on desktop */}
+            <div className="w-full md:w-[33%] md:max-w-[407px] md:min-w-[280px] md:flex-shrink-0" style={{ minHeight: '220px' }}>
               {(() => {
                 const availableRooms = selectedRoomType === 'All' ? roomProducts : roomProducts.filter(r => (r.roomTypeName || r.roomType) === selectedRoomType);
                 if (availableRooms.length > 0) {
@@ -2270,14 +2288,14 @@ const HotelDetailPage: React.FC = () => {
                   const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
                   // Exact pricing – no rounding
                   const retailTotal = applyMarkup(apiTotal);
-                  
+
                   const updatedPricing = rawFeatured.pricing || rawFeatured.pricingBreakdown || {};
                   const pricingBreakdown = {
                     ...updatedPricing,
                     finalTotalPrice: retailTotal,
                     perNightPrice: retailTotal / Math.max(1, nights)
                   };
-                  
+
                   const featuredRoom = {
                     ...rawFeatured,
                     apiPrice: rawFeatured.price || 0,
@@ -2328,8 +2346,8 @@ const HotelDetailPage: React.FC = () => {
                   );
                 }
                 return (
-                  <div className="h-full bg-[#E9EBF8B2] rounded-[20px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex items-center justify-center text-gray-400 italic text-sm p-4 font-sans">
-                    {roomProducts.length === 0 ? 'Loading best room option...' : 'No rooms match this filter.'}
+                  <div className="min-h-[220px] h-full bg-[#E9EBF8B2] rounded-[20px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex items-center justify-center text-gray-400 italic text-sm p-4 font-sans">
+                    {isLoadingRooms ? 'Loading best room option...' : (roomProducts.length === 0 ? 'No rooms available for these dates.' : 'No rooms match this filter.')}
                   </div>
                 );
               })()}
@@ -2579,7 +2597,7 @@ const HotelDetailPage: React.FC = () => {
                 const apiTotal = room.price || room.totalPriceInclusive || 0;
                 // Use exact total – do NOT round per‑night and multiply back
                 const retailTotal = applyMarkup(apiTotal);
-                
+
                 const updatedPricing = room.pricing || room.pricingBreakdown || {};
                 const pricingBreakdown = {
                   ...updatedPricing,
@@ -2861,11 +2879,10 @@ const HotelDetailPage: React.FC = () => {
                       <button
                         key={tab}
                         onClick={() => { setActiveAttractionTab(tab); setSelectedAttraction(null); }}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 border whitespace-nowrap ${
-                          isActive 
-                            ? 'border-transparent shadow-md transform scale-[1.02]' 
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 border whitespace-nowrap ${isActive
+                            ? 'border-transparent shadow-md transform scale-[1.02]'
                             : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50 text-gray-600'
-                        }`}
+                          }`}
                         style={isActive ? { backgroundColor: meta.color, color: 'white' } : {}}
                       >
                         <span className={`text-[15px] flex items-center justify-center leading-none rounded-full p-1 shadow-sm ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'}`}>
@@ -2896,11 +2913,10 @@ const HotelDetailPage: React.FC = () => {
                           <button
                             key={idx}
                             onClick={() => setSelectedAttraction(isSelected ? null : attr.name)}
-                            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-left transition-all duration-300 border ${
-                              isSelected
+                            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-left transition-all duration-300 border ${isSelected
                                 ? 'bg-blue-50/40 border-blue-200 shadow-sm'
                                 : 'bg-transparent border-transparent hover:bg-gray-50'
-                            }`}
+                              }`}
                           >
                             {/* Category Icon Circle */}
                             <div className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm transition-transform duration-300 ${isSelected ? 'scale-110' : ''}`} style={{ background: meta.bg, color: meta.color }}>
@@ -2921,9 +2937,8 @@ const HotelDetailPage: React.FC = () => {
                             <div className="flex items-center gap-3 flex-shrink-0">
                               {attr.dist !== 'Check map' && (
                                 <span
-                                  className={`text-[12px] font-extrabold px-3 py-1 rounded-lg transition-colors ${
-                                    isSelected ? 'bg-blue-600 text-white shadow-md' : ''
-                                  }`}
+                                  className={`text-[12px] font-extrabold px-3 py-1 rounded-lg transition-colors ${isSelected ? 'bg-blue-600 text-white shadow-md' : ''
+                                    }`}
                                   style={!isSelected ? { background: meta.bg, color: meta.color } : {}}
                                 >
                                   {attr.dist}

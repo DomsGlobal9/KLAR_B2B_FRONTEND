@@ -203,7 +203,7 @@ const SearchResultsMap = ({ hotels, onHotelClick }: { hotels: Hotel[]; onHotelCl
                   (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
                 }}
               />
-              
+
               {/* Star Rating Badge */}
               {(activeHotel.starRating || activeHotel.rating) && (
                 <div style={{
@@ -245,7 +245,7 @@ const SearchResultsMap = ({ hotels, onHotelClick }: { hotels: Hotel[]; onHotelCl
                 }}>
                   {activeHotel.name}
                 </h4>
-                
+
                 <p style={{
                   fontSize: '11px',
                   color: '#6b7280',
@@ -877,7 +877,7 @@ const HotelSearchPage = () => {
         />
       )}
 
-      <div className="min-h-screen bg-gray-50 pb-20 lg:pb-10">
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0 overflow-x-hidden">
         {/* Mobile Compact Header */}
         <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
@@ -886,11 +886,11 @@ const HotelSearchPage = () => {
               {searchParams?.checkIn ? new Date(searchParams.checkIn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'In'} - {searchParams?.checkOut ? new Date(searchParams.checkOut).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Out'} • {searchParams?.rooms?.reduce((acc, r) => acc + (r.Adults || 0) + (r.Children || 0), 0) || 2} Guests
             </span>
           </div>
-          <button 
-            onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)} 
+          <button
+            onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
             className="bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full transition-colors flex-shrink-0 flex items-center justify-center"
           >
-             <FaPen size={10} />
+            <FaPen size={10} />
           </button>
         </div>
 
@@ -921,7 +921,7 @@ const HotelSearchPage = () => {
               </div>
 
               {/* Check In */}
-              <div 
+              <div
                 onClick={(e) => {
                   const input = e.currentTarget.querySelector('input');
                   if (input) {
@@ -958,7 +958,7 @@ const HotelSearchPage = () => {
               </div>
 
               {/* Check Out */}
-              <div 
+              <div
                 onClick={(e) => {
                   const input = e.currentTarget.querySelector('input');
                   if (input) {
@@ -995,7 +995,7 @@ const HotelSearchPage = () => {
               </div>
 
               {/* Rooms & Guests */}
-              <div 
+              <div
                 onClick={(e) => {
                   const btn = e.currentTarget.querySelector('button');
                   if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
@@ -1081,7 +1081,7 @@ const HotelSearchPage = () => {
 
             {/* Mobile Filter Toggle Button */}
             {!isLoading && allHotels.length > 0 && (
-              <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[80]">
+              <div className="lg:hidden fixed bottom-[100px] left-1/2 -translate-x-1/2 z-[80]">
                 <button
                   onClick={() => setIsMobileFilterOpen(true)}
                   className="bg-[#0b58e6] text-white px-5 py-2.5 rounded-full shadow-[0_8px_16px_rgba(11,88,230,0.4)] font-bold flex items-center gap-1.5 text-[11px] uppercase tracking-wider border-[1.5px] border-white whitespace-nowrap active:scale-95 transition-transform"
@@ -1096,7 +1096,7 @@ const HotelSearchPage = () => {
               <div className="fixed inset-0 z-[100] bg-gray-50 flex flex-col lg:hidden animate-in slide-in-from-bottom-full duration-300">
                 <div className="bg-white p-4 flex justify-between items-center border-b shadow-sm sticky top-0 z-10">
                   <h2 className="font-bold text-lg text-gray-900">Sort & Filter</h2>
-                  <button 
+                  <button
                     onClick={() => setIsMobileFilterOpen(false)}
                     className="p-2 bg-gray-100 rounded-full text-gray-600 hover:bg-gray-200"
                   >
@@ -1105,18 +1105,18 @@ const HotelSearchPage = () => {
                 </div>
                 <div className="flex-grow overflow-y-auto p-4 pb-24">
                   <div className="mb-6 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-                     <h3 className="font-bold text-gray-900 mb-3 text-sm">Sort By</h3>
-                     <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value)}
-                        className="w-full bg-gray-50 border border-gray-200 px-3 py-2.5 rounded-lg text-sm text-gray-700 outline-none focus:border-blue-500"
-                      >
-                        <option value="">Recommended</option>
-                        <option value="price_asc">Price ( Low to High )</option>
-                        <option value="price_desc">Price ( High to Low )</option>
-                        <option value="rating_desc">Rating ( High to Low )</option>
-                        <option value="rating_asc">Rating ( Low to High )</option>
-                      </select>
+                    <h3 className="font-bold text-gray-900 mb-3 text-sm">Sort By</h3>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="w-full bg-gray-50 border border-gray-200 px-3 py-2.5 rounded-lg text-sm text-gray-700 outline-none focus:border-blue-500"
+                    >
+                      <option value="">Recommended</option>
+                      <option value="price_asc">Price ( Low to High )</option>
+                      <option value="price_desc">Price ( High to Low )</option>
+                      <option value="rating_desc">Rating ( High to Low )</option>
+                      <option value="rating_asc">Rating ( Low to High )</option>
+                    </select>
                   </div>
                   <HotelFilters
                     hotels={allHotels}
@@ -1146,20 +1146,20 @@ const HotelSearchPage = () => {
               {/* Results Header Row */}
               <div className="flex flex-col gap-3 mb-4">
                 {/* Title + PDF + View Toggle */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex-grow">
                     {isLoading ? (
-                      <div className="h-7 w-64 bg-gray-200 animate-pulse rounded-lg" />
+                      <div className="h-7 w-full max-w-xs bg-gray-200 animate-pulse rounded-lg" />
                     ) : (
-                      <h2 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+                      <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
                         <button
                           onClick={() => navigate(-1)}
                           className="p-1.5 hover:bg-gray-100 rounded-full transition-colors shrink-0"
                           title="Go Back"
                         >
-                          <FaArrowLeft className="text-[#1A1F4D]" size={18} />
+                          <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
-                        <span>
+                        <span className="line-clamp-2 leading-tight">
                           Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
                           <span className="text-[#1e1e6e]">{searchParams?.location || 'Selected Location'}</span>
                         </span>
@@ -1167,7 +1167,7 @@ const HotelSearchPage = () => {
                     )}
                   </div>
                   {!isLoading && (
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
                       {/* PDF Download Button */}
                       {allHotels.length > 0 && (
                         <button
@@ -1196,17 +1196,15 @@ const HotelSearchPage = () => {
                       <div className="flex border border-gray-200 rounded-md overflow-hidden">
                         <button
                           onClick={() => setViewMode('list')}
-                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
-                            viewMode === 'list' ? 'bg-[#1e1e6e] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
-                          }`}
+                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${viewMode === 'list' ? 'bg-[#1e1e6e] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                            }`}
                         >
                           <FaList size={11} /> List
                         </button>
                         <button
                           onClick={() => setViewMode('map')}
-                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
-                            viewMode === 'map' ? 'bg-[#1e1e6e] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
-                          }`}
+                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${viewMode === 'map' ? 'bg-[#1e1e6e] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                            }`}
                         >
                           <FaMapMarkedAlt size={11} /> Map
                         </button>
@@ -1228,11 +1226,10 @@ const HotelSearchPage = () => {
                           <button
                             key={opt.id}
                             onClick={() => setSortBy(opt.id)}
-                            className={`px-4 py-2 text-[12px] font-semibold whitespace-nowrap border-r border-gray-100 transition-colors flex-shrink-0 ${
-                              sortBy === opt.id
+                            className={`px-4 py-2 text-[12px] font-semibold whitespace-nowrap border-r border-gray-100 transition-colors flex-shrink-0 ${sortBy === opt.id
                                 ? 'text-[#008cff] border-b-2 border-b-[#008cff] bg-blue-50'
                                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                            }`}
+                              }`}
                           >
                             {opt.label}
                           </button>

@@ -38,7 +38,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
   ];
 
   return (
-    <nav 
+    <nav
       className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300 `}
     >
       <div
@@ -69,13 +69,13 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                   key={item.id}
                   to={item.path}
                   className={`flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-500 font-semibold group ${active
-                    ? 'bg-white text-gray-900 shadow-lg scale-105'
-                    : 'text-gray-500 hover:text-white hover:bg-white/10'
+                    ? 'bg-[#1a1f4d] text-white shadow-lg scale-105'
+                    : 'text-gray-500 hover:text-white hover:bg-[#1a1f4d]'
                     }`}
                 >
                   <Icon
                     size={18}
-                    className={`transition-colors duration-500 ${active ? 'text-gray-900' : 'text-gray-500'}`}
+                    className={`transition-colors duration-500 ${active ? 'text-white' : 'text-gray-500 group-hover:text-white'}`}
                   />
                   <span className="text-sm tracking-wide">{item.name}</span>
                 </Link>
