@@ -51,9 +51,37 @@ const formatDateDisplay = (dateStr: string) => {
 const getStopDisplay = (stopDetails: any) => {
   if (!stopDetails) return 'Non-stop';
   if (stopDetails.count === 0) return 'Non-stop';
+
+  // If we have stopCities array
+  if (stopDetails.stopCities && stopDetails.stopCities.length > 0) {
+    if (stopDetails.count === 1) {
+      return `1 Stop via ${stopDetails.stopCities[0]}`;
+    } else if (stopDetails.count > 1) {
+      return `${stopDetails.count} Stops via ${stopDetails.stopCities.join(', ')}`;
+    }
+  }
+
+  // If we have stopNames array
+  if (stopDetails.stopNames && stopDetails.stopNames.length > 0) {
+    if (stopDetails.count === 1) {
+      return `1 Stop via ${stopDetails.stopNames[0]}`;
+    } else if (stopDetails.count > 1) {
+      return `${stopDetails.count} Stops via ${stopDetails.stopNames.join(', ')}`;
+    }
+  }
+
+  // If we have stopCodes array
+  if (stopDetails.stopCodes && stopDetails.stopCodes.length > 0) {
+    if (stopDetails.count === 1) {
+      return `1 Stop via ${stopDetails.stopCodes[0]}`;
+    } else if (stopDetails.count > 1) {
+      return `${stopDetails.count} Stops via ${stopDetails.stopCodes.join(', ')}`;
+    }
+  }
+
+  // Fallback - just show count
   if (stopDetails.count === 1) {
-    const stopCity = stopDetails.stopCities?.[0] || '';
-    return `1 Stop via ${stopCity}`;
+    return '1 Stop';
   }
   return `${stopDetails.count} Stops`;
 };
@@ -81,29 +109,29 @@ const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: Airline
   const cabinClassDisplay = getCabinClassDisplay(cabinClass);
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
+    <div className="flex items-center gap-1 sm:gap-2 -ml-1 sm:-ml-2">
+      <div className="w-7 h-7 sm:w-8 md:w-9 flex items-center justify-center flex-shrink-0">
         {airlineLogo ? (
           <img
             src={airlineLogo}
             alt={airline}
-            className="w-10 h-10 object-contain"
+            className="w-5 h-5 sm:w-6 md:w-7 object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
               e.currentTarget.parentElement!.innerHTML =
-                `<span className="text-lg font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
+                `<span className="text-[10px] sm:text-xs md:text-sm font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
             }}
           />
         ) : (
-          <span className="text-lg font-bold text-blue-600">
+          <span className="text-[6px] sm:text-[8px] md:text-[10px] font-bold text-blue-600">
             {airlineCode || airline?.substring(0, 2) || 'NA'}
           </span>
         )}
       </div>
       <div className="flex flex-col gap-0.5">
-        <p className="font-semibold text-sm">{airline || 'N/A'}</p>
-        <p className="text-xs text-gray-500">{flightNumber || 'N/A'}</p>
-        <p className="text-xs text-gray-500">{cabinClassDisplay}</p>
+        <p className="font-semibold text-[10px] sm:text-xs md:text-sm">{airline || 'N/A'}</p>
+        <p className="text-[8px] sm:text-[10px] md:text-xs text-gray-500">{flightNumber || 'N/A'}</p>
+        <p className="text-[8px] sm:text-[10px] md:text-xs text-gray-500">{cabinClassDisplay}</p>
       </div>
     </div>
   );
@@ -118,8 +146,8 @@ interface FlightPointProps {
 const FlightPoint = ({ time, airportCode, date }: FlightPointProps) => {
   return (
     <div className="text-center">
-      <p className="text-lg font-bold">{airportCode || 'N/A'}</p>
-      <p className="text-sm font-medium">{formatTime(time)}</p>
+      <p className="text-[10px] sm:text-xs md:text-base font-bold">{airportCode || 'N/A'}</p>
+      <p className="text-[10px] sm:text-xs md:text-sm font-medium">{formatTime(time)}</p>
       <p className="text-xs text-gray-500">{formatDateDisplay(date)}</p>
     </div>
   );
@@ -131,21 +159,23 @@ interface DurationStopsProps {
 }
 
 const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
+  console.log('🛑 DurationStops stopDetails:', stopDetails);
   const stopDisplay = getStopDisplay(stopDetails);
+  console.log('📝 Final stopDisplay:', stopDisplay);
 
   return (
     <div className="flex flex-col items-center w-full">
-      <p className="text-sm text-gray-600 mb-1">
+      <p className="text-[10px] sm:text-sm text-gray-600 mb-0.5 sm:mb-1">
         {duration || '0h 0m'}
       </p>
 
       <div className="relative w-full flex items-center">
-        <div className="w-full border-t-2 border-dashed border-gray-300"></div>
-        <div className="absolute left-0 w-2 h-2 bg-indigo-700 rounded-full -translate-x-1/2"></div>
-        <div className="absolute right-0 w-2 h-2 bg-indigo-700 rounded-full translate-x-1/2"></div>
+        <div className="w-full border-t border-dashed border-gray-300"></div>
+        <div className="absolute left-0 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-indigo-700 rounded-full -translate-x-1/2"></div>
+        <div className="absolute right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-indigo-700 rounded-full translate-x-1/2"></div>
       </div>
 
-      <p className="text-red-600 text-sm font-medium mt-1">
+      <p className="text-red-600 text-[7px] sm:text-[9px] md:text-xs font-medium mt-0.5">
         {stopDisplay}
       </p>
     </div>
@@ -163,19 +193,18 @@ interface PriceActionProps {
 const PriceAction = ({ price, isLoading, isSelected, onSelect, onDeselect }: PriceActionProps) => {
   return (
     <div className="flex flex-col items-end gap-2">
-      <div className="text-right">
-        <p className="text-xl font-bold text-black">₹ {price?.toFixed(0) || '0'}</p>
-        <p className="text-[10px] text-gray-500 uppercase tracking-wide">PER ADULT</p>
+      <div className="text-left">
+        <p className="text-base sm:text-lg md:text-xl font-bold text-black text-left -ml-18 sm:-ml-22 md:-ml-26">₹ {price?.toFixed(0) || '0'}</p>
+        <p className="text-[10px] text-gray-500 uppercase tracking-wide text-left -ml-16 sm:-ml-20 md:-ml-24">PER ADULT</p>
       </div>
       <div className="flex flex-col items-end gap-1 w-full">
         <button
           onClick={isSelected ? onDeselect : onSelect}
           disabled={isLoading}
-          className={`px-8 py-1.5 rounded text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${
-            isSelected
-              ? 'bg-gray-900 text-white hover:bg-gray-800'
-              : 'bg-blue-950 text-white hover:bg-blue-800'
-          }`}
+          className={`px-8 py-1.5 rounded text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${isSelected
+            ? 'bg-gray-900 text-white hover:bg-gray-800'
+            : 'bg-blue-950 text-white hover:bg-blue-800'
+            }`}
         >
           {isLoading ? 'Loading...' : isSelected ? 'Selected' : 'Select'}
         </button>
@@ -300,6 +329,7 @@ export default function FlightCard({
           segment
         });
 
+
         if (fareDetailsResponse?.success !== false && fareDetailsResponse?.data) {
           setFlightDetailsData({
             data: fareDetailsResponse.data
@@ -358,9 +388,8 @@ export default function FlightCard({
 
   return (
     <>
-      <div className={`bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border ${
-        isSelected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-100'
-      }`}>
+      <div className={`bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border ${isSelected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-100'
+        }`}>
         <div className="p-4 pb-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
