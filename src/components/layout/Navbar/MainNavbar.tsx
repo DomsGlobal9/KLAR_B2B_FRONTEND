@@ -2,10 +2,10 @@ import klar from '/logo/klarLogo.png';
 import { Link } from 'react-router-dom';
 import React, { useState, useRef, useEffect } from 'react';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
-import { Menu, User, Plane, Hotel, FileText, Shield, Calendar } from 'lucide-react';
+import { Menu, User, Plane, Hotel, FileText, Shield, Calendar, Car } from 'lucide-react';
 
 interface MainNavbarProps {
-  activeService?: 'flights' | 'hotels' | 'visa' | 'insurance' | 'holiday';
+  activeService?: 'flights' | 'hotels' | 'visa' | 'insurance' | 'holiday' | 'cabs';
 }
 
 const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
@@ -36,6 +36,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
     { id: 'visa', name: 'Visa', path: '/dashboard', icon: FileText },
     { id: 'insurance', name: 'Insurance', path: '/dashboard', icon: Shield },
     { id: 'holiday', name: 'Holiday', path: '/dashboard', icon: Calendar },
+    { id: 'cabs', name: 'Cabs', path: '/dashboard', icon: Car },
   ];
 
   return (
