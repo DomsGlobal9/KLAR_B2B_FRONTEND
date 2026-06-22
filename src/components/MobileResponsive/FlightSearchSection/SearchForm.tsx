@@ -29,20 +29,26 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
   const [travelClass, setTravelClass] = useState('Economy');
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
 
+  // Round trip states with airport names
   const [roundFrom, setRoundFrom] = useState('');
   const [roundFromCode, setRoundFromCode] = useState('');
+  const [roundFromAirportName, setRoundFromAirportName] = useState('');
   const [roundTo, setRoundTo] = useState('');
   const [roundToCode, setRoundToCode] = useState('');
+  const [roundToAirportName, setRoundToAirportName] = useState('');
+
+  // One way states with airport names
+  const [from, setFrom] = useState('');
+  const [fromCode, setFromCode] = useState('');
+  const [fromAirportName, setFromAirportName] = useState('');
+  const [to, setTo] = useState('');
+  const [toCode, setToCode] = useState('');
+  const [toAirportName, setToAirportName] = useState('');
 
   const [multiCitySegments, setMultiCitySegments] = useState<CitySegment[]>([
     { id: 1, from: '', fromCode: '', to: '', toCode: '', departureDate: '' },
     { id: 2, from: '', fromCode: '', to: '', toCode: '', departureDate: '' }
   ]);
-
-  const [from, setFrom] = useState('Delhi');
-  const [fromCode, setFromCode] = useState('DEL');
-  const [to, setTo] = useState('Chennai');
-  const [toCode, setToCode] = useState('MAA');
 
   const totalPassengers = passengers.adults + passengers.children + passengers.infants;
 
@@ -51,6 +57,32 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
     { id: 'round', label: 'Round Trip', icon: Round },
     { id: 'multi', label: 'Multi City', icon: Multi },
   ];
+
+  // One way handlers with airport name
+  const handleFromChange = (city: string, code: string, airportName: string) => {
+    setFrom(city);
+    setFromCode(code);
+    setFromAirportName(airportName);
+  };
+
+  const handleToChange = (city: string, code: string, airportName: string) => {
+    setTo(city);
+    setToCode(code);
+    setToAirportName(airportName);
+  };
+
+  // Round trip handlers with airport name
+  const handleRoundFromChange = (city: string, code: string, airportName: string) => {
+    setRoundFrom(city);
+    setRoundFromCode(code);
+    setRoundFromAirportName(airportName);
+  };
+
+  const handleRoundToChange = (city: string, code: string, airportName: string) => {
+    setRoundTo(city);
+    setRoundToCode(code);
+    setRoundToAirportName(airportName);
+  };
 
   const addCitySegment = () => {
     if (multiCitySegments.length < 4) {
@@ -82,13 +114,17 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
     if (tripType === 'oneway') {
       setFrom(to);
       setFromCode(toCode);
+      setFromAirportName(toAirportName);
       setTo(from);
       setToCode(fromCode);
+      setToAirportName(fromAirportName);
     } else if (tripType === 'round') {
       setRoundFrom(roundTo);
       setRoundFromCode(roundToCode);
+      setRoundFromAirportName(roundToAirportName);
       setRoundTo(roundFrom);
       setRoundToCode(roundFromCode);
+      setRoundToAirportName(roundFromAirportName);
     }
   };
 
@@ -99,11 +135,13 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
           <OneWayForm
             from={from}
             fromCode={fromCode}
+            fromAirportName={fromAirportName}
             to={to}
             toCode={toCode}
-            onFromChange={setFrom}
+            toAirportName={toAirportName}
+            onFromChange={handleFromChange}
             onFromCodeChange={setFromCode}
-            onToChange={setTo}
+            onToChange={handleToChange}
             onToCodeChange={setToCode}
             onSwap={handleSwap}
           />
@@ -113,11 +151,13 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
           <RoundTripForm
             from={roundFrom}
             fromCode={roundFromCode}
+            fromAirportName={roundFromAirportName}
             to={roundTo}
             toCode={roundToCode}
-            onFromChange={setRoundFrom}
+            toAirportName={roundToAirportName}
+            onFromChange={handleRoundFromChange}
             onFromCodeChange={setRoundFromCode}
-            onToChange={setRoundTo}
+            onToChange={handleRoundToChange}
             onToCodeChange={setRoundToCode}
             onSwap={handleSwap}
           />

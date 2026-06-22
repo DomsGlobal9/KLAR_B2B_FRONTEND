@@ -91,7 +91,6 @@ export default function LocationAutocomplete({
     setQuery(displayValue);
     onChange(displayValue);
     setShowSuggestions(false);
-    // Small delay to ensure the blur event doesn't close the parent before selection
     setTimeout(() => {
       if (onBlur) onBlur();
     }, 100);
@@ -105,12 +104,14 @@ export default function LocationAutocomplete({
   };
 
   const handleSuggestionMouseDown = (e: React.MouseEvent, location: Location) => {
-    e.preventDefault(); // Prevent blur from firing
+    e.preventDefault(); 
     handleSelectLocation(location);
   };
 
   const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    // Don't trigger blur if we're selecting a suggestion
+
+    e.preventDefault();
+    
     if (isSelectingRef.current) {
       isSelectingRef.current = false;
       return;

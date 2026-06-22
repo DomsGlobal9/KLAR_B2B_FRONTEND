@@ -5,11 +5,13 @@ import { FromLocation, ToLocation } from './IndividualComp';
 interface RoundTripFormProps {
   from: string;
   fromCode: string;
+  fromAirportName: string;
   to: string;
   toCode: string;
-  onFromChange: (value: string) => void;
+  toAirportName: string;
+  onFromChange: (city: string, code: string, airportName: string) => void;
   onFromCodeChange: (value: string) => void;
-  onToChange: (value: string) => void;
+  onToChange: (city: string, code: string, airportName: string) => void;
   onToCodeChange: (value: string) => void;
   onSwap?: () => void;
 }
@@ -17,8 +19,10 @@ interface RoundTripFormProps {
 const RoundTripForm: React.FC<RoundTripFormProps> = ({
   from,
   fromCode,
+  fromAirportName,
   to,
   toCode,
+  toAirportName,
   onFromChange,
   onFromCodeChange,
   onToChange,
@@ -31,10 +35,10 @@ const RoundTripForm: React.FC<RoundTripFormProps> = ({
         <div className="flex-1 min-w-0">
           <FromLocation
             label="From"
-            placeholder="New Delhi"
+            placeholder="Delhi"
             location={from}
             code={fromCode}
-            airportName="Indira Gandhi Int..."
+            airportName={fromAirportName}
             onLocationChange={onFromChange}
             onCodeChange={onFromCodeChange}
           />
@@ -55,7 +59,7 @@ const RoundTripForm: React.FC<RoundTripFormProps> = ({
             placeholder="Dubai"
             location={to}
             code={toCode}
-            airportName="Dubai International..."
+            airportName={toAirportName}
             onLocationChange={onToChange}
             onCodeChange={onToCodeChange}
           />

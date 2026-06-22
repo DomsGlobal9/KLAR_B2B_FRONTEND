@@ -1,23 +1,24 @@
-import React, { useRef, useEffect } from 'react';
-import { Calendar, Users, ChevronDown } from 'lucide-react';
+import React, { useRef, useEffect, useState } from 'react';
+import { Calendar, Users, ChevronDown, X } from 'lucide-react';
+import { searchAirports, Airport } from '@/services/flightApi';
 
 /**
- * ==================== FROM LOCATION COMPONENT ====================
+ * ==================== LOCATION AUTOCOMPLETE COMPONENT ====================
  */
 
-interface FromLocationProps {
+interface LocationInputProps {
     label: string;
     placeholder: string;
     location: string;
     code: string;
     airportName: string;
-    onLocationChange: (value: string) => void;
+    onLocationChange: (value: string, code: string, airportName: string) => void;
     onCodeChange: (value: string) => void;
     error?: string;
     touched?: boolean;
 }
 
-export const FromLocation: React.FC<FromLocationProps> = ({
+export const FromLocation: React.FC<LocationInputProps> = ({
     label,
     placeholder,
     location,
@@ -28,32 +29,146 @@ export const FromLocation: React.FC<FromLocationProps> = ({
     error,
     touched,
 }) => {
+    const [suggestions, setSuggestions] = useState<Airport[]>([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState(location);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const [isInputFocused, setIsInputFocused] = useState(false);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+                setShowSuggestions(false);
+                setIsInputFocused(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    useEffect(() => {
+        setSearchQuery(location);
+    }, [location]);
+
+    const handleSearch = async (query: string) => {
+        setSearchQuery(query);
+        setShowSuggestions(true);
+        
+        if (query.trim().length === 0) {
+            setSuggestions([]);
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const results = await searchAirports(query);
+            setSuggestions(results);
+        } catch (error) {
+            console.error('Error searching airports:', error);
+            setSuggestions([]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleSelectAirport = (airport: Airport) => {
+        onLocationChange(airport.city, airport.code, airport.name);
+        onCodeChange(airport.code);
+        setSearchQuery(airport.city);
+        setShowSuggestions(false);
+        setIsInputFocused(false);
+    };
+
+    const handleClear = () => {
+        setSearchQuery('');
+        onLocationChange('', '', '');
+        onCodeChange('');
+        setSuggestions([]);
+        setShowSuggestions(false);
+        setIsInputFocused(true);
+    };
+
+    // Determine what to show based on state
+    const hasData = location && code && airportName;
+    const showPlaceholder = !hasData && !searchQuery && !isInputFocused;
+    const displayCity = hasData ? location : (isInputFocused ? searchQuery : placeholder);
+    const displayCode = hasData ? code : (isInputFocused ? '' : 'DEL');
+    const displayAirportName = hasData ? airportName : (isInputFocused ? '' : 'Indira Gandhi Int...');
+
     return (
-        <div className="flex-1 min-w-0 text-left">
+        <div className="flex-1 min-w-0 text-left" ref={wrapperRef}>
             <div className="mb-1">
                 <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">{label}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-                <input
-                    type="text"
-                    placeholder={placeholder}
-                    value={location}
-                    onChange={(e) => onLocationChange(e.target.value)}
-                    className="bg-transparent outline-none text-sm font-semibold text-black placeholder-gray-400 w-full min-w-0 border-0 focus:ring-0 text-left"
-                />
+            <div className="relative">
+                <div className="flex items-center gap-1.5">
+                    <input
+                        type="text"
+                        placeholder={showPlaceholder ? placeholder : ''}
+                        value={displayCity}
+                        onChange={(e) => {
+                            handleSearch(e.target.value);
+                            if (e.target.value === '') {
+                                // If cleared, reset everything
+                                onLocationChange('', '', '');
+                                onCodeChange('');
+                            }
+                        }}
+                        onFocus={() => {
+                            setIsInputFocused(true);
+                            setShowSuggestions(true);
+                            if (searchQuery.trim().length > 0) {
+                                handleSearch(searchQuery);
+                            }
+                        }}
+                        className="bg-transparent outline-none text-sm font-semibold text-black placeholder-gray-400 w-full min-w-0 border-0 focus:ring-0 text-left"
+                        style={{ color: showPlaceholder ? '#9CA3AF' : '#000000' }}
+                    />
+                    {searchQuery && isInputFocused && (
+                        <button
+                            onClick={handleClear}
+                            className="text-gray-400 hover:text-gray-600"
+                        >
+                            <X size={14} />
+                        </button>
+                    )}
+                </div>
+
+                {/* Suggestions Dropdown */}
+                {showSuggestions && isInputFocused && (suggestions.length > 0 || isLoading) && (
+                    <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto w-[120%] min-w-[320px]">
+                        {isLoading ? (
+                            <div className="p-3 text-center text-sm text-gray-500">
+                                <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-[#7F0909] mr-2"></div>
+                                Searching...
+                            </div>
+                        ) : (
+                            suggestions.map((airport) => (
+                                <button
+                                    key={airport.code}
+                                    onClick={() => handleSelectAirport(airport)}
+                                    className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors flex items-center justify-between"
+                                >
+                                    <div>
+                                        <div className="font-medium text-gray-800">{airport.city}</div>
+                                        <div className="text-xs text-gray-500">{airport.name}</div>
+                                    </div>
+                                    <div className="text-sm font-bold text-[#7F0909]">{airport.code}</div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
             </div>
+
             <div className="flex items-center gap-1 mt-0.5">
-                <input
-                    type="text"
-                    placeholder="DEL"
-                    value={code}
-                    onChange={(e) => onCodeChange(e.target.value.toUpperCase())}
-                    className="text-[11px] font-bold text-black bg-transparent outline-none uppercase placeholder:text-gray-400 w-9 border-0 focus:ring-0 text-left"
-                    maxLength={3}
-                />
+                <span className="text-[11px] font-bold text-black uppercase">
+                    {displayCode}
+                </span>
                 <span className="text-[11px] text-gray-300">|</span>
                 <span className="text-[11px] font-medium text-black truncate text-left">
-                    {airportName}
+                    {displayAirportName}
                 </span>
             </div>
             {error && touched && (
@@ -63,23 +178,7 @@ export const FromLocation: React.FC<FromLocationProps> = ({
     );
 };
 
-/**
- * ==================== TO LOCATION COMPONENT ====================
- */
-
-interface ToLocationProps {
-    label: string;
-    placeholder: string;
-    location: string;
-    code: string;
-    airportName: string;
-    onLocationChange: (value: string) => void;
-    onCodeChange: (value: string) => void;
-    error?: string;
-    touched?: boolean;
-}
-
-export const ToLocation: React.FC<ToLocationProps> = ({
+export const ToLocation: React.FC<LocationInputProps> = ({
     label,
     placeholder,
     location,
@@ -90,32 +189,145 @@ export const ToLocation: React.FC<ToLocationProps> = ({
     error,
     touched,
 }) => {
+    const [suggestions, setSuggestions] = useState<Airport[]>([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState(location);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const [isInputFocused, setIsInputFocused] = useState(false);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+                setShowSuggestions(false);
+                setIsInputFocused(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    useEffect(() => {
+        setSearchQuery(location);
+    }, [location]);
+
+    const handleSearch = async (query: string) => {
+        setSearchQuery(query);
+        setShowSuggestions(true);
+        
+        if (query.trim().length === 0) {
+            setSuggestions([]);
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const results = await searchAirports(query);
+            setSuggestions(results);
+        } catch (error) {
+            console.error('Error searching airports:', error);
+            setSuggestions([]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleSelectAirport = (airport: Airport) => {
+        onLocationChange(airport.city, airport.code, airport.name);
+        onCodeChange(airport.code);
+        setSearchQuery(airport.city);
+        setShowSuggestions(false);
+        setIsInputFocused(false);
+    };
+
+    const handleClear = () => {
+        setSearchQuery('');
+        onLocationChange('', '', '');
+        onCodeChange('');
+        setSuggestions([]);
+        setShowSuggestions(false);
+        setIsInputFocused(true);
+    };
+
+    // Determine what to show based on state
+    const hasData = location && code && airportName;
+    const showPlaceholder = !hasData && !searchQuery && !isInputFocused;
+    const displayCity = hasData ? location : (isInputFocused ? searchQuery : placeholder);
+    const displayCode = hasData ? code : (isInputFocused ? '' : 'DXB');
+    const displayAirportName = hasData ? airportName : (isInputFocused ? '' : 'Dubai International...');
+
     return (
-        <div className="flex-1 min-w-0 text-left">
+        <div className="flex-1 min-w-0 text-left" ref={wrapperRef}>
             <div className="mb-1">
                 <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">{label}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-                <input
-                    type="text"
-                    placeholder={placeholder}
-                    value={location}
-                    onChange={(e) => onLocationChange(e.target.value)}
-                    className="bg-transparent outline-none text-sm font-semibold text-black placeholder-gray-400 w-full min-w-0 border-0 focus:ring-0 text-left"
-                />
+            <div className="relative">
+                <div className="flex items-center gap-1.5">
+                    <input
+                        type="text"
+                        placeholder={showPlaceholder ? placeholder : ''}
+                        value={displayCity}
+                        onChange={(e) => {
+                            handleSearch(e.target.value);
+                            if (e.target.value === '') {
+                                onLocationChange('', '', '');
+                                onCodeChange('');
+                            }
+                        }}
+                        onFocus={() => {
+                            setIsInputFocused(true);
+                            setShowSuggestions(true);
+                            if (searchQuery.trim().length > 0) {
+                                handleSearch(searchQuery);
+                            }
+                        }}
+                        className="bg-transparent outline-none text-sm font-semibold text-black placeholder-gray-400 w-full min-w-0 border-0 focus:ring-0 text-left"
+                        style={{ color: showPlaceholder ? '#9CA3AF' : '#000000' }}
+                    />
+                    {searchQuery && isInputFocused && (
+                        <button
+                            onClick={handleClear}
+                            className="text-gray-400 hover:text-gray-600"
+                        >
+                            <X size={14} />
+                        </button>
+                    )}
+                </div>
+
+                {/* Suggestions Dropdown */}
+                {showSuggestions && isInputFocused && (suggestions.length > 0 || isLoading) && (
+                    <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto w-[120%] min-w-[320px] max-w-[500px]">
+                        {isLoading ? (
+                            <div className="p-3 text-center text-sm text-gray-500">
+                                <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-[#7F0909] mr-2"></div>
+                                Searching...
+                            </div>
+                        ) : (
+                            suggestions.map((airport) => (
+                                <button
+                                    key={airport.code}
+                                    onClick={() => handleSelectAirport(airport)}
+                                    className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors flex items-center justify-between"
+                                >
+                                    <div>
+                                        <div className="font-medium text-gray-800">{airport.city}</div>
+                                        <div className="text-xs text-gray-500">{airport.name}</div>
+                                    </div>
+                                    <div className="text-sm font-bold text-[#7F0909]">{airport.code}</div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
             </div>
+
             <div className="flex items-center gap-1 mt-0.5">
-                <input
-                    type="text"
-                    placeholder="DXB"
-                    value={code}
-                    onChange={(e) => onCodeChange(e.target.value.toUpperCase())}
-                    className="text-[11px] font-bold text-black bg-transparent outline-none uppercase placeholder:text-gray-400 w-9 border-0 focus:ring-0 text-left"
-                    maxLength={3}
-                />
+                <span className="text-[11px] font-bold text-black uppercase">
+                    {displayCode}
+                </span>
                 <span className="text-[11px] text-gray-300">|</span>
                 <span className="text-[11px] font-medium text-black truncate text-left">
-                    {airportName}
+                    {displayAirportName}
                 </span>
             </div>
             {error && touched && (
