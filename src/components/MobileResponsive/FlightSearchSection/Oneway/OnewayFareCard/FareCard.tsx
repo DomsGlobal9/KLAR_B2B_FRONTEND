@@ -1,4 +1,3 @@
-// components/FareCard.tsx
 import React from 'react';
 
 export type FareType = 'VALUE' | 'FLEXI' | 'PREMIUM';
