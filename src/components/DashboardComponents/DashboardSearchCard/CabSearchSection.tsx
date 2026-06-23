@@ -314,7 +314,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
             {/* DESKTOP VIEW */}
             <div className="hidden md:flex flex-col items-center relative w-full h-full">
                 {/* Cab Mode Selection */}
-                <div className="flex items-center gap-6 mb-2 w-[1050px] mx-auto mt-4">
+                <div className="flex items-center justify-center gap-6 mb-2 w-[1050px] mx-auto mt-4">
                     {[
                         { id: 'airport', label: 'Airport Transfers' },
                         { id: 'outstation', label: 'Outstation' },
@@ -333,7 +333,7 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
                                     <div className="absolute w-2 h-2 bg-blue-600 rounded-full" />
                                 )}
                             </div>
-                            <span className={`text-[13px] font-semibold transition-colors ${cabMode === mode.id ? 'text-[#2c3e50]' : 'text-gray-500 hover:text-gray-800'}`}>
+                            <span className={`text-[15px] font-semibold transition-colors ${cabMode === mode.id ? 'text-[#2c3e50]' : 'text-gray-500 hover:text-gray-800'}`}>
                                 {mode.label}
                             </span>
                         </label>
@@ -456,10 +456,10 @@ export default function CabSearchSection({ }: CabSearchSectionProps) {
 
                 {/* Search Button */}
                 <button
-                    onClick={handleSearch}
-                    className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-[12px] shadow-lg transition-all duration-200 mx-auto"
-                    style={{ width: '220px', height: '48px', marginTop: '-24px', position: 'relative', zIndex: 10 }}
-                >
+    onClick={handleSearch}
+    className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-[12px] shadow-lg transition-all duration-200 mx-auto mt-6"
+    style={{ width: '190px', height: '46px', position: 'relative', zIndex: 10 }}
+>
                     <Search className="w-5 h-5" />
                     <span className="text-[16px]">Search Cabs</span>
                 </button>

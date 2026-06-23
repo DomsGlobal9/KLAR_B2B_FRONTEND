@@ -19,7 +19,7 @@ export const PriceRangeSection = ({
     onMaxPriceChange,
 }: PriceRangeSectionProps) => {
     const MIN = 0;
-    const MAX = 500000;
+    const MAX = 100000;
     const [localMin, setLocalMin] = useState(minPrice);
     const [localMax, setLocalMax] = useState(maxPrice);
     const sliderRef = useRef<HTMLDivElement>(null);
@@ -82,9 +82,9 @@ export const PriceRangeSection = ({
             <SectionHeader title="Price Range" isOpen={isOpen} onToggle={onToggle} />
 
             {isOpen && (
-                <div className="space-y-3 sm:space-y-4">
-                    <div className="flex flex-row gap-2 xs:gap-3">
-                        <div className="flex-1 min-w-0">
+                <div className="space-y-3 sm:space-y-4 w-full">
+                    <div className="flex flex-col xs:flex-row gap-2 xs:gap-3 w-full">
+                        <div className="flex-1 min-w-0 w-full xs:w-auto">
                             <label className="block text-[10px] sm:text-xs text-gray-600 mb-1">Min (₹)</label>
                             <input
                                 type="number"
@@ -99,7 +99,7 @@ export const PriceRangeSection = ({
                                 className="w-full px-2 py-1.5 sm:px-3 sm:py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm"
                             />
                         </div>
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 w-full xs:w-auto">
                             <label className="block text-[10px] sm:text-xs text-gray-600 mb-1">Max (₹)</label>
                             <input
                                 type="number"
@@ -108,7 +108,7 @@ export const PriceRangeSection = ({
                                 onWheel={handleWheel}
                                 onFocus={handleFocus}
                                 onBlur={handleBlur}
-                                placeholder="500000"
+                                placeholder="100000"
                                 min={localMin + 1}
                                 max={MAX}
                                 className="w-full px-2 py-1.5 sm:px-3 sm:py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm"
@@ -116,7 +116,7 @@ export const PriceRangeSection = ({
                         </div>
                     </div>
 
-                    <div className="relative pt-1 pb-2">
+                    <div className="relative pt-1 pb-2 w-full">
                         <div
                             ref={sliderRef}
                             className="relative w-full h-2 bg-gray-200 rounded-full"
