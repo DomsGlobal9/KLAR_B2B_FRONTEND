@@ -952,7 +952,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             />
 
             <ActionButtons
-              onCancel={() => navigate('/')}
+              onCancel={() => {
+                const tripType = sessionStorage.getItem('tripType') || 'oneway';
+                if (tripType === 'oneway') {
+                  navigate('/flights/oneway');
+                } else if (tripType === 'return') {
+                  navigate('/flights/return');
+                } else if (tripType === 'multicity') {
+                  navigate('/flights/multicity');
+                } else {
+                  navigate('/');
+                }
+              }}
               onContinue={handleContinue}
             />
           </div>
