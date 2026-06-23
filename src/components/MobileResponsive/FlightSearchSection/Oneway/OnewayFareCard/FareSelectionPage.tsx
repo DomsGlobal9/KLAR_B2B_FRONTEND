@@ -44,7 +44,7 @@ interface FlightData {
 
 const FareSelectionPage: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedFare, setSelectedFare] = useState<string | null>(null);
+  const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
   const [selectedFareData, setSelectedFareData] = useState<FareData | null>(null);
   const [flightData, setFlightData] = useState<FlightData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,74 +53,96 @@ const FareSelectionPage: React.FC = () => {
   const [cabinClasses, setCabinClasses] = useState<string[]>([]);
 
   useEffect(() => {
-    // Load fare data from session storage
     const loadFareData = () => {
       try {
         const fareDetailsStr = sessionStorage.getItem('fareDetails');
         const selectedFlightStr = sessionStorage.getItem('selectedFlight');
-        
+
         if (fareDetailsStr) {
           const fareResponse = JSON.parse(fareDetailsStr);
           if (fareResponse.success && fareResponse.data) {
             setFlightData(fareResponse.data);
-            
-            // Extract unique cabin classes from fares
+
             const uniqueCabinClasses = Array.from(
               new Set(
                 fareResponse.data.fares
                   .map((fare: FareData) => fare.passengerBreakup?.AdultFare?.CabinClass)
-                  .filter(Boolean)
+                  .filter((cabin: any): cabin is string => Boolean(cabin))
               )
-            ) as string[];
-            
-            setCabinClasses(uniqueCabinClasses);
-            
-            // Set first cabin class as active
+            );
+
+            setCabinClasses(uniqueCabinClasses as any);
+
             if (uniqueCabinClasses.length > 0) {
-              setActiveTab(uniqueCabinClasses[0]);
+              setActiveTab(uniqueCabinClasses[0] as any);
             }
-            
-            // Extract flight details from the first segment
+
             if (fareResponse.data.segments && fareResponse.data.segments.length > 0) {
-              const segment = fareResponse.data.segments[0];
-              setFlightDetails({
-                fromCity: segment.DepartureAirport?.city || 'N/A',
-                toCity: segment.ArrivalAirport?.city || 'N/A',
-                fromCode: segment.DepartureAirport?.AirlineCode || 'N/A',
-                toCode: segment.ArrivalAirport?.AirlineCode || 'N/A',
-                departureTime: segment.DepartureTime ? new Date(segment.DepartureTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'N/A',
-                arrivalTime: segment.ArrivalTime ? new Date(segment.ArrivalTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'N/A',
-                departureDate: segment.DepartureTime ? new Date(segment.DepartureTime).toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' }) : 'N/A',
-                arrivalDate: segment.ArrivalTime ? new Date(segment.ArrivalTime).toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' }) : 'N/A',
-                airline: segment.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
-                airlineCode: segment.FlightDetails?.AirlineInfo?.AirlineCode || 'N/A',
-                flightNumber: segment.FlightDetails?.FlightNumber || 'N/A',
-                cabin: segment.FlightDetails?.CabinClass || 'Economy',
-                stops: segment.NumberOfStops === 0 ? 'Non-stop' : `${segment.NumberOfStops} Stop${segment.NumberOfStops > 1 ? 's' : ''}`,
-                duration: segment.Duration ? `${Math.floor(segment.Duration / 60)}h ${segment.Duration % 60}m` : 'N/A',
-                isRefundable: segment.IsRefundableSegment || false,
-              });
+              const segments = fareResponse.data.segments;
+              const firstFare = fareResponse.data.fares[0];
+              const baggageInfo = firstFare?.passengerBreakup?.AdultFare?.BaggageInfo;
+
+              const firstSegment = segments[0];
+              const lastSegment = segments[segments.length - 1];
+
+              const totalDuration = segments.reduce((acc: number, seg: any) => acc + (seg.Duration || 0), 0);
+              const stopCount = segments.length - 1;
+              const stopCities = segments.slice(0, -1).map((seg: any) => seg.ArrivalAirport?.city || '');
+              const stopAirports = segments.slice(0, -1).map((seg: any) => seg.ArrivalAirport?.AirlineName || '');
+
+              const newFlightDetails = {
+                fromCity: firstSegment.DepartureAirport?.city || '',
+                fromCode: firstSegment.DepartureAirport?.AirlineCode || '',
+                toCity: lastSegment.ArrivalAirport?.city || '',
+                toCode: lastSegment.ArrivalAirport?.AirlineCode || '',
+                departureTime: firstSegment.DepartureTime || '',
+                arrivalTime: lastSegment.ArrivalTime || '',
+                departureDate: firstSegment.DepartureTime || '',
+                arrivalDate: lastSegment.ArrivalTime || '',
+                date: firstSegment.DepartureTime || '',
+                airline: firstSegment.FlightDetails?.AirlineInfo?.AirlineName || '',
+                airlineCode: firstSegment.FlightDetails?.AirlineInfo?.AirlineCode || '',
+                flightNumber: firstSegment.FlightDetails?.FlightNumber || '',
+                cabin: firstFare?.passengerBreakup?.AdultFare?.CabinClass || 'ECONOMY',
+                stops: String(stopCount),
+                stopCities: stopCities,
+                stopAirports: stopAirports,
+                duration: String(totalDuration),
+                isRefundable: firstSegment.IsRefundableSegment || false,
+                departureTerminal: firstSegment.DepartureAirport?.terminal || '',
+                arrivalTerminal: lastSegment.ArrivalAirport?.terminal || '',
+                baggage: baggageInfo?.ClassCode || '7 Kg',
+                checkIn: baggageInfo?.CheckInBaggage || '15 Kg (01 Piece only)',
+                segments: segments,
+                departureAirportName: firstSegment.DepartureAirport?.AirlineName || '',
+              };
+
+              setFlightDetails(newFlightDetails);
+              return;
             }
           }
         }
-        
-        // If flight details from selected flight, use that as fallback
-        if (selectedFlightStr && !flightDetails) {
+
+        if (selectedFlightStr) {
           const flight = JSON.parse(selectedFlightStr);
           setFlightDetails({
-            fromCity: flight.origin || 'N/A',
-            toCity: flight.destination || 'N/A',
-            fromCode: flight.origin || 'N/A',
-            toCode: flight.destination || 'N/A',
-            departureTime: flight.departure || 'N/A',
-            arrivalTime: flight.arrival || 'N/A',
-            airline: flight.airline || 'N/A',
-            airlineCode: flight.airlineCode || 'N/A',
-            flightNumber: flight.flightNumber || 'N/A',
+            fromCity: flight.origin || '',
+            toCity: flight.destination || '',
+            fromCode: flight.origin || '',
+            toCode: flight.destination || '',
+            departureTime: flight.departure || '',
+            arrivalTime: flight.arrival || '',
+            airline: flight.airline || '',
+            airlineCode: flight.airlineCode || '',
+            flightNumber: flight.flightNumber || '',
             cabin: flight.cabin || 'Economy',
-            stops: flight.stops || 'Non-stop',
-            duration: flight.duration || 'N/A',
+            stops: '0',
+            duration: '',
             isRefundable: flight.refundable || false,
+            departureAirportName: flight.airline || '',
+            stopCities: [],
+            stopAirports: [],
+            segments: [],
           });
         }
       } catch (error) {
@@ -133,23 +155,17 @@ const FareSelectionPage: React.FC = () => {
     loadFareData();
   }, []);
 
-  const handleFareSelect = (fareType: string, fareData?: FareData) => {
-    setSelectedFare(fareType);
+  const handleFareSelect = (fareId: string, fareData?: FareData) => {
+    setSelectedFareId(fareId);
     if (fareData) {
       setSelectedFareData(fareData);
-      // Store selected fare in session storage
       sessionStorage.setItem('selectedFare', JSON.stringify(fareData));
     }
   };
 
   const handleContinue = () => {
     if (selectedFareData) {
-      navigate('/mobile-oneway-fare-card', { 
-        state: { 
-          selectedFare: selectedFareData,
-          flightDetails: flightDetails 
-        } 
-      });
+      navigate('/mobile-oneway-fare-rule');
     }
   };
 
@@ -160,15 +176,14 @@ const FareSelectionPage: React.FC = () => {
   const getFareFeatures = (fare: FareData) => {
     const features = [];
     const baggageInfo = fare.passengerBreakup?.AdultFare?.BaggageInfo;
-    
+
     if (baggageInfo?.ClassCode) {
       features.push(`${baggageInfo.ClassCode} Cabin Baggage`);
     }
     if (baggageInfo?.CheckInBaggage) {
       features.push(baggageInfo.CheckInBaggage);
     }
-    
-    // Add fare-specific features based on FareIdentifierType
+
     const fareType = fare.FareIdentifierType || '';
     if (fareType.includes('FLEXI')) {
       features.push('Free Date Change');
@@ -184,15 +199,8 @@ const FareSelectionPage: React.FC = () => {
       features.push('Standard Seat Selection');
       features.push('No-Date-Change-Flexibility');
     }
-    
-    return features;
-  };
 
-  const getFareTypeDisplay = (fareIdentifierType: string): 'VALUE' | 'FLEXI' | 'PREMIUM' => {
-    if (fareIdentifierType.includes('FLEXI')) return 'FLEXI';
-    if (fareIdentifierType.includes('PREMIUM')) return 'PREMIUM';
-    if (fareIdentifierType.includes('CORPORATE') || fareIdentifierType.includes('SME')) return 'PREMIUM';
-    return 'VALUE';
+    return features;
   };
 
   const getFareTitle = (fareIdentifierType: string): string => {
@@ -216,11 +224,20 @@ const FareSelectionPage: React.FC = () => {
     return `₹${total.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   };
 
+  const getBaseFare = (fare: FareData): string => {
+    const base = fare.priceSummary?.AdultFare?.baseFare || 0;
+    return `₹${base.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  };
+
+  const getTaxes = (fare: FareData): string => {
+    const tax = fare.priceSummary?.AdultFare?.tax || 0;
+    return `₹${tax.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  };
+
   const isPopular = (fareIdentifierType: string): boolean => {
     return fareIdentifierType.includes('FLEXI');
   };
 
-  // Get cabin class display name
   const getCabinDisplayName = (cabin: string): string => {
     const cabinMap: Record<string, string> = {
       'ECONOMY': 'Economy',
@@ -231,7 +248,6 @@ const FareSelectionPage: React.FC = () => {
     return cabinMap[cabin] || cabin;
   };
 
-  // Get cabin class color
   const getCabinColor = (cabin: string): string => {
     const colorMap: Record<string, string> = {
       'ECONOMY': 'blue',
@@ -242,7 +258,6 @@ const FareSelectionPage: React.FC = () => {
     return colorMap[cabin] || 'gray';
   };
 
-  // Filter fares by cabin class
   const getFaresByCabin = (cabin: string): FareData[] => {
     return flightData?.fares?.filter(
       fare => fare.passengerBreakup?.AdultFare?.CabinClass === cabin
@@ -265,7 +280,6 @@ const FareSelectionPage: React.FC = () => {
   return (
     <div className="block md:hidden lg:hidden min-h-screen bg-gray-50 p-3 sm:p-4 pb-24">
       <div className="max-w-5xl mx-auto">
-        {/* Back Button */}
         <button
           className="flex items-center text-gray-600 hover:text-gray-800 mb-3 sm:mb-4 transition-colors"
           onClick={handleBack}
@@ -274,68 +288,64 @@ const FareSelectionPage: React.FC = () => {
           <span className="text-lg sm:text-xl font-medium">Select Fare</span>
         </button>
 
-        {/* Flight Header */}
-        {flightDetails && <FlightHeader {...flightDetails} />}
+        {flightDetails && <FlightHeader key={JSON.stringify(flightDetails)} {...flightDetails} />}
 
-        {/* Fare Selection Section */}
         <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
           <div className="mb-3 sm:mb-4 text-center">
             <h3 className="text-base sm:text-lg font-bold text-gray-800">Choose Your Fare</h3>
             <p className="text-xs sm:text-sm text-gray-500">Compare and select the fare that suits you best.</p>
           </div>
 
-          {/* Divider with Star in middle */}
           <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
             <div className="flex-1 h-[2px] bg-[#D4AF37]"></div>
             <Star size={14} className="text-[#D4AF37] fill-[#D4AF37]" />
             <div className="flex-1 h-[2px] bg-[#D4AF37]"></div>
           </div>
 
-          {/* Cabin Class Tabs */}
-          {cabinClasses.length > 1 && (
-            <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
-              {cabinClasses.map((cabin) => {
-                const color = getCabinColor(cabin);
-                const isActive = activeTab === cabin;
-                return (
-                  <button
-                    key={cabin}
-                    onClick={() => {
-                      setActiveTab(cabin);
-                      setSelectedFare(null);
-                      setSelectedFareData(null);
-                    }}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                      isActive
-                        ? `bg-${color}-600 text-white shadow-md`
-                        : `bg-gray-100 text-gray-600 hover:bg-gray-200`
+          <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+            {cabinClasses.map((cabin) => {
+              const color = getCabinColor(cabin);
+              const isActive = activeTab === cabin;
+              return (
+                <button
+                  key={cabin}
+                  onClick={() => {
+                    setActiveTab(cabin);
+                    setSelectedFareId(null);
+                    setSelectedFareData(null);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${isActive
+                    ? `bg-${color}-600 text-white shadow-md`
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
-                  >
-                    {getCabinDisplayName(cabin)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                >
+                  {getCabinDisplayName(cabin)}
+                  {cabinClasses.length > 1 && (
+                    <span className="ml-1 text-xs opacity-75">
+                      ({getFaresByCabin(cabin).length})
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Fare Cards */}
           <div className="grid grid-cols-1 gap-4">
             {currentFares.length > 0 ? (
               currentFares.map((fare, index) => {
-                const fareType = getFareTypeDisplay(fare.FareIdentifierType || '');
                 const title = getFareTitle(fare.FareIdentifierType || '');
-                const isSelected = selectedFare === title;
+                const uniqueId = `${activeTab}_${fare.fareId}`;
+                const isSelected = selectedFareId === uniqueId;
                 const popular = isPopular(fare.FareIdentifierType || '');
-                
+
                 return (
                   <div
                     key={index}
-                    className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${
-                      isSelected
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-blue-300'
-                    } ${popular ? 'relative' : ''}`}
-                    onClick={() => handleFareSelect(title, fare)}
+                    className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${isSelected
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-blue-300'
+                      } ${popular ? 'relative' : ''}`}
+                    onClick={() => handleFareSelect(uniqueId, fare)}
                   >
                     {popular && (
                       <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
@@ -344,7 +354,7 @@ const FareSelectionPage: React.FC = () => {
                         </span>
                       </div>
                     )}
-                    
+
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         <h4 className="font-bold text-lg">{title}</h4>
@@ -355,7 +365,7 @@ const FareSelectionPage: React.FC = () => {
                         <div className="text-xs text-gray-400">per adult</div>
                       </div>
                     </div>
-                    
+
                     <ul className="space-y-1 mb-3">
                       {getFareFeatures(fare).map((feature, idx) => (
                         <li key={idx} className="flex items-center text-sm text-gray-600">
@@ -366,7 +376,7 @@ const FareSelectionPage: React.FC = () => {
                         </li>
                       ))}
                     </ul>
-                    
+
                     {fare.passengerBreakup?.AdultFare?.SeatsRemaining && (
                       <div className="text-xs text-gray-500 mt-1">
                         {fare.passengerBreakup.AdultFare.SeatsRemaining} seats remaining
@@ -383,16 +393,17 @@ const FareSelectionPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Fare Summary */}
         {selectedFareData && (
           <FareSummary
             totalFare={getTotalFare(selectedFareData)}
             adultCount={1}
             childCount={0}
             infantCount={0}
-            baseFare={`₹${selectedFareData.priceSummary?.AdultFare?.baseFare?.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || 0}`}
-            taxes={`₹${selectedFareData.priceSummary?.AdultFare?.tax?.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || 0}`}
+            baseFare={getBaseFare(selectedFareData)}
+            taxes={getTaxes(selectedFareData)}
             onContinue={handleContinue}
+            fareId={selectedFareData.fareId}
+            flowType="oneway"
           />
         )}
       </div>

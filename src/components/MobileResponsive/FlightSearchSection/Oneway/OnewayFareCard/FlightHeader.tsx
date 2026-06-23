@@ -1,9 +1,10 @@
-// components/FlightHeader.tsx
 import React from 'react';
 
 interface FlightHeaderProps {
   fromCity?: string;
+  fromCode?: string;
   toCity?: string;
+  toCode?: string;
   date?: string;
   departureTime?: string;
   departureDate?: string;
@@ -13,118 +14,248 @@ interface FlightHeaderProps {
   checkIn?: string;
   flightNumber?: string;
   airline?: string;
+  airlineCode?: string;
   cabin?: string;
   stops?: string;
+  stopCities?: string[];
+  stopAirports?: string[];
   duration?: string;
   isRefundable?: boolean;
+  departureTerminal?: string;
+  arrivalTerminal?: string;
+  segments?: any[];
+  departureAirportName?: string;
 }
 
 const FlightHeader: React.FC<FlightHeaderProps> = ({
-  fromCity = 'Bengaluru',
-  toCity = 'Goa',
-  date = '8th May 2026',
-  departureTime = '02:45',
-  departureDate = 'Fri, 05-12-2025',
-  arrivalTime = '04:45',
-  arrivalDate = 'Fri, 05-12-2025',
-  baggage = 'Adult 20 Kg',
-  checkIn = '20 Kg',
-  flightNumber = '6E-6045',
-  airline = 'Indigo',
-  cabin = 'Economy',
-  stops = '1 Stop',
-  duration = '2Hrs 5Mins',
-  isRefundable = true
+  fromCity = '',
+  fromCode = '',
+  toCity = '',
+  toCode = '',
+  date = '',
+  departureTime = '',
+  departureDate = '',
+  arrivalTime = '',
+  arrivalDate = '',
+  baggage = '',
+  checkIn = '',
+  flightNumber = '',
+  airline = '',
+  airlineCode = '',
+  cabin = '',
+  stops = '',
+  stopCities = [],
+  stopAirports = [],
+  duration = '',
+  isRefundable = false,
+  departureTerminal = '',
+  arrivalTerminal = '',
+  segments = [],
+  departureAirportName = ''
 }) => {
+  const formatTime = (time: string) => {
+    if (!time) return { time: '', period: '' };
+    try {
+      const date = new Date(time);
+      if (isNaN(date.getTime())) return { time: '', period: '' };
+      const hours = date.getHours();
+      const minutes = date.getMinutes().toString().padStart(2, '0');
+      const period = hours >= 12 ? 'PM' : 'AM';
+      const displayHours = hours % 12 || 12;
+      return { time: `${displayHours}:${minutes}`, period };
+    } catch {
+      return { time: '', period: '' };
+    }
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return '';
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric'
+      });
+    } catch {
+      return '';
+    }
+  };
+
+  const formatDateDisplay = (dateStr: string) => {
+    if (!dateStr) return '';
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return '';
+      const day = date.getDate();
+      const month = date.toLocaleString('en-US', { month: 'short' });
+      const year = date.getFullYear();
+      const suffix = getDaySuffix(day);
+      return `${day}${suffix} ${month} ${year}`;
+    } catch {
+      return '';
+    }
+  };
+
+  const getDaySuffix = (day: number) => {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
+  };
+
+  const formatDuration = (durationStr: string) => {
+    if (!durationStr) return '';
+    const minutes = parseInt(durationStr);
+    if (isNaN(minutes)) return '';
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours}h ${mins}m`;
+  };
+
+  const departureFormatted = formatTime(departureTime);
+  const arrivalFormatted = formatTime(arrivalTime);
+  const formattedDepartureDate = formatDate(departureDate);
+  const formattedArrivalDate = formatDate(arrivalDate);
+  const displayDate = formatDateDisplay(date);
+  const formattedDuration = formatDuration(duration);
+
+  const getCabinDisplay = (cabin: string) => {
+    const cabinMap: Record<string, string> = {
+      'ECONOMY': 'Economy',
+      'PREMIUM_ECONOMY': 'Premium Economy',
+      'BUSINESS': 'Business',
+      'FIRST': 'First Class'
+    };
+    return cabinMap[cabin] || cabin || 'Economy';
+  };
+
+  const getStopsDisplay = (stops: string) => {
+    if (!stops || stops === '0') return 'Non-stop';
+    const count = parseInt(stops);
+    if (count === 1) {
+      const stopInfo = stopAirports && stopAirports.length > 0 ? ` (${stopAirports[0]})` : '';
+      return `1 Stop${stopInfo}`;
+    }
+    const stopInfo = stopAirports && stopAirports.length > 0 ? ` (${stopAirports.join(', ')})` : '';
+    return `${count} Stops${stopInfo}`;
+  };
+
   return (
     <div className="block md:hidden lg:hidden bg-white rounded-lg p-3 sm:p-5 mb-3 sm:mb-4" style={{ border: '1px solid #1D1B16' }}>
-      {/* Top Row: Full width gradient background */}
-      <div 
+      <div
         className="flex justify-between items-start p-2 sm:p-3 rounded-t-lg -mx-3 sm:-mx-5 -mt-3 sm:-mt-5 mb-2 sm:mb-3"
         style={{
           background: 'linear-gradient(90deg, rgba(219, 122, 123, 0.5) 0%, rgba(213, 127, 129, 0.5) 100%)',
           borderBottom: '1px solid #1D1B16'
         }}
       >
-        <div className="text-xs sm:text-sm text-gray-700 font-medium">
-          Flight departs from Kempegowda Int.
+        <div className="text-xs sm:text-sm font-semibold text-gray-800">
+          Flights depart from {departureAirportName} {departureTerminal ? `(${departureTerminal})` : ''}
         </div>
         {isRefundable ? (
-          <span className="text-[10px] sm:text-xs bg-green-100 text-green-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full font-medium">
+          <span className="text-[10px] sm:text-xs font-bold bg-green-100 text-green-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
             REFUNDABLE
           </span>
         ) : (
-          <span className="text-[10px] sm:text-xs bg-red-100 text-red-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full font-medium">
+          <span className="text-[10px] sm:text-xs font-bold bg-red-100 text-red-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
             NON-REFUNDABLE
           </span>
         )}
       </div>
 
-      {/* Route & Flight Info - Side by side */}
       <div className="flex justify-between items-start mb-1 sm:mb-2">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-gray-800">{fromCity} To {toCity}</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-gray-800">
+            {fromCity} → {toCity}
+          </h2>
+          <p className="text-xs font-medium text-gray-600 mt-0.5">{fromCode} to {toCode}</p>
         </div>
         <div className="text-right">
-          <div className="text-xs sm:text-sm font-semibold text-gray-800">{airline}</div>
-          <div className="flex items-center justify-end space-x-1 sm:space-x-2 text-[10px] sm:text-xs text-gray-500 mt-0.5">
+          <div className="text-xs sm:text-sm font-bold text-gray-800">{airline}</div>
+          <div className="flex items-center justify-end space-x-1 sm:space-x-2 text-[10px] sm:text-xs font-medium text-gray-600 mt-0.5">
             <span>{flightNumber}</span>
             <span className="text-gray-400">•</span>
-            <span>{cabin}</span>
+            <span>{getCabinDisplay(cabin)}</span>
           </div>
         </div>
       </div>
 
-      {/* Date */}
-      <p className="text-xs sm:text-sm text-gray-500 mt-1 mb-3 sm:mb-4">{date}</p>
+      <p className="text-xs sm:text-sm font-medium text-gray-600 mt-1 mb-3 sm:mb-4">{displayDate}</p>
 
-      {/* Flight Times */}
       <div className="flex items-center justify-between">
-        {/* Departure */}
         <div>
           <div className="flex items-baseline space-x-0.5 sm:space-x-1">
-            <span className="text-xl sm:text-2xl font-bold text-gray-800">{departureTime}</span>
-            <span className="text-xs sm:text-sm font-bold text-gray-700">PM</span>
+            <span className="text-xl sm:text-2xl font-bold text-gray-800">{departureFormatted.time}</span>
+            <span className="text-xs sm:text-sm font-bold text-gray-700">{departureFormatted.period}</span>
           </div>
-          <div className="text-[10px] sm:text-xs text-gray-400">{departureDate}</div>
+          <div className="text-[10px] sm:text-xs font-medium text-gray-500">{formattedDepartureDate}</div>
+          <div className="text-[10px] sm:text-xs font-bold text-gray-600">{fromCode}</div>
         </div>
 
-        {/* Center - Stops & Duration */}
         <div className="flex flex-col items-center">
+          <div className="text-[10px] sm:text-xs font-bold text-gray-700 mb-1">
+            {formattedDuration}
+          </div>
           <div className="relative w-20 sm:w-32">
             <div className="border-t border-gray-300 absolute top-1/2 left-0 right-0 -translate-y-1/2"></div>
             <div className="relative flex justify-center">
               <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-red-500 rounded-full"></div>
             </div>
           </div>
-          <div className="flex items-center space-x-0.5 sm:space-x-1 text-[10px] sm:text-xs mt-1">
-            <span className="text-red-500 font-medium">{stops}</span>
-            <span className="text-gray-400">|</span>
-            <span className="text-gray-500">{duration}</span>
+          <div className="text-[10px] sm:text-xs font-bold text-red-600 mt-1">
+            {getStopsDisplay(stops)}
           </div>
         </div>
 
-        {/* Arrival */}
         <div className="text-right">
           <div className="flex items-baseline justify-end space-x-0.5 sm:space-x-1">
-            <span className="text-xl sm:text-2xl font-bold text-gray-800">{arrivalTime}</span>
-            <span className="text-xs sm:text-sm font-bold text-gray-700">PM</span>
+            <span className="text-xl sm:text-2xl font-bold text-gray-800">{arrivalFormatted.time}</span>
+            <span className="text-xs sm:text-sm font-bold text-gray-700">{arrivalFormatted.period}</span>
           </div>
-          <div className="text-[10px] sm:text-xs text-gray-400">{arrivalDate}</div>
+          <div className="text-[10px] sm:text-xs font-medium text-gray-500">{formattedArrivalDate}</div>
+          <div className="text-[10px] sm:text-xs font-bold text-gray-600">{toCode}</div>
         </div>
       </div>
 
-      {/* Baggage & Check-in - Left and Right ends */}
+      {segments && segments.length > 1 && (
+        <div className="mt-2 pt-2 border-t border-gray-100">
+          <div className="text-[10px] sm:text-xs font-medium text-gray-600">
+            {segments.map((seg: any, index: number) => (
+              <div key={index} className="flex justify-between items-center py-1">
+                <span className="font-medium text-gray-700">
+                  {seg.DepartureAirport?.city} → {seg.ArrivalAirport?.city}
+                </span>
+                <span className="font-medium text-gray-500">
+                  {formatDuration(String(seg.Duration))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-between items-center mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
         <div>
-          <div className="text-[10px] sm:text-xs text-gray-400 font-medium">BAGGAGE</div>
-          <div className="text-xs sm:text-sm font-semibold text-gray-700">{baggage}</div>
+          <div className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wide">BAGGAGE</div>
+          <div className="text-xs sm:text-sm font-bold text-gray-700">{baggage || '7 Kg'}</div>
         </div>
         <div className="text-right">
-          <div className="text-[10px] sm:text-xs text-gray-400 font-medium">CHECK-IN</div>
-          <div className="text-xs sm:text-sm font-semibold text-gray-700">{checkIn}</div>
+          <div className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wide">CHECK-IN</div>
+          <div className="text-xs sm:text-sm font-bold text-gray-700">{checkIn || '15 Kg (01 Piece only)'}</div>
         </div>
       </div>
+
+      {arrivalTerminal && (
+        <div className="mt-2 pt-2 border-t border-gray-100 text-[10px] sm:text-xs font-medium text-gray-600">
+          Arrival Terminal: {arrivalTerminal}
+        </div>
+      )}
     </div>
   );
 };

@@ -100,7 +100,7 @@ const FareSelectionGrid: React.FC<FareSelectionGridProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:gap-5">
       {fares.map((fare, index) => {
         const fareType = getFareType(fare.FareIdentifierType || '');
         const title = getFareTitle(fare.FareIdentifierType || '');

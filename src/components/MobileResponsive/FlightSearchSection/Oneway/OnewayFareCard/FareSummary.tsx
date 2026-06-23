@@ -1,5 +1,6 @@
-// components/FareSummary.tsx
+import { getFareRule } from '@/api/flightService.api';
 import React, { useState } from 'react';
+
 
 interface FareSummaryProps {
   totalFare: string;
@@ -8,8 +9,9 @@ interface FareSummaryProps {
   infantCount?: number;
   baseFare?: string;
   taxes?: string;
-  fees?: string;
   onContinue?: () => void;
+  fareId?: string;
+  flowType?: string;
 }
 
 const FareSummary: React.FC<FareSummaryProps> = ({
@@ -18,11 +20,13 @@ const FareSummary: React.FC<FareSummaryProps> = ({
   childCount = 0,
   infantCount = 0,
   baseFare = '₹3,500',
-  taxes = '₹410',
-  fees = '₹200',
-  onContinue
+  taxes = '₹610',
+  onContinue,
+  fareId = '',
+  flowType = 'oneway'
 }) => {
   const [showPriceBreakup, setShowPriceBreakup] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const getPassengerText = () => {
     const parts = [];
@@ -32,9 +36,40 @@ const FareSummary: React.FC<FareSummaryProps> = ({
     return parts.join(' • ');
   };
 
+  const handleContinue = async () => {
+    if (!fareId) {
+      console.error('No fareId provided');
+      if (onContinue) onContinue();
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await getFareRule({
+        flowType: 'SEARCH',
+        id: fareId
+      });
+      
+      
+      sessionStorage.setItem('fareRuleData', JSON.stringify(response));
+      
+      
+      if (onContinue) {
+        onContinue();
+      }
+    } catch (error) {
+      console.error('Error fetching fare rule:', error);
+      
+      if (onContinue) {
+        onContinue();
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="bg-white rounded-xl border border-[#C5C5D7] p-5 mb-4">
-      {/* Total Fare */}
       <div className="flex justify-between items-center mb-3">
         <div>
           <div className="text-sm text-gray-600">
@@ -46,7 +81,6 @@ const FareSummary: React.FC<FareSummaryProps> = ({
         </div>
       </div>
 
-      {/* Price Breakup Toggle */}
       <button
         onClick={() => setShowPriceBreakup(!showPriceBreakup)}
         className="flex items-center text-sm text-blue-600 hover:text-blue-800 transition-colors mb-3"
@@ -63,7 +97,6 @@ const FareSummary: React.FC<FareSummaryProps> = ({
         </svg>
       </button>
 
-      {/* Price Breakup Details */}
       {showPriceBreakup && (
         <div className="bg-gray-50 rounded-lg p-4 mb-4 space-y-2 border border-gray-100">
           <div className="flex justify-between text-sm">
@@ -74,10 +107,6 @@ const FareSummary: React.FC<FareSummaryProps> = ({
             <span className="text-gray-600">Taxes & Surcharges</span>
             <span className="text-gray-800 font-medium">{taxes}</span>
           </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-600">Convenience Fees</span>
-            <span className="text-gray-800 font-medium">{fees}</span>
-          </div>
           <div className="border-t border-gray-200 pt-2 mt-2">
             <div className="flex justify-between text-sm font-bold">
               <span className="text-gray-800">Total</span>
@@ -87,12 +116,26 @@ const FareSummary: React.FC<FareSummaryProps> = ({
         </div>
       )}
 
-      {/* Continue Booking Button */}
       <button
-        onClick={onContinue}
-        className="w-full bg-[#001B85] hover:bg-blue-900 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center"
+        onClick={handleContinue}
+        disabled={loading}
+        className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${
+          loading
+            ? 'bg-gray-400 text-white cursor-not-allowed'
+            : 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
+        }`}
       >
-        Continue Booking
+        {loading ? (
+          <>
+            <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Processing...
+          </>
+        ) : (
+          'Continue Booking'
+        )}
       </button>
     </div>
   );
