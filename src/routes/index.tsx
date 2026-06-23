@@ -153,6 +153,8 @@ export const AppRouter = () => {
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
+              
+              
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
 
