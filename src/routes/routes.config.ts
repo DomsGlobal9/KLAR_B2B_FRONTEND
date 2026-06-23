@@ -65,7 +65,7 @@ export const ROUTES = {
 
   MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
 
-  MOBILE_FLIGHT_DETAILS: '/mobile-flight-details',
+  MOBILE_ANCILLARY_FLIGHT_DETAILS: '/mobile-ancillary-flight-details',
   
   MOBILE_REVIEW: '/mobile-review-page',
   MOBILE_CONFIRMATION: '/mobile-confirmation',

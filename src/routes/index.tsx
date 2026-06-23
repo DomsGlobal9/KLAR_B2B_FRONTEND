@@ -26,13 +26,12 @@ import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSecti
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
 
-
-import MobileFlightDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
 import MobilePaymentPage from '@/components/MobileResponsive/MobileReview/MobilePaymentPage';
 import MobileTicketConfirmationPage from '@/components/MobileResponsive/MobileTicketConfirmation/MobileTicketConfirmationPage';
 import OnewayFlightcard from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFlightCard/OnewayFlightcard';
 import FareSelectionPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareSelectionPage';
 import MobileFareRulesPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareRulesPage';
+import MobileAncillaryDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
 
 
 // Loading component
@@ -189,7 +188,7 @@ export const AppRouter = () => {
               <Route path={ROUTES.MULTICITY_FLIGHT_CARD} element={<MultiCityFlightcard />} />
               <Route path={ROUTES.ONEWAY_FARE_CARD} element={<FareSelectionPage />} />
               <Route path={ROUTES.ONEWAY_FARE_RULE} element={<MobileFareRulesPage />} />
-              <Route path={ROUTES.MOBILE_FLIGHT_DETAILS} element={<MobileFlightDetailsPage />} />
+              <Route path={ROUTES.MOBILE_ANCILLARY_FLIGHT_DETAILS} element={<MobileAncillaryDetailsPage />} />
               <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
 

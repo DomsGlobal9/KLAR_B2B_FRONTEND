@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { getReviewDetails } from '@/api/flightService.api';
+
 
 interface FareRulesPageProps {
   totalAmount?: string;
@@ -126,11 +128,11 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
   const [fareRuleData, setFareRuleData] = useState<FareRuleData | null>(null);
   const [loading, setLoading] = useState(true);
   const [totalAmount, setTotalAmount] = useState(propTotalAmount);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const loadFareRuleData = () => {
       try {
-        // Get total amount from location state
         if (location.state) {
           const state = location.state as any;
           if (state.totalAmount) {
@@ -138,14 +140,12 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
           }
         }
 
-        // Get fare rule data from session storage
         const fareRuleDataStr = sessionStorage.getItem('fareRuleData');
         if (fareRuleDataStr) {
           const data = JSON.parse(fareRuleDataStr);
           setFareRuleData(data);
         }
 
-        // Also check for fare data in session storage
         const selectedFareDataStr = sessionStorage.getItem('selectedFareData');
         if (selectedFareDataStr) {
           const fareData = JSON.parse(selectedFareDataStr);
@@ -179,11 +179,79 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
     }
   };
 
-  const handleContinue = () => {
-    if (onContinue) {
-      onContinue();
-    } else {
-      navigate('/mobile-oneway-passenger-details');
+  const handleContinue = async () => {
+    if (!isChecked) return;
+
+    setIsSubmitting(true);
+    try {
+      // Get price IDs from session storage
+      let priceIds: string[] = [];
+      
+      // Try to get from selected fare data
+      const selectedFareDataStr = sessionStorage.getItem('selectedFareData');
+      if (selectedFareDataStr) {
+        const fareData = JSON.parse(selectedFareDataStr);
+        if (fareData.fareId) {
+          priceIds = [fareData.fareId];
+        }
+      }
+
+      // Also try to get from selected fare
+      const selectedFareStr = sessionStorage.getItem('selectedFare');
+      if (selectedFareStr) {
+        const fare = JSON.parse(selectedFareStr);
+        if (fare.fareId && !priceIds.includes(fare.fareId)) {
+          priceIds.push(fare.fareId);
+        }
+      }
+
+      // If still no price IDs, try to get from fareRuleData
+      if (priceIds.length === 0 && fareRuleData) {
+        const routeKeys = Object.keys(fareRuleData.fareRule);
+        if (routeKeys.length > 0) {
+          const routeKey = routeKeys[0];
+          const routeData = fareRuleData.fareRule[routeKey as any];
+          if (routeData?.fr) {
+            // Extract price ID from fr if available
+            const frKeys = Object.keys(routeData.fr);
+            if (frKeys.length > 0) {
+              priceIds = frKeys;
+            }
+          }
+        }
+      }
+
+      if (priceIds.length === 0) {
+        console.error('No price IDs found');
+        // Fallback: navigate with whatever data we have
+        navigate('/mobile-ancillary-flight-details');
+        return;
+      }
+
+      console.log('Calling review API with priceIds:', priceIds);
+      const response = await getReviewDetails({
+        priceIds: priceIds
+      });
+
+      console.log('Review API response:', response);
+
+      // Store review data in session storage
+      sessionStorage.setItem('reviewData', JSON.stringify(response));
+
+      // Navigate to ancillary flight details page
+      navigate('/mobile-ancillary-flight-details', {
+        state: {
+          reviewData: response,
+          totalAmount: totalAmount
+        }
+      });
+
+    } catch (error) {
+      console.error('Error calling review API:', error);
+      // Even if API fails, navigate to next page
+      navigate('/mobile-ancillary-flight-details');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -358,7 +426,6 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
         </SectionCard>
 
         <div className="bg-white rounded-xl border border-[#C5C5D7] p-4 sm:p-5 mt-4 sm:mt-6">
-
           <div className="flex items-start space-x-2 sm:space-x-3 mb-3 sm:mb-4">
             <input
               type="checkbox"
@@ -374,14 +441,24 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
 
           <button
             onClick={handleContinue}
-            disabled={!isChecked}
-            className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base ${
-              isChecked
+            disabled={!isChecked || isSubmitting}
+            className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${
+              isChecked && !isSubmitting
                 ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
-            I Understand, Continue
+            {isSubmitting ? (
+              <>
+                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Processing...
+              </>
+            ) : (
+              'I Understand, Continue'
+            )}
           </button>
         </div>
       </div>
