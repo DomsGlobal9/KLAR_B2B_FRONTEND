@@ -1,14 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
 import { Calendar, Users, Search, AlertCircle, Loader2, Plane } from 'lucide-react';
-import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
-import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
+import { useNavigate } from 'react-router-dom'; // React Router navigation
+import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete'; 
+import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown'; 
 import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
 
 interface ToursAndPackagesSearchSectionProps {
-    onFlightSearch: ((params: any) => void) | undefined;
+    onToursSearch: ((params: any) => void) | undefined;
 }
 
-export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursAndPackagesSearchSectionProps) {
+export default function ToursAndPackagesSearchSection({ onToursSearch }: ToursAndPackagesSearchSectionProps) {
+    const navigate = useNavigate(); 
+
     const getTodayDate = () => {
         const today = new Date();
         const year = today.getFullYear();
@@ -68,7 +71,8 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
             today
         };
 
-        const result = FlightSearchValidator.validate(validationParams);
+        // Using the renamed variable for the validator, but still pointing to the existing file
+        const result = FlightSearchValidator.validate(validationParams); 
         setValidationErrors(result.errors);
         return result.isValid;
     };
@@ -83,7 +87,7 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
         return validationErrors.find(error => error.field === field)?.message;
     };
 
-    const handleFlightSearch = async () => {
+    const handleToursSearch = async () => { 
         if (isSearching) return;
         const allFields = new Set<string>(['from', 'to', 'departureDate', 'returnDate', 'travelers']);
         setTouchedFields(allFields);
@@ -133,8 +137,13 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
                 },
             };
 
-            sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
-            if (onFlightSearch) onFlightSearch(params);
+            sessionStorage.setItem('toursSearchParams', JSON.stringify(params)); // Saved with Tours key
+            
+            if (onToursSearch) onToursSearch(params);
+
+            // Redirects to your desired route
+            navigate('/packages/search');
+
         } catch (error) {
             console.error('Search error:', error);
         } finally {
@@ -175,7 +184,7 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
                                 onChange={(value) => { setFrom(value); markFieldAsTouched('from'); }}
                                 placeholder="City or airport"
                                 className="w-full bg-transparent text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none border-0 h-full p-0"
-                                popupClassName="min-w-[320px] sm:min-w-[400px] shadow-xl" // Widened search result pop-up
+                                popupClassName="min-w-[320px] sm:min-w-[400px] shadow-xl" 
                             />
                         </div>
                         {renderFieldError('from')}
@@ -191,7 +200,7 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
                                 onChange={(value) => { setTo(value); markFieldAsTouched('to'); }}
                                 placeholder="City or airport"
                                 className="w-full bg-transparent text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none border-0 h-full p-0"
-                                popupClassName="min-w-[320px] sm:min-w-[400px] shadow-xl" // Widened search result pop-up
+                                popupClassName="min-w-[320px] sm:min-w-[400px] shadow-xl" 
                             />
                         </div>
                         {renderFieldError('to')}
@@ -274,7 +283,7 @@ export default function ToursAndPackagesSearchSection({ onFlightSearch }: ToursA
             {/* Search Button - Centered below */}
             <div className="flex justify-center mt-6">
                 <button
-                    onClick={handleFlightSearch}
+                    onClick={handleToursSearch}
                     disabled={isSearching}
                     className="text-white font-semibold flex items-center justify-center gap-2 px-8 sm:px-10 h-12 rounded-2xl shadow-lg transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed text-sm select-none hover:bg-[#4E0404] active:scale-[0.98] min-w-[160px]"
                     style={{ backgroundColor: '#620404' }}
