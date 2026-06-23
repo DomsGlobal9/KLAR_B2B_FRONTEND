@@ -1,9 +1,9 @@
 export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: number, segmentIndex: number) => {
     try {
-        const tripInfo = data?.TripInformation?.[0] || data?.mappedData?.TripInformation?.[0];
+        const tripInfo = data?.TripInformation?.[tripIndex] || data?.mappedData?.TripInformation?.[tripIndex];
         if (!tripInfo) return null;
 
-        const segmentInfo = tripInfo?.SegmentInformation?.[0];
+        const segmentInfo = tripInfo?.SegmentInformation?.[segmentIndex];
         if (!segmentInfo) return null;
 
         const departureAirport = segmentInfo.DepartureAirport;
@@ -34,11 +34,11 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
             };
         };
 
+        // FIXED: Changed from 'en-US' to 'en-IN' to match DD/MM/YYYY format
         const formatDateFull = (dateTimeStr: string) => {
             if (!dateTimeStr) return '';
             const date = new Date(dateTimeStr);
-            return date.toLocaleDateString('en-US', {
-                weekday: 'short',
+            return date.toLocaleDateString('en-IN', {
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric'

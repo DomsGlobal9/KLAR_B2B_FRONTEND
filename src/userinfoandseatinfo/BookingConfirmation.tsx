@@ -8,6 +8,7 @@ import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
 import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api';
 import { Plane, Hotel, FileText, Shield, User } from 'lucide-react';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 // import BookingActionButtons from '@/components/BookingConfirmation/BookingActionButtons';
 
 export default function BookingConfirmation() {
@@ -190,69 +191,12 @@ export default function BookingConfirmation() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header - Same as SeatSelection */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <h1
-                onClick={() => navigate('/')}
-                className="text-2xl font-bold text-blue-600 cursor-pointer hover:text-blue-700 transition-colors"
-              >
-                Klar
-              </h1>
-              <nav className="flex gap-6">
-                <button
-                  onClick={() => setActiveMainTab('flights')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'flights'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Plane className="w-4 h-4" />
-                  <span className="text-sm font-medium">Flights</span>
-                </button>
-                <button
-                  onClick={() => setActiveMainTab('hotels')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'hotels'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Hotel className="w-4 h-4" />
-                  <span className="text-sm font-medium">Hotels</span>
-                </button>
-                <button
-                  onClick={() => setActiveMainTab('visa')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'visa'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span className="text-sm font-medium">Visa</span>
-                </button>
-                <button
-                  onClick={() => setActiveMainTab('insurance')}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${activeMainTab === 'insurance'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  <Shield className="w-4 h-4" />
-                  <span className="text-sm font-medium">Insurance</span>
-                </button>
-              </nav>
-            </div>
-            <button className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
-              <User className="w-5 h-5 text-white" />
-            </button>
-          </div>
-        </div>
-      </header>
+
+      {/* MainNavbar */}
+      <MainNavbar activeService="flights" />
 
       {/* Progress Steps - Same as SeatSelection */}
-      <div className="bg-white border-b border-gray-200 py-6">
+      <div className="bg-white border-b border-gray-200 py-6 mt-22">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (

@@ -31,15 +31,18 @@ interface TravellerInfoCardProps {
     adult: number;
     child: number;
     infant: number;
+    ADULT: number;
+    CHILD: number;
+    INFANT: number;
   };
   onContinue?: (travellerData: any) => void;
 }
 
-export default function TravellerInfoCard({ 
-  flightSegments, 
+export default function TravellerInfoCard({
+  flightSegments,
   tripType = 'oneway',
   passengerCount,
-  onContinue 
+  onContinue
 }: TravellerInfoCardProps) {
 
   if (!flightSegments || flightSegments.length === 0) {
@@ -57,7 +60,7 @@ export default function TravellerInfoCard({
   }, {} as Record<number, typeof flightSegments>);
 
   const getTripLabel = (tripIndex: number) => {
-    switch(tripType) {
+    switch (tripType) {
       case 'roundtrip':
         return tripIndex === 0 ? '✈️ Outbound' : '🔄 Return';
       case 'multicity':
@@ -68,7 +71,7 @@ export default function TravellerInfoCard({
   };
 
   const getTripLabelShort = () => {
-    switch(tripType) {
+    switch (tripType) {
       case 'oneway': return 'One Way';
       case 'roundtrip': return 'Round Trip';
       case 'multicity': return 'Multi City';
@@ -108,7 +111,7 @@ export default function TravellerInfoCard({
       {/* Render each segment as an independent card */}
       {Object.entries(groupedSegments).map(([tripKey, segments]) => {
         const tripIndex = parseInt(tripKey) - 1;
-        
+
         return (
           <div key={tripKey} className="space-y-6">
             {/* Trip Header */}
@@ -127,11 +130,11 @@ export default function TravellerInfoCard({
             {segments.map((flight, index) => {
               const badge = getBadgeConfig(flight.refundableType);
               const segmentLabel = getSegmentLabel(flight, index, segments.length);
-              
+
               return (
                 <div key={`${tripKey}-${index}`} className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
                   {/* Card Top Header - With gradient color */}
-                  <div 
+                  <div
                     className="px-5 py-3 border-b border-gray-200"
                     style={{
                       background: 'linear-gradient(90deg, rgba(250, 197, 93, 0.25) 11.01%, rgba(203, 139, 12, 0.25) 59.57%)'
@@ -141,9 +144,9 @@ export default function TravellerInfoCard({
                       <p className="text-sm text-gray-700 font-medium">
                         ✈️ Your Flight departs from {flight.originAirport}, {flight.origin}, India
                       </p>
-                      {passengerCount && (
+                      {passengerCount && (passengerCount.ADULT + passengerCount.CHILD + passengerCount.INFANT) > 0 && (
                         <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">
-                          {passengerCount.adult + passengerCount.child + passengerCount.infant} Pax
+                          {passengerCount.ADULT + passengerCount.CHILD + passengerCount.INFANT} Pax
                         </span>
                       )}
                     </div>
@@ -157,7 +160,7 @@ export default function TravellerInfoCard({
                         {segmentLabel}
                       </div>
                     )}
-                    
+
                     {/* Flight Route and Airline Info */}
                     <div className="flex items-start justify-between mb-4">
                       <div>
