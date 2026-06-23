@@ -8,7 +8,7 @@ import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
 import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api';
 import { Plane, Hotel, FileText, Shield, User } from 'lucide-react';
-import BookingActionButtons from '@/components/BookingConfirmation/BookingActionButtons';
+// import BookingActionButtons from '@/components/BookingConfirmation/BookingActionButtons';
 
 export default function BookingConfirmation() {
   const [searchParams] = useSearchParams();
@@ -367,9 +367,9 @@ export default function BookingConfirmation() {
           </div>
         </div>
 
-        <div className='pt-4'>
+        {/* <div className='pt-4'>
           <BookingActionButtons bookingId={bookingId} />
-        </div>
+        </div> */}
       </div>
 
       <style>{`
