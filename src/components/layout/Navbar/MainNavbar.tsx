@@ -1,4 +1,4 @@
-import klar from '/logo/klarLogo.png';
+import klar from '/logo/KLARBlue.png';
 import { Link } from 'react-router-dom';
 import React, { useState, useRef, useEffect } from 'react';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
@@ -55,7 +55,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
           <img
             src={klar}
             alt="Klar Travel"
-            className="h-9 w-auto transition-transform duration-500 group-hover:scale-110"
+            className="h-12 w-auto transition-transform duration-500 group-hover:scale-110"
           />
         </Link>
 
