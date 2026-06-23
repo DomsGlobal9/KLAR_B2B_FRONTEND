@@ -1,5 +1,43 @@
-export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: number, segmentIndex: number) => {
+export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex?: number, segmentIndex?: number) => {
     try {
+        // If no tripIndex/segmentIndex provided, extract from first available
+        if (tripIndex === undefined || segmentIndex === undefined) {
+            // Try to get from first trip and first segment
+            const firstTrip = data?.TripInformation?.[0] || 
+                             data?.mappedData?.TripInformation?.[0] ||
+                             data?.data?.TripInformation?.[0] ||
+                             data?.tripInfos?.[0] ||
+                             null;
+            
+            if (firstTrip) {
+                const firstSegment = firstTrip?.SegmentInformation?.[0] ||
+                                    firstTrip?.segments?.[0] ||
+                                    firstTrip?.sI?.[0] ||
+                                    null;
+                if (firstSegment) {
+                    return extractSegmentData(firstSegment, data);
+                }
+            }
+            
+            // Try to get from fares
+            const fares = data?.data?.fares || data?.fares || [];
+            if (fares.length > 0) {
+                return extractFareData(fares[0], data);
+            }
+            
+            // Try to get from search query
+            const routeInfos = data?.searchQuery?.routeInfos || 
+                              data?.mappedData?.searchQuery?.routeInfos ||
+                              data?.data?.searchQuery?.routeInfos ||
+                              [];
+            if (routeInfos.length > 0) {
+                return extractRouteData(routeInfos[0], data);
+            }
+            
+            return null;
+        }
+
+        // Original logic with tripIndex and segmentIndex provided
         // 🔥 FIX: Get trip info from multiple possible locations
         const tripInfo = data?.TripInformation?.[tripIndex] || 
                         data?.mappedData?.TripInformation?.[tripIndex] ||
@@ -39,6 +77,16 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
             return null;
         }
 
+        return extractSegmentData(segmentInfo, data);
+    } catch (error) {
+        console.error('Error extracting flight details from onewayReviewData:', error);
+        return null;
+    }
+};
+
+// 🔥 Helper function to extract segment data
+const extractSegmentData = (segmentInfo: any, data: any) => {
+    try {
         // Extract departure and arrival airports
         const departureAirport = segmentInfo?.DepartureAirport || 
                                 segmentInfo?.da || 
@@ -79,7 +127,7 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
                         segmentInfo?.duration || 
                         0;
 
-        // Get pax info from multiple locations
+        // Get pax info
         const paxInfo = data?.searchQuery?.paxInfo || 
                        data?.mappedData?.searchQuery?.paxInfo ||
                        data?.data?.searchQuery?.paxInfo ||
@@ -91,10 +139,9 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
                        segmentInfo?.SSRInfo || 
                        {};
 
-        // Get total price list and fare details
-        const totalPriceList = tripInfo?.TotalPriceList || 
-                              tripInfo?.totalPriceList || 
-                              tripInfo?.totalPriceInfo || 
+        // Get fare details
+        const totalPriceList = segmentInfo?.totalPriceList || 
+                              segmentInfo?.TotalPriceList || 
                               [];
 
         const fareDetails = totalPriceList?.[0]?.FareDetails?.AdultFare ||
@@ -108,7 +155,7 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
                        {};
 
         // Calculate total passengers
-        const adultCount = paxInfo?.AdultFare || paxInfo?.ADULT || 0;
+        const adultCount = paxInfo?.AdultFare || paxInfo?.ADULT || 1;
         const childCount = paxInfo?.ChildFare || paxInfo?.CHILD || 0;
         const infantCount = paxInfo?.INFANT || paxInfo?.infant || 0;
         const totalPassengers = adultCount + childCount + infantCount;
@@ -124,7 +171,6 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
             try {
                 const date = new Date(dateTimeStr);
                 if (isNaN(date.getTime())) {
-                    // Try to parse without timezone
                     const parts = dateTimeStr.split('T');
                     if (parts.length === 2) {
                         return {
@@ -244,14 +290,11 @@ export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: numbe
             priceDetails: fareDetails || {},
             
             // Segment and trip info
-            segmentNumber: segmentIndex + 1,
-            totalSegments: tripInfo?.SegmentInformation?.length || 
-                          tripInfo?.segments?.length || 
-                          tripInfo?.sI?.length || 
-                          1
+            segmentNumber: 1,
+            totalSegments: 1
         };
     } catch (error) {
-        console.error('Error extracting flight details from onewayReviewData:', error);
+        console.error('Error extracting segment data:', error);
         return null;
     }
 };
@@ -319,6 +362,56 @@ const extractFareData = (fare: any, data: any, tripIndex?: number, segmentIndex?
         };
     } catch (error) {
         console.error('Error extracting fare data:', error);
+        return null;
+    }
+};
+
+// 🔥 Helper function to extract route data from search query
+const extractRouteData = (route: any, data: any) => {
+    try {
+        const paxInfo = data?.searchQuery?.paxInfo || 
+                       data?.mappedData?.searchQuery?.paxInfo ||
+                       data?.data?.searchQuery?.paxInfo ||
+                       {};
+
+        const adultCount = paxInfo?.AdultFare || paxInfo?.ADULT || 1;
+        const childCount = paxInfo?.ChildFare || paxInfo?.CHILD || 0;
+        const infantCount = paxInfo?.INFANT || paxInfo?.infant || 0;
+        const totalPassengers = adultCount + childCount + infantCount;
+
+        return {
+            origin: route?.fromCityOrAirport?.city || route?.fromCityOrAirport?.code || 'N/A',
+            destination: route?.toCityOrAirport?.city || route?.toCityOrAirport?.code || 'N/A',
+            originAirport: route?.fromCityOrAirport?.code || 'N/A',
+            destinationAirport: route?.toCityOrAirport?.code || 'N/A',
+            departureDate: route?.travelDate || 'N/A',
+            departureTime: 'N/A',
+            arrivalDate: 'N/A',
+            arrivalTime: 'N/A',
+            duration: 'N/A',
+            stops: 0,
+            airline: 'N/A',
+            flightNumber: 'N/A',
+            refundableType: 0,
+            baggage: {
+                checkIn: 'N/A',
+                cabin: 'N/A'
+            },
+            passengerCount: totalPassengers || 1,
+            adultCount: adultCount || 1,
+            childCount: childCount || 0,
+            infantCount: infantCount || 0,
+            baggageOptions: [],
+            mealOptions: [],
+            segmentId: null,
+            connectingTime: 0,
+            stopOverInfo: [],
+            priceDetails: {},
+            segmentNumber: 1,
+            totalSegments: 1
+        };
+    } catch (error) {
+        console.error('Error extracting route data:', error);
         return null;
     }
 };
