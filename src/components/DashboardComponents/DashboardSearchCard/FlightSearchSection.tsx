@@ -79,6 +79,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         if (children > adults || infants > adults) {
             return { isValid: false, error: 'Children/Infants cannot exceed adults' };
         }
+        setValidationErrors(prev => prev.filter(error => error.field !== 'travelers'));
         return { isValid: true, error: null };
     };
 
