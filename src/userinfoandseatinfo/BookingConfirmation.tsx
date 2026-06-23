@@ -7,15 +7,12 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
 import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api';
-import { Plane, Hotel, FileText, Shield, User } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
-// import BookingActionButtons from '@/components/BookingConfirmation/BookingActionButtons';
 
 export default function BookingConfirmation() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const [activeMainTab, setActiveMainTab] = useState('flights');
 
   // Get bookingId from URL params or state
   const bookingId = searchParams.get('bookingId') || location.state?.bookingId;
@@ -34,7 +31,7 @@ export default function BookingConfirmation() {
     { id: 5, name: 'Booking Confirmed' },
   ];
 
-  const currentStep = 5; // Booking Confirmed step
+  const currentStep = 5;
 
   useEffect(() => {
     console.log('🔍 URL Search Params:', searchParams.toString());
@@ -135,44 +132,78 @@ export default function BookingConfirmation() {
   const localResponse = bookingData?.data;
 
   // Extract trip information from tripjack response
-  const tripInfo = tripjackResponse?.itemInfos?.AIR?.TripInformation?.[0];
-  const segmentInfo = tripInfo?.SegmentInformation?.[0];
-  const travellerInfo = tripjackResponse?.itemInfos?.AIR?.TravellerInformation?.[0];
+  // Extract all trip information
+  const tripInfoArray = tripjackResponse?.itemInfos?.AIR?.TripInformation || [];
+  const travellerInfoArray = tripjackResponse?.itemInfos?.AIR?.TravellerInformation || [];
   const totalPriceInfo = tripjackResponse?.itemInfos?.AIR?.totalPriceInfo;
   const fareDetails = totalPriceInfo?.totalFareDetail?.FareComponents;
   const additionalFare = fareDetails?.AdditionalFareComponents?.TotalAdditionalFare || {};
-
-  console.log('✈️ Segment Info:', segmentInfo);
-  console.log('💰 Fare Details:', fareDetails);
-  console.log('👤 Traveller Info:', travellerInfo);
-
-  // Prepare flight data
-  const flightData = {
-    from: segmentInfo?.DepartureAirport?.city || 'N/A',
-    to: segmentInfo?.ArrivalAirport?.city || 'N/A',
-    airline: segmentInfo?.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
-    flightNo: `${segmentInfo?.FlightDetails?.AirlineInfo?.SSRCode || ''} ${segmentInfo?.FlightDetails?.FirstName || ''}`,
-    class: segmentInfo?.CabinClass || 'ECONOMY',
-    date: formatDate(segmentInfo?.DepartureTime),
-    departure: formatTime(segmentInfo?.DepartureTime),
-    departureDate: formatDate(segmentInfo?.DepartureTime),
-    arrival: formatTime(segmentInfo?.ArrivalTime),
-    arrivalDate: formatDate(segmentInfo?.ArrivalTime),
-    baggage: travellerInfo?.FareDetails?.BaggageInfo?.CheckInBaggage || '15 Kg',
-    adult: `Adult x 1`
-  };
-
-  // Prepare guest data from local response
   const localData = localResponse || {};
-  const guestData = {
-    name: localData?.travellers?.[0]?.firstName
-      ? `${localData.travellers[0].firstName} ${localData.travellers[0].lastName || ''}`
-      : travellerInfo?.FirstName
-        ? `${travellerInfo.FirstName} ${travellerInfo.LastName || ''}`
+
+  // Build flight data for ALL segments
+  // Build flight data for ALL segments
+  console.log('🔍 tripInfoArray:', tripInfoArray);
+
+  const allFlightData = tripInfoArray.flatMap((trip: any, tripIndex: number) => {
+    const segments = trip?.SegmentInformation || [];
+    console.log(`✈️ Trip ${tripIndex + 1} segments:`, segments);
+
+    return segments.map((segment: any, segIndex: number) => {
+      const flightData = {
+        from: segment?.DepartureAirport?.city || segment?.DepartureAirport?.cityCode || 'N/A',
+        to: segment?.ArrivalAirport?.city || segment?.ArrivalAirport?.cityCode || 'N/A',
+        airline: segment?.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
+        flightNo: `${segment?.FlightDetails?.AirlineInfo?.SSRCode || ''} ${segment?.FlightDetails?.FirstName || ''}`,
+        class: segment?.CabinClass || segment?.FareDetails?.CabinClass || 'ECONOMY',
+        date: formatDate(segment?.DepartureTime),
+        departure: formatTime(segment?.DepartureTime),
+        departureDate: formatDate(segment?.DepartureTime),
+        arrival: formatTime(segment?.ArrivalTime),
+        arrivalDate: formatDate(segment?.ArrivalTime),
+        baggage: segment?.BaggageInfo?.CheckInBaggage ||
+          travellerInfoArray[0]?.FareDetails?.BaggageInfo?.CheckInBaggage ||
+          '',
+        adult: `Adult x ${travellerInfoArray.length || 1}`,
+        tripNumber: tripIndex + 1,
+        segmentNumber: segIndex + 1,
+        totalSegments: segments.length,
+        airlineCode: segment?.FlightDetails?.AirlineInfo?.SSRCode || ''
+      };
+      console.log(`📊 Flight data for segment ${segIndex + 1}:`, flightData);
+      return flightData;
+    });
+  });
+
+  console.log('✅ All flight data:', allFlightData);
+
+  // Build guest data for ALL travelers
+  const allGuestData = travellerInfoArray.map((traveller: any, index: number) => ({
+    name: localData?.travellers?.[index]?.firstName
+      ? `${localData.travellers[index].firstName} ${localData.travellers[index].lastName || ''}`
+      : traveller?.FirstName
+        ? `${traveller.FirstName} ${traveller.LastName || ''}`
         : 'Guest',
     email: localData?.email || tripjackResponse?.order?.DeliveryInformation?.Emails?.[0] || 'guest@email.com',
     phone: localData?.phone || tripjackResponse?.order?.DeliveryInformation?.Contacts?.[0] || 'Not provided',
-    employeeId: localData?.userInfo?.id || 'Not provided'
+    employeeId: localData?.userInfo?.id || 'Not provided',
+    paxType: traveller?.PaxType || 'ADULT',
+    title: traveller?.Title || '',
+    dob: traveller?.DateOfBirth || ''
+  }));
+
+  // Use first flight for display
+  const flightData = allFlightData[0] || {
+    from: 'N/A', to: 'N/A', airline: 'N/A', flightNo: 'N/A',
+    class: 'ECONOMY', date: '', departure: '', departureDate: '',
+    arrival: '', arrivalDate: '', baggage: '15 Kg', adult: 'Adult x 1'
+  };
+
+  // Use first guest for display
+  const guestData = allGuestData[0] || {
+    name: 'Guest',
+    email: tripjackResponse?.order?.DeliveryInformation?.Emails?.[0] || 'guest@email.com',
+    phone: tripjackResponse?.order?.DeliveryInformation?.Contacts?.[0] || 'Not provided',
+    employeeId: 'Not provided'
   };
 
   // Prepare pricing data
@@ -267,7 +298,7 @@ export default function BookingConfirmation() {
           <div className="space-y-6">
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
               <div className="p-6 space-y-6">
-                <FlightDetails flight={flightData} />
+                <FlightDetails flights={allFlightData} />
               </div>
               <div>
                 <PriceInformation pricing={pricingData} />
