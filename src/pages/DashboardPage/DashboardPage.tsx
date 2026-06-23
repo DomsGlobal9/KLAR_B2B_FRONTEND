@@ -6,13 +6,14 @@ import CabsContent from '../../features/cabs/components/CabsContent';
 import DashboardSearchCard from '../../components/DashboardComponents/DashboardSearchCard/index';
 import BottomNav from '../../components/layout/BottomNav';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
-import { User, Plane, Building2, Umbrella, ShieldCheck, ShieldAlert, Car } from 'lucide-react';
+import { User } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
 import BackGroundImage from '../../../public/images/LandingPage.png';
 import LuxuryFeatures from '@/features/flights/components/LuxuryFeatures';
 import HomePage from '../../components/MobileResponsive/DashboardPage/HomePage';
+import KlarLogo from '../../../public/logo/KLARBlue.png';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -107,9 +108,8 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
             </div>
 
             <div className="absolute left-14 top-1/2 transform -translate-y-1/2">
-              <img src="/logo/klarLogo.png" alt="Klar Travel" className="h-12 w-auto" />
+              <img src={KlarLogo} alt="Klar Travel" className="h-14 w-auto" />
             </div>
-
             <div className="flex items-center gap-8">
               <button
                 className="hover:text-gray-600 transition-colors font-medium"
@@ -160,7 +160,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       color: '#1A1F4D',
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 700,
-                      fontSize: '14px',
+                      fontSize: '16px',
                       lineHeight: '20px'
                     }}
                   >
