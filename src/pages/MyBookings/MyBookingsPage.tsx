@@ -1285,14 +1285,14 @@ const MyBookingsPage = () => {
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
             <p className="text-gray-600">Loading your {mainTab === 'flight' ? 'flight' : 'hotel'} bookings...</p>
           </div>
-        )}
+        ) : null}
 
         {/* Error State */}
         {error && (
           <div className="text-center py-12 bg-white rounded-lg">
             <div className="text-6xl mb-4">⚠️</div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
-            <p className="text-gray-600 mb-6">{error}</p>
+            <p className="text-gray-600 mb-6">{mainTab === 'visa' ? visaError : error}</p>
             <button
               onClick={() => window.location.reload()}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -1339,7 +1339,9 @@ const MyBookingsPage = () => {
             ) : (
               <div className="text-center py-12 bg-white rounded-lg">
                 <div className="text-6xl mb-4">📅</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                  {mainTab === 'visa' ? 'No visas found' : 'No bookings found'}
+                </h3>
                 <p className="text-gray-600 mb-6">
                   {mainTab === 'hotel'
                     ? "You don't have any hotel bookings yet."
