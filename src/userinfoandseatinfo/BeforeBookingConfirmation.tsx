@@ -18,6 +18,7 @@ import {
 import { extractFlightDetailsFromOnewayReview } from '@/utils/beforeBooking.util';
 import { FlightSegment } from '@/services/flightSearch';
 import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface FlightSegment {
   origin: string;
@@ -734,10 +735,13 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
       {isLoading && <Loader />}
 
       {/* Header */}
-      <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
+      {/* <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} /> */}
+      <MainNavbar activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
 
       {/* Progress Steps */}
-      <ProgressSteps steps={steps} currentStep={currentStep} />
+      <div className='mt-20'>
+        <ProgressSteps steps={steps} currentStep={currentStep} />
+      </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Back Button and Title */}
