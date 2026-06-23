@@ -472,50 +472,50 @@ const PackageDetailPage = () => {
       title: 'DAY 1',
       subtitle: 'Arrival & Beach Relaxation',
       description: 'Arrive in Port Blair and unwind at Radhanagar Beach with local treats.',
-      thumbnail: '/public/images/journey_thumb_1.jpg',
+      thumbnail: '/public/images/tours_journey_plan_img_small_1.jpg',
     },
     {
       dayNum: '02',
       title: 'DAY 2',
       subtitle: 'Temple & Culture Discovery',
       description: "Explore local temples and immerse in the island's culture.",
-      thumbnail: '/public/images/journey_thumb_2.jpg',
+      thumbnail: '/public/images/tours_journey_plan_img_small_2.jpg',
     },
     {
       dayNum: '03',
       title: 'DAY 3',
       subtitle: 'Terraces & Volcano Trek',
       description: 'Discover mud volcanoes and explore limestone caves.',
-      thumbnail: '/public/images/journey_thumb_3.jpg',
+      thumbnail: '/public/images/tours_journey_plan_img_small_3.jpg',
     },
     {
       dayNum: '04',
       title: 'DAY 4',
       subtitle: 'Marine Life & Water Sports',
       description: 'Snorkel in vibrant coral reefs and enjoy thrilling water activities.',
-      thumbnail: '/public/images/journey_thumb_4.jpg',
+      thumbnail: '/public/images/tours_journey_plan_img_small_4.jpg',
     },
   ];
 
   const activityCards: ActivityCard[] = [
     {
       title: 'SUNSET AT RADHANAGAR BEACH',
-      bgImage: '/public/images/activity_1.jpg',
+      bgImage: '/public/images/tours_journey_plan_img_1.jpg',
       icon: '☀️',
     },
     {
       title: 'SNORKELING IN CRYSTAL WATERS',
-      bgImage: '/public/images/activity_2.jpg',
+      bgImage: '/public/images/tours_journey_plan_img_2.jpg',
       icon: '🤿',
     },
     {
       title: 'EXPLORE LIMESTONE CAVES',
-      bgImage: '/public/images/activity_3.jpg',
+      bgImage: '/public/images/tours_journey_plan_img_3.jpg',
       icon: '⛰️',
     },
     {
       title: 'DINNER BY THE SEA',
-      bgImage: '/public/images/activity_4.jpg',
+      bgImage: '/public/images/tours_journey_plan_img_4.jpg',
       icon: '🌅',
     },
   ];
