@@ -157,9 +157,10 @@ export default function CabSearchResultsPage() {
                              </div>
                         </div>
                     </div>
-                </div>
-
+                 </div>
+                      
                 <div className="flex flex-col lg:flex-row gap-8">
+                    
                     {/* Filters Sidebar */}
                     <aside className="w-full lg:w-72 shrink-0">
                         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24">
