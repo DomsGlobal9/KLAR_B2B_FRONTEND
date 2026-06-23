@@ -334,8 +334,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       const formatDateFull = (dateTimeStr: string) => {
         if (!dateTimeStr) return '';
         const date = new Date(dateTimeStr);
-        return date.toLocaleDateString('en-US', {
-          weekday: 'short',
+        return date.toLocaleDateString('en-IN', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric'

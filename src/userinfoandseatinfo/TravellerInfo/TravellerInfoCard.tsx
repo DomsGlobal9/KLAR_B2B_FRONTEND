@@ -104,145 +104,120 @@ export default function TravellerInfoCard({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200 w-full">
-      <div className="p-5">
-        {/* Header Section */}
-        <div
-          className="p-3 text-black -mx-5 -mt-5 mb-4"
-          style={{
-            background: 'linear-gradient(90deg, rgba(250, 197, 93, 0.25) 11.01%, rgba(203, 139, 12, 0.25) 59.57%)'
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 flex-1 min-w-0">
-              <Plane className="w-4 h-4 shrink-0" />
-              <h2 className="text-xs font-medium opacity-90 whitespace-nowrap">
-                {getTripLabelShort()} {flightSegments.length > 1 ? 'Trip' : 'Flight'}
-              </h2>
-              <p className="text-sm font-medium truncate">
-                {flightSegments.length} {flightSegments.length === 1 ? 'Segment' : 'Segments'}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              {passengerCount && (
-                <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">
-                  {passengerCount.adult + passengerCount.child + passengerCount.infant} Pax
+    <div className="w-full space-y-6">
+      {/* Render each segment as an independent card */}
+      {Object.entries(groupedSegments).map(([tripKey, segments]) => {
+        const tripIndex = parseInt(tripKey) - 1;
+        
+        return (
+          <div key={tripKey} className="space-y-6">
+            {/* Trip Header */}
+            {Object.keys(groupedSegments).length > 1 && (
+              <div className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-bold">
+                  {getTripLabel(tripIndex)}
                 </span>
-              )}
-            </div>
-          </div>
-        </div>
+                <span className="text-xs text-gray-500">
+                  {segments.length} {segments.length === 1 ? 'Segment' : 'Segments'}
+                </span>
+              </div>
+            )}
 
-        {/* Render each trip */}
-        {Object.entries(groupedSegments).map(([tripKey, segments]) => {
-          const tripIndex = parseInt(tripKey) - 1;
-          const isFirstTrip = tripIndex === 0;
-          
-          return (
-            <div key={tripKey} className="mb-6 last:mb-0">
-              {/* Trip Header */}
-              {Object.keys(groupedSegments).length > 1 && (
-                <div className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                  <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-bold">
-                    {getTripLabel(tripIndex)}
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    {segments.length} {segments.length === 1 ? 'Segment' : 'Segments'}
-                  </span>
-                </div>
-              )}
+            {/* Each segment as an INDEPENDENT CARD */}
+            {segments.map((flight, index) => {
+              const badge = getBadgeConfig(flight.refundableType);
+              const segmentLabel = getSegmentLabel(flight, index, segments.length);
+              
+              return (
+                <div key={`${tripKey}-${index}`} className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
+                  {/* Card Top Header - With gradient color */}
+                  <div 
+                    className="px-5 py-3 border-b border-gray-200"
+                    style={{
+                      background: 'linear-gradient(90deg, rgba(250, 197, 93, 0.25) 11.01%, rgba(203, 139, 12, 0.25) 59.57%)'
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm text-gray-700 font-medium">
+                        ✈️ Your Flight departs from {flight.originAirport}, {flight.origin}, India
+                      </p>
+                      {passengerCount && (
+                        <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">
+                          {passengerCount.adult + passengerCount.child + passengerCount.infant} Pax
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-              {/* Render each segment within the trip */}
-              {segments.map((flight, index) => {
-                const badge = getBadgeConfig(flight.refundableType);
-                const segmentLabel = getSegmentLabel(flight, index, segments.length);
-                
-                return (
-                  <div key={`${tripKey}-${index}`} className="mb-4 last:mb-0">
+                  {/* Card Body */}
+                  <div className="p-5">
                     {/* Segment Label for multiple segments in same trip */}
                     {segments.length > 1 && segmentLabel && (
-                      <div className="text-xs text-gray-500 mb-2">
+                      <div className="text-xs font-semibold text-blue-600 mb-3">
                         {segmentLabel}
                       </div>
                     )}
                     
-                    <div className="flex items-center justify-between mb-2">
+                    {/* Flight Route and Airline Info */}
+                    <div className="flex items-start justify-between mb-4">
                       <div>
                         <h1 className="text-xl font-bold text-gray-800">
-                          {flight.origin} → {flight.destination}
+                          {flight.origin} To {flight.destination}
                         </h1>
-                        <span className="text-sm text-gray-600">
-                          {flight.departureDate}
-                        </span>
-                      </div>
-                      {flight.airline && (
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-gray-700">{flight.airline}</p>
-                          <p className="text-xs text-gray-500">Flight {flight.flightNumber}</p>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-sm font-semibold text-gray-700">{flight.airline}</span>
+                          <span className="text-xs text-gray-500">
+                            {flight.airline} {flight.flightNumber} Economy
+                          </span>
                         </div>
+                        <p className="text-xs text-gray-500 mt-1">{flight.departureDate}</p>
+                      </div>
+                      {badge && (
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${badge.className}`}>
+                          {badge.text}
+                        </span>
                       )}
                     </div>
 
                     {/* Flight Details Grid */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <div>
-                          <p className="text-xs text-gray-500">Departure</p>
-                          <p className="text-sm font-semibold">{flight.departureTime}</p>
-                          <p className="text-xs text-gray-500">{flight.departureDate}</p>
-                        </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-4 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="text-xs text-gray-500 font-medium">Departure</p>
+                        <p className="text-base font-bold text-gray-800">{flight.departureTime}</p>
+                        <p className="text-xs text-gray-500">{flight.departureDate}</p>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 flex items-center justify-center">
-                          <div className="w-2 h-2 rounded-full bg-gray-400"></div>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500">Stops</p>
-                          <p className="text-sm font-semibold">
-                            {flight.stops === 0 ? 'Non-stop' :
-                              `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
-                          </p>
-                          <p className="text-xs text-gray-500">{flight.duration}</p>
-                        </div>
+                      <div>
+                        <p className="text-xs text-gray-500 font-medium">Stops</p>
+                        <p className="text-base font-bold text-gray-800">
+                          {flight.stops === 0 ? 'Non-stop' :
+                            `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
+                        </p>
+                        <p className="text-xs text-gray-500">{flight.duration}</p>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <div>
-                          <p className="text-xs text-gray-500">Arrival</p>
-                          <p className="text-sm font-semibold">{flight.arrivalTime}</p>
-                          <p className="text-xs text-gray-500">{flight.arrivalDate}</p>
-                        </div>
+                      <div>
+                        <p className="text-xs text-gray-500 font-medium">Arrival</p>
+                        <p className="text-base font-bold text-gray-800">{flight.arrivalTime}</p>
+                        <p className="text-xs text-gray-500">{flight.arrivalDate}</p>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Luggage className="w-4 h-4 text-gray-500" />
-                        <div>
-                          <p className="text-xs text-gray-500">Baggage</p>
-                          <p className="text-sm font-semibold">Adult</p>
-                          <p className="text-xs text-gray-500">
-                            {flight.baggage?.checkIn ? `Check in ${flight.baggage.checkIn}` : 'Check in N/A'}
-                            {flight.baggage?.cabin ? ` & Cabin ${flight.baggage.cabin}` : ''}
-                          </p>
-                        </div>
+                      <div>
+                        <p className="text-xs text-gray-500 font-medium">Baggage</p>
+                        <p className="text-base font-bold text-gray-800">Adult</p>
+                        <p className="text-xs text-gray-500">
+                          {flight.baggage?.checkIn ? `Check in ${flight.baggage.checkIn}` : 'Check in N/A'}
+                          {flight.baggage?.cabin ? ` & Cabin ${flight.baggage.cabin}` : ''}
+                        </p>
                       </div>
-                    </div>
-
-                    {/* Refundable Badge */}
-                    <div className="mt-2 flex justify-end">
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${badge.className}`}>
-                        {badge.text}
-                      </span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
