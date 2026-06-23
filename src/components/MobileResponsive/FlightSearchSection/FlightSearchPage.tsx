@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import HeroSection from './HeroSection';
 import SearchForm from './SearchForm';
 import QuickLinks from './QuickLinks';
-import PopularDestinations from './PopularDestinations';
-import BottomNav from '../DashboardPage/BottomNav';
 import { useNavigate } from 'react-router-dom';
+import BottomNav from '../DashboardPage/BottomNav';
+import PopularDestinations from './PopularDestinations';
 import { searchOneWayFlights } from '@/api/flightService.api';
-
 
 interface FlightSearchPageProps {
   onFlightSearch?: (params: {
@@ -28,7 +27,6 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
   const [tripType, setTripType] = useState<'round' | 'oneway' | 'multi'>('oneway');
   const [isSearching, setIsSearching] = useState(false);
 
-  
   const getCabinClass = (travelClass: string): string => {
     const classMap: Record<string, string> = {
       'Economy': 'ECONOMY',
@@ -39,10 +37,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
     return classMap[travelClass] || 'ECONOMY';
   };
 
-  
   const handleSearch = async (formData: any) => {
-    console.log('FlightSearchPage: Search started with:', formData);
-
     if (formData.tripType === 'oneway') {
       if (!formData.fromCode && !formData.from) {
         alert('Please select departure city');
@@ -128,10 +123,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         delete payload.searchModifiers.pft;
       }
 
-      console.log('FlightSearchPage: Sending payload to API:', payload);
-
       const response = await searchOneWayFlights(payload);
-      console.log('FlightSearchPage: API Response:', response);
 
       if (response.success === true) {
         const totalPassengers = formData.passengers.adults +
@@ -168,13 +160,13 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         if (onFlightSearch) {
           onFlightSearch(params);
         }
+
         navigate('/mobile-oneway-card');
       } else {
         const errorMessage = response.message || 'No flights found. Please try different search criteria.';
         alert(errorMessage);
       }
     } catch (error: any) {
-      console.error('FlightSearchPage: Search error:', error);
       if (error?.code === 'NETWORK_ERROR') {
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {
@@ -191,12 +183,12 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
     <div className="max-w-md mx-auto bg-transparent min-h-screen relative overflow-y-auto">
       <div className="px-4 pb-20">
         <HeroSection />
-        {/* Pass the onSearch prop to SearchForm */}
         <div id="search-section">
           <SearchForm
             tripType={tripType}
             setTripType={setTripType}
-            onSearch={handleSearch} 
+            onSearch={handleSearch}
+            isLoading={isSearching}
           />
         </div>
         <QuickLinks />

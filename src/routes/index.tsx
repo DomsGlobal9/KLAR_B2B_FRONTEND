@@ -22,14 +22,17 @@ import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePag
 // Add this import
 import ResponsiveRedirect from '../components/ResponsiveRedirect';
 import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
-import OnewayFlightcard from '@/components/MobileResponsive/OnewayFlightCard/OnewayFlightcard';
+
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
-import FareSelectionPage from '@/components/MobileResponsive/OnewayFareCard/FareSelectionPage';
-import MobileFareRulesPage from '@/components/MobileResponsive/OnewayFareCard/FareRulesPage';
+
+
 import MobileFlightDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
 import MobilePaymentPage from '@/components/MobileResponsive/MobileReview/MobilePaymentPage';
 import MobileTicketConfirmationPage from '@/components/MobileResponsive/MobileTicketConfirmation/MobileTicketConfirmationPage';
+import OnewayFlightcard from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFlightCard/OnewayFlightcard';
+import FareSelectionPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareSelectionPage';
+import MobileFareRulesPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareRulesPage';
 
 
 // Loading component

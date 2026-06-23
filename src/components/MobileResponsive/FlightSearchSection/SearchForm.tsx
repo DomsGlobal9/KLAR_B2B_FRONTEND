@@ -17,12 +17,14 @@ interface SearchFormProps {
   tripType: TripType;
   setTripType: (type: TripType) => void;
   onSearch?: (data: any) => void;
+  isLoading?: boolean;
 }
 
-const SearchForm: React.FC<SearchFormProps> = ({ 
-  tripType, 
+const SearchForm: React.FC<SearchFormProps> = ({
+  tripType,
   setTripType,
-  onSearch 
+  onSearch,
+  isLoading = false
 }) => {
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
@@ -34,7 +36,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [travelClass, setTravelClass] = useState('Economy');
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
 
-  
   const [roundFrom, setRoundFrom] = useState('');
   const [roundFromCode, setRoundFromCode] = useState('');
   const [roundFromAirportName, setRoundFromAirportName] = useState('');
@@ -42,7 +43,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [roundToCode, setRoundToCode] = useState('');
   const [roundToAirportName, setRoundToAirportName] = useState('');
 
-  
   const [from, setFrom] = useState('');
   const [fromCode, setFromCode] = useState('');
   const [fromAirportName, setFromAirportName] = useState('');
@@ -63,7 +63,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
     { id: 'multi', label: 'Multi City', icon: Multi },
   ];
 
-  
   const handleFromChange = (city: string, code: string, airportName: string) => {
     setFrom(city);
     setFromCode(code);
@@ -76,7 +75,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setToAirportName(airportName);
   };
 
-  
   const handleRoundFromChange = (city: string, code: string, airportName: string) => {
     setRoundFrom(city);
     setRoundFromCode(code);
@@ -133,9 +131,9 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
-  
   const handleSearchClick = () => {
-    
+    if (isLoading) return;
+
     if (tripType === 'oneway') {
       if (!from || !to || !departDate) {
         alert('Please fill in all fields (From, To, and Departure Date)');
@@ -156,7 +154,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
       }
     }
 
-    
     let formData: any = {
       tripType: tripType,
       passengers: passengers,
@@ -189,7 +186,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
       };
     }
 
-    
     if (onSearch) {
       onSearch(formData);
     } else {
@@ -276,8 +272,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
             key={tab.id}
             onClick={() => setTripType(tab.id as TripType)}
             className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tripType === tab.id
-                ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
-                : 'text-gray-400 hover:bg-gray-100'
+              ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
+              : 'text-gray-400 hover:bg-gray-100'
               }`}
             style={tripType === tab.id ? { borderWidth: '0.6px' } : {}}
           >
@@ -285,8 +281,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
               src={tab.icon}
               alt={tab.label}
               className={`w-4 h-4 object-contain ${tripType === tab.id
-                  ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
-                  : 'filter grayscale opacity-50'
+                ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
+                : 'filter grayscale opacity-50'
                 }`}
             />
             {tab.label}
@@ -317,13 +313,28 @@ const SearchForm: React.FC<SearchFormProps> = ({
         />
       </TravellerField>
 
-      {/* UPDATED SEARCH BUTTON - Now with onClick handler */}
-      <button 
+      <button
         onClick={handleSearchClick}
-        className="w-full mt-5 bg-[#7F0909] text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center gap-3"
+        disabled={isLoading}
+        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${isLoading
+          ? 'bg-gray-400 text-white cursor-not-allowed'
+          : 'bg-[#7F0909] text-white hover:bg-blue-700'
+          }`}
       >
-        <span>Search Flights</span>
-        <img src={SearchLogo} alt="search" className="w-7 h-7 object-contain" />
+        {isLoading ? (
+          <>
+            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Searching Flights...</span>
+          </>
+        ) : (
+          <>
+            <span>Search Flights</span>
+            <img src={SearchLogo} alt="search" className="w-7 h-7 object-contain" />
+          </>
+        )}
       </button>
 
       <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-gray-200">

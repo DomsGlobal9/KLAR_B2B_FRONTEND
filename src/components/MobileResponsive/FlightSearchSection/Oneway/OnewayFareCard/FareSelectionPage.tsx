@@ -1,10 +1,10 @@
-// FareSelectionPage.tsx
 import React, { useState } from 'react';
-import BottomNav from '../DashboardPage/BottomNav';
+
 import FlightHeader from '../OnewayFareCard/FlightHeader';
 import FareSelectionGrid from '../OnewayFareCard/FareSelectionGrid';
 import { Star } from 'lucide-react';
 import FareSummary from './FareSummary';
+import BottomNav from '@/components/MobileResponsive/DashboardPage/BottomNav';
 
 const FareSelectionPage: React.FC = () => {
     const [selectedFare, setSelectedFare] = useState<string | null>(null);
