@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { updateAndBook } from '@/api/flightService.api';
 import Loader from './TravellerInfo/Loader';
-import Header from './TravellerInfo/Header';
 import ProgressSteps from './TravellerInfo/ProgressSteps';
 import PriceSummarySection from './BeforeBookingConfirmation/PriceSummarySection';
-import FlightDetailsSection from './BeforeBookingConfirmation/FlightDetailsSection';
 import TravelerAndContactDetails from './BeforeBookingConfirmation/TravelerAndContactDetails';
 import SelectedAddonsSection from './BeforeBookingConfirmation/SelectedAddonsSection';
 import {
