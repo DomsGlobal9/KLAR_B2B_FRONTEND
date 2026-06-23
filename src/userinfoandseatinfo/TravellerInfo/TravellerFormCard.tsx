@@ -239,7 +239,6 @@ export default function TravellerFormCard({
               className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
                 }`}
             />
-            {/* <CalendarIcon className="absolute right-2 sm:right-3 top-1.5 sm:top-2.5 text-gray-400 w-3 h-3 sm:w-4 sm:h-4 pointer-events-none" /> */}
           </div>
           {nameErrors[`dob_${index}`] && (
             <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${index}`]}</p>
