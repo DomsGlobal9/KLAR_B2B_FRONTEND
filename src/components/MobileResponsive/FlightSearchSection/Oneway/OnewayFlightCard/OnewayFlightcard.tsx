@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FlightCard from './FlightCard';
 import OnewayFlightHeader from './OnewayFlightHeader';
+import { getOnewayFareDetails } from '@/api/flightService.api';
+
 
 interface Flight {
   airline: string;
@@ -19,6 +21,7 @@ interface Flight {
   price: string;
   perAdult: string;
   refundable: boolean;
+  flightKey?: string; // Add flightKey for API call
 }
 
 interface ApiFlight {
@@ -60,6 +63,9 @@ const OnewayFlightcard: React.FC = () => {
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useState<any>(null);
+  const [from, setFrom] = useState('DEL');
+  const [to, setTo] = useState('DXB');
+  const [selectingFlight, setSelectingFlight] = useState<string | null>(null);
 
   const [tripDetails, setTripDetails] = useState({
     date: '',
@@ -78,6 +84,10 @@ const OnewayFlightcard: React.FC = () => {
         if (paramsString) {
           const params = JSON.parse(paramsString);
           setSearchParams(params);
+
+          // Set from and to from search params
+          if (params.from) setFrom(params.from);
+          if (params.to) setTo(params.to);
 
           if (params.travelerDetails) {
             setTripDetails({
@@ -119,6 +129,7 @@ const OnewayFlightcard: React.FC = () => {
                 price: flight.price ? `₹ ${flight.price.toLocaleString()}` : '₹ N/A',
                 perAdult: 'PER ADULT',
                 refundable: true,
+                flightKey: flight.flightKey, // Store flightKey
               };
             }
           );
@@ -156,6 +167,8 @@ const OnewayFlightcard: React.FC = () => {
       };
       params.class = tripDetails.class;
       params.departureDate = tripDetails.date;
+      params.from = from;
+      params.to = to;
       sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
     }
   };
@@ -186,6 +199,14 @@ const OnewayFlightcard: React.FC = () => {
     }));
   };
 
+  const handleFromChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFrom(e.target.value.toUpperCase());
+  };
+
+  const handleToChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTo(e.target.value.toUpperCase());
+  };
+
   const getTravellerDisplay = () => {
     const parts: string[] = [];
     tripDetails.travellers.forEach((t) => {
@@ -206,9 +227,51 @@ const OnewayFlightcard: React.FC = () => {
     });
   };
 
-  const handleSelectFlight = (flight: Flight) => {
-    sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
-    navigate('/flight-details');
+  // Updated handleSelectFlight to call API
+  const handleSelectFlight = async (flight: Flight) => {
+    try {
+      setSelectingFlight(flight.flightKey || null);
+      
+      // Get session ID from session storage
+      const sessionId = sessionStorage.getItem('onewayFlightSessionId');
+      
+      if (!sessionId) {
+        console.error('No session ID found');
+        // Fallback: just navigate with flight data
+        sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
+        navigate('/mobile-oneway-fare-card');
+        return;
+      }
+
+      if (!flight.flightKey) {
+        console.error('No flight key found');
+        // Fallback: just navigate with flight data
+        sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
+        navigate('/mobile-oneway-fare-card');
+        return;
+      }
+
+      // Call the fare API
+      const fareResponse = await getOnewayFareDetails({
+        sessionId: sessionId,
+        flightKey: flight.flightKey,
+      });
+
+      // Store fare details in session storage
+      sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
+      sessionStorage.setItem('fareDetails', JSON.stringify(fareResponse));
+      
+      // Navigate to fare card page
+      navigate('/mobile-oneway-fare-card');
+      
+    } catch (error) {
+      console.error('Error fetching fare details:', error);
+      // Fallback: navigate with flight data only
+      sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
+      navigate('/mobile-oneway-fare-card');
+    } finally {
+      setSelectingFlight(null);
+    }
   };
 
   const renderAirlineLogo = (airlineCode: string, airline: string) => {
@@ -278,12 +341,12 @@ const OnewayFlightcard: React.FC = () => {
 
   return (
     <div className="block md:hidden lg:hidden h-screen bg-gray-100 flex flex-col">
-      
+
       {/* Sticky Header - Fixed at top */}
       <div className="flex-shrink-0">
         <OnewayFlightHeader
-          from={searchParams?.from || 'DEL'}
-          to={searchParams?.to || 'DXB'}
+          from={from}
+          to={to}
           isEditing={isEditing}
           onEditToggle={handleEditToggle}
           onCancel={handleCancel}
@@ -292,6 +355,8 @@ const OnewayFlightcard: React.FC = () => {
           onDateChange={handleDateChange}
           onTravellerChange={handleTravellerChange}
           onClassChange={handleClassChange}
+          onFromChange={handleFromChange}
+          onToChange={handleToChange}
           formatDate={formatDate}
           getTravellerDisplay={getTravellerDisplay}
         />
@@ -306,6 +371,7 @@ const OnewayFlightcard: React.FC = () => {
               flight={flight}
               onSelect={handleSelectFlight}
               renderAirlineLogo={renderAirlineLogo}
+              isSelecting={selectingFlight === flight.flightKey}
             />
           ))}
         </div>

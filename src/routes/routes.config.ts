@@ -56,12 +56,17 @@ export const ROUTES = {
   //Mobile Responsive for flight
   MOBILE_HOME: '/mobile-home',
   MOBILE_FLIGHT_SEARCH: '/mobile-flight-search',
+
   ONEWAY_FLIGHT_CARD: '/mobile-oneway-card',
-  RETURN_FLIGHT_CARD: '/mobile-return-card',
-  MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
   ONEWAY_FARE_CARD: '/mobile-oneway-fare-card',
   ONEWAY_FARE_RULE: '/mobile-oneway-fare-rule',
+
+  RETURN_FLIGHT_CARD: '/mobile-return-card',
+
+  MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
+
   MOBILE_FLIGHT_DETAILS: '/mobile-flight-details',
+  
   MOBILE_REVIEW: '/mobile-review-page',
   MOBILE_CONFIRMATION: '/mobile-confirmation',
 

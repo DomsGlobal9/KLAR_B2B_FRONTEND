@@ -125,6 +125,8 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
 
       const response = await searchOneWayFlights(payload);
 
+      
+
       if (response.success === true) {
         const totalPassengers = formData.passengers.adults +
           formData.passengers.children +

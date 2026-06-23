@@ -1,5 +1,5 @@
 import React from 'react';
-import { PlaneTakeoff, PlaneLanding, Luggage } from 'lucide-react';
+import { PlaneTakeoff, PlaneLanding, Luggage, Loader } from 'lucide-react';
 
 interface Flight {
   airline: string;
@@ -16,18 +16,21 @@ interface Flight {
   price: string;
   perAdult: string;
   refundable: boolean;
+  flightKey?: string;
 }
 
 interface FlightCardProps {
   flight: Flight;
   onSelect: (flight: Flight) => void;
   renderAirlineLogo: (airlineCode: string, airline: string) => React.ReactNode;
+  isSelecting?: boolean;
 }
 
 const FlightCard: React.FC<FlightCardProps> = ({
   flight,
   onSelect,
   renderAirlineLogo,
+  isSelecting = false,
 }) => {
   return (
     <div className="bg-white rounded-xl border border-[#0A2662] shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
@@ -125,9 +128,19 @@ const FlightCard: React.FC<FlightCardProps> = ({
             </div>
             <button
               onClick={() => onSelect(flight)}
-              className="bg-[#060E49] hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-colors"
+              disabled={isSelecting}
+              className={`bg-[#060E49] hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
+                isSelecting ? 'opacity-70 cursor-not-allowed' : ''
+              }`}
             >
-              Select
+              {isSelecting ? (
+                <div className="flex items-center space-x-1">
+                  <Loader className="w-3 h-3 sm:w-4 sm:h-4 animate-spin" />
+                  <span>Loading...</span>
+                </div>
+              ) : (
+                'Select'
+              )}
             </button>
           </div>
         </div>
