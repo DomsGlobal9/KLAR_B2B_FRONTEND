@@ -1,7 +1,5 @@
-// ReturnFlight.tsx - Updated with full-width search bar, sidebar, and flight list
-
 import { parseLocation } from '../utils/utils';
-import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
+import { ChevronRight, Home, Loader2, Plane, ArrowUpDown, ChevronDown, Check } from 'lucide-react';
 import { useToast } from '../components/useToast';
 import FlightList from './ReturnFlight/FlightList';
 import CommonSearchBar from './Common/CommonSearchBar';
@@ -11,7 +9,7 @@ import FlightDetailsModal from './modals/FlightDetailsModal';
 import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Flight, ReturnFlightProps, PairedFlight } from '../types/types.returnFlight';
-import { getReviewDetails, searchReturnFlights } from '../../../api/flightService.api';
+import { getReviewDetails, searchReturnFlights, searchReturnFilterFlights } from '../../../api/flightService.api';
 import InternationalReturnFlightComboList from './ReturnFlight/InternationalReturnFlightComboList';
 import {
   Breadcrumb,
@@ -21,6 +19,163 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "../../../../@/components/ui/breadcrumb";
+
+const SortOptions = ({
+  sortBy,
+  onSortChange,
+  sortOrder,
+  onSortOrderChange
+}: {
+  sortBy: string;
+  onSortChange: (value: string) => void;
+  sortOrder: 'asc' | 'desc';
+  onSortOrderChange: (value: 'asc' | 'desc') => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const sortOptions = [
+    { key: 'cheapest', label: 'Price' },
+    { key: 'stops', label: 'Stops' },
+    { key: 'quickest', label: 'Duration' },
+    { key: 'earliest', label: 'Departure' },
+    { key: 'arrival', label: 'Arrival' },
+    { key: 'airline', label: 'Airline' },
+  ];
+
+  const currentSortLabel = sortOptions.find(option => option.key === sortBy)?.label || 'Sort By';
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSortSelect = (key: string) => {
+    onSortChange(key);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="flex items-center gap-3" ref={dropdownRef}>
+      <div className="relative">
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:border-gray-400 transition-colors text-sm"
+        >
+          <ArrowUpDown className="h-4 w-4 text-gray-500" />
+          <span className="font-medium text-gray-700">Sort: {currentSortLabel}</span>
+          <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        {isOpen && (
+          <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-md shadow-lg z-50 py-1">
+            {sortOptions.map((option) => (
+              <div key={option.key}>
+                <button
+                  onClick={() => handleSortSelect(option.key)}
+                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                    }`}
+                >
+                  <span>{option.label}</span>
+                  {sortBy === option.key && <Check className="h-4 w-4" />}
+                </button>
+
+                {sortBy === option.key && option.key === 'cheapest' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Low→High
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      High→Low
+                    </button>
+                  </div>
+                )}
+
+                {sortBy === option.key && option.key === 'airline' && (
+                  <div className="px-4 pb-2 flex gap-2 border-t border-gray-100 pt-2 mt-1">
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('asc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      A→Z
+                    </button>
+                    <button
+                      onClick={() => {
+                        onSortOrderChange('desc');
+                        setIsOpen(false);
+                      }}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                    >
+                      Z→A
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {sortBy !== 'cheapest' && sortBy !== 'airline' && (
+        <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-md overflow-hidden">
+          <button
+            onClick={() => onSortOrderChange('asc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'asc'
+              ? 'bg-[#1A1F4D] text-white'
+              : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Ascending"
+          >
+            ↑
+          </button>
+          <button
+            onClick={() => onSortOrderChange('desc')}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'desc'
+              ? 'bg-[#1A1F4D] text-white'
+              : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            title="Descending"
+          >
+            ↓
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
@@ -43,17 +198,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const fromLocation = useMemo(() => parseLocation(activeSearchParams.from), [activeSearchParams.from]);
   const toLocation = useMemo(() => parseLocation(activeSearchParams.to), [activeSearchParams.to]);
 
-  /**
-   * Domestic flight states
-   */
   const [onwardFlights, setOnwardFlights] = useState<Flight[]>([]);
   const [returnFlights, setReturnFlights] = useState<Flight[]>([]);
   const [selectedOnwardFlight, setSelectedOnwardFlight] = useState<Flight | null>(null);
   const [selectedReturnFlight, setSelectedReturnFlight] = useState<Flight | null>(null);
 
-  /**
-   * International flight states
-   */
   const [roundTrips, setRoundTrips] = useState<PairedFlight[]>([]);
   const [selectedRoundTrip, setSelectedRoundTrip] = useState<PairedFlight | null>(null);
   const [flightType, setFlightType] = useState<'domestic' | 'international'>('domestic');
@@ -76,9 +225,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [isLoadingMoreReturn, setIsLoadingMoreReturn] = useState(false);
   const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
   const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
-  const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
+  const [airlineStats, setAirlineStats] = useState<{ airline: string; airlineCode: string; flights: number }[]>([]);
 
-  // Ref for main content to scroll to top
+  const [sortBy, setSortBy] = useState('cheapest');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+
   const mainContentRef = useRef<HTMLDivElement>(null);
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId?: string) => {
@@ -143,6 +294,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       },
       duration: flight.duration,
       stops: flight.stops || 0,
+      stopDetails: flight.stopDetails || { count: flight.stops || 0 },
       price: flight.price || 0,
       currency: '₹',
       class: flight.cabinClass || '',
@@ -156,6 +308,25 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         priceId: flight.priceId
       }],
     };
+  };
+
+  const getSortByField = (sort: string): string => {
+    switch (sort) {
+      case 'cheapest':
+        return 'price';
+      case 'quickest':
+        return 'duration';
+      case 'earliest':
+        return 'departureTime';
+      case 'arrival':
+        return 'arrivalTime';
+      case 'stops':
+        return 'stops';
+      case 'airline':
+        return 'airline';
+      default:
+        return 'price';
+    }
   };
 
   const fetchFlights = useCallback(async (payload: any, isLoadMore = false, onwardCursor?: string | null, returnCursor?: string | null) => {
@@ -177,7 +348,30 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
       setFetchError('');
 
-      const response = await searchReturnFlights(payload);
+      const requestPayload: any = { ...payload };
+
+      if (isLoadMore) {
+        if (onwardCursor) requestPayload.onwardCursor = onwardCursor;
+        if (returnCursor) requestPayload.returnCursor = returnCursor;
+      }
+
+      // Determine which API to call based on whether sort parameters are provided
+      const sortByField = getSortByField(sortBy);
+      // Always use sortBy and sortOrder since we have default values
+      // This ensures sorting is always applied with the current sort state
+      const isSortingApplied = true; // Always apply sorting with current values
+
+      let response;
+      console.log(`Calling API with sortBy: ${sortByField}, sortOrder: ${sortOrder}`);
+
+      if (isSortingApplied) {
+        // Use searchReturnFilterFlights for sorting
+        response = await searchReturnFilterFlights(requestPayload, sortByField, sortOrder);
+      } else {
+        // Use regular searchReturnFlights (fallback)
+        response = await searchReturnFlights(requestPayload);
+      }
+
       sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
 
       if (response.data?.airlineStats) {
@@ -263,8 +457,33 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       setIsLoadingMoreOnward(false);
       setIsLoadingMoreReturn(false);
     }
-  }, [error, success]);
+  }, [error, success, sortBy, sortOrder]);
 
+  const handleSortChange = (newSortBy: string) => {
+    console.log(`Sort changed to: ${newSortBy}, current order: ${sortOrder}`);
+    setSortBy(newSortBy);
+    if (lastSearchPayload) {
+      setSelectedOnwardFlight(null);
+      setSelectedReturnFlight(null);
+      setSelectedRoundTrip(null);
+      setIsFilterApplied(false);
+      // fetch with new sortBy but keep current sortOrder
+      fetchFlights(lastSearchPayload, false, null, null);
+    }
+  };
+
+  const handleSortOrderChange = (newSortOrder: 'asc' | 'desc') => {
+    console.log(`Sort order changed to: ${newSortOrder}, current sortBy: ${sortBy}`);
+    setSortOrder(newSortOrder);
+    if (lastSearchPayload) {
+      setSelectedOnwardFlight(null);
+      setSelectedReturnFlight(null);
+      setSelectedRoundTrip(null);
+      setIsFilterApplied(false);
+      // fetch with current sortBy but new sortOrder
+      fetchFlights(lastSearchPayload, false, null, null);
+    }
+  };
 
   const handleFilteredFlights = (filteredFlightsData: any) => {
     console.log('Filtered flights data received:', filteredFlightsData);
@@ -330,7 +549,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setReturnHasMore(false);
     success('Filters applied successfully', 'Success');
 
-    // Scroll to top when filters are applied
     if (mainContentRef.current) {
       mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -407,7 +625,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setIsFilterApplied(false);
     setLastSearchPayload(searchQuery);
 
-    // Scroll to top when searching
     if (mainContentRef.current) {
       mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -529,11 +746,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setSelectedReturnFlight(null);
   };
 
-
   const shouldShowBookingButton =
     (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) ||
     (flightType === 'international' && selectedRoundTrip);
-
 
   const getTotalPrice = () => {
     if (flightType === 'international' && selectedRoundTrip) {
@@ -558,14 +773,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header - Search Bar - Full Width */}
-      <div className="sticky top-0 z-30 bg-white shadow-sm">
+      <div className="sticky top-0 z-30 bg-white">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold mt-22 text-gray-900"></h1>
           </div>
-          {/* Search Bar - Full Width */}
-          <div className="w-full mt-4 pb-2">
+          <div className="w-full">
             <CommonSearchBar
               onSearch={handleSearch}
               isLoading={isFetching}
@@ -603,36 +816,42 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         </div>
       </div>
 
-      {/* Breadcrumbs - Left aligned, below the search bar */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 border-b border-gray-200">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/">
-                <Home className="h-4 w-4" />
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator>
-              <ChevronRight className="h-4 w-4" />
-            </BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbPage className="flex items-center gap-1">
-                <Plane className="h-4 w-4" />
-                Return Flight
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-2 bg-white border-gray-200">
+        <div className="flex items-center justify-between">
+          <Breadcrumb>
+            <BreadcrumbList className="text-base">
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/" className="text-base">
+                  <Home className="h-5 w-5" />
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator>
+                <ChevronRight className="h-5 w-5" />
+              </BreadcrumbSeparator>
+              <BreadcrumbItem>
+                <BreadcrumbPage className="flex items-center gap-1 text-base">
+                  <Plane className="h-5 w-5" />
+                  Return Flight
+                </BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+
+          <SortOptions
+            sortBy={sortBy}
+            onSortChange={handleSortChange}
+            sortOrder={sortOrder}
+            onSortOrderChange={handleSortOrderChange}
+          />
+        </div>
       </div>
 
-      {/* Main Content - Full Width */}
       <div
         ref={mainContentRef}
         className="w-full px-4 sm:px-6 lg:px-8 py-4"
       >
         <div className="flex flex-col lg:flex-row gap-6">
 
-          {/* Sidebar - Responsive width */}
           <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
             <div className="lg:sticky lg:top-24 h-[calc(100vh-140px)] overflow-y-auto scrollbar-hide">
               <FlightFilterSidebar
@@ -646,7 +865,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             </div>
           </div>
 
-          {/* Flight Cards - Takes remaining width */}
           <div className="flex-1 min-w-0">
             {isFilterApplied && (
               <div className="mb-3 p-2 bg-blue-50 border border-blue-200 rounded-lg flex-shrink-0">
@@ -691,10 +909,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     isReturnFlightSearch={true}
                   />
                 ) : (
-                  /* Domestic flights - Same height as sidebar with independent scrolling */
                   <div className="h-[calc(100vh-140px)]">
                     <div className="flex flex-col lg:flex-row gap-4 h-full">
-                      {/* Departure Flights - Independent scroll */}
                       <div className="flex-1 min-w-0 h-full">
                         <FlightList
                           title="Departure Flights"
@@ -723,7 +939,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                         />
                       </div>
 
-                      {/* Return Flights - Independent scroll */}
                       <div className="flex-1 min-w-0 h-full">
                         <FlightList
                           title="Return Flights"
@@ -766,7 +981,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         </div>
       </div>
 
-      {/* Booking Button - Keep centered */}
       {shouldShowBookingButton && (
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -805,7 +1019,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         </div>
       )}
 
-      {/* Rest of the modals */}
       {isBooking && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-xl">

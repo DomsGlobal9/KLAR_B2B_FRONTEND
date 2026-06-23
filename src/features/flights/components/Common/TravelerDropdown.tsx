@@ -48,7 +48,7 @@ export default function TravelerDropdown({
                         <div className="font-medium text-gray-900">Adults</div>
                         <div className="text-sm text-gray-500">12+ years</div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                         <button
                             onClick={onRemoveAdult}
                             className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults > minAdults

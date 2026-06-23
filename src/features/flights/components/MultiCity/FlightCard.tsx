@@ -1,6 +1,6 @@
-import { Plane, Loader2, Clock } from 'lucide-react';
-import { FlightOption } from '../../types/types.multiCityFlight';
 import { useState } from 'react';
+import { CheckCircle, ChevronDown, Clock, Loader2 } from 'lucide-react';
+import { FlightOption } from '../../types/types.multiCityFlight';
 import MultiFlightDetailsModal from './MultiFlightDetailsModalProps';
 import MultiFareDetailsCard from './MultiFareDetailsCard';
 import { getMultiCityFareDetails } from '@/api/flightService.api';
@@ -14,7 +14,17 @@ interface FlightCardProps {
   legIndex?: number;
 }
 
-// Helper functions
+// Helper functions - MATCHING OneWay exactly
+const formatDuration = (duration: number | string) => {
+  if (!duration) return 'N/A';
+  if (typeof duration === 'number') {
+    const hours = Math.floor(duration / 60);
+    const minutes = duration % 60;
+    return `${hours}h ${minutes}m`;
+  }
+  return duration;
+};
+
 const formatTime = (time: string) => {
   if (!time) return '--:--';
   try {
@@ -25,13 +35,6 @@ const formatTime = (time: string) => {
   } catch {
     return time;
   }
-};
-
-const formatDuration = (duration: number) => {
-  if (!duration) return 'N/A';
-  const hours = Math.floor(duration / 60);
-  const minutes = duration % 60;
-  return `${hours}h ${minutes}m`;
 };
 
 const formatDateDisplay = (dateStr: string) => {
@@ -55,13 +58,17 @@ const formatDateDisplay = (dateStr: string) => {
   }
 };
 
-const getStopDisplay = (stops: number) => {
-  if (stops === 0) return 'Non-stop';
-  if (stops === 1) return '1 Stop';
-  return `${stops} Stops`;
+const getStopDisplay = (stopDetails: any) => {
+  if (!stopDetails) return 'Non-stop';
+  if (stopDetails.count === 0) return 'Non-stop';
+  if (stopDetails.count === 1) {
+    const stopCity = stopDetails.stopCities?.[0] || '';
+    return `1 Stop via ${stopCity}`;
+  }
+  return `${stopDetails.count} Stops`;
 };
 
-const getCabinClassDisplay = (cabinClass?: string) => {
+const getCabinClassDisplay = (cabinClass: string) => {
   if (!cabinClass) return 'Economy';
   const classMap: Record<string, string> = {
     'ECONOMY': 'Economy',
@@ -73,13 +80,13 @@ const getCabinClassDisplay = (cabinClass?: string) => {
 };
 
 /**
- * Sub-components
+ * Sub-components - MATCHING OneWay exactly
  */
 interface AirlineInfoProps {
   airline: string;
   airlineCode: string;
   flightNumber: string;
-  cabinClass?: string;
+  cabinClass: string;
 }
 
 const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: AirlineInfoProps) => {
@@ -132,24 +139,36 @@ const FlightPoint = ({ time, airportCode, date }: FlightPointProps) => {
 };
 
 interface DurationStopsProps {
-  duration: number;
-  stops: number;
+  duration: string | number;
+  stopDetails: any;
 }
 
-const DurationStops = ({ duration, stops }: DurationStopsProps) => {
-  const stopDisplay = getStopDisplay(stops);
-  const durationDisplay = formatDuration(duration);
+const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
+  const stopDisplay = getStopDisplay(stopDetails);
+  const durationDisplay = typeof duration === 'number' 
+    ? `${Math.floor(duration / 60)}h ${duration % 60}m` 
+    : duration;
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative w-full flex items-center justify-center px-2">
-        <div className="w-full border-t-2 border-gray-300 border-dashed"></div>
-        <div className="absolute bg-white px-2 flex items-center gap-1 text-xs text-gray-600 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5" />
-          <span>{durationDisplay}</span>
-        </div>
+    <div className="flex flex-col items-center w-full">
+      {/* Duration */}
+      <p className="text-sm text-gray-600 mb-1">
+        {formatDuration(durationDisplay)}
+      </p>
+
+      {/* Line */}
+      <div className="relative w-full flex items-center">
+        <div className="w-full border-t-2 border-dashed border-gray-300"></div>
+
+        {/* Dots */}
+        <div className="absolute left-0 w-2 h-2 bg-indigo-700 rounded-full -translate-x-1/2"></div>
+        <div className="absolute right-0 w-2 h-2 bg-indigo-700 rounded-full translate-x-1/2"></div>
       </div>
-      <p className="text-xs text-gray-500 mt-1">{stopDisplay}</p>
+
+      {/* Stops */}
+      <p className="text-red-600 text-sm font-medium mt-1">
+        {stopDisplay}
+      </p>
     </div>
   );
 };
@@ -172,17 +191,11 @@ const PriceAction = ({ price, isLoading, isSelected, onSelect }: PriceActionProp
         <button
           onClick={onSelect}
           disabled={isLoading}
-          className={`bg-blue-950 text-white px-8 py-1.5 rounded text-sm font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${isSelected ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-950 hover:bg-blue-800'
-            }`}
+          className={`bg-blue-950 text-white px-8 py-1.5 rounded text-sm font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${
+            isSelected ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-950 hover:bg-blue-800'
+          }`}
         >
-          {isLoading ? (
-            <div className="flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Loading...</span>
-            </div>
-          ) : (
-            isSelected ? 'Selected ✓' : 'Select'
-          )}
+          {isLoading ? 'Loading...' : isSelected ? 'Selected ✓' : 'Select'}
         </button>
       </div>
     </div>
@@ -190,30 +203,52 @@ const PriceAction = ({ price, isLoading, isSelected, onSelect }: PriceActionProp
 };
 
 interface FooterInfoProps {
+  baggageInfo?: string;
   onViewDetails?: () => void;
 }
 
-const FooterInfo = ({ onViewDetails }: FooterInfoProps) => {
+const FooterInfo = ({
+  baggageInfo = '15 KG / 7 KG',
+  onViewDetails
+}: FooterInfoProps) => {
   return (
-    <div className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t border-amber-200/60 flex items-center justify-between text-xs bg-gradient-to-r from-rose-50 to-amber-100">
-      <div className="flex items-center gap-4">
-        <span className="text-green-600 font-medium">REFUNDABLE</span>
-        <span className="text-gray-400">|</span>
-        <span className="text-gray-600">15 KG / 7 KG</span>
+    <div
+      className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t flex items-center justify-between text-xs"
+      style={{
+        borderTop: '1px solid rgba(203, 139, 12, 0.25)',
+        background:
+          'linear-gradient(90deg, rgba(250, 197, 93, 0.25) 11.01%, rgba(203, 139, 12, 0.25) 59.57%)',
+      }}
+    >
+      <div className="flex items-center gap-25">
+        <div className="flex items-center gap-1">
+          <CheckCircle className="w-4 h-4 text-green-600" />
+          <span className="text-green-600 font-medium font-semibold">REFUNDABLE</span>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <img
+            src="/logo/luggage.png"
+            alt="Baggage"
+            className="w-4 h-4 object-contain"
+          />
+          <span className="text-gray-600">{baggageInfo}</span>
+        </div>
       </div>
 
-      <button
+      {/* <button
         onClick={onViewDetails}
-        className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+        className="flex items-center gap-1 text-gray-900 hover:text-blue-800 hover:underline font-medium"
       >
-        Flight Details
-      </button>
+        <span>Flight Details</span>
+        <ChevronDown className="w-4 h-4" />
+      </button> */}
     </div>
   );
 };
 
 /**
- * Main Component
+ * Main Component - MATCHING OneWay exactly
  */
 export default function FlightCard({
   flight,
@@ -229,33 +264,89 @@ export default function FlightCard({
   const [showFareDetailsModal, setShowFareDetailsModal] = useState(false);
   const [selectedFareDetails, setSelectedFareDetails] = useState<any>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string>('');
-  const [isSelecting, setIsSelecting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleViewDetails = () => {
     setShowFlightDetailsModal(true);
   };
 
+  const price = getFlightPrice(flight);
+
+  // Prepare stopDetails object to match OneWay format
+  const stopDetails = {
+    count: flight.stops || 0,
+    stopCities: flight.stopCities || []
+  };
+
+  const handleSelectClick = async () => {
+    if (isSelected) {
+      onSelect();
+      return;
+    }
+
+    const segmentId = flight.segmentId;
+    if (!segmentId) {
+      console.error("No segment ID available for this flight");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      setSelectedSegmentId(segmentId);
+
+      const sessionId = sessionStorage.getItem("multiCitySessionId");
+      if (!sessionId) {
+        console.error("No session ID found in sessionStorage");
+        return;
+      }
+
+      const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
+      if (!filterSegmentId) {
+        console.error("Segment ID not found");
+        return;
+      }
+
+      const fareDetails = await getMultiCityFareDetails({
+        sessionId: String(sessionId),
+        legIndex: [legIndex ?? flight.legIndex ?? 0],
+        flightKey: filterSegmentId
+      });
+
+      console.log("Multi-city fare details:", JSON.stringify(fareDetails, null, 2));
+      setSelectedFareDetails(fareDetails);
+      setShowFareDetailsModal(true);
+      onSelect();
+    } catch (error) {
+      console.error('Failed to fetch fare details:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <>
-      <div className="bg-white border border-2 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border"
+        style={{ border: '0.4px solid #F3393F' }}>
+
+        {/* Main Flight Info */}
         <div className="p-4 pb-0">
           <div className="flex items-center justify-between gap-4">
             {/* Airline Info */}
             <div className="flex-1">
               <AirlineInfo
-                airline={flight.airline?.name || flight.airline || 'Unknown'}
-                airlineCode={flight.airline?.code || flight.airlineCode || ''}
-                flightNumber={flight.flightNumber || 'N/A'}
-                cabinClass={flight.cabinClass || 'Economy'}
+                airline={flight.airline?.name || ''}
+                airlineCode={flight.airline?.code || ''}
+                flightNumber={flight.flightNumber || ''}
+                cabinClass={flight.cabinClass || ''}
               />
             </div>
 
             {/* Departure */}
             <div className="flex-1">
               <FlightPoint
-                time={flight.departure?.time || ''}
-                airportCode={flight.departure?.airportCode || 'N/A'}
-                date={flight.departure?.date || ''}
+                time={flight.departure?.time}
+                airportCode={flight.departure?.airportCode}
+                date={flight.departure?.date}
               />
             </div>
 
@@ -263,71 +354,36 @@ export default function FlightCard({
             <div className="flex-[1.5]">
               <DurationStops
                 duration={flight.duration || 0}
-                stops={flight.stops || 0}
+                stopDetails={stopDetails}
               />
             </div>
 
             {/* Arrival */}
             <div className="flex-1">
               <FlightPoint
-                time={flight.arrival?.time || ''}
-                airportCode={flight.arrival?.airportCode || 'N/A'}
-                date={flight.arrival?.date || ''}
+                time={flight.arrival?.time}
+                airportCode={flight.arrival?.airportCode}
+                date={flight.arrival?.date}
               />
             </div>
 
             {/* Price & Action */}
             <div className="flex-1 flex justify-end">
               <PriceAction
-                price={getFlightPrice(flight)}
-                isLoading={isSelecting}
+                price={price}
+                isLoading={isLoading}
                 isSelected={isSelected}
-                onSelect={async () => {
-                  const segmentId = flight.segmentId;
-                  if (!segmentId) {
-                    console.error("No segment ID available for this flight");
-                    return;
-                  }
-
-                  try {
-                    setIsSelecting(true);
-                    setSelectedSegmentId(segmentId);
-
-                    const sessionId = sessionStorage.getItem("multiCitySessionId");
-                    if (!sessionId) {
-                      console.error("No session ID found in sessionStorage");
-                      return;
-                    }
-
-                    const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
-                    if (!filterSegmentId) {
-                      console.error("Segment ID not found");
-                      return;
-                    }
-
-                    const fareDetails = await getMultiCityFareDetails({
-                      sessionId: String(sessionId),
-                      legIndex: [legIndex ?? flight.legIndex ?? 0],
-                      flightKey: filterSegmentId
-                    });
-
-                    console.log("Multi-city fare details:", JSON.stringify(fareDetails, null, 2));
-                    setSelectedFareDetails(fareDetails);
-                    setShowFareDetailsModal(true);
-                    onSelect();
-                  } catch (error) {
-                    console.error('Failed to fetch fare details:', error);
-                  } finally {
-                    setIsSelecting(false);
-                  }
-                }}
+                onSelect={handleSelectClick}
               />
             </div>
           </div>
 
           {/* Footer with Refundable Row */}
-          <FooterInfo onViewDetails={handleViewDetails} />
+          <FooterInfo
+            onViewDetails={handleViewDetails}
+          />
         </div>
+
       </div>
 
       {showFlightDetailsModal && selectedFlightDetails && (

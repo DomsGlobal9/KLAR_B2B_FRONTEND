@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Header from './TravellerInfo/Header';
 import ProgressSteps from './TravellerInfo/ProgressSteps';
 import TimerBanner from './TravellerInfo/TimerBanner';
 import TravellerFormCard from './TravellerInfo/TravellerFormCard';
@@ -13,6 +12,7 @@ import { initLocalBooking } from '@/api/flightService.api';
 import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
 import PriceInfoCard from './TravellerInfo/PriceInfoCard';
 import { FlightSegment } from '@/services/flightSearch';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -334,8 +334,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       const formatDateFull = (dateTimeStr: string) => {
         if (!dateTimeStr) return '';
         const date = new Date(dateTimeStr);
-        return date.toLocaleDateString('en-US', {
-          weekday: 'short',
+        return date.toLocaleDateString('en-IN', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric'
@@ -860,8 +859,11 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   return (
     <div className="min-h-screen bg-gray-50">
       {isLoading && <Loader />}
-      <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
-      <ProgressSteps steps={steps} currentStep={currentStep} />
+      {/* <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} /> */}
+      <MainNavbar activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
+      <div className="mt-20">
+        <ProgressSteps steps={steps} currentStep={currentStep} />
+      </div>
       <TimerBanner timeLeft={timeLeft} formatTime={formatTime} />
 
       <div className="w-full max-w-[1800px] mx-auto px-6 py-8">
@@ -949,7 +951,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             />
 
             <ActionButtons
-              onCancel={() => navigate('/')}
+              onCancel={() => {
+                const tripType = sessionStorage.getItem('tripType') || 'oneway';
+                if (tripType === 'oneway') {
+                  navigate('/flights/oneway');
+                } else if (tripType === 'return') {
+                  navigate('/flights/return');
+                } else if (tripType === 'multicity') {
+                  navigate('/flights/multicity');
+                } else {
+                  navigate('/');
+                }
+              }}
               onContinue={handleContinue}
             />
           </div>

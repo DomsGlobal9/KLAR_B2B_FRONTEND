@@ -29,6 +29,15 @@ export interface Flight {
   stops: number;
   price: number;
   currency: string;
+  // stopDetails?: {
+  //   count: number;
+  //   stopNames?: string[];
+  //   stopCodes?: string[];
+  //   stopCities?: string[];
+  //   stopoverDurations?: string[];
+  //   details?: any[];
+  //   displayString?: string;
+  // };
 }
 
 function searchGlobalAirports(query: string): Airport[] {

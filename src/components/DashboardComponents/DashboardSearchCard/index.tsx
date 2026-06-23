@@ -42,10 +42,14 @@ export default function DashboardSearchCard({
     >
       {/* Tab bar - Centered with items-center and reduced padding */}
       <div
-        className="flex items-center justify-center overflow-x-auto no-scrollbar thin-scrollbar bg-[#FAF5F5] border border-[#D4AF37] rounded-xl py-2 px-2 gap-3 md:gap-[60px]"
+        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar bg-[#FAF5F5] border border-[#D4AF37] rounded-xl py-2 px-2 gap-3 md:gap-[60px]"
         style={{
           boxShadow: '0 4px 12px rgba(9, 7, 0, 0.2)',
-          minHeight: '60px', // Ensures consistent height
+          minHeight: '60px',
+          justifyContent: 'flex-start',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+          WebkitOverflowScrolling: 'touch',
         }}
       >
         {TABS.map((tab) => {
@@ -55,11 +59,10 @@ export default function DashboardSearchCard({
             <button
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
-              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${
-                isActive
+              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
                   ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
                   : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
-              }`}
+                }`}
             >
               <Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isActive ? 'text-white' : 'text-black'}`} />
               <span>{tab.label}</span>

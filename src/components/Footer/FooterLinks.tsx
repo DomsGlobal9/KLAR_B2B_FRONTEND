@@ -69,7 +69,6 @@ const FooterLinks = () => {
               <a href="#" className="hover:text-black">Cheap Flights</a>
               <a href="#" className="hover:text-black">Domestic Airlines</a>
               <a href="#" className="hover:text-black">International Airlines</a>
-              <a href="#" className="hover:text-black">India Railways</a>
               <a href="#" className="hover:text-black">Trip Ideas</a>
               <a href="#" className="hover:text-black">Popular Destinations</a>
               <a href="#" className="hover:text-black">Resorts in Udaipur</a>
@@ -101,8 +100,6 @@ const FooterLinks = () => {
               <a href="#" className="hover:text-black">Hotels</a>
               <a href="#" className="hover:text-black">Activities</a>
               <a href="#" className="hover:text-black">Holiday Packages</a>
-              <a href="#" className="hover:text-black">Bus Tickets</a>
-              <a href="#" className="hover:text-black">Train Tickets</a>
               <a href="#" className="hover:text-black">Travel Insurance</a>
             </div>
           </div>
