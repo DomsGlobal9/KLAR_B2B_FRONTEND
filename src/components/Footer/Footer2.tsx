@@ -54,23 +54,23 @@ const Footer: React.FC = () => {
             {/* Logos */}
             <div className="flex items-center gap-6">
               <img 
-                src="public/logo/icon-1.png" 
+                src="/public/logo/facebook_icon.png" 
+                alt="facebook" 
+                className="h-8 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+              />
+              <img 
+                src="/public/logo/instagam_icon.png" 
                 alt="Instagram" 
                 className="h-8 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
               <img 
-                src="/logo/icon-2.png" 
-                alt="Twitter" 
-                className="h-8 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
-              />
-              <img 
-                src="/logo/icon-3.png" 
+                src="/public/logo/linkedIn_icon.png" 
                 alt="LinkedIn" 
                 className="h-8 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
               <img 
-                src="/logo/icon-4.png" 
-                alt="Facebook" 
+                src="/public/logo/twitter_icon.png" 
+                alt="Twitter" 
                 className="h-8 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
             </div>
