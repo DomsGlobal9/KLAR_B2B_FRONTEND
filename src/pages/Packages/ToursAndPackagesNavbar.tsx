@@ -79,7 +79,6 @@ export default function ToursAndPackagesNavbar() {
         </div>
 
         {/* --- Navigation Menu (Desktop Only) --- */}
-        {/* Changed from md:hidden to lg:hidden to also hide on Tablet, showing hamburger instead */}
         <div className="hidden lg:flex flex-1 items-center justify-center">
           {/* The rounded pill container for the menu items */}
           <div className="relative flex items-center bg-gray-50 rounded-full px-2 py-1.5 border border-gray-200 shadow-sm overflow-hidden">
@@ -110,9 +109,9 @@ export default function ToursAndPackagesNavbar() {
         {/* --- Right Actions (Profile + Hamburger) --- */}
         <div className="flex items-center gap-3 shrink-0">
           
-          {/* Profile Button */}
+          {/* Profile Button - Changed to hidden lg:flex so it only shows on Large screens. Hides on Tablets and Mobiles to prevent duplicate menus */}
           <button 
-            className="hidden sm:flex items-center gap-2.5 px-3 py-2 border border-gray-200 rounded-full bg-white hover:bg-gray-50 transition-colors shadow-sm"
+            className="hidden lg:flex items-center gap-2.5 px-3 py-2 border border-gray-200 rounded-full bg-white hover:bg-gray-50 transition-colors shadow-sm"
             aria-label="User Profile"
           >
             <Menu className="w-5 h-5 text-gray-600" />
@@ -121,7 +120,7 @@ export default function ToursAndPackagesNavbar() {
             </div>
           </button>
 
-          {/* Mobile/Tablet Menu Toggle (Visible on md and below) */}
+          {/* Mobile/Tablet Menu Toggle (Visible on lg and below, only 1 remains) */}
           <button 
             ref={toggleRef}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
