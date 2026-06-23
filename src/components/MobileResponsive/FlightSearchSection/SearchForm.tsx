@@ -16,9 +16,14 @@ type TripType = 'round' | 'oneway' | 'multi';
 interface SearchFormProps {
   tripType: TripType;
   setTripType: (type: TripType) => void;
+  onSearch?: (data: any) => void;
 }
 
-const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
+const SearchForm: React.FC<SearchFormProps> = ({ 
+  tripType, 
+  setTripType,
+  onSearch 
+}) => {
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
   const [passengers, setPassengers] = useState({
@@ -29,7 +34,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
   const [travelClass, setTravelClass] = useState('Economy');
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
 
-  // Round trip states with airport names
+  
   const [roundFrom, setRoundFrom] = useState('');
   const [roundFromCode, setRoundFromCode] = useState('');
   const [roundFromAirportName, setRoundFromAirportName] = useState('');
@@ -37,7 +42,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
   const [roundToCode, setRoundToCode] = useState('');
   const [roundToAirportName, setRoundToAirportName] = useState('');
 
-  // One way states with airport names
+  
   const [from, setFrom] = useState('');
   const [fromCode, setFromCode] = useState('');
   const [fromAirportName, setFromAirportName] = useState('');
@@ -58,7 +63,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
     { id: 'multi', label: 'Multi City', icon: Multi },
   ];
 
-  // One way handlers with airport name
+  
   const handleFromChange = (city: string, code: string, airportName: string) => {
     setFrom(city);
     setFromCode(code);
@@ -71,7 +76,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
     setToAirportName(airportName);
   };
 
-  // Round trip handlers with airport name
+  
   const handleRoundFromChange = (city: string, code: string, airportName: string) => {
     setRoundFrom(city);
     setRoundFromCode(code);
@@ -125,6 +130,70 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
       setRoundTo(roundFrom);
       setRoundToCode(roundFromCode);
       setRoundToAirportName(roundFromAirportName);
+    }
+  };
+
+  
+  const handleSearchClick = () => {
+    
+    if (tripType === 'oneway') {
+      if (!from || !to || !departDate) {
+        alert('Please fill in all fields (From, To, and Departure Date)');
+        return;
+      }
+    } else if (tripType === 'round') {
+      if (!roundFrom || !roundTo || !departDate || !returnDate) {
+        alert('Please fill in all fields (From, To, Departure Date, and Return Date)');
+        return;
+      }
+    } else if (tripType === 'multi') {
+      const hasEmptySegment = multiCitySegments.some(
+        seg => !seg.from || !seg.to || !seg.departureDate
+      );
+      if (hasEmptySegment) {
+        alert('Please fill in all fields for each segment');
+        return;
+      }
+    }
+
+    
+    let formData: any = {
+      tripType: tripType,
+      passengers: passengers,
+      travelClass: travelClass
+    };
+
+    if (tripType === 'oneway') {
+      formData = {
+        ...formData,
+        from: from,
+        fromCode: fromCode,
+        to: to,
+        toCode: toCode,
+        departDate: departDate
+      };
+    } else if (tripType === 'round') {
+      formData = {
+        ...formData,
+        from: roundFrom,
+        fromCode: roundFromCode,
+        to: roundTo,
+        toCode: roundToCode,
+        departDate: departDate,
+        returnDate: returnDate
+      };
+    } else if (tripType === 'multi') {
+      formData = {
+        ...formData,
+        segments: multiCitySegments
+      };
+    }
+
+    
+    if (onSearch) {
+      onSearch(formData);
+    } else {
+      console.log('No search handler provided');
     }
   };
 
@@ -248,7 +317,11 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
         />
       </TravellerField>
 
-      <button className="w-full mt-5 bg-[#7F0909] text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center gap-3">
+      {/* UPDATED SEARCH BUTTON - Now with onClick handler */}
+      <button 
+        onClick={handleSearchClick}
+        className="w-full mt-5 bg-[#7F0909] text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center gap-3"
+      >
         <span>Search Flights</span>
         <img src={SearchLogo} alt="search" className="w-7 h-7 object-contain" />
       </button>

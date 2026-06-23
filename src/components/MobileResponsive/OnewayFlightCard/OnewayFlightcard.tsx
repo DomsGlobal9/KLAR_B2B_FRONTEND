@@ -1,6 +1,6 @@
-// OnewayFlightcard.tsx
 import BottomNav from '../DashboardPage/BottomNav';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface Flight {
   airline: string;
@@ -24,59 +24,89 @@ interface Traveller {
 }
 
 const OnewayFlightcard: React.FC = () => {
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchParams, setSearchParams] = useState<any>(null);
+  
   const [tripDetails, setTripDetails] = useState({
-    date: '2026-06-08',
+    date: '',
     travellers: [
-      { type: 'adult' as const, count: 2 },
+      { type: 'adult' as const, count: 1 },
       { type: 'child' as const, count: 0 },
       { type: 'infant' as const, count: 0 }
     ],
     class: 'Economy'
   });
   const [tempDetails, setTempDetails] = useState({
-    date: '2026-06-08',
+    date: '',
     travellers: [
-      { type: 'adult' as const, count: 2 },
+      { type: 'adult' as const, count: 1 },
       { type: 'child' as const, count: 0 },
       { type: 'infant' as const, count: 0 }
     ],
     class: 'Economy'
   });
 
-  // Sample flight data
-  const flights: Flight[] = [
-    {
-      airline: 'IndiGo',
-      flightNumber: '6E-6045',
-      cabin: 'Economy',
-      departure: '14:45',
-      origin: 'BOM',
-      duration: '25h 20m',
-      stops: '1 Stop',
-      arrival: '08:45',
-      destination: 'IXC',
-      baggage: '15 KG / 7 KG',
-      price: '₹ 6,299',
-      perAdult: 'PER ADULT',
-      refundable: true,
-    },
-    {
-      airline: 'IndiGo',
-      flightNumber: '6E-6045',
-      cabin: 'Economy',
-      departure: '14:45',
-      origin: 'BOM',
-      duration: '25h 20m',
-      stops: '1 Stop',
-      arrival: '08:45',
-      destination: 'IXC',
-      baggage: '15 KG / 7 KG',
-      price: '₹ 6,299',
-      perAdult: 'PER ADULT',
-      refundable: false,
-    },
-  ];
+  // Load flight data from sessionStorage on mount
+  useEffect(() => {
+    const loadFlights = () => {
+      try {
+        // Get search params
+        const paramsString = sessionStorage.getItem('flightSearchParams');
+        if (paramsString) {
+          const params = JSON.parse(paramsString);
+          setSearchParams(params);
+          
+          // Update trip details from search params
+          if (params.travelerDetails) {
+            setTripDetails({
+              date: params.departureDate || new Date().toISOString().split('T')[0],
+              travellers: [
+                { type: 'adult', count: params.travelerDetails.adults || 1 },
+                { type: 'child', count: params.travelerDetails.children || 0 },
+                { type: 'infant', count: params.travelerDetails.infants || 0 }
+              ],
+              class: params.class || 'Economy'
+            });
+          }
+        }
+
+        // Get flight results
+        const resultsString = sessionStorage.getItem('onewayFlightResults');
+        if (resultsString) {
+          const flightData = JSON.parse(resultsString);
+          console.log('Loaded flights:', flightData);
+          
+          // Transform API data to match Flight interface
+          const transformedFlights = flightData.map((flight: any) => ({
+            airline: flight.airline || flight.carrier || flight.airlineName || 'Unknown',
+            flightNumber: flight.flightNumber || flight.flightNo || flight.number || 'N/A',
+            cabin: flight.cabinClass || flight.cabin || flight.classType || 'Economy',
+            departure: flight.departureTime || flight.departure?.time || flight.departureTimeFormatted || 'N/A',
+            origin: flight.origin || flight.from?.code || flight.originCode || 'N/A',
+            duration: flight.duration || flight.flightDuration || flight.totalDuration || 'N/A',
+            stops: flight.stops !== undefined ? `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}` : '0 Stops',
+            arrival: flight.arrivalTime || flight.arrival?.time || flight.arrivalTimeFormatted || 'N/A',
+            destination: flight.destination || flight.to?.code || flight.destinationCode || 'N/A',
+            baggage: flight.baggage || flight.baggageInfo || flight.baggageAllowance || 'N/A',
+            price: flight.price ? `₹ ${flight.price.toLocaleString()}` : '₹ N/A',
+            perAdult: 'PER ADULT',
+            refundable: flight.refundable !== undefined ? flight.refundable : true
+          }));
+          
+          setFlights(transformedFlights);
+        }
+      } catch (error) {
+        console.error('Error loading flight data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadFlights();
+  }, []);
 
   const handleEditToggle = () => {
     if (!isEditing) {
@@ -92,6 +122,19 @@ const OnewayFlightcard: React.FC = () => {
 
   const handleSave = () => {
     setIsEditing(false);
+    // Update sessionStorage with new details
+    const paramsString = sessionStorage.getItem('flightSearchParams');
+    if (paramsString) {
+      const params = JSON.parse(paramsString);
+      params.travelerDetails = {
+        adults: tripDetails.travellers.find(t => t.type === 'adult')?.count || 0,
+        children: tripDetails.travellers.find(t => t.type === 'child')?.count || 0,
+        infants: tripDetails.travellers.find(t => t.type === 'infant')?.count || 0
+      };
+      params.class = tripDetails.class;
+      params.departureDate = tripDetails.date;
+      sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
+    }
   };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,9 +171,52 @@ const OnewayFlightcard: React.FC = () => {
   };
 
   const formatDate = (dateStr: string) => {
+    if (!dateStr) return 'N/A';
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
   };
+
+  const handleBack = () => {
+    navigate(-1);
+  };
+
+  const handleSelectFlight = (flight: Flight) => {
+    // Store selected flight
+    sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
+    // Navigate to flight details or booking
+    navigate('/flight-details');
+  };
+
+  if (loading) {
+    return (
+      <div className="block md:hidden min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading flights...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (flights.length === 0) {
+    return (
+      <div className="block md:hidden min-h-screen bg-gray-100 p-4 pb-24">
+        <div className="max-w-3xl mx-auto text-center pt-10">
+          <div className="bg-white rounded-xl p-8 shadow-lg">
+            <h2 className="text-xl font-bold text-gray-800 mb-2">No Flights Found</h2>
+            <p className="text-gray-600 mb-4">Try changing your search criteria</p>
+            <button 
+              onClick={() => navigate('/')}
+              className="bg-[#060E49] text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Go Back to Search
+            </button>
+          </div>
+        </div>
+        <BottomNav />
+      </div>
+    );
+  }
 
   return (
     <div className="block md:hidden lg:hidden min-h-screen bg-gray-100 p-3 sm:p-4 pb-24">
@@ -139,10 +225,10 @@ const OnewayFlightcard: React.FC = () => {
         <div className="p-4 sm:p-6 mb-3 sm:mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 sm:space-x-3">
-              {/* Back Arrow Button - Left of Route */}
+              {/* Back Arrow Button */}
               <button
                 className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors shadow-md"
-                onClick={() => console.log('Back clicked')}
+                onClick={handleBack}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -169,7 +255,7 @@ const OnewayFlightcard: React.FC = () => {
                   verticalAlign: 'middle'
                 }}
               >
-                DEL
+                {searchParams?.from || 'DEL'}
               </span>
               <span
                 className="font-bold text-xl sm:text-3xl"
@@ -191,7 +277,7 @@ const OnewayFlightcard: React.FC = () => {
                   verticalAlign: 'middle'
                 }}
               >
-                DXB
+                {searchParams?.to || 'DXB'}
               </span>
             </div>
 
@@ -283,7 +369,7 @@ const OnewayFlightcard: React.FC = () => {
           </div>
         </div>
 
-        {/* Flight Cards - Separate Cards */}
+        {/* Flight Cards */}
         <div className="space-y-3 sm:space-y-4">
           {flights.map((flight, index) => (
             <div key={index} className="bg-white rounded-xl border border-[#0A2662] shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
@@ -355,7 +441,10 @@ const OnewayFlightcard: React.FC = () => {
                       <div className="font-bold text-[#EF4444] text-lg sm:text-xl">{flight.price}</div>
                       <div className="text-[10px] sm:text-xs text-gray-400">{flight.perAdult}</div>
                     </div>
-                    <button className="bg-[#060E49] hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-colors">
+                    <button 
+                      onClick={() => handleSelectFlight(flight)}
+                      className="bg-[#060E49] hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-colors"
+                    >
                       Select
                     </button>
                   </div>

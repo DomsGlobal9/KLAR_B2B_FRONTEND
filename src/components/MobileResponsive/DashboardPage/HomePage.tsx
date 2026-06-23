@@ -1,7 +1,7 @@
 import React from 'react';
 import Navbar from '../../../components/MobileResponsive/DashboardPage/Navbar';
 import Hero from './Hero';
-
+import FlightSearchPage from '../../MobileResponsive/FlightSearchSection/FlightSearchPage';
 
 
 interface HomePageProps {
@@ -22,7 +22,6 @@ interface HomePageProps {
 const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
   const handleFlightSearch = (params: any) => {
     console.log('Search params from mobile:', params);
-    
     if (onFlightSearch) {
       onFlightSearch(params);
     }
@@ -33,9 +32,9 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
       <Navbar />
       <main>
         <Hero />
-        {/* <div className="px-4 mt-4">
+        <div className="px-4 mt-4">
           <FlightSearchPage onFlightSearch={handleFlightSearch} />
-        </div> */}
+        </div>
       </main>
     </div>
   );
