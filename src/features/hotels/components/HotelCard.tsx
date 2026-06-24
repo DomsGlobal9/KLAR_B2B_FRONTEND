@@ -375,18 +375,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
       {/* ── Right pricing column ── */}
       <div className="flex-shrink-0 flex flex-col items-end p-4 border-t md:border-t-0 md:border-l border-[#1A1F4D33] md:w-[160px]">
 
-        {/* Review rating box */}
-        {hasReviews && (
-          <div className="flex items-center gap-2 justify-end w-full">
-            <div className="text-right">
-              <div className="text-gray-900 font-extrabold text-[14px] leading-tight">{reviewLabel || getReviewLabel(reviewScore)}</div>
-              {reviews > 0 && <div className="text-gray-400 text-[11px] mt-0.5">{reviews.toLocaleString()} reviews</div>}
-            </div>
-            <div className="border border-[#1e1e6e] text-[#1e1e6e] font-bold text-[15px] w-[38px] h-[38px] flex items-center justify-center rounded-lg bg-blue-50/20 flex-shrink-0">
-              {reviewScore}
-            </div>
-          </div>
-        )}
+        {/* Review rating box - Removed per user request */}
 
         {/* Spacer */}
         <div className="flex-1" />
@@ -404,27 +393,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
               ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
             </span>
           </div>
-          {perNightBasePrice != null ? (
-            perNightTaxAmount != null && perNightTaxAmount > 0 ? (
-              <div className="flex flex-col items-end mt-1">
-                <span className="text-xs text-gray-500 font-medium tracking-tight">
-                  + ₹ {perNightTaxAmount.toLocaleString()} taxes & fees
-                </span>
-                <span className="text-[10px] text-gray-400 italic mt-0.5 leading-tight">* Per night</span>
-              </div>
-            ) : (
-              <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
-                Inclusive of all taxes
-              </span>
-            )
-          ) : (
-            <span className="text-[10px] text-gray-400 mt-1">Search again for per-night pricing</span>
-          )}
-          {nights && nights > 1 && perNightBasePrice != null && (
-            <span className="text-gray-600 text-[11px] font-bold mt-2 block">
-              Total ₹{price.toLocaleString()} for {nights} nights
-            </span>
-          )}
+
+          {/* Total stay price - Removed per user request */}
         </div>
 
         {/* Compare Deals */}

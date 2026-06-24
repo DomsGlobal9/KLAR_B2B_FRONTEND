@@ -382,6 +382,7 @@ const HotelSearchPage = () => {
     searchText: '',
     showOnlyAltDeals: false,
     providers: [],
+    userRatings: [],
   });
 
 
@@ -931,6 +932,13 @@ const HotelSearchPage = () => {
       // 8. Providers/Sources
       if (activeFilters.providers && activeFilters.providers.length > 0) {
         if (!hotel.source || !activeFilters.providers.includes(hotel.source)) return false;
+      }
+
+      // 9. User Ratings
+      if (activeFilters.userRatings && activeFilters.userRatings.length > 0) {
+        const rating = hotel.rating || hotel.starRating || 0;
+        const minRating = Math.min(...activeFilters.userRatings);
+        if (rating < minRating) return false;
       }
 
       return true;

@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react';
 import {
   FaSearch, FaMapMarkerAlt, FaStar,
   FaMoneyBillWave, FaMapPin, FaBuilding,
-  FaConciergeBell, FaUtensils, FaLayerGroup
+  FaConciergeBell, FaUtensils, FaLayerGroup, FaTimes
 } from 'react-icons/fa';
 import { MdHotel } from 'react-icons/md';
 import { useLocation } from 'react-router-dom';
@@ -18,6 +18,7 @@ export interface FilterState {
   searchText: string;
   showOnlyAltDeals: boolean;
   providers: string[];
+  userRatings?: number[];
 }
 
 interface HotelFiltersProps {
@@ -160,6 +161,7 @@ const HotelFilters = ({
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [selectedMealPlans, setSelectedMealPlans] = useState<string[]>([]);
   const [selectedProviders, setSelectedProviders] = useState<string[]>([]);
+  const [selectedUserRatings, setSelectedUserRatings] = useState<number[]>([]);
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [amenitySearch, setAmenitySearch] = useState('');
 
@@ -174,7 +176,8 @@ const HotelFilters = ({
     categories: [] as string[],
     amenities: [] as string[],
     mealPlans: [] as string[],
-    providers: [] as string[]
+    providers: [] as string[],
+    userRatings: [] as number[]
   });
 
   const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -313,13 +316,17 @@ const HotelFilters = ({
     // Providers sync
     setSelectedProviders(activeFilters.providers || []);
 
+    // User ratings sync
+    setSelectedUserRatings(activeFilters.userRatings || []);
+
     filterStateRef.current = {
       prices,
       stars: activeFilters.starRatings || [],
       categories: activeFilters.propertyTypes || [],
       amenities: activeFilters.amenities || [],
       mealPlans: activeFilters.mealTypes || [],
-      providers: activeFilters.providers || []
+      providers: activeFilters.providers || [],
+      userRatings: activeFilters.userRatings || []
     };
   }, [activeFilters]);
 
@@ -333,6 +340,7 @@ const HotelFilters = ({
     const amenitiesList = filterStateRef.current.amenities;
     const mealPlans = filterStateRef.current.mealPlans;
     const providers = filterStateRef.current.providers;
+    const userRatings = filterStateRef.current.userRatings;
 
     // 1. Calculate price range
     let minPriceVal = 0;
@@ -370,6 +378,7 @@ const HotelFilters = ({
       propertyTypes,
       amenities,
       providers,
+      userRatings,
     });
 
     // We cast to any because onFilterChange might not be typed to accept an updater,
@@ -421,6 +430,13 @@ const HotelFilters = ({
     applyChanges();
   };
 
+  const handleUserRatingToggle = (rating: number) => {
+    const next = toggle(filterStateRef.current.userRatings, rating);
+    filterStateRef.current.userRatings = next;
+    setSelectedUserRatings(next);
+    applyChanges();
+  };
+
   const handleClearAll = () => {
     setSelectedPrices([]);
     setSelectedStars([]);
@@ -428,8 +444,9 @@ const HotelFilters = ({
     setSelectedAmenities([]);
     setSelectedMealPlans([]);
     setSelectedProviders([]);
+    setSelectedUserRatings([]);
     filterStateRef.current = {
-      prices: [], stars: [], categories: [], amenities: [], mealPlans: [], providers: []
+      prices: [], stars: [], categories: [], amenities: [], mealPlans: [], providers: [], userRatings: []
     };
     onClearLocations?.();
 
@@ -442,9 +459,57 @@ const HotelFilters = ({
       searchText: '',
       showOnlyAltDeals: false,
       providers: [],
+      userRatings: [],
     };
     onFilterChange?.(cleared);
   };
+
+  // Compute applied filters for chips
+  const appliedChips = useMemo(() => {
+    const chips: { label: string; id: string | number; type: string }[] = [];
+    selectedLocations.forEach(loc => chips.push({ label: loc, id: loc, type: 'location' }));
+    selectedPrices.forEach(p => {
+      let label = '';
+      if (p === 'under_1000') label = 'Under ₹1,000';
+      if (p === '1000_2500') label = '₹1,000 - ₹2,500';
+      if (p === '2500_5000') label = '₹2,500 - ₹5,000';
+      if (p === 'above_5000') label = 'Above ₹5,000';
+      if (label) chips.push({ label, id: p, type: 'price' });
+    });
+    selectedStars.forEach(s => chips.push({ label: `${s} Star`, id: s, type: 'star' }));
+    selectedCategories.forEach(c => chips.push({ label: c, id: c, type: 'category' }));
+    selectedAmenities.forEach(a => chips.push({ label: a, id: a, type: 'amenity' }));
+    selectedMealPlans.forEach(m => chips.push({ label: m, id: m, type: 'meal' }));
+    selectedProviders.forEach(p => chips.push({ label: p === 'TJ' ? 'TripJack' : 'RateGain', id: p, type: 'provider' }));
+    selectedUserRatings.forEach(r => chips.push({ label: `${r}+ Rating`, id: r, type: 'userRating' }));
+    return chips;
+  }, [selectedLocations, selectedPrices, selectedStars, selectedCategories, selectedAmenities, selectedMealPlans, selectedProviders, selectedUserRatings]);
+
+  const removeChip = (chip: { label: string; id: string | number; type: string }) => {
+    if (chip.type === 'location') onLocationToggle?.(String(chip.id));
+    if (chip.type === 'price') handlePriceToggle(String(chip.id));
+    if (chip.type === 'star') handleStarToggle(Number(chip.id));
+    if (chip.type === 'category') handleCategoryToggle(String(chip.id));
+    if (chip.type === 'amenity') handleAmenityToggle(String(chip.id));
+    if (chip.type === 'meal') handleMealPlanToggle(String(chip.id));
+    if (chip.type === 'provider') handleProviderToggle(String(chip.id));
+    if (chip.type === 'userRating') handleUserRatingToggle(Number(chip.id));
+  };
+
+  const suggestedFilters = [
+    { label: '5 Star', type: 'star', id: 5 },
+    { label: '4 Star', type: 'star', id: 4 },
+    { label: 'Breakfast Included', type: 'meal', id: 'Breakfast Included' },
+    { label: 'Free Wi-Fi', type: 'amenity', id: 'Free Wi-Fi' },
+    { label: 'Unmarried Couples Allowed', type: 'amenity', id: 'Unmarried Couples Allowed' },
+  ];
+
+  const validSuggested = suggestedFilters.filter(s => {
+    if (s.type === 'star') return starRatingCounts[s.id as number] > 0;
+    if (s.type === 'meal') return mealTypeCounts[s.id as string] > 0;
+    if (s.type === 'amenity') return allAmenitiesWithCounts.some(a => a.name.toLowerCase() === (s.id as string).toLowerCase() && a.count > 0);
+    return false;
+  });
 
   if (isLoading) return <SkeletonHotelFilters />;
 
@@ -479,6 +544,66 @@ const HotelFilters = ({
             <span className="text-gray-500 text-[13px] font-medium">Map preview unavailable</span>
           </div>
         )
+      )}
+
+      {/* ── Applied Filters ── */}
+      {appliedChips.length > 0 && (
+        <div className="w-full pb-4 flex flex-col gap-3">
+          <div className="flex justify-between items-center">
+            <h4 className="font-bold text-[15px] text-gray-900" style={{ fontFamily: 'Inter, sans-serif' }}>Applied Filters</h4>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {appliedChips.map(chip => (
+              <div key={`${chip.type}-${chip.id}`} className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-1 rounded-full text-[12px] font-medium">
+                {chip.label}
+                <button onClick={() => removeChip(chip)} className="text-blue-500 hover:text-blue-700 focus:outline-none">
+                  <FaTimes size={10} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Suggested For You ── */}
+      {validSuggested.length > 0 && (
+        <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+          <h4 className="font-bold text-[15px] text-gray-900 mb-1" style={{ fontFamily: 'Inter, sans-serif' }}>Suggested For You</h4>
+          <div className="flex flex-col gap-3">
+            {validSuggested.map(opt => {
+              let checked = false;
+              let onChange = () => {};
+              let count = 0;
+              
+              if (opt.type === 'star') {
+                checked = selectedStars.includes(opt.id as number);
+                onChange = () => handleStarToggle(opt.id as number);
+                count = starRatingCounts[opt.id as number] || 0;
+              } else if (opt.type === 'meal') {
+                checked = selectedMealPlans.includes(opt.id as string);
+                onChange = () => handleMealPlanToggle(opt.id as string);
+                count = mealTypeCounts[opt.id as string] || 0;
+              } else if (opt.type === 'amenity') {
+                checked = selectedAmenities.includes(opt.id as string);
+                onChange = () => handleAmenityToggle(opt.id as string);
+                const am = allAmenitiesWithCounts.find(a => a.name.toLowerCase() === (opt.id as string).toLowerCase());
+                count = am ? am.count : 0;
+              }
+              
+              return (
+                <label key={`${opt.type}-${opt.id}`} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <span className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}>
+                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </span>
+                  <input type="checkbox" checked={checked} onChange={onChange} className="sr-only" />
+                  <span className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}>
+                    {opt.label} <span className="text-gray-400 font-normal ml-1">({count})</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {/* ── 1. Price Range ── */}
@@ -672,6 +797,28 @@ const HotelFilters = ({
             {showAllMealPlans ? '- Show Less' : `+ ${displayMealPlans.length - 5} More`}
           </button>
         )}
+      </div>
+
+      {/* ── User Rating ── */}
+      <div className="w-full py-4 border-t border-b border-gray-200 flex flex-col gap-3 mb-10">
+        <h4 className="font-bold text-[15px] text-gray-900 mb-1" style={{ fontFamily: 'Inter, sans-serif' }}>User Rating</h4>
+        {[
+          { id: 4.5, label: 'Excellent: 4.5+' },
+          { id: 4.0, label: 'Very Good: 4+' },
+          { id: 3.5, label: 'Good: 3.5+' },
+          { id: 3.0, label: 'Average: 3+' },
+        ].map(opt => {
+          const checked = selectedUserRatings.includes(opt.id);
+          return (
+            <label key={opt.id} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}>
+                {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+              </span>
+              <input type="checkbox" checked={checked} onChange={() => handleUserRatingToggle(opt.id)} className="sr-only" />
+              <span className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}>{opt.label}</span>
+            </label>
+          );
+        })}
       </div>
 
       {/* Map Modal Overlay */}
