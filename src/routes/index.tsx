@@ -8,7 +8,7 @@ import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
 import KlarTravellerDossier from '@/components/Insurance/KlarTravellerDossier';
 import InsurancePaymentVault from '@/components/Insurance/InsurancePaymentVault';
 import InsuranceBookingConfirmationDossier from '@/components/Insurance/InsuranceBookingConfirmationDossier';
-import ToursMobileBookingScreen from '@/pages/Packages/ToursMobileBookingScreen';
+import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -131,7 +131,7 @@ export const AppRouter = () => {
                 <Route path="/packages/search" element={<PackagesPage />} />
                 <Route path="/tours/search" element={<ToursPage />} />
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
-                <Route path="/tours/booking_screen" element={<ToursMobileBookingScreen />}/>
+                <Route path="/package/booking" element={<PackageBookingScreen />} />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
