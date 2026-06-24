@@ -10,6 +10,7 @@ import OneWayForm from './SearchForm/OneWayForm';
 import RoundTripForm from './SearchForm/RoundTripForm';
 import { DateField, TravellerOptions, TravellerField } from './SearchForm/IndividualComp';
 import MultiCityForm, { CitySegment } from './SearchForm/MultiCityForm';
+import { useSearchValidation } from './SearchForm/hooks/useSearchValidation';
 
 type TripType = 'round' | 'oneway' | 'multi';
 
@@ -55,6 +56,18 @@ const SearchForm: React.FC<SearchFormProps> = ({
     { id: 2, from: '', fromCode: '', to: '', toCode: '', departureDate: '' }
   ]);
 
+  // ===== VALIDATION HOOK =====
+  const {
+    errors,
+    touched,
+    validateCities,
+    validateDates,
+    markTouched,
+    getFieldError,
+    getDateError,
+    getMinDate,
+  } = useSearchValidation();
+
   const totalPassengers = passengers.adults + passengers.children + passengers.infants;
 
   const tabs = [
@@ -63,28 +76,55 @@ const SearchForm: React.FC<SearchFormProps> = ({
     { id: 'multi', label: 'Multi City', icon: Multi },
   ];
 
+  // ===== HANDLERS WITH VALIDATION =====
+
   const handleFromChange = (city: string, code: string, airportName: string) => {
     setFrom(city);
     setFromCode(code);
     setFromAirportName(airportName);
+    validateCities(city, to, 'oneway');
+    markTouched('from');
   };
 
   const handleToChange = (city: string, code: string, airportName: string) => {
     setTo(city);
     setToCode(code);
     setToAirportName(airportName);
+    validateCities(from, city, 'oneway');
+    markTouched('to');
   };
 
   const handleRoundFromChange = (city: string, code: string, airportName: string) => {
     setRoundFrom(city);
     setRoundFromCode(code);
     setRoundFromAirportName(airportName);
+    validateCities(city, roundTo, 'round');
+    markTouched('roundFrom');
   };
 
   const handleRoundToChange = (city: string, code: string, airportName: string) => {
     setRoundTo(city);
     setRoundToCode(code);
     setRoundToAirportName(airportName);
+    validateCities(roundFrom, city, 'round');
+    markTouched('roundTo');
+  };
+
+  // ===== DATE HANDLERS WITH VALIDATION =====
+  const handleDepartDateChange = (date: string) => {
+    setDepartDate(date);
+    if (tripType === 'oneway') {
+      validateDates(date, null, 'oneway');
+    } else if (tripType === 'round') {
+      validateDates(date, returnDate, 'round');
+    }
+    markTouched('departDate');
+  };
+
+  const handleReturnDateChange = (date: string) => {
+    setReturnDate(date);
+    validateDates(departDate, date, 'round');
+    markTouched('returnDate');
   };
 
   const addCitySegment = () => {
@@ -107,10 +147,45 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
+  // ===== FIXED: updateCitySegment with past date blocking =====
   const updateCitySegment = (id: number, field: string, value: string) => {
+    // ===== BLOCK PAST DATES =====
+    if (field === 'departureDate' && value) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const selectedDate = new Date(value);
+      selectedDate.setHours(0, 0, 0, 0);
+      
+      // If selected date is before today, don't update
+      if (selectedDate < today) {
+        return;
+      }
+    }
+    // ===== END OF BLOCK =====
+
     setMultiCitySegments(multiCitySegments.map(segment =>
       segment.id === id ? { ...segment, [field]: value } : segment
     ));
+
+    // City validation for from/to
+    if (field === 'from' || field === 'to') {
+      const segment = multiCitySegments.find(s => s.id === id);
+      if (segment) {
+        const from = field === 'from' ? value : segment.from;
+        const to = field === 'to' ? value : segment.to;
+        validateCities(from, to, 'multi', id);
+        markTouched(`segment_${id}_${field}`);
+      }
+    }
+
+    // Date validation
+    if (field === 'departureDate') {
+      const updatedSegments = multiCitySegments.map(segment =>
+        segment.id === id ? { ...segment, [field]: value } : segment
+      );
+      validateDates('', null, 'multi', updatedSegments);
+      markTouched(`segment_${id}_date`);
+    }
   };
 
   const handleSwap = () => {
@@ -131,29 +206,100 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
+  // ===== SEARCH WITH VALIDATION =====
   const handleSearchClick = () => {
     if (isLoading) return;
 
+    // ===== VALIDATION CHECKS =====
+
+    // ONE WAY VALIDATION
     if (tripType === 'oneway') {
+      if (from && to && from.toLowerCase() === to.toLowerCase()) {
+        alert('Origin and destination cannot be same');
+        return;
+      }
       if (!from || !to || !departDate) {
         alert('Please fill in all fields (From, To, and Departure Date)');
         return;
       }
-    } else if (tripType === 'round') {
-      if (!roundFrom || !roundTo || !departDate || !returnDate) {
-        alert('Please fill in all fields (From, To, Departure Date, and Return Date)');
-        return;
-      }
-    } else if (tripType === 'multi') {
-      const hasEmptySegment = multiCitySegments.some(
-        seg => !seg.from || !seg.to || !seg.departureDate
-      );
-      if (hasEmptySegment) {
-        alert('Please fill in all fields for each segment');
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const depDate = new Date(departDate);
+      depDate.setHours(0, 0, 0, 0);
+      if (depDate < today) {
+        alert('Departure date cannot be in the past');
         return;
       }
     }
 
+    // ROUND TRIP VALIDATION
+    else if (tripType === 'round') {
+      if (roundFrom && roundTo && roundFrom.toLowerCase() === roundTo.toLowerCase()) {
+        alert('Origin and destination cannot be same');
+        return;
+      }
+      if (!roundFrom || !roundTo || !departDate || !returnDate) {
+        alert('Please fill in all fields (From, To, Departure Date, and Return Date)');
+        return;
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const depDate = new Date(departDate);
+      depDate.setHours(0, 0, 0, 0);
+      const retDate = new Date(returnDate);
+      retDate.setHours(0, 0, 0, 0);
+
+      if (depDate < today) {
+        alert('Departure date cannot be in the past');
+        return;
+      }
+      if (retDate < today) {
+        alert('Return date cannot be in the past');
+        return;
+      }
+      if (retDate < depDate) {
+        alert('Return date cannot be before departure date');
+        return;
+      }
+    }
+
+    // MULTI CITY VALIDATION
+    else if (tripType === 'multi') {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      for (let i = 0; i < multiCitySegments.length; i++) {
+        const seg = multiCitySegments[i];
+
+        if (seg.from && seg.to && seg.from.toLowerCase() === seg.to.toLowerCase()) {
+          alert(`Segment ${i + 1}: Origin and destination cannot be same`);
+          return;
+        }
+        if (!seg.from || !seg.to || !seg.departureDate) {
+          alert(`Segment ${i + 1}: Please fill in all fields`);
+          return;
+        }
+        const segDate = new Date(seg.departureDate);
+        segDate.setHours(0, 0, 0, 0);
+        if (segDate < today) {
+          alert(`Segment ${i + 1}: Date cannot be in the past`);
+          return;
+        }
+        if (i > 0) {
+          const prevSeg = multiCitySegments[i - 1];
+          if (prevSeg.departureDate) {
+            const prevDate = new Date(prevSeg.departureDate);
+            prevDate.setHours(0, 0, 0, 0);
+            if (segDate < prevDate) {
+              alert(`Segment ${i + 1}: Date must be same or after Segment ${i} (${prevSeg.departureDate})`);
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    // ===== REST OF YOUR EXISTING CODE =====
     let formData: any = {
       tripType: tripType,
       passengers: passengers,
@@ -209,6 +355,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
             onToChange={handleToChange}
             onToCodeChange={setToCode}
             onSwap={handleSwap}
+            errors={{ from: getFieldError('from'), to: getFieldError('to') }}
+            touched={{ from: touched.from, to: touched.to }}
           />
         );
       case 'round':
@@ -225,6 +373,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
             onToChange={handleRoundToChange}
             onToCodeChange={setRoundToCode}
             onSwap={handleSwap}
+            errors={{ from: getFieldError('roundFrom'), to: getFieldError('roundTo') }}
+            touched={{ from: touched.roundFrom, to: touched.roundTo }}
           />
         );
       case 'multi':
@@ -234,6 +384,19 @@ const SearchForm: React.FC<SearchFormProps> = ({
             onUpdateSegment={updateCitySegment}
             onAddSegment={addCitySegment}
             onRemoveSegment={removeCitySegment}
+            errors={errors.multiCity || {}}
+            touched={touched}
+            dateErrors={Object.keys(errors)
+              .filter(key => key.startsWith('segment_') && key.endsWith('_date'))
+              .reduce((acc, key) => {
+                const id = parseInt(key.split('_')[1]);
+                acc[id] = errors[key] as string;
+                return acc;
+              }, {} as { [key: number]: string })}
+            minDates={multiCitySegments.reduce((acc, seg, index) => {
+              acc[seg.id] = getMinDate(multiCitySegments, index);
+              return acc;
+            }, {} as { [key: number]: string })}
           />
         );
       default:
@@ -241,28 +404,50 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
-  const renderBottomSection = () => {
-    if (tripType === 'multi') {
-      return null;
-    }
+ const renderBottomSection = () => {
+  // Multi City - no date fields here (dates are inside segments)
+  if (tripType === 'multi') {
+    return null;
+  }
 
+  // One Way - Show only Departure Date (full width)
+  if (tripType === 'oneway') {
     return (
-      <div className="grid grid-cols-2 gap-3 mt-4">
+      <div className="grid grid-cols-1 gap-3 mt-4">
         <DateField
           label="Departure Date"
           value={departDate}
-          onChange={setDepartDate}
-        />
-        <DateField
-          label="Return Date"
-          value={returnDate}
-          min={departDate}
-          onChange={setReturnDate}
-          disabled={tripType === 'oneway'}
+          min={new Date().toISOString().split('T')[0]}
+          onChange={handleDepartDateChange}
+          error={getDateError()}
+          touched={touched.departDate}
         />
       </div>
     );
-  };
+  }
+
+  // Round Trip - Show both Departure and Return Date (keep as is)
+  return (
+    <div className="grid grid-cols-2 gap-3 mt-4">
+      <DateField
+        label="Departure Date"
+        value={departDate}
+        min={new Date().toISOString().split('T')[0]}
+        onChange={handleDepartDateChange}
+        error={getDateError()}
+        touched={touched.departDate}
+      />
+      <DateField
+        label="Return Date"
+        value={returnDate}
+        min={departDate || new Date().toISOString().split('T')[0]}
+        onChange={handleReturnDateChange}
+        error={getDateError()}
+        touched={touched.returnDate}
+      />
+    </div>
+  );
+};
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-5 mb-6 border border-gray-100">
@@ -271,7 +456,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
           <button
             key={tab.id}
             onClick={() => setTripType(tab.id as TripType)}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tripType === tab.id
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-0.5 ${tripType === tab.id
               ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
               : 'text-gray-400 hover:bg-gray-100'
               }`}

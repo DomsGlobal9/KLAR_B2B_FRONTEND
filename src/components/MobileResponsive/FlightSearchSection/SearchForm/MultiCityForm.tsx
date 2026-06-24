@@ -16,6 +16,11 @@ interface MultiCityFormProps {
     onUpdateSegment: (id: number, field: string, value: string) => void;
     onAddSegment: () => void;
     onRemoveSegment: (id: number) => void;
+    // ===== ADDED VALIDATION PROPS =====
+    errors?: { [key: number]: { from?: string; to?: string } };
+    touched?: { [key: string]: boolean };
+    dateErrors?: { [key: number]: string };
+    minDates?: { [key: number]: string };
 }
 
 const MultiCityForm: React.FC<MultiCityFormProps> = ({
@@ -23,6 +28,10 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
     onUpdateSegment,
     onAddSegment,
     onRemoveSegment,
+    errors = {},
+    touched = {},
+    dateErrors = {},
+    minDates = {},
 }) => {
     return (
         <div className="w-full space-y-4">
@@ -43,6 +52,9 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                     airportName="Indira Gandhi Int..."
                                     onLocationChange={(value) => onUpdateSegment(segment.id, 'from', value)}
                                     onCodeChange={(value) => onUpdateSegment(segment.id, 'fromCode', value)}
+                                    // ===== ADDED =====
+                                    error={errors[segment.id]?.from}
+                                    touched={touched[`segment_${segment.id}_from`]}
                                 />
                             </div>
 
@@ -61,6 +73,9 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                     airportName="Dubai International..."
                                     onLocationChange={(value) => onUpdateSegment(segment.id, 'to', value)}
                                     onCodeChange={(value) => onUpdateSegment(segment.id, 'toCode', value)}
+                                    // ===== ADDED =====
+                                    error={errors[segment.id]?.to}
+                                    touched={touched[`segment_${segment.id}_to`]}
                                 />
                             </div>
                         </div>
@@ -70,6 +85,10 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                 label="Departure Date"
                                 value={segment.departureDate}
                                 onChange={(value) => onUpdateSegment(segment.id, 'departureDate', value)}
+                                // ===== ADDED =====
+                                min={minDates[segment.id]}
+                                error={dateErrors[segment.id]}
+                                touched={touched[`segment_${segment.id}_date`]}
                             />
                         </div>
                     </div>
