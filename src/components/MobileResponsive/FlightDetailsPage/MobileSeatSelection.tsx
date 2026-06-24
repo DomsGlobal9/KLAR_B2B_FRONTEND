@@ -1,115 +1,88 @@
-// components/MobileSeatSelection.tsx
 import React, { useState } from 'react';
 
-interface SeatSelectionProps {
-  price?: string;
-  onSelect?: (seat: string) => void;
-}
-
 interface Seat {
-  id: string;
-  row: number;
-  column: string;
-  status: 'available' | 'selected' | 'occupied';
+  seatNo: string;
+  seatPosition: { row: number; column: number };
+  isBooked: boolean;
+  isLegroom: boolean;
+  isAisle: boolean;
+  isExitRow?: boolean;
+  AirlineCode: string;
+  amount: number;
+  isEmdResynced: boolean;
+  iswca: boolean;
 }
 
-const MobileSeatSelection: React.FC<SeatSelectionProps> = ({ 
-  price = '₹200', 
-  onSelect 
+interface SeatSelectionProps {
+  seats?: Seat[];
+  onSelect?: (seat: Seat) => void;
+}
+
+const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
+  seats = [],
+  onSelect
 }) => {
-  const [selectedSeat, setSelectedSeat] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'Economy' | 'Business' | 'First Class'>('Economy');
+  const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
 
-  const columns = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const rows = [10, 11, 12, 13];
-
-  // Generate seats with some occupied for demo
-  const generateSeats = (): Seat[] => {
-    const seats: Seat[] = [];
-    rows.forEach(row => {
-      columns.forEach(col => {
-        let status: 'available' | 'selected' | 'occupied' = 'available';
-        // Mark some seats as occupied for demo
-        if ((row === 10 && (col === 'A' || col === 'F')) || 
-            (row === 12 && (col === 'C' || col === 'D')) ||
-            (row === 13 && col === 'B')) {
-          status = 'occupied';
-        }
-        seats.push({
-          id: `${row}${col}`,
-          row,
-          column: col,
-          status
-        });
-      });
-    });
-    return seats;
+  const getSeatColor = (seat: Seat) => {
+    if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
+    if (selectedSeat?.seatNo === seat.seatNo) return 'bg-blue-500 border-blue-500 text-white';
+    if (seat.isLegroom || seat.isExitRow) return 'bg-green-100 border-green-400 hover:border-green-600';
+    if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
+    return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
   };
 
-  const [seats, setSeats] = useState<Seat[]>(generateSeats());
+  const getSeatLabel = (seat: Seat) => {
+    if (seat.isBooked) return 'Booked';
+    if (selectedSeat?.seatNo === seat.seatNo) return 'Selected';
+    if (seat.isLegroom || seat.isExitRow) return 'Extra Legroom';
+    if (seat.isAisle) return 'Aisle';
+    return 'Available';
+  };
+
+  const getStatusDotColor = (seat: Seat) => {
+    if (seat.isBooked) return 'bg-gray-400';
+    if (selectedSeat?.seatNo === seat.seatNo) return 'bg-blue-500';
+    if (seat.isLegroom || seat.isExitRow) return 'bg-green-500';
+    if (seat.isAisle) return 'bg-yellow-500';
+    return 'bg-green-500';
+  };
 
   const handleSeatClick = (seat: Seat) => {
-    if (seat.status === 'occupied') return;
-    
-    // If seat is already selected, deselect it
-    if (seat.status === 'selected') {
-      setSeats(prev => prev.map(s => 
-        s.id === seat.id ? { ...s, status: 'available' } : s
-      ));
+    if (seat.isBooked) return;
+
+    if (selectedSeat?.seatNo === seat.seatNo) {
       setSelectedSeat(null);
       return;
     }
 
-    // Deselect previously selected seat
-    setSeats(prev => prev.map(s => 
-      s.status === 'selected' ? { ...s, status: 'available' } : s
-    ));
-    
-    // Select new seat
-    setSeats(prev => prev.map(s => 
-      s.id === seat.id ? { ...s, status: 'selected' } : s
-    ));
-    setSelectedSeat(seat.id);
+    setSelectedSeat(seat);
+    onSelect?.(seat);
   };
 
-  const getSeatColor = (status: string) => {
-    switch (status) {
-      case 'available':
-        return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
-      case 'selected':
-        return 'bg-blue-500 border-blue-500 text-white';
-      case 'occupied':
-        return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
-      default:
-        return 'bg-white border-[#DAC1BF]';
-    }
+  const getSeatPrice = (seat: Seat) => {
+    if (seat.amount === 0) return 'Free';
+    return `₹${seat.amount}`;
   };
 
-  const getSeatLabel = (status: string) => {
-    switch (status) {
-      case 'available':
-        return 'Available';
-      case 'selected':
-        return 'Selected';
-      case 'occupied':
-        return 'Occupied';
-      default:
-        return '';
-    }
-  };
+  if (seats.length === 0) {
+    return (
+      <div>
+        <h3 className="text-lg font-bold text-gray-800 mb-2">Seat Selection</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Pick your favorite window or aisle seat for maximum comfort.
+        </p>
+        <p className="text-sm text-gray-500 text-center py-4">No seats available</p>
+      </div>
+    );
+  }
 
-  const getStatusDotColor = (status: string) => {
-    switch (status) {
-      case 'available':
-        return 'bg-green-500';
-      case 'selected':
-        return 'bg-blue-500';
-      case 'occupied':
-        return 'bg-gray-400';
-      default:
-        return 'bg-gray-300';
-    }
-  };
+  const maxRow = Math.max(...seats.map(s => s.seatPosition.row));
+  const minRow = Math.min(...seats.map(s => s.seatPosition.row));
+  const maxCol = Math.max(...seats.map(s => s.seatPosition.column));
+  const minCol = Math.min(...seats.map(s => s.seatPosition.column));
+
+  const columnLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
 
   return (
     <div>
@@ -118,84 +91,85 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         Pick your favorite window or aisle seat for maximum comfort.
       </p>
 
-      {/* Cabin Class Tabs */}
-      <div className="flex gap-2 mb-4 border-b border-gray-200">
-        {(['Economy', 'Business', 'First Class'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === tab
-                ? 'border-[#001B85] text-[#001B85]'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {/* Seat Grid */}
       <div className="mb-4 overflow-x-auto">
         <div className="min-w-[300px]">
-          {/* Column Headers */}
           <div className="grid grid-cols-6 gap-2 mb-2">
-            {columns.map(col => (
+            {columnLabels.slice(minCol - 1, maxCol).map(col => (
               <div key={col} className="text-center text-sm font-semibold text-gray-500">
                 {col}
               </div>
             ))}
           </div>
 
-          {/* Seat Rows */}
-          {rows.map(row => (
-            <div key={row} className="grid grid-cols-6 gap-2 mb-2">
-              {columns.map(col => {
-                const seat = seats.find(s => s.row === row && s.column === col);
-                if (!seat) return null;
-                return (
+          {Array.from({ length: maxRow - minRow + 1 }, (_, i) => minRow + i).map(row => {
+            const rowSeats = seats.filter(s => s.seatPosition.row === row);
+            const sortedSeats = rowSeats.sort((a, b) => a.seatPosition.column - b.seatPosition.column);
+
+            return (
+              <div key={row} className="grid grid-cols-6 gap-2 mb-2">
+                {sortedSeats.map(seat => (
                   <button
-                    key={seat.id}
+                    key={seat.seatNo}
                     onClick={() => handleSeatClick(seat)}
-                    disabled={seat.status === 'occupied'}
+                    disabled={seat.isBooked}
                     className={`
-                      w-full aspect-square rounded-lg border-2 text-sm font-medium transition-all duration-200
-                      ${getSeatColor(seat.status)}
-                      ${seat.status === 'available' && 'hover:scale-105 hover:shadow-md'}
-                      ${seat.status === 'selected' && 'scale-105 shadow-md'}
+                      w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
+                      ${getSeatColor(seat)}
+                      ${!seat.isBooked && 'hover:scale-105 hover:shadow-md'}
+                      ${selectedSeat?.seatNo === seat.seatNo && 'scale-105 shadow-md'}
                     `}
                   >
-                    {seat.status === 'selected' ? '✓' : row}
+                    <span>{seat.seatNo}</span>
+                    {seat.amount > 0 && !seat.isBooked && (
+                      <span className="text-[8px] font-normal">₹{seat.amount}</span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          ))}
+                ))}
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Legend */}
       <div className="flex items-center gap-6 mb-4 flex-wrap">
-        {(['available', 'selected', 'occupied'] as const).map((status) => (
-          <div key={status} className="flex items-center gap-2">
-            <div className={`w-4 h-4 rounded ${getStatusDotColor(status)}`}></div>
-            <span className="text-sm text-gray-600 capitalize">{status}</span>
-          </div>
-        ))}
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 rounded bg-green-500"></div>
+          <span className="text-sm text-gray-600">Available</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 rounded bg-blue-500"></div>
+          <span className="text-sm text-gray-600">Selected</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 rounded bg-gray-400"></div>
+          <span className="text-sm text-gray-600">Booked</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 rounded bg-green-100 border border-green-400"></div>
+          <span className="text-sm text-gray-600">Extra Legroom</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 rounded bg-yellow-50 border border-yellow-300"></div>
+          <span className="text-sm text-gray-600">Aisle</span>
+        </div>
       </div>
 
-      {/* Selected Seat Display */}
       {selectedSeat && (
         <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg mb-4">
           <div>
             <span className="text-sm text-gray-600">Selected Seat:</span>
-            <span className="text-lg font-bold text-[#001B85] ml-2">{selectedSeat}</span>
+            <span className="text-lg font-bold text-[#001B85] ml-2">{selectedSeat.seatNo}</span>
+            <span className="text-sm text-gray-500 ml-2">
+              {getSeatPrice(selectedSeat)}
+            </span>
+            <span className="text-xs text-gray-400 ml-2">
+              {selectedSeat.isLegroom && '• Extra Legroom'}
+              {selectedSeat.isExitRow && '• Exit Row'}
+              {selectedSeat.isAisle && '• Aisle'}
+            </span>
           </div>
           <button
             onClick={() => {
-              setSeats(prev => prev.map(s => 
-                s.status === 'selected' ? { ...s, status: 'available' } : s
-              ));
               setSelectedSeat(null);
             }}
             className="text-sm text-red-500 hover:text-red-700 font-medium"
@@ -205,13 +179,14 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         </div>
       )}
 
-      {/* Price and Select Button */}
       <div className="flex items-center justify-between pt-3 border-t border-gray-100">
         <div>
           <span className="text-sm text-gray-500">Seat Price</span>
-          <div className="text-2xl font-bold text-[#EF4444]">{price}</div>
+          <div className="text-2xl font-bold text-[#EF4444]">
+            {selectedSeat ? getSeatPrice(selectedSeat) : 'Select a seat'}
+          </div>
         </div>
-        <button 
+        <button
           onClick={() => {
             if (selectedSeat) {
               onSelect?.(selectedSeat);
@@ -220,13 +195,13 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
           disabled={!selectedSeat}
           className={`
             px-6 py-2.5 rounded-lg text-sm font-medium transition-colors
-            ${selectedSeat 
-              ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer' 
+            ${selectedSeat
+              ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
               : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }
           `}
         >
-          {selectedSeat ? `Select Seat ${selectedSeat}` : 'Select Seat'}
+          {selectedSeat ? `Select Seat ${selectedSeat.seatNo}` : 'Select Seat'}
         </button>
       </div>
     </div>
