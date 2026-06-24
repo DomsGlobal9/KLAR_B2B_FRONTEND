@@ -440,7 +440,7 @@
 import { useState } from 'react';
 import ToursAndPackagesNavbar from './ToursAndPackagesNavbar';
 import ToursSearchPageHeader from './ToursSearchPageHeader';
-import { Waves, Heart, Mountain, Leaf } from 'lucide-react';
+import { Waves, Heart, Mountain, Leaf, Hotel, Calendar, Star, Check, Circle } from 'lucide-react';
 
 interface TimelineStep {
   dayNum: string;
@@ -454,6 +454,14 @@ interface ActivityCard {
   title: string;
   bgImage: string;
   icon: string;
+}
+
+interface ReviewItem {
+  id: number;
+  name: string;
+  rating: number;
+  text: string;
+  avatarUrl?: string;
 }
 
 const PackageDetailPage = () => {
@@ -518,6 +526,54 @@ const PackageDetailPage = () => {
       bgImage: '/public/images/tours_journey_plan_img_4.jpg',
       icon: '🌅',
     },
+  ];
+
+  const reviews: ReviewItem[] = [
+    {
+      id: 1,
+      name: 'Sarah Johnson',
+      rating: 5,
+      text: 'Absolutely amazing experience! The tour was well-organized, and our guide was incredibly knowledgeable. The sunrise at Mount Batur was breathtaking. Highly recommend!',
+    },
+    {
+      id: 2,
+      name: 'Michael Chen',
+      rating: 5,
+      text: 'Best trip of my life! Every day was filled with amazing activities. The snorkeling was fantastic, and the temples were stunning. Great value for money.',
+    },
+    {
+      id: 3,
+      name: 'Emma Williams',
+      rating: 4,
+      text: 'Great tour overall. The accommodations were comfortable and the food was delicious. Would have loved one more beach day, but still had an incredible time!',
+    },
+  ];
+
+  const whatsIncluded = [
+    'Professional English-speaking guide',
+    '4 nights accommodation',
+    'Daily breakfast and 3 lunches',
+    'All entrance fees',
+    'Air-conditioned transportation',
+    'Snorkeling equipment',
+  ];
+
+  const notIncluded = [
+    'International flights',
+    'Personal expenses',
+    'Dinners (except as specified)',
+    'Alcoholic beverages',
+    'Tips and gratuities',
+    'Optional activities',
+  ];
+
+  const packageInclusions = [
+    'Airport transfers',
+    '3 nights accommodation',
+    'Daily breakfast',
+    'City tour',
+    'All taxes included',
+    'Travel insurance',
   ];
 
   return (
@@ -749,6 +805,188 @@ const PackageDetailPage = () => {
           </div>
         </div>
       </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-sans">
+        {/* Main Bordered Card Container */}
+        <div className="w-full bg-white border border-gray-200 rounded-[12px] p-4 md:p-6 shadow-sm">
+          {/* Header Icon + Title */}
+          <div className="flex items-center gap-2 border-l-[3px] border-[#111111] pl-3 mb-4">
+            <Hotel className="w-6 h-6 text-[#111111]" strokeWidth={2.5} />
+            <h2 className="text-[#111111] font-extrabold text-[22px] md:text-[24px] tracking-tight">
+              Hotel
+            </h2>
+          </div>
+
+          {/* Location Banner strip */}
+          <div className="w-full bg-[#FFF4E5] rounded-[6px] px-4 py-2.5 mb-6">
+            <p className="text-[#111111] font-semibold text-[14px] sm:text-[15px]">
+              Port Blair, Andaman & Nicobar Islands, India
+            </p>
+          </div>
+
+          {/* Info Body Layout Block */}
+          <div className="flex flex-col sm:flex-row items-start gap-5 md:gap-6">
+            {/* Hotel Image Container Box */}
+            <div className="w-full sm:w-[220px] md:w-[240px] aspect-[4/3] sm:aspect-square md:aspect-[4/3] rounded-[8px] overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
+              <img
+                src="/public/images/tours_hotel_img.jpg"
+                alt="The Pearl Port Blair"
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            {/* Details Content Context Column */}
+            <div className="flex flex-col flex-grow pt-1 w-full">
+              {/* Title & Star Ratings Row */}
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <h3 className="text-[#111111] font-bold text-[18px] md:text-[20px] tracking-tight leading-snug">
+                  The Pearl Port Blair, Managed by HHI Hotels
+                </h3>
+                <div className="flex items-center gap-0.5 text-[#FFB200]">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-current" />
+                  ))}
+                </div>
+              </div>
+
+              {/* Date Range Block */}
+              <div className="flex items-center gap-2 text-gray-400 font-semibold text-[13px] md:text-[14px] mb-5">
+                <Calendar className="w-4 h-4" />
+                <span>22 Dec-2025 - 25 Dec-2025</span>
+              </div>
+
+              {/* Gray Metadata Specifications Card */}
+              <div className="bg-[#F8F9FA] rounded-[8px] p-4 flex flex-col gap-2.5 border border-gray-50/50 w-full sm:max-w-md">
+                <div className="flex text-[14px]">
+                  <span className="text-[#4b5c72] font-medium w-28 shrink-0">Room Type:</span>
+                  <span className="text-[#111111] font-semibold">Standard</span>
+                </div>
+                <div className="flex text-[14px]">
+                  <span className="text-[#4b5c72] font-medium w-28 shrink-0">Meal Plan:</span>
+                  <span className="text-[#111111] font-semibold">Breakfast Included</span>
+                </div>
+                <div className="flex text-[14px]">
+                  <span className="text-[#4b5c72] font-medium w-28 shrink-0">Room Included:</span>
+                  <span className="text-[#111111] font-semibold"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-white font-sans">
+        {/* Section Title */}
+        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-8">Reviews</h2>
+
+        {/* Reviews List Wrapper */}
+        <div className="flex flex-col w-full">
+          {reviews.map((review, index) => (
+            <div
+              key={review.id}
+              className={`w-full py-6 flex flex-col items-start ${
+                index !== reviews.length - 1 ? 'border-b border-gray-100' : ''
+              }`}
+            >
+              {/* User Profile Header Meta Block */}
+              <div className="flex items-center gap-3.5 mb-3">
+                {/* Avatar Placeholder Circle */}
+                <div className="w-11 h-11 rounded-full bg-[#a3a3a3] shrink-0 overflow-hidden">
+                  {review.avatarUrl && (
+                    <img
+                      src={review.avatarUrl}
+                      alt={review.name}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </div>
+
+                {/* Name & Star Ratings Column */}
+                <div className="flex flex-col">
+                  <h4 className="text-[#111111] font-bold text-[16px] tracking-tight leading-snug">
+                    {review.name}
+                  </h4>
+
+                  {/* Dynamic Star Ratings Matrix Layout */}
+                  <div className="flex items-center gap-0.5 mt-0.5 text-[#FFB200]">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-4 h-4 ${i < review.rating ? 'fill-current' : 'text-gray-200'}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Review Commentary Body Content */}
+              <div className="w-full pl-0 sm:pl-[58px]">
+                <p className="text-[#4b5c72] font-normal text-[15px] sm:text-[16px] leading-[1.65] tracking-wide">
+                  {review.text}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-white font-sans text-[#111111] selection:bg-emerald-50">
+      
+      {/* 1. What's Included Block */}
+      <div className="mb-12">
+        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
+          What's Included
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+          {whatsIncluded.map((item, index) => (
+            <div key={index} className="flex items-start gap-3">
+              <Check className="w-[18px] h-[18px] text-[#10b981] shrink-0 mt-0.5" strokeWidth={2.5} />
+              <span className="text-[#4b5c72] text-[15px] sm:text-[16px] font-medium leading-normal">
+                {item}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. Not Included Block */}
+      <div className="mb-12">
+        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
+          Not Included
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+          {notIncluded.map((item, index) => (
+            <div key={index} className="flex items-start gap-3">
+              <Circle className="w-[16px] h-[16px] text-[#ff4d4d] shrink-0 mt-1" strokeWidth={3} />
+              <span className="text-[#4b5c72] text-[15px] sm:text-[16px] font-medium leading-normal">
+                {item}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Package Inclusions Block */}
+      <div>
+        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
+          Package Inclusions
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+          {packageInclusions.map((item, index) => (
+            <div key={index} className="flex items-start gap-3.5">
+              {/* Circular green icon accent matching image row 3 */}
+              <div className="w-[22px] h-[22px] rounded-full bg-[#e6f9f0] flex items-center justify-center shrink-0 mt-0.5">
+                <Check className="w-3.5 h-3.5 text-[#10b981]" strokeWidth={3} />
+              </div>
+              <span className="text-[#4b5c72] text-[15px] sm:text-[16px] font-medium leading-normal pt-0.5">
+                {item}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
     </div>
   );
 };
