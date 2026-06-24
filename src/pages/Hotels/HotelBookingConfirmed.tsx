@@ -9,7 +9,7 @@ import {
   FaCalendarAlt,
   FaInfoCircle,
 } from 'react-icons/fa';
-import Header from '../../components/Header';
+import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
@@ -213,7 +213,7 @@ const HotelBookingConfirmed = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
-        <Header />
+        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-[#2c3e91] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
@@ -227,7 +227,7 @@ const HotelBookingConfirmed = () => {
   if (error || (!location.state && !bookingData?.bookingDetails)) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
-        <Header />
+        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center p-4">
           <div className="text-center max-w-sm w-full bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -301,7 +301,7 @@ const HotelBookingConfirmed = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
+      <MainNavbar activeService="hotels" />
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className={`rounded-lg p-6 mb-6 text-center border ${
           (bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'bg-gradient-to-r from-green-50 to-green-100 border-green-200' :

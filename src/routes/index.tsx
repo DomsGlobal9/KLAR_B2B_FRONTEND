@@ -136,12 +136,14 @@ export const AppRouter = () => {
                 <Route path={ROUTES.CAB_REVIEW} element={<CabReviewPage />} />
               </Route>
 
-              {/* Public Pages */}
-              <Route element={<HotelLayout />}>
-                <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
-                <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
-                <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
-                <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+              {/* Hotel Pages — require authentication */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<HotelLayout />}>
+                  <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
+                  <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+                  <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+                  <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+                </Route>
               </Route>
               <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
               <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />

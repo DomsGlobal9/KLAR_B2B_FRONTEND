@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AsyncSelect from 'react-select/async';
-// @ts-ignore
-const AsyncSelectComponent = AsyncSelect.default || AsyncSelect;
 import { MapPin, Loader2 } from 'lucide-react';
 import { searchCabLocations, getCabLatLong } from '@/api/cabs.api';
 
@@ -26,12 +24,13 @@ export default function CabLocationAutocomplete({
   const [valueState, setValueState] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   
-  // Sync internal state with external value string
+  // Bug 1.37 fix: guard on non-empty value to prevent re-sync loop on empty string reset
   useEffect(() => {
+    if (value && (!valueState || valueState.label !== value)) {
+      setValueState({ label: value, value: null });
+    }
     if (!value) {
       setValueState(null);
-    } else if (typeof value === 'string' && (!valueState || valueState.label !== value)) {
-      setValueState({ label: value, value: null });
     }
   }, [value]);
 
@@ -72,7 +71,7 @@ export default function CabLocationAutocomplete({
       } finally {
         setIsLoading(false);
       }
-    }, 400);
+    }, 500);
   };
 
   // Cleanup on unmount
@@ -136,7 +135,7 @@ export default function CabLocationAutocomplete({
           <MapPin className="w-4 h-4 text-gray-400" />
         )}
       </div>
-      <AsyncSelectComponent
+      <AsyncSelect
         loadOptions={loadOptions}
         value={valueState}
         onChange={handleSelect}
@@ -211,7 +210,6 @@ export default function CabLocationAutocomplete({
           dropdownIndicator: () => ({ display: 'none' }),
           indicatorSeparator: () => ({ display: 'none' }),
         }}
-      />
-    </div>
+      />    </div>
   );
 }

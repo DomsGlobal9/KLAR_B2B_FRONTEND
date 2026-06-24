@@ -1,3 +1,5 @@
+import { logger } from '@/utils/logger';
+import DOMPurify from 'dompurify';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -280,7 +282,7 @@ const HotelReviewBooking = () => {
       const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
       const result = fromRoom || fromRoomsComments || fromHotel || '';
       if (result) {
-        console.log('[DEBUG] Syncing rateComments:', result);
+        logger.info('[DEBUG] Syncing rateComments:', result);
         setDynamicRateComments(result);
       }
     }
@@ -288,20 +290,20 @@ const HotelReviewBooking = () => {
 
   // Main Effect
   useEffect(() => {
-    console.log('--- ENTERING BOOKING REVIEW FLOW ---');
-    console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom, onHoldAllowed });
-    console.log('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
-    console.log('Hotel Description:', hotelData?.description?.substring(0, 50) || 'No description');
+    logger.info('--- ENTERING BOOKING REVIEW FLOW ---');
+    logger.info('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom, onHoldAllowed });
+    logger.info('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
+    logger.info('Hotel Description:', hotelData?.description?.substring(0, 50) || 'No description');
 
     if (!hotelData || roomsToBook.length === 0) {
       if (!isHydrating) {
-        console.warn('Missing critical booking data, redirecting back...');
+        logger.warn('Missing critical booking data, redirecting back...');
         navigate('/hotels/search');
       }
       return;
     }
 
-    console.log('[DEBUG] Timings received:', {
+    logger.info('[DEBUG] Timings received:', {
       hotelCheckIn: hotelData.checkInTime,
       hotelCheckOut: hotelData.checkOutTime,
       roomCheckIn: selectedRoom?.checkInTime,
@@ -442,7 +444,7 @@ const HotelReviewBooking = () => {
           setSelectedRoom(finalRoom);
         }
       } catch (err) {
-        console.error('Failed to hydrate review page:', err);
+        logger.error('Failed to hydrate review page:', err);
       } finally {
         setIsHydrating(false);
       }
@@ -645,7 +647,8 @@ const HotelReviewBooking = () => {
         setWalletBalance(response.balance);
       }
     } catch (error) {
-      console.error('Failed to fetch wallet info:', error);
+      logger.error('Failed to fetch wallet info:', error);
+      setBookingError('Failed to fetch wallet information. Please check your connection.');
     }
   };
 
@@ -655,7 +658,8 @@ const HotelReviewBooking = () => {
       const requests = await getSpecialRequests();
       setSpecialRequests(requests);
     } catch (error: any) {
-      console.error('Failed to fetch special requests:', error.message);
+      logger.error('Failed to fetch special requests:', error.message);
+      setBookingError('Failed to fetch special requests. Please try again.');
     } finally {
       setIsLoadingRequests(false);
     }
@@ -682,7 +686,7 @@ const HotelReviewBooking = () => {
       const sessionId = `klar-session-${Date.now()}`;
       const timestamp = new Date().toISOString();
 
-      console.log('Rooms to book:', roomsToBook);
+      logger.info('Rooms to book:', roomsToBook);
 
       // Credit Card is not needed in B2B flow (wallet used)
 
@@ -768,23 +772,23 @@ const HotelReviewBooking = () => {
         };
 
       if (hotelData?.id?.startsWith('TJ:')) {
-        console.log('--- TRIPJACK DEBUG ---');
-        console.log('roomsToBook[0] metadata:', {
+        logger.info('--- TRIPJACK DEBUG ---');
+        logger.info('roomsToBook[0] metadata:', {
           reviewHash: roomsToBook[0]?.reviewHash,
           correlationId: roomsToBook[0]?.correlationId,
           hid: roomsToBook[0]?.hid,
           rateKey: roomsToBook[0]?.rateKey,
         });
-        console.log('--- END TRIPJACK DEBUG ---');
+        logger.info('--- END TRIPJACK DEBUG ---');
       }
 
-      console.log('--- START BOOKING FLOW ---');
-      console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
+      logger.info('--- START BOOKING FLOW ---');
+      logger.info('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
 
       let precheckResponse: any = precheckResponseData;
 
       if (!precheckResponse) {
-        console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
+        logger.info('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
         if (hotelData?.id?.startsWith('TJ:')) {
           // --- TRIPJACK V3 FLOW ---
           const tjPrecheckPayload = {
@@ -797,23 +801,23 @@ const HotelReviewBooking = () => {
 
           try {
             precheckResponse = await precheckTJ(tjPrecheckPayload);
-            console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
+            logger.info('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
 
             const originalOptionId = tjPrecheckPayload.optionId;
             if (precheckResponse?.body?.option?.optionId) {
               precheckResponse.body.option.optionId = originalOptionId;
             }
           } catch (err: any) {
-            console.error('Phase 1 (TJ): Precheck Request FAILED', err);
+            logger.error('Phase 1 (TJ): Precheck Request FAILED', err);
             throw err;
           }
         } else {
           // --- RATEGAIN FLOW ---
-          console.log('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
+          logger.info('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
           precheckResponse = await precheckBooking(bookingPayload);
         }
       } else {
-        console.log('Phase 1: Using pre-fetched Precheck Response');
+        logger.info('Phase 1: Using pre-fetched Precheck Response');
       }
 
       // --- DYNAMIC COMPLIANCE CHECK (TJ ONLY) ---
@@ -833,7 +837,7 @@ const HotelReviewBooking = () => {
         const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
         const isPanMissing = needsPanLocal && !panNumber && !isGstPanUsed;
         if (isPanMissing || (needsPassportLocal && !passportNumber)) {
-          console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
+          logger.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
           setIsBooking(false);
           setShowTravelerForm(true);
           setBookingError(`This property requires ${needsPanLocal ? 'PAN' : ''}${needsPanLocal && needsPassportLocal ? ' and ' : ''}${needsPassportLocal ? 'Passport' : ''} details to continue.`);
@@ -846,7 +850,7 @@ const HotelReviewBooking = () => {
         }
       }
 
-      console.log('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));
+      logger.info('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));
 
       if (
         precheckResponse.status === 'success' ||
@@ -854,7 +858,7 @@ const HotelReviewBooking = () => {
         precheckResponse.statusCode === 200
       ) {
         setBookingStep('Securing price and processing wallet payment...');
-        console.log('Phase 2: Commit (Backend will handle Payment and Markups)');
+        logger.info('Phase 2: Commit (Backend will handle Payment and Markups)');
 
         const preCheckData = hotelData?.id?.startsWith('TJ:')
           ? precheckResponse.body
@@ -887,7 +891,7 @@ const HotelReviewBooking = () => {
           selectedRoom?.rateComments || '';
 
         if (freshComments) {
-          console.log('Capture fresh Tariff Notes from Precheck:', freshComments);
+          logger.info('Capture fresh Tariff Notes from Precheck:', freshComments);
           setDynamicRateComments(freshComments);
         }
 
@@ -991,7 +995,7 @@ const HotelReviewBooking = () => {
           ipm: needsPassportLocal
         };
 
-        console.log('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
+        logger.info('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
 
         const selectedOptionPrice =
           roomsToBook[0]?.pricing?.totalPrice ||
@@ -1015,7 +1019,7 @@ const HotelReviewBooking = () => {
 
         if (isSuccessful) {
           setBookingStep('Booking confirmed! Redirecting...');
-          console.log('--- BOOKING FLOW COMPLETE ---');
+          logger.info('--- BOOKING FLOW COMPLETE ---');
 
           const commitData = commitResponse.body;
           // Capture fresh rate comments from the final reservation commit
@@ -1027,7 +1031,7 @@ const HotelReviewBooking = () => {
             commitData?.booking?.rateComments;
 
           if (commitComments) {
-            console.log('Capture fresh Tariff Notes from Commit:', commitComments);
+            logger.info('Capture fresh Tariff Notes from Commit:', commitComments);
             setDynamicRateComments(commitComments);
           }
 
@@ -1042,7 +1046,7 @@ const HotelReviewBooking = () => {
           const roomLevelComments = roomsToBook.find((r: any) => r?.rateComments || r?.RateComments);
           const finalComments = commitComments || freshComments || dynamicRateComments ||
             roomLevelComments?.rateComments || roomLevelComments?.RateComments || '';
-          console.log('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
+          logger.info('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
 
           const bId = commitData?.ReservationId || commitData?.bookingId || commitData?.ConfirmationNumber;
           navigate(`/hotels/booking-confirmed?bookingId=${bId}`, {
@@ -1080,11 +1084,11 @@ const HotelReviewBooking = () => {
             replace: true
           });
         } else {
-          console.error('Commit failed:', commitResponse);
+          logger.error('Commit failed:', commitResponse);
 
           // AUTO-REFUND ON FAILED COMMIT
           // if (paymentProcessed) {
-          //   console.log('--- TRIGGERING AUTO-REFUND DUE TO COMMIT FAILURE ---');
+          //   logger.info('--- TRIGGERING AUTO-REFUND DUE TO COMMIT FAILURE ---');
           //   try {
           //     await refundWalletBalance({
           //       amount: totalToPay,
@@ -1094,7 +1098,7 @@ const HotelReviewBooking = () => {
           //     });
           //     setBookingError((commitResponse.message || 'Booking failed') + ' | Your wallet balance has been restored.');
           //   } catch (refundErr) {
-          //     console.error('CRITICAL: Refund failed after booking failure:', refundErr);
+          //     logger.error('CRITICAL: Refund failed after booking failure:', refundErr);
           //     setBookingError((commitResponse.message || 'Booking failed') + ' | Please contact support for wallet refund.');
           //   }
           // } else {
@@ -1102,14 +1106,14 @@ const HotelReviewBooking = () => {
           // }
         }
       } else {
-        console.error('Precheck failed:', precheckResponse);
+        logger.error('Precheck failed:', precheckResponse);
         setBookingError(
           precheckResponse.message ||
           'RateGain could not verify this room availability. Please try another room.',
         );
       }
     } catch (err: any) {
-      console.error('CRITICAL BOOKING ERROR:', err);
+      logger.error('CRITICAL BOOKING ERROR:', err);
 
       // Extract error message from various possible formats
       let errorMessage = err.response?.data?.description ||
@@ -1125,7 +1129,7 @@ const HotelReviewBooking = () => {
 
       // AUTO-REFUND ON CRITICAL ERROR
       // if (typeof paymentProcessed !== 'undefined' && paymentProcessed) {
-      //   console.log('--- TRIGGERING AUTO-REFUND DUE TO EXCEPTION ---');
+      //   logger.info('--- TRIGGERING AUTO-REFUND DUE TO EXCEPTION ---');
       //   try {
       //     await refundWalletBalance({
       //       amount: totalToPay,
@@ -1135,7 +1139,7 @@ const HotelReviewBooking = () => {
       //     });
       //     errorMessage += ' | Your wallet balance has been restored.';
       //   } catch (refundErr) {
-      //     console.error('CRITICAL: Refund failed after exception:', refundErr);
+      //     logger.error('CRITICAL: Refund failed after exception:', refundErr);
       //     errorMessage += ' | Please contact support for wallet refund.';
       //   }
       // }
@@ -2066,7 +2070,7 @@ const HotelReviewBooking = () => {
                         <div className="flex items-center gap-2 mb-2 text-orange-800 font-bold uppercase text-[10px] tracking-wider">
                           <FaInfoCircle size={12} /> Check-In Instructions
                         </div>
-                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: hotelData.checkInInstructions }} />
+                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hotelData.checkInInstructions) }} />
                       </div>
                     )}
                     {hotelData?.specialInstructions && (
@@ -2074,7 +2078,7 @@ const HotelReviewBooking = () => {
                         <div className="flex items-center gap-2 mb-2 text-yellow-800 font-bold uppercase text-[10px] tracking-wider">
                           <FaInfoCircle size={12} /> Special Instructions
                         </div>
-                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: hotelData.specialInstructions }} />
+                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hotelData.specialInstructions) }} />
                       </div>
                     )}
                     {hotelData?.fees && hotelData.fees.length > 0 && (

@@ -184,7 +184,7 @@ export default function HotelAutocomplete({
     setIsOpen(true);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     if (inputValue.length < 2) { setSuggestions([]); return; }
-    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 250);
+    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 500);
   };
 
   const handleSelect = (suggestion: HotelSuggestion) => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDebounce } from '@/hooks';
 import HotelFilters, { getPropertyTypeLabel } from '@/features/hotels/components/HotelFilters';
 import type { FilterState } from '@/features/hotels/components/HotelFilters';
 import HotelList from '@/features/hotels/components/HotelList';
@@ -364,6 +365,7 @@ const HotelSearchPage = () => {
 
   // Inline search bar
   const [searchText, setSearchText] = useState('');
+  const debouncedSearchText = useDebounce(searchText, 500);
 
   // Top locations filter (dynamic from API)
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
@@ -391,11 +393,27 @@ const HotelSearchPage = () => {
   const lastSearchKeyRef = useRef<string>('');
   const isMountedRef = useRef<boolean>(false);
 
+  const resetFilters = useCallback(() => {
+    setActiveFilters({
+      starRatings: [],
+      priceRange: [0, 0],
+      mealTypes: [],
+      propertyTypes: [],
+      amenities: [],
+      searchText: '',
+      showOnlyAltDeals: false,
+      providers: [],
+    });
+    setSelectedLocations([]);
+    setSearchText('');
+  }, []);
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
       cancelActiveSearch(); // clear any in-flight search when leaving the page
+      document.title = 'Klar B2B'; // Bug 1.43 fix: reset title on unmount
     };
   }, []);
 
@@ -497,6 +515,9 @@ const HotelSearchPage = () => {
       setAllHotels([]);
       setCurrentBatchHotels([]);
       setTotalHotels(0);
+      resetFilters();
+      // Bug 1.43 fix: update page title to reflect search context
+      document.title = `Hotels in ${params.location} | Klar`;
       const apiParams = {
         destination: params.hotelId || params.location,
         hotelId: params.hotelId,
@@ -561,6 +582,7 @@ const HotelSearchPage = () => {
       setAllHotels([]);
       setCurrentBatchHotels([]);
       setTotalHotels(0);
+      resetFilters();
       setUrlSearchParams({
         city: searchParams.location || '',
         destCode: searchParams.destinationCode || '',
@@ -640,22 +662,6 @@ const HotelSearchPage = () => {
       }
 
       setTotalHotels(response.total || response.hotels.length);
-
-      // Reset filters on new search only if page 1
-      if (page === 1) {
-        setActiveFilters({
-          starRatings: [],
-          priceRange: [0, 0],
-          mealTypes: [],
-          propertyTypes: [],
-          amenities: [],
-          searchText: '',
-          showOnlyAltDeals: false,
-          providers: [],
-        });
-        setSelectedLocations([]);
-        setSearchText('');
-      }
     } catch (error) {
       console.error('Search failed', error);
       if (page === 1) {
@@ -755,6 +761,10 @@ const HotelSearchPage = () => {
     );
   }, []);
 
+  const handleClearLocations = useCallback(() => {
+    setSelectedLocations([]);
+  }, []);
+
   // SearchResultsMap component moved to top level
 
   // ── Client-side filtering ────────────────────────────────────────────────────
@@ -775,8 +785,8 @@ const HotelSearchPage = () => {
 
     const filtered = hotelsWithMarkup.filter((hotel) => {
       // 0. Inline search text
-      if (searchText.trim()) {
-        const q = searchText.toLowerCase();
+      if (debouncedSearchText.trim()) {
+        const q = debouncedSearchText.toLowerCase();
         const name = (hotel.name || '').toLowerCase();
         const city = (hotel.city || '').toLowerCase();
         const address = (hotel.address || '').toLowerCase();
@@ -866,7 +876,7 @@ const HotelSearchPage = () => {
       }
       return 0;
     });
-  }, [hotelsWithMarkup, activeFilters, sortBy, searchText, selectedLocations]);
+  }, [hotelsWithMarkup, activeFilters, sortBy, debouncedSearchText, selectedLocations]);
 
 
   return (
@@ -1068,7 +1078,7 @@ const HotelSearchPage = () => {
                 topLocations={topLocations}
                 selectedLocations={selectedLocations}
                 onLocationToggle={handleLocationToggle}
-                onClearLocations={() => setSelectedLocations([])}
+                onClearLocations={handleClearLocations}
               />
 
               <button
@@ -1127,7 +1137,7 @@ const HotelSearchPage = () => {
                     topLocations={topLocations}
                     selectedLocations={selectedLocations}
                     onLocationToggle={handleLocationToggle}
-                    onClearLocations={() => setSelectedLocations([])}
+                    onClearLocations={handleClearLocations}
                   />
                 </div>
                 <div className="bg-white p-4 border-t sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">

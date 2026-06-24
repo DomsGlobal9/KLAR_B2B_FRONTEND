@@ -85,19 +85,19 @@ const HotelCard: React.FC<HotelCardProps> = ({
   const effectiveTaxesIncluded = taxesIncluded ?? (effectiveTaxAmount === 0);
 
   const perNightBasePrice = React.useMemo(() => {
-    const n = nights || 1;
-    return Math.round(effectiveBasePrice / n);
+    if (!nights) return null; // Bug 1.4 fix: no nights = no per-night price
+    return Math.round(effectiveBasePrice / nights);
   }, [effectiveBasePrice, nights]);
 
   // total per night (base + tax) for showing "total incl. taxes" line
   const perNightTotal = React.useMemo(() => {
-    const n = nights || 1;
-    return Math.round(price / n);
+    if (!nights) return null;
+    return Math.round(price / nights);
   }, [price, nights]);
 
   const perNightTaxAmount = React.useMemo(() => {
-    const n = nights || 1;
-    return Math.round(effectiveTaxAmount / n);
+    if (!nights) return null;
+    return Math.round(effectiveTaxAmount / nights);
   }, [effectiveTaxAmount, nights]);
 
   // Legacy — kept for backward compat with altDeal calculation
@@ -144,8 +144,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
   // ... (keeping other handlers like saveToRecent)
   const saveToRecent = (hotelData: any, searchParams: any) => {
+    let recentHotels: any[] = [];
     try {
-      const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+      recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+    } catch (e) {
+      console.error('Error parsing recentHotels:', e);
+      localStorage.removeItem('recentHotels');
+    }
+    
+    try {
       const newEntry = {
         id: hotelData.id,
         name: hotelData.name,
@@ -302,11 +309,17 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </h3>
           {/* Mobile Only: Price next to label */}
           <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
-            <span className="text-[17px] font-black text-gray-900 leading-none">₹ {perNightBasePrice.toLocaleString()}</span>
-            {perNightTaxAmount > 0 ? (
-              <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">+₹{perNightTaxAmount} tax</span>
+            <span className="text-[17px] font-black text-gray-900 leading-none">
+              ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
+            </span>
+            {perNightBasePrice != null ? (
+              perNightTaxAmount != null && perNightTaxAmount > 0 ? (
+                <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">+₹{perNightTaxAmount} tax/night</span>
+              ) : (
+                <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">Incl. taxes</span>
+              )
             ) : (
-              <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">Incl. taxes</span>
+              <span className="text-[8px] text-gray-400 whitespace-nowrap">Total price</span>
             )}
           </div>
         </div>
@@ -348,20 +361,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
         <div className="flex-1" />
 
         {/* Facilities Bottom Bar */}
-        <div className="mt-3 flex items-center border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] px-1 min-w-0">
-            <span className="shrink-0">📋</span>
-            <span className="truncate">Flexible Booking</span>
+        {tagsToDisplay.length >= 1 && (
+          <div className="mt-3 flex items-center border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
+            {tagsToDisplay.slice(0, 3).map((tag, idx, arr) => (
+              <div key={idx} className={`flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 ${idx < arr.length - 1 ? 'border-r-[0.61px] border-[#E5E7EB]' : ''} px-1 min-w-0`}>
+                <span className="truncate">{tag}</span>
+              </div>
+            ))}
           </div>
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] px-1 min-w-0">
-            <span className="shrink-0">📶</span>
-            <span className="truncate">Free Wi-Fi</span>
-          </div>
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 px-1 min-w-0">
-            <span className="shrink-0">💳</span>
-            <span className="truncate">Secure Payments</span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* ── Right pricing column ── */}
@@ -385,28 +393,34 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
         {/* Pricing Block */}
         <div className="hidden md:flex flex-col items-end text-right w-full">
-          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
+          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">
+            {nights && nights > 0 ? 'Avg price per night' : 'Total stay price'}
+          </span>
           <div className="flex items-baseline gap-1 justify-end flex-wrap">
-            {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
+            {perNightOriginalPrice && perNightBasePrice && perNightOriginalPrice > perNightBasePrice && (
               <span className="text-gray-400 text-[12px] line-through font-medium">₹{perNightOriginalPrice.toLocaleString()}</span>
             )}
-            <span className="text-[23.8px] font-black text-gray-900 leading-none">₹ {perNightBasePrice.toLocaleString()}</span>
-          </div>
-          {perNightTaxAmount > 0 ? (
-            <div className="flex flex-col items-end mt-1">
-              <span className="text-xs text-gray-500 font-medium tracking-tight">
-                + ₹ {perNightTaxAmount.toLocaleString()} taxes & fees
-              </span>
-              <span className="text-[10px] text-gray-400 italic mt-0.5 leading-tight">
-                * Per night
-              </span>
-            </div>
-          ) : (
-            <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
-              Inclusive of all taxes
+            <span className="text-[23.8px] font-black text-gray-900 leading-none">
+              ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
             </span>
+          </div>
+          {perNightBasePrice != null ? (
+            perNightTaxAmount != null && perNightTaxAmount > 0 ? (
+              <div className="flex flex-col items-end mt-1">
+                <span className="text-xs text-gray-500 font-medium tracking-tight">
+                  + ₹ {perNightTaxAmount.toLocaleString()} taxes & fees
+                </span>
+                <span className="text-[10px] text-gray-400 italic mt-0.5 leading-tight">* Per night</span>
+              </div>
+            ) : (
+              <span className="text-[10px] text-green-600 font-bold uppercase tracking-widest mt-1">
+                Inclusive of all taxes
+              </span>
+            )
+          ) : (
+            <span className="text-[10px] text-gray-400 mt-1">Search again for per-night pricing</span>
           )}
-          {nights > 1 && (
+          {nights && nights > 1 && perNightBasePrice != null && (
             <span className="text-gray-600 text-[11px] font-bold mt-2 block">
               Total ₹{price.toLocaleString()} for {nights} nights
             </span>
@@ -423,7 +437,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
         {/* Select Button */}
         <button
-          onClick={(e) => { e.stopPropagation(); handleClick(); }}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleClick(); }}
           className="mt-3 w-full h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-[0.98] text-white rounded-[5px] transition-all duration-150 shadow-sm flex items-center justify-center"
         >
           <span className="font-sans font-semibold text-[20px] leading-[24px] text-white">Select</span>

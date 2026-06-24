@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   FaStar,
@@ -35,7 +36,7 @@ import {
   Map,
 } from 'lucide-react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
+import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import { getHotelProducts, flattenFacilities, extractFeatures } from '../../features/hotels/services/hotelSearchService';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import LoginForm from '../../features/authentication/components/LoginForm';
@@ -408,7 +409,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   });
 
   const handleSelect = async () => {
-    const localToken = localStorage.getItem('token') || localStorage.getItem('authToken');
+    const localToken = getItemWithTTL('token') || localStorage.getItem('authToken');
     const isReallyAuthenticated = isAuthenticated || !!localToken;
 
     if (!isReallyAuthenticated && onRequireLogin) {
@@ -444,22 +445,22 @@ const RoomCard: React.FC<RoomCardProps> = ({
         if (onSelect) {
           onSelect(roomData);
         } else {
-          const searchParamsUrl = new URLSearchParams();
-          searchParamsUrl.set('hotelId', hotelData?.id || '');
-          searchParamsUrl.set('checkIn', searchParams?.checkIn || '');
-          searchParamsUrl.set('checkOut', searchParams?.checkOut || '');
-          searchParamsUrl.set('optionId', rateKey || roomData.rateKey || '');
-          searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
-          if (searchParams?.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
+          const cleanParams = new URLSearchParams();
+          cleanParams.set('hotelId', hotelData.id || '');
+          cleanParams.set('checkIn', searchParams?.checkIn || '');
+          cleanParams.set('checkOut', searchParams?.checkOut || '');
+          cleanParams.set('optionId', rateKey || roomData.rateKey || '');
+          cleanParams.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
+          if (searchParams?.destinationCode) cleanParams.set('destCode', searchParams.destinationCode);
 
           if (hotelData?.id?.startsWith('TJ:')) {
-            if (roomData.reviewHash) searchParamsUrl.set('reviewHash', roomData.reviewHash);
-            if (roomData.correlationId) searchParamsUrl.set('correlationId', roomData.correlationId);
-            if (roomData.hid) searchParamsUrl.set('hid', roomData.hid);
-            if (roomData.onHoldAllowed) searchParamsUrl.set('hold', '1');
+            if (roomData.reviewHash) cleanParams.set('reviewHash', roomData.reviewHash);
+            if (roomData.correlationId) cleanParams.set('correlationId', roomData.correlationId);
+            if (roomData.hid) cleanParams.set('hid', roomData.hid);
+            if (roomData.onHoldAllowed) cleanParams.set('hold', '1');
           }
 
-          navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
+          navigate(`/hotels/review-booking?${cleanParams.toString()}`, {
             state: {
               hotelData,
               searchParams,
@@ -1541,7 +1542,21 @@ const HotelDetailPage: React.FC = () => {
       }
     }
 
-    navigate(`/hotels/review-booking?${searchParamsUrl.toString()}`, {
+    const cleanParams = new URLSearchParams();
+    cleanParams.set('hotelId', hotelData?.id || searchParamsUrl.get('hotelId') || '');
+    cleanParams.set('checkIn', searchParams?.checkIn || searchParamsUrl.get('checkIn') || '');
+    cleanParams.set('checkOut', searchParams?.checkOut || searchParamsUrl.get('checkOut') || '');
+    cleanParams.set('optionId', firstRoom?.rateKey || firstRoom?.optionId || '');
+    cleanParams.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
+    
+    if (hotelData?.id?.startsWith('TJ:')) {
+      if (firstRoom?.reviewHash) cleanParams.set('reviewHash', firstRoom.reviewHash);
+      if (firstRoom?.correlationId) cleanParams.set('correlationId', firstRoom.correlationId);
+      if (firstRoom?.hid) cleanParams.set('hid', firstRoom.hid);
+      if (overrideFirstRoom?.onHoldAllowed ?? firstRoom?.onHoldAllowed) cleanParams.set('hold', '1');
+    }
+
+    navigate(`/hotels/review-booking?${cleanParams.toString()}`, {
       state: {
         hotelData: patchedHotelData,
         searchParams,
@@ -1999,7 +2014,7 @@ const HotelDetailPage: React.FC = () => {
   if (!hotelData) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
-        <PackagesHeader activeService="hotels" />
+        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center">
           <div className="text-center">
             <p className="text-gray-600 mb-4">Hotel information not found</p>

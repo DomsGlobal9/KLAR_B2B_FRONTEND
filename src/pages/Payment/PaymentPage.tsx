@@ -61,6 +61,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showPaymentLinkModal, setShowPaymentLinkModal] = useState(false);
   const [sendMethod, setSendMethod] = useState<'whatsapp' | 'email'>('whatsapp');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -487,6 +488,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
           {/* Left Column - Flight Details & User Information */}
           <div className="flex-1 max-w-3xl ml-44">
             <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6">Payment Method</h2>
+            {paymentError && <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm">{paymentError}</div>}
 
             {/* Flight Card - Compact (matching TravellerInfo style) */}
             <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 mb-4 sm:mb-6">

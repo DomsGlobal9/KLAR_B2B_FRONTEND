@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import {
   FaSearch, FaMapMarkerAlt, FaStar,
   FaMoneyBillWave, FaMapPin, FaBuilding,
@@ -162,6 +162,17 @@ const HotelFilters = ({
   const [selectedProviders, setSelectedProviders] = useState<string[]>([]);
   const [isMapOpen, setIsMapOpen] = useState(false);
 
+  const filterStateRef = useRef({
+    prices: [] as string[],
+    stars: [] as number[],
+    categories: [] as string[],
+    amenities: [] as string[],
+    mealPlans: [] as string[],
+    providers: [] as string[]
+  });
+
+  const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+
   // Dynamic Provider counts
   const providerCounts = useMemo(() => {
     const counts: Record<string, number> = { TJ: 0, RG: 0 };
@@ -297,25 +308,27 @@ const HotelFilters = ({
 
     // Providers sync
     setSelectedProviders(activeFilters.providers || []);
+
+    filterStateRef.current = {
+      prices,
+      stars: activeFilters.starRatings || [],
+      categories: activeFilters.propertyTypes || [],
+      amenities: activeFilters.amenities || [],
+      mealPlans: activeFilters.mealTypes || [],
+      providers: activeFilters.providers || []
+    };
   }, [activeFilters]);
 
   const toggle = (list: string[], item: string) =>
     list.includes(item) ? list.filter(x => x !== item) : [...list, item];
 
-  const applyChanges = (updates: {
-    prices?: string[];
-    stars?: number[];
-    categories?: string[];
-    amenities?: string[];
-    mealPlans?: string[];
-    providers?: string[];
-  }) => {
-    const prices = updates.prices ?? selectedPrices;
-    const starRatings = updates.stars ?? selectedStars;
-    const categories = updates.categories ?? selectedCategories;
-    const amenitiesList = updates.amenities ?? selectedAmenities;
-    const mealPlans = updates.mealPlans ?? selectedMealPlans;
-    const providers = updates.providers ?? selectedProviders;
+  const applyChanges = () => {
+    const prices = filterStateRef.current.prices;
+    const starRatings = filterStateRef.current.stars;
+    const categories = filterStateRef.current.categories;
+    const amenitiesList = filterStateRef.current.amenities;
+    const mealPlans = filterStateRef.current.mealPlans;
+    const providers = filterStateRef.current.providers;
 
     // 1. Calculate price range
     let minPriceVal = 0;
@@ -362,7 +375,8 @@ const HotelFilters = ({
   const handlePriceToggle = (id: string) => {
     setSelectedPrices(prev => {
       const next = toggle(prev, id);
-      applyChanges({ prices: next });
+      filterStateRef.current.prices = next;
+      applyChanges();
       return next;
     });
   };
@@ -370,7 +384,8 @@ const HotelFilters = ({
   const handleCategoryToggle = (id: string) => {
     setSelectedCategories(prev => {
       const next = toggle(prev, id);
-      applyChanges({ categories: next });
+      filterStateRef.current.categories = next;
+      applyChanges();
       return next;
     });
   };
@@ -378,7 +393,8 @@ const HotelFilters = ({
   const handleAmenityToggle = (id: string) => {
     setSelectedAmenities(prev => {
       const next = toggle(prev, id);
-      applyChanges({ amenities: next });
+      filterStateRef.current.amenities = next;
+      applyChanges();
       return next;
     });
   };
@@ -386,7 +402,8 @@ const HotelFilters = ({
   const handleMealPlanToggle = (id: string) => {
     setSelectedMealPlans(prev => {
       const next = toggle(prev, id);
-      applyChanges({ mealPlans: next });
+      filterStateRef.current.mealPlans = next;
+      applyChanges();
       return next;
     });
   };
@@ -394,7 +411,8 @@ const HotelFilters = ({
   const handleStarToggle = (star: number) => {
     setSelectedStars(prev => {
       const next = prev.includes(star) ? prev.filter(s => s !== star) : [...prev, star];
-      applyChanges({ stars: next });
+      filterStateRef.current.stars = next;
+      applyChanges();
       return next;
     });
   };
@@ -402,7 +420,8 @@ const HotelFilters = ({
   const handleProviderToggle = (id: string) => {
     setSelectedProviders(prev => {
       const next = toggle(prev, id);
-      applyChanges({ providers: next });
+      filterStateRef.current.providers = next;
+      applyChanges();
       return next;
     });
   };
@@ -414,6 +433,9 @@ const HotelFilters = ({
     setSelectedAmenities([]);
     setSelectedMealPlans([]);
     setSelectedProviders([]);
+    filterStateRef.current = {
+      prices: [], stars: [], categories: [], amenities: [], mealPlans: [], providers: []
+    };
     onClearLocations?.();
 
     const cleared: FilterState = {
@@ -443,19 +465,25 @@ const HotelFilters = ({
 
       {/* Map Widget */}
       {hotels.some(h => h.latitude && h.longitude) && (
-        <div
-          onClick={() => setIsMapOpen(true)}
-          className="relative w-[280px] h-28 rounded-xl overflow-hidden border border-gray-200 shadow-sm cursor-pointer group flex flex-col justify-end p-3 mb-4"
-        >
-          <img
-            src={`https://maps.googleapis.com/maps/api/staticmap?center=${hotels.find(h => h.latitude)?.latitude},${hotels.find(h => h.longitude)?.longitude}&zoom=13&size=600x400&maptype=satellite&key=AIzaSyCJQ2BOwkC6OL58ctcZRXwmLBqWuJ2Q1mg`}
-            alt="Satellite Map Background"
-            className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
-          />
-          <button className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5">
-            EXPLORE ON MAP <FaMapMarkerAlt size={12} />
-          </button>
-        </div>
+        googleMapsApiKey ? (
+          <div
+            onClick={() => setIsMapOpen(true)}
+            className="relative w-[280px] h-28 rounded-xl overflow-hidden border border-gray-200 shadow-sm cursor-pointer group flex flex-col justify-end p-3 mb-4"
+          >
+            <img
+              src={`https://maps.googleapis.com/maps/api/staticmap?center=${hotels.find(h => h.latitude)?.latitude},${hotels.find(h => h.longitude)?.longitude}&zoom=13&size=600x400&maptype=satellite&key=${googleMapsApiKey}`}
+              alt="Satellite Map Background"
+              className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
+            />
+            <button className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5">
+              EXPLORE ON MAP <FaMapMarkerAlt size={12} />
+            </button>
+          </div>
+        ) : (
+          <div className="w-[280px] h-28 rounded-xl border border-gray-200 bg-gray-100 flex items-center justify-center mb-4">
+            <span className="text-gray-500 text-sm font-medium">Map preview unavailable</span>
+          </div>
+        )
       )}
 
       {/* ── 1. Price Range ── */}
