@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ToursAndPackagesNavbar from './ToursAndPackagesNavbar';
 import ToursSearchPageHeader from './ToursSearchPageHeader';
 import { Waves, Heart, Mountain, Leaf, Hotel, Calendar, Star, Check, Circle } from 'lucide-react';
+import PackageDetailSelectedPackagePageMobile from './PackageDetailMobileSelectedPackagePage';
 
 interface TimelineStep {
   dayNum: string;
@@ -27,14 +28,28 @@ interface ReviewItem {
 
 const PackageDetailPage = () => {
   const [activeTab, setActiveTab] = useState('Overview');
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768); 
+    };
+    
+    handleResize();
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const tabs = ['Overview', 'Journey Plan', 'Stay', 'Reviews'];
+  
   const bestForItems = [
     { id: 1, label: 'OCEAN LOVERS', icon: <Waves className="w-5 h-5 text-sky-500" /> },
     { id: 2, label: 'COUPLES', icon: <Heart className="w-5 h-5 text-rose-400" /> },
     { id: 3, label: 'ADVENTURE', icon: <Mountain className="w-5 h-5 text-amber-600" /> },
     { id: 4, label: 'SLOW TRAVEL', icon: <Leaf className="w-5 h-5 text-emerald-500" /> },
   ];
+
   const timelineData: TimelineStep[] = [
     {
       dayNum: '01',
@@ -137,29 +152,28 @@ const PackageDetailPage = () => {
     'Travel insurance',
   ];
 
+  if (isMobile) {
+    return <PackageDetailSelectedPackagePageMobile />;
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 text-[#111111] font-sans">
+    <div className="min-h-screen bg-white text-[#111111] font-sans">
       <ToursAndPackagesNavbar />
       <ToursSearchPageHeader />
 
-      {/* Hero Banner Section */}
       <section className="relative w-full overflow-hidden bg-[#1c2e3d]">
-        {/* Background Image Container with Gradient Overlay */}
         <div className="absolute inset-0 z-0">
           <img
             src="/public/images/tours_detailed_search_img.jpg"
             alt="Amazing Andaman"
             className="w-full h-full object-cover object-center"
           />
-          {/* Exact overlay blending matching image 1 */}
           <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent"></div>
         </div>
 
-        {/* Content Wrapper */}
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 sm:pt-20 sm:pb-32 lg:pt-28 lg:pb-36">
           <div className="flex flex-col sm:flex-row items-start justify-between gap-8 md:gap-12">
-            {/* Left Content Column */}
-            <div className="text-white max-w-xl md:max-w-2xl mt-4 sm:mt-8">
+            <div className="text-white max-w-xl md:max-w-md lg:max-w-2xl mt-4 sm:mt-8">
               <style>
                 {`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&display=swap');`}
               </style>
@@ -174,7 +188,6 @@ const PackageDetailPage = () => {
               </p>
             </div>
 
-            {/* Right Pricing Float Card Column */}
             <div className="w-full sm:w-[280px] md:w-[300px] shrink-0 sm:mt-4">
               <div className="bg-white rounded-[24px] p-6 text-center shadow-xl border border-gray-100 flex flex-col items-center justify-center min-h-[250px]">
                 <span className="text-gray-500 text-[14px] font-medium tracking-wide">From</span>
@@ -197,7 +210,6 @@ const PackageDetailPage = () => {
           </div>
         </div>
 
-        {/* Bottom Absolute Positioned Navigation Tab Bar */}
         <div className="absolute bottom-6 left-0 right-0 z-20 px-4 sm:px-6 lg:px-8 hidden sm:block">
           <div className="max-w-7xl mx-auto">
             <div className="inline-flex items-center bg-white/20 backdrop-blur-md border border-white/20 rounded-xl p-1 shadow-md">
@@ -223,39 +235,22 @@ const PackageDetailPage = () => {
         </div>
       </section>
 
-      {/* Mobile-Only Secondary Sticky Navigation Tab Bar */}
-      <div className="sm:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-200 overflow-x-auto flex flex-row items-center whitespace-nowrap px-4 py-3 scrollbar-none gap-6 shadow-sm">
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`text-xs font-bold tracking-wider uppercase pb-1 border-b-2 transition-all ${
-              activeTab === tab
-                ? 'text-[#1a1f43] border-[#1a1f43]'
-                : 'text-gray-400 border-transparent'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 bg-white">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-16 items-start">
-          {/* Left Side: Overview Text Content */}
-          <div className="md:col-span-8 lg:col-span-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 bg-white flex flex-col gap-12 md:gap-14">
+        
+        <section className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 lg:gap-16 items-start pb-4">
+          <div className="md:col-span-7 lg:col-span-8">
             <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-5 md:mb-6">
               Overview
             </h2>
-            <p className="text-[#4b5c72] font-normal text-[15px] sm:text-[16px] leading-[1.75] tracking-wide">
-              Embark on an unforgettable journey through the stunning landscapes of the Andamans.
+            <p className="text-[#4b5c72] font-normal text-[15px] md:text-[16px] leading-[1.75] tracking-wide">
+              Embark on an unforgettable journey through the stunning landscapes of Andamans.
               From pristine beaches to ancient temples, this carefully curated tour blends
               relaxation, adventure and culture in perfect harmony. Every detail is handled by our
               experts so you can focus on making memories.
             </p>
           </div>
 
-          {/* Right Side: Best For Highlight Grid */}
-          <div className="md:col-span-4 lg:col-span-4 w-full md:max-w-[280px] lg:max-w-[320px]">
+          <div className="md:col-span-5 lg:col-span-4 w-full md:max-w-[280px] lg:max-w-[320px]">
             <h3 className="text-[#3c4b66] font-bold text-[14px] tracking-[0.1em] uppercase mb-4 md:mb-6 pb-2 border-b border-gray-100">
               BEST FOR
             </h3>
@@ -266,10 +261,7 @@ const PackageDetailPage = () => {
                   key={item.id}
                   className="flex flex-col items-center justify-center text-center p-2 rounded-xl transition-all hover:bg-gray-50/50"
                 >
-                  {/* Icon Wrapper Context Container */}
                   <div className="flex items-center justify-center mb-3">{item.icon}</div>
-
-                  {/* Badge Label Block */}
                   <span className="text-[#1e2a44] font-bold text-[11px] tracking-wider leading-tight">
                     {item.label}
                   </span>
@@ -277,277 +269,246 @@ const PackageDetailPage = () => {
               ))}
             </div>
           </div>
-        </div>
-      </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 bg-white font-sans selection:bg-blue-100">
-        {/* Section Header */}
-        <h2 className="text-[#0f1e36] font-bold text-[26px] md:text-[30px] tracking-tight mb-10">
-          Journey Plan
-        </h2>
+        </section>
 
-        {/* Main Container Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left Side: Timeline (Spans 5 of 12 columns on large viewports) */}
-          <div className="lg:col-span-5 flex flex-col relative">
-            {timelineData.map((step, index) => (
-              <div key={step.dayNum} className="flex gap-4 md:gap-6 group relative pb-8 last:pb-0">
-                {/* Vertical Timeline Thread Line and Connector Dots */}
-                {index !== timelineData.length - 1 && (
-                  <div className="absolute left-[13px] top-8 bottom-0 w-[1.5px] bg-gray-100 group-hover:bg-amber-400 transition-colors duration-300 z-0">
-                    {/* Subtle intermediate dash decoration */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-gray-200"></div>
+        <section className="font-sans pt-4">
+          <h2 className="text-[#0f1e36] font-bold text-[26px] md:text-[30px] tracking-tight mb-10">
+            Journey Plan
+          </h2>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            /* Left Side: Timeline */
+            <div className="lg:col-span-5 flex flex-col relative">
+              {timelineData.map((step, index) => (
+                <div key={step.dayNum} className="flex gap-4 md:gap-6 group relative pb-8 last:pb-0">
+                  {index !== timelineData.length - 1 && (
+                    <div className="absolute left-[13px] top-8 bottom-0 w-[1.5px] bg-gray-100 group-hover:bg-amber-400 transition-colors duration-300 z-0">
+                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-gray-200"></div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col items-center z-10 shrink-0 select-none">
+                    <span className="text-[#e4b231] font-bold text-[18px] md:text-[20px] leading-none mb-2">
+                      {step.dayNum}
+                    </span>
+                    <div className="w-2 h-2 rounded-full bg-[#9da8b6] group-hover:bg-[#e4b231] transition-all duration-300 ring-4 ring-white"></div>
                   </div>
-                )}
 
-                {/* Number and Floating Indicator */}
-                <div className="flex flex-col items-center z-10 shrink-0 select-none">
-                  <span className="text-[#e4b231] font-bold text-[18px] md:text-[20px] leading-none mb-2">
-                    {step.dayNum}
-                  </span>
-                  <div className="w-2 h-2 rounded-full bg-[#9da8b6] group-hover:bg-[#e4b231] transition-all duration-300 ring-4 ring-white"></div>
+                  <div className="w-[76px] h-[76px] md:w-[84px] md:h-[84px] rounded-[18px] overflow-hidden bg-gray-100 shrink-0 shadow-sm border border-gray-100 z-10">
+                    <img
+                      src={step.thumbnail}
+                      alt={step.subtitle}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+
+                  <div className="flex flex-col pt-0.5 max-w-md">
+                    <span className="text-[#8897ae] font-bold text-[11px] md:text-[12px] tracking-wider uppercase mb-1">
+                      {step.title}
+                    </span>
+                    <h4 className="text-[#1c2a44] font-bold text-[15px] md:text-[16px] tracking-tight leading-snug mb-2 group-hover:text-blue-700 transition-colors">
+                      {step.subtitle}
+                    </h4>
+                    <p className="text-[#5b6c85] text-[13px] md:text-[14px] leading-relaxed font-normal">
+                      {step.description}
+                    </p>
+                  </div>
                 </div>
+              ))}
+            </div>
 
-                {/* Thumbnail Image Box */}
-                <div className="w-[76px] h-[76px] sm:w-[84px] sm:h-[84px] rounded-[18px] overflow-hidden bg-gray-100 shrink-0 shadow-sm border border-gray-100 z-10">
+            <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+              {activityCards.map((card) => (
+                <div
+                  key={card.title}
+                  className="group/card relative rounded-[32px] overflow-hidden aspect-square w-full shadow-md bg-neutral-900 border border-neutral-100 transition-all duration-500 hover:scale-[1.015] hover:shadow-xl"
+                >
                   <img
-                    src={step.thumbnail}
-                    alt={step.subtitle}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    src={card.bgImage}
+                    alt={card.title}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-105"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10 transition-opacity duration-300 group-hover/card:from-black/90"></div>
+                  <div className="absolute inset-0 p-6 flex flex-col justify-between z-10">
+                    <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center text-sm shadow-inner self-start">
+                      <span>{card.icon}</span>
+                    </div>
+                    <h3 className="text-white font-extrabold text-[16px] md:text-[18px] tracking-wider leading-snug max-w-[200px] font-sans drop-shadow-sm">
+                      {card.title}
+                    </h3>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Hotel Block */}
+        <section className="font-sans pt-4">
+          <div className="w-full bg-white border border-gray-200 rounded-[12px] p-4 md:p-6 shadow-sm">
+            <div className="flex items-center gap-2 border-l-[3px] border-[#111111] pl-3 mb-4">
+              <Hotel className="w-6 h-6 text-[#111111]" strokeWidth={2.5} />
+              <h2 className="text-[#111111] font-extrabold text-[22px] md:text-[24px] tracking-tight">
+                Hotel
+              </h2>
+            </div>
+
+            <div className="w-full bg-[#FFF4E5] rounded-[6px] px-4 py-2.5 mb-6">
+              <p className="text-[#111111] font-semibold text-[14px] md:text-[15px]">
+                Port Blair, Andaman & Nicobar Islands, India
+              </p>
+            </div>
+
+            <div className="flex flex-col md:flex-row items-start gap-5 md:gap-6">
+              <div className="w-full md:w-[240px] aspect-[4/3] rounded-[8px] overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
+                <img
+                  src="/public/images/tours_hotel_img.jpg"
+                  alt="The Pearl Port Blair"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="flex flex-col flex-grow pt-1 w-full">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <h3 className="text-[#111111] font-bold text-[18px] md:text-[20px] tracking-tight leading-snug">
+                    The Pearl Port Blair, Managed by HHI Hotels
+                  </h3>
+                  <div className="flex items-center gap-0.5 text-[#FFB200]">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-current" />
+                    ))}
+                  </div>
                 </div>
 
-                {/* Day Description Text block */}
-                <div className="flex flex-col pt-0.5 max-w-md">
-                  <span className="text-[#8897ae] font-bold text-[11px] md:text-[12px] tracking-wider uppercase mb-1">
-                    {step.title}
-                  </span>
-                  <h4 className="text-[#1c2a44] font-bold text-[15px] sm:text-[16px] tracking-tight leading-snug mb-2 group-hover:text-blue-700 transition-colors">
-                    {step.subtitle}
-                  </h4>
-                  <p className="text-[#5b6c85] text-[13px] sm:text-[14px] leading-relaxed font-normal">
-                    {step.description}
+                <div className="flex items-center gap-2 text-gray-400 font-semibold text-[13px] md:text-[14px] mb-5">
+                  <Calendar className="w-4 h-4" />
+                  <span>22 Dec-2025 - 25 Dec-2025</span>
+                </div>
+
+                <div className="bg-[#F8F9FA] rounded-[8px] p-4 flex flex-col gap-2.5 border border-gray-50/50 w-full md:max-w-md">
+                  <div className="flex text-[14px]">
+                    <span className="text-[#4b5c72] font-medium w-28 shrink-0">Room Type:</span>
+                    <span className="text-[#111111] font-semibold">Standard</span>
+                  </div>
+                  <div className="flex text-[14px]">
+                    <span className="text-[#4b5c72] font-medium w-28 shrink-0">Meal Plan:</span>
+                    <span className="text-[#111111] font-semibold">Breakfast Included</span>
+                  </div>
+                  <div className="flex text-[14px]">
+                    <span className="text-[#4b5c72] font-medium w-28 shrink-0">Room Included:</span>
+                    <span className="text-[#111111] font-semibold"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Reviews Block */}
+        <section className="pt-4">
+          <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-8">Reviews</h2>
+
+          <div className="flex flex-col w-full">
+            {reviews.map((review, index) => (
+              <div
+                key={review.id}
+                className={`w-full py-6 flex flex-col items-start ${
+                  index !== reviews.length - 1 ? 'border-b border-gray-100' : ''
+                }`}
+              >
+                <div className="flex items-center gap-3.5 mb-3">
+                  <div className="w-11 h-11 rounded-full bg-[#a3a3a3] shrink-0 overflow-hidden">
+                    {review.avatarUrl && (
+                      <img
+                        src={review.avatarUrl}
+                        alt={review.name}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex flex-col">
+                    <h4 className="text-[#111111] font-bold text-[16px] tracking-tight leading-snug">
+                      {review.name}
+                    </h4>
+                    <div className="flex items-center gap-0.5 mt-0.5 text-[#FFB200]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-4 h-4 ${i < review.rating ? 'fill-current' : 'text-gray-200'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="w-full pl-0 md:pl-[58px]">
+                  <p className="text-[#4b5c72] font-normal text-[15px] md:text-[16px] leading-[1.65] tracking-wide">
+                    {review.text}
                   </p>
                 </div>
               </div>
             ))}
           </div>
+        </section>
 
-          {/* Right Side: Media Highlight Feature Card Grid (Spans 7 of 12 columns) */}
-          <div className="md:col-span-1 lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
-            {activityCards.map((card) => (
-              <div
-                key={card.title}
-                className="group/card relative rounded-[32px] overflow-hidden aspect-square w-full shadow-md bg-neutral-900 border border-neutral-100 transition-all duration-500 hover:scale-[1.015] hover:shadow-xl"
-              >
-                {/* Background Cover image */}
-                <img
-                  src={card.bgImage}
-                  alt={card.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-105"
-                />
-
-                {/* Bottom Heavy Dark Gradient Backdrop Layer for text legibility */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10 transition-opacity duration-300 group-hover/card:from-black/90"></div>
-
-                {/* Card Inner Overlay Content */}
-                <div className="absolute inset-0 p-6 sm:p-7 flex flex-col justify-between z-10">
-                  {/* Top Floating Glass Icon Tag */}
-                  <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center text-sm shadow-inner self-start">
-                    <span>{card.icon}</span>
-                  </div>
-
-                  {/* Bottom Bold Activity Heading */}
-                  <h3 className="text-white font-extrabold text-[16px] sm:text-[18px] tracking-wider leading-snug max-w-[200px] font-sans drop-shadow-sm">
-                    {card.title}
-                  </h3>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-sans">
-        {/* Main Bordered Card Container */}
-        <div className="w-full bg-white border border-gray-200 rounded-[12px] p-4 md:p-6 shadow-sm">
-          {/* Header Icon + Title */}
-          <div className="flex items-center gap-2 border-l-[3px] border-[#111111] pl-3 mb-4">
-            <Hotel className="w-6 h-6 text-[#111111]" strokeWidth={2.5} />
-            <h2 className="text-[#111111] font-extrabold text-[22px] md:text-[24px] tracking-tight">
-              Hotel
+        {/* Inclusions / Exclusions Block */}
+        <section className="text-[#111111] selection:bg-emerald-50 pt-4">
+          {/* 1. What's Included Block */}
+          <div className="mb-12">
+            <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
+              What's Included
             </h2>
-          </div>
-
-          {/* Location Banner strip */}
-          <div className="w-full bg-[#FFF4E5] rounded-[6px] px-4 py-2.5 mb-6">
-            <p className="text-[#111111] font-semibold text-[14px] sm:text-[15px]">
-              Port Blair, Andaman & Nicobar Islands, India
-            </p>
-          </div>
-
-          {/* Info Body Layout Block */}
-          <div className="flex flex-col sm:flex-row items-start gap-5 md:gap-6">
-            {/* Hotel Image Container Box */}
-            <div className="w-full sm:w-[220px] md:w-[240px] aspect-[4/3] sm:aspect-square md:aspect-[4/3] rounded-[8px] overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
-              <img
-                src="/public/images/tours_hotel_img.jpg"
-                alt="The Pearl Port Blair"
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            {/* Details Content Context Column */}
-            <div className="flex flex-col flex-grow pt-1 w-full">
-              {/* Title & Star Ratings Row */}
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <h3 className="text-[#111111] font-bold text-[18px] md:text-[20px] tracking-tight leading-snug">
-                  The Pearl Port Blair, Managed by HHI Hotels
-                </h3>
-                <div className="flex items-center gap-0.5 text-[#FFB200]">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-current" />
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+              {whatsIncluded.map((item, index) => (
+                <div key={index} className="flex items-start gap-3">
+                  <Check className="w-[18px] h-[18px] text-[#10b981] shrink-0 mt-0.5" strokeWidth={2.5} />
+                  <span className="text-[#4b5c72] text-[15px] md:text-[16px] font-medium leading-normal">
+                    {item}
+                  </span>
                 </div>
-              </div>
-
-              {/* Date Range Block */}
-              <div className="flex items-center gap-2 text-gray-400 font-semibold text-[13px] md:text-[14px] mb-5">
-                <Calendar className="w-4 h-4" />
-                <span>22 Dec-2025 - 25 Dec-2025</span>
-              </div>
-
-              {/* Gray Metadata Specifications Card */}
-              <div className="bg-[#F8F9FA] rounded-[8px] p-4 flex flex-col gap-2.5 border border-gray-50/50 w-full sm:max-w-md">
-                <div className="flex text-[14px]">
-                  <span className="text-[#4b5c72] font-medium w-28 shrink-0">Room Type:</span>
-                  <span className="text-[#111111] font-semibold">Standard</span>
-                </div>
-                <div className="flex text-[14px]">
-                  <span className="text-[#4b5c72] font-medium w-28 shrink-0">Meal Plan:</span>
-                  <span className="text-[#111111] font-semibold">Breakfast Included</span>
-                </div>
-                <div className="flex text-[14px]">
-                  <span className="text-[#4b5c72] font-medium w-28 shrink-0">Room Included:</span>
-                  <span className="text-[#111111] font-semibold"></span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
-        </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-white font-sans">
-        {/* Section Title */}
-        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-8">Reviews</h2>
-
-        {/* Reviews List Wrapper */}
-        <div className="flex flex-col w-full">
-          {reviews.map((review, index) => (
-            <div
-              key={review.id}
-              className={`w-full py-6 flex flex-col items-start ${
-                index !== reviews.length - 1 ? 'border-b border-gray-100' : ''
-              }`}
-            >
-              {/* User Profile Header Meta Block */}
-              <div className="flex items-center gap-3.5 mb-3">
-                {/* Avatar Placeholder Circle */}
-                <div className="w-11 h-11 rounded-full bg-[#a3a3a3] shrink-0 overflow-hidden">
-                  {review.avatarUrl && (
-                    <img
-                      src={review.avatarUrl}
-                      alt={review.name}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
+          {/* 2. Not Included Block */}
+          <div className="mb-12">
+            <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
+              Not Included
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+              {notIncluded.map((item, index) => (
+                <div key={index} className="flex items-start gap-3">
+                  <Circle className="w-[16px] h-[16px] text-[#ff4d4d] shrink-0 mt-1" strokeWidth={3} />
+                  <span className="text-[#4b5c72] text-[15px] md:text-[16px] font-medium leading-normal">
+                    {item}
+                  </span>
                 </div>
+              ))}
+            </div>
+          </div>
 
-                {/* Name & Star Ratings Column */}
-                <div className="flex flex-col">
-                  <h4 className="text-[#111111] font-bold text-[16px] tracking-tight leading-snug">
-                    {review.name}
-                  </h4>
-
-                  {/* Dynamic Star Ratings Matrix Layout */}
-                  <div className="flex items-center gap-0.5 mt-0.5 text-[#FFB200]">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-4 h-4 ${i < review.rating ? 'fill-current' : 'text-gray-200'}`}
-                      />
-                    ))}
+          {/* 3. Package Inclusions Block */}
+          <div>
+            <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
+              Package Inclusions
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+              {packageInclusions.map((item, index) => (
+                <div key={index} className="flex items-start gap-3.5">
+                  <div className="w-[22px] h-[22px] rounded-full bg-[#e6f9f0] flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3.5 h-3.5 text-[#10b981]" strokeWidth={3} />
                   </div>
+                  <span className="text-[#4b5c72] text-[15px] md:text-[16px] font-medium leading-normal pt-0.5">
+                    {item}
+                  </span>
                 </div>
-              </div>
-
-              {/* Review Commentary Body Content */}
-              <div className="w-full pl-0 sm:pl-[58px]">
-                <p className="text-[#4b5c72] font-normal text-[15px] sm:text-[16px] leading-[1.65] tracking-wide">
-                  {review.text}
-                </p>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
+        </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-white font-sans text-[#111111] selection:bg-emerald-50">
-      
-      {/* 1. What's Included Block */}
-      <div className="mb-12">
-        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
-          What's Included
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
-          {whatsIncluded.map((item, index) => (
-            <div key={index} className="flex items-start gap-3">
-              <Check className="w-[18px] h-[18px] text-[#10b981] shrink-0 mt-0.5" strokeWidth={2.5} />
-              <span className="text-[#4b5c72] text-[15px] sm:text-[16px] font-medium leading-normal">
-                {item}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. Not Included Block */}
-      <div className="mb-12">
-        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
-          Not Included
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
-          {notIncluded.map((item, index) => (
-            <div key={index} className="flex items-start gap-3">
-              <Circle className="w-[16px] h-[16px] text-[#ff4d4d] shrink-0 mt-1" strokeWidth={3} />
-              <span className="text-[#4b5c72] text-[15px] sm:text-[16px] font-medium leading-normal">
-                {item}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. Package Inclusions Block */}
-      <div>
-        <h2 className="text-[#0f1e36] font-bold text-[24px] tracking-tight mb-6">
-          Package Inclusions
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
-          {packageInclusions.map((item, index) => (
-            <div key={index} className="flex items-start gap-3.5">
-              {/* Circular green icon accent matching image row 3 */}
-              <div className="w-[22px] h-[22px] rounded-full bg-[#e6f9f0] flex items-center justify-center shrink-0 mt-0.5">
-                <Check className="w-3.5 h-3.5 text-[#10b981]" strokeWidth={3} />
-              </div>
-              <span className="text-[#4b5c72] text-[15px] sm:text-[16px] font-medium leading-normal pt-0.5">
-                {item}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-    </div>
+      </main>
     </div>
   );
 };
