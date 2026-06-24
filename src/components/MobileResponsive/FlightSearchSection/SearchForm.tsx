@@ -10,6 +10,8 @@ import OneWayForm from './SearchForm/OneWayForm';
 import RoundTripForm from './SearchForm/RoundTripForm';
 import { DateField, TravellerOptions, TravellerField } from './SearchForm/IndividualComp';
 import MultiCityForm, { CitySegment } from './SearchForm/MultiCityForm';
+import { searchOneWayFlights, searchReturnFlights } from '@/api/flightService.api';
+import { useNavigate } from 'react-router-dom';
 
 type TripType = 'round' | 'oneway' | 'multi';
 
@@ -21,13 +23,20 @@ interface SearchFormProps {
 }
 
 const SearchForm: React.FC<SearchFormProps> = ({
-  tripType,
+  tripType: propTripType,
   setTripType,
   onSearch,
-  isLoading = false
+  isLoading: propIsLoading = false
 }) => {
+  const navigate = useNavigate();
+  const [localIsLoading, setLocalIsLoading] = useState(false);
+  const isLoading = propIsLoading || localIsLoading;
+
+  // Date states
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
+  
+  // Passenger states
   const [passengers, setPassengers] = useState({
     adults: 1,
     children: 0,
@@ -36,6 +45,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [travelClass, setTravelClass] = useState('Economy');
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
 
+  // Round trip states
   const [roundFrom, setRoundFrom] = useState('');
   const [roundFromCode, setRoundFromCode] = useState('');
   const [roundFromAirportName, setRoundFromAirportName] = useState('');
@@ -43,6 +53,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [roundToCode, setRoundToCode] = useState('');
   const [roundToAirportName, setRoundToAirportName] = useState('');
 
+  // One way states
   const [from, setFrom] = useState('');
   const [fromCode, setFromCode] = useState('');
   const [fromAirportName, setFromAirportName] = useState('');
@@ -50,6 +61,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [toCode, setToCode] = useState('');
   const [toAirportName, setToAirportName] = useState('');
 
+  // Multi city states
   const [multiCitySegments, setMultiCitySegments] = useState<CitySegment[]>([
     { id: 1, from: '', fromCode: '', to: '', toCode: '', departureDate: '' },
     { id: 2, from: '', fromCode: '', to: '', toCode: '', departureDate: '' }
@@ -63,6 +75,17 @@ const SearchForm: React.FC<SearchFormProps> = ({
     { id: 'multi', label: 'Multi City', icon: Multi },
   ];
 
+  const getCabinClass = (travelClass: string): string => {
+    const classMap: Record<string, string> = {
+      'Economy': 'ECONOMY',
+      'Premium Economy': 'PREMIUM_ECONOMY',
+      'Business': 'BUSINESS',
+      'First Class': 'FIRST'
+    };
+    return classMap[travelClass] || 'ECONOMY';
+  };
+
+  // One way handlers
   const handleFromChange = (city: string, code: string, airportName: string) => {
     setFrom(city);
     setFromCode(code);
@@ -75,6 +98,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setToAirportName(airportName);
   };
 
+  // Round trip handlers
   const handleRoundFromChange = (city: string, code: string, airportName: string) => {
     setRoundFrom(city);
     setRoundFromCode(code);
@@ -87,6 +111,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setRoundToAirportName(airportName);
   };
 
+  // Multi city handlers
   const addCitySegment = () => {
     if (multiCitySegments.length < 4) {
       const newId = Math.max(...multiCitySegments.map(s => s.id)) + 1;
@@ -113,15 +138,16 @@ const SearchForm: React.FC<SearchFormProps> = ({
     ));
   };
 
+  // Swap handler
   const handleSwap = () => {
-    if (tripType === 'oneway') {
+    if (propTripType === 'oneway') {
       setFrom(to);
       setFromCode(toCode);
       setFromAirportName(toAirportName);
       setTo(from);
       setToCode(fromCode);
       setToAirportName(fromAirportName);
-    } else if (tripType === 'round') {
+    } else if (propTripType === 'round') {
       setRoundFrom(roundTo);
       setRoundFromCode(roundToCode);
       setRoundFromAirportName(roundToAirportName);
@@ -131,20 +157,24 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
-  const handleSearchClick = () => {
+  // Search handler - NOW HANDLES API CALL DIRECTLY
+  const handleSearchClick = async () => {
+    console.log('🔍 SearchForm - Current tripType from prop:', propTripType);
+    
     if (isLoading) return;
 
-    if (tripType === 'oneway') {
+    // Validation based on trip type
+    if (propTripType === 'oneway') {
       if (!from || !to || !departDate) {
         alert('Please fill in all fields (From, To, and Departure Date)');
         return;
       }
-    } else if (tripType === 'round') {
+    } else if (propTripType === 'round') {
       if (!roundFrom || !roundTo || !departDate || !returnDate) {
         alert('Please fill in all fields (From, To, Departure Date, and Return Date)');
         return;
       }
-    } else if (tripType === 'multi') {
+    } else if (propTripType === 'multi') {
       const hasEmptySegment = multiCitySegments.some(
         seg => !seg.from || !seg.to || !seg.departureDate
       );
@@ -154,47 +184,153 @@ const SearchForm: React.FC<SearchFormProps> = ({
       }
     }
 
-    let formData: any = {
-      tripType: tripType,
-      passengers: passengers,
-      travelClass: travelClass
-    };
+    setLocalIsLoading(true);
 
-    if (tripType === 'oneway') {
-      formData = {
-        ...formData,
-        from: from,
-        fromCode: fromCode,
-        to: to,
-        toCode: toCode,
-        departDate: departDate
+    try {
+      // Build payload based on trip type
+      let payload: any = {
+        cabinClass: getCabinClass(travelClass),
+        paxInfo: {
+          ADULT: passengers.adults || 1,
+          CHILD: passengers.children || 0,
+          INFANT: passengers.infants || 0
+        },
+        searchModifiers: {
+          isDirectFlight: true,
+          isConnectingFlight: true,
+          pft: 'REGULAR'
+        }
       };
-    } else if (tripType === 'round') {
-      formData = {
-        ...formData,
-        from: roundFrom,
-        fromCode: roundFromCode,
-        to: roundTo,
-        toCode: roundToCode,
-        departDate: departDate,
-        returnDate: returnDate
-      };
-    } else if (tripType === 'multi') {
-      formData = {
-        ...formData,
-        segments: multiCitySegments
-      };
-    }
 
-    if (onSearch) {
-      onSearch(formData);
-    } else {
-      console.log('No search handler provided');
+      // Build routeInfos based on trip type
+      if (propTripType === 'oneway') {
+        payload.routeInfos = [{
+          fromCityOrAirport: { code: fromCode || from },
+          toCityOrAirport: { code: toCode || to },
+          travelDate: departDate
+        }];
+      } else if (propTripType === 'round') {
+        payload.routeInfos = [
+          {
+            fromCityOrAirport: { code: roundFromCode || roundFrom },
+            toCityOrAirport: { code: roundToCode || roundTo },
+            travelDate: departDate
+          },
+          {
+            fromCityOrAirport: { code: roundToCode || roundTo },
+            toCityOrAirport: { code: roundFromCode || roundFrom },
+            travelDate: returnDate
+          }
+        ];
+      } else if (propTripType === 'multi') {
+        payload.routeInfos = multiCitySegments.map((segment: any) => ({
+          fromCityOrAirport: { code: segment.fromCode || segment.from },
+          toCityOrAirport: { code: segment.toCode || segment.to },
+          travelDate: segment.departureDate
+        }));
+        delete payload.searchModifiers.pft;
+      }
+
+      console.log('📤 Sending payload to API:', payload);
+      console.log('🎯 Trip type for API call:', propTripType);
+
+      // Choose the appropriate API based on trip type
+      let response;
+      if (propTripType === 'round') {
+        console.log('🔵🔵🔵 Calling RETURN flight API');
+        response = await searchReturnFlights(payload);
+      } else {
+        console.log('🟢🟢🟢 Calling ONEWAY flight API');
+        response = await searchOneWayFlights(payload);
+      }
+      
+      console.log('📥 API Response:', response);
+
+      if (response.success === true) {
+        const totalPassengers = passengers.adults +
+          passengers.children +
+          passengers.infants;
+
+        // Prepare params for navigation
+        let params: any = {
+          tripType: propTripType,
+          from: propTripType === 'oneway' ? from : roundFrom,
+          to: propTripType === 'oneway' ? to : roundTo,
+          departureDate: departDate,
+          returnDate: returnDate || '',
+          travelers: `${totalPassengers} Traveler${totalPassengers > 1 ? 's' : ''}`,
+          class: travelClass,
+          fareType: 'REGULAR',
+          travelerDetails: {
+            adults: passengers.adults,
+            children: passengers.children,
+            infants: passengers.infants,
+            total: totalPassengers
+          }
+        };
+
+        if (propTripType === 'multi') {
+          params.segments = multiCitySegments;
+        }
+
+        // Store search params in sessionStorage
+        sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
+
+        // Store flight results based on trip type
+        if (response.data?.sessionId) {
+          if (propTripType === 'round') {
+            sessionStorage.setItem('roundFlightSessionId', response.data.sessionId);
+          } else {
+            sessionStorage.setItem('flightSessionId', response.data.sessionId);
+          }
+        }
+
+        if (response.data?.flights) {
+          if (propTripType === 'round') {
+            sessionStorage.setItem('roundFlightResults', JSON.stringify(response.data.flights));
+          } else {
+            sessionStorage.setItem('flightResults', JSON.stringify(response.data.flights));
+          }
+        }
+
+        // Call the parent onSearch if provided
+        if (onSearch) {
+          onSearch(params);
+        }
+
+        // Navigate based on trip type - UPDATED ROUTES
+        if (propTripType === 'oneway') {
+          console.log('🟢 Navigating to oneway-mobile');
+          navigate('/flights/oneway-mobile');
+        } else if (propTripType === 'round') {
+          console.log('🔵🔵🔵 Navigating to mobile-return-card');
+          navigate('/mobile-return-card');  // <- Updated route for round trip
+        } else if (propTripType === 'multi') {
+          console.log('🟣 Navigating to multi-mobile');
+          navigate('/flights/multi-mobile');
+        }
+        
+      } else {
+        const errorMessage = response.message || 'No flights found. Please try different search criteria.';
+        alert(errorMessage);
+      }
+    } catch (error: any) {
+      console.error('❌ Search error:', error);
+      if (error?.code === 'NETWORK_ERROR') {
+        alert('Network error. Please check your internet connection.');
+      } else if (error?.response?.status === 500) {
+        alert('Server error. Please try again later.');
+      } else {
+        alert('Something went wrong. Please try again.');
+      }
+    } finally {
+      setLocalIsLoading(false);
     }
   };
 
+  // Render trip form based on type
   const renderTripForm = () => {
-    switch (tripType) {
+    switch (propTripType) {
       case 'oneway':
         return (
           <OneWayForm
@@ -241,8 +377,9 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
+  // Render bottom section (dates)
   const renderBottomSection = () => {
-    if (tripType === 'multi') {
+    if (propTripType === 'multi') {
       return null;
     }
 
@@ -258,7 +395,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
           value={returnDate}
           min={departDate}
           onChange={setReturnDate}
-          disabled={tripType === 'oneway'}
+          disabled={propTripType === 'oneway'}
         />
       </div>
     );
@@ -266,33 +403,43 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-5 mb-6 border border-gray-100">
+      {/* Trip Type Tabs */}
       <div className="flex gap-1 bg-white rounded-xl p-1 mb-5 border border-[#7F0909]/30" style={{ borderWidth: '0.6px' }}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setTripType(tab.id as TripType)}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tripType === tab.id
-              ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
-              : 'text-gray-400 hover:bg-gray-100'
-              }`}
-            style={tripType === tab.id ? { borderWidth: '0.6px' } : {}}
+            onClick={() => {
+              console.log('🔄 Tab clicked:', tab.id);
+              setTripType(tab.id as TripType);
+            }}
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${
+              propTripType === tab.id
+                ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
+                : 'text-gray-400 hover:bg-gray-100'
+            }`}
+            style={propTripType === tab.id ? { borderWidth: '0.6px' } : {}}
           >
             <img
               src={tab.icon}
               alt={tab.label}
-              className={`w-4 h-4 object-contain ${tripType === tab.id
-                ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
-                : 'filter grayscale opacity-50'
-                }`}
+              className={`w-4 h-4 object-contain ${
+                propTripType === tab.id
+                  ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
+                  : 'filter grayscale opacity-50'
+              }`}
             />
             {tab.label}
           </button>
         ))}
       </div>
 
+      {/* Trip Form */}
       {renderTripForm()}
+      
+      {/* Date Fields */}
       {renderBottomSection()}
 
+      {/* Traveller Field */}
       <TravellerField
         label="Travellers & Class"
         totalPassengers={totalPassengers}
@@ -313,13 +460,15 @@ const SearchForm: React.FC<SearchFormProps> = ({
         />
       </TravellerField>
 
+      {/* Search Button */}
       <button
         onClick={handleSearchClick}
         disabled={isLoading}
-        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${isLoading
-          ? 'bg-gray-400 text-white cursor-not-allowed'
-          : 'bg-[#7F0909] text-white hover:bg-blue-700'
-          }`}
+        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${
+          isLoading
+            ? 'bg-gray-400 text-white cursor-not-allowed'
+            : 'bg-[#7F0909] text-white hover:bg-blue-700'
+        }`}
       >
         {isLoading ? (
           <>
@@ -337,6 +486,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
         )}
       </button>
 
+      {/* Footer */}
       <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-gray-200">
         <div className="flex flex-col items-center text-center">
           <img src={BestPrice} alt="Best Price" className="w-6 h-6 object-contain mb-1" />
