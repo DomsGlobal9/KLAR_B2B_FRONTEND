@@ -9,16 +9,24 @@ interface SSRItem {
   isEmdResynced: boolean;
 }
 
+interface SelectedItem {
+  segmentId: string;
+  code: string;
+  price: number;
+  description?: string;
+}
+
 interface InflightMealsProps {
   mealOptions?: SSRItem[];
-  selectedMeals?: { [key: string]: string | null };
-  onSelect?: (passengerKey: string, mealId: string) => void;
+  selectedMeals?: { [key: string]: SelectedItem | null };
+  onSelect?: (passengerKey: string, mealCode: string, segmentId: string, price: number, description: string) => void;
   onViewMenu?: () => void;
   passengerKeys?: string[];
   activePassenger?: number;
   setActivePassenger?: (index: number) => void;
   isPassengerComplete?: (index: number) => boolean;
   price?: string;
+  segmentIds?: string[];
 }
 
 const MobileInflightMeals: React.FC<InflightMealsProps> = ({
@@ -30,14 +38,16 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
   activePassenger = 0,
   setActivePassenger,
   isPassengerComplete,
-  price = '₹350'
+  price = '₹350',
+  segmentIds = []
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedMeals[currentPassenger] || null;
+  const currentSegmentId = segmentIds[0] || '';
 
-  const handleAddClick = (e: React.MouseEvent, mealId: string) => {
+  const handleAddClick = (e: React.MouseEvent, mealCode: string, mealPrice: number, description: string) => {
     e.stopPropagation();
-    onSelect?.(currentPassenger, mealId);
+    onSelect?.(currentPassenger, mealCode, currentSegmentId, mealPrice, description);
 
     const nextIndex = activePassenger + 1;
     if (nextIndex < passengerKeys.length) {
@@ -62,12 +72,14 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
     );
   }
 
+  const selectedCount = Object.values(selectedMeals).filter(v => v !== null).length;
+
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-bold text-gray-800">In-flight Meals</h3>
         <span className="text-sm text-gray-500">
-          {selectedMeals ? Object.values(selectedMeals).filter(v => v !== null).length : 0}/{passengerKeys.length} selected
+          {selectedCount}/{passengerKeys.length} selected
         </span>
       </div>
 
@@ -100,7 +112,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         </p>
         {currentSelection && (
           <p className="text-xs text-green-600 mt-1">
-            ✓ Selected: {mealOptions.find(m => m.AirlineCode === currentSelection)?.Description}
+            ✓ Selected: {currentSelection.description || currentSelection.code}
           </p>
         )}
       </div>
@@ -123,7 +135,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
 
       <div className="space-y-3">
         {mealOptions.map((meal) => {
-          const isSelected = currentSelection === meal.AirlineCode;
+          const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
           const isDisabled = currentSelection !== null && !isSelected;
 
           return (
@@ -147,9 +159,9 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
                   onClick={(e) => {
                     if (isSelected) {
                       e.stopPropagation();
-                      onSelect?.(currentPassenger, meal.AirlineCode);
+                      onSelect?.(currentPassenger, meal.AirlineCode, currentSegmentId, meal.amount, meal.Description);
                     } else {
-                      handleAddClick(e, meal.AirlineCode);
+                      handleAddClick(e, meal.AirlineCode, meal.amount, meal.Description);
                     }
                   }}
                   disabled={isDisabled}
@@ -174,13 +186,12 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
           <div className="space-y-1">
             {Object.entries(selectedMeals).map(([key, value]) => {
               if (!value) return null;
-              const item = mealOptions.find(m => m.AirlineCode === value);
-              return item ? (
+              return (
                 <div key={key} className="flex justify-between text-xs">
                   <span className="text-gray-700">{key}:</span>
-                  <span className="text-gray-800 font-medium">{item.Description} (INR {item.amount})</span>
+                  <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
                 </div>
-              ) : null;
+              );
             })}
           </div>
         </div>
