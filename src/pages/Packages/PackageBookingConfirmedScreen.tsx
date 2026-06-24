@@ -12,8 +12,6 @@ import {
   Share2, 
   PhoneCall, 
   MessageSquare,
-  Car,
-  ShieldCheck,
   Headphones,
   ArrowRight
 } from 'lucide-react';
@@ -186,12 +184,20 @@ const PackageBookingConfirmedScreen: React.FC = () => {
             {/* Upsell Complementary Services Panels block split grids */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
               
-              {/* Service item A */}
+              {/* Service item A: Airport Transfer */}
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col justify-between min-h-[120px]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex gap-3">
-                    <div className="p-2 rounded-lg bg-[#FFF2F2] text-[#FF4D4D] mt-0.5">
-                      <Car size={16} />
+                    <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
+                      {/* PLACEHOLDER: Replace src with your custom airport transfer image/icon asset */}
+                      <img 
+                        src="/public/logo/tours_booking_car_icon.png" 
+                        alt="Airport Transfer" 
+                        className="w-full h-full object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "https://placehold.co/40x40?text=Car";
+                        }}
+                      />
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-gray-900">Airport Transfer</h4>
@@ -208,12 +214,20 @@ const PackageBookingConfirmedScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* Service item B */}
+              {/* Service item B: Travel Insurance */}
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col justify-between min-h-[120px]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex gap-3">
-                    <div className="p-2 rounded-lg bg-[#EEF2FF] text-[#2B4CB6] mt-0.5">
-                      <ShieldCheck size={16} />
+                    <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
+                      {/* PLACEHOLDER: Replace src with your custom travel insurance image/icon asset */}
+                      <img 
+                        src="/public/logo/tours_booking_travel_icon.png" 
+                        alt="Travel Insurance" 
+                        className="w-full h-full object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "https://placehold.co/40x40?text=Ins";
+                        }}
+                      />
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-gray-900">Travel Insurance</h4>
@@ -247,10 +261,18 @@ const PackageBookingConfirmedScreen: React.FC = () => {
                 <p className="text-[11px] text-gray-400 font-normal">Scan at the entrance</p>
               </div>
 
-              {/* Generative Dummy Barcode Element Box */}
+              {/* Barcode Asset Container Block */}
               <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg p-4 flex flex-col items-center justify-center space-y-2">
-                <div className="w-full flex items-center justify-center tracking-[2px] font-mono font-normal text-2xl text-gray-800 select-none py-2 h-14 overflow-hidden opacity-95">
-                  ||||| | |||| || ||| || |||| ||| ||
+                <div className="w-full h-14 flex items-center justify-center overflow-hidden">
+                  {/* PLACEHOLDER: Replace src with your crisp structural high-res barcode image snippet */}
+                  <img 
+                    src="/public/images/tours_booking_qr_code.png" 
+                    alt="Entry Barcode" 
+                    className="w-full h-full object-contain object-center"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "https://placehold.co/300x60?text=||||+BARCODE+||||";
+                    }}
+                  />
                 </div>
                 <span className="text-[9px] font-mono text-gray-400 tracking-wide">MMT01020015432</span>
                 <span className="text-[9px] text-gray-400 border-t border-gray-200/60 pt-2 block w-full">Valid for single entry on January 15, 2026</span>
