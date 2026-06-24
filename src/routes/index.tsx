@@ -11,6 +11,7 @@ import InsuranceBookingConfirmationDossier from '@/components/Insurance/Insuranc
 import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
 import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
 import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
+import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -136,6 +137,7 @@ export const AppRouter = () => {
                 <Route path="/package/booking" element={<PackageBookingScreen />} />
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
+                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
