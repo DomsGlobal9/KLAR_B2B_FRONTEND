@@ -119,13 +119,6 @@ export default function HotelSearchSection() {
                                 value={checkIn}
                                 min={getTodayStr()}
                                 onChange={(e) => setCheckIn(e.target.value)}
-                                onClick={(e) => {
-                                    try {
-                                        if ('showPicker' in HTMLInputElement.prototype) {
-                                            (e.target as HTMLInputElement).showPicker();
-                                        }
-                                    } catch (err) {}
-                                }}
                                 className="w-full text-sm font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0 relative z-10"
                             />
                         </div>
@@ -136,25 +129,28 @@ export default function HotelSearchSection() {
                                 value={checkOut}
                                 min={checkIn || getTodayStr()}
                                 onChange={(e) => setCheckOut(e.target.value)}
-                                onClick={(e) => {
-                                    try {
-                                        if ('showPicker' in HTMLInputElement.prototype) {
-                                            (e.target as HTMLInputElement).showPicker();
-                                        }
-                                    } catch (err) {}
-                                }}
                                 className="w-full text-sm font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0 relative z-10"
                             />
                         </div>
                     </div>
 
-                    <div className={`${mmtBoxClass} z-30`}>
-                        <div className={mmtLabelClass}>ROOMS & GUESTS</div>
-                        <RoomGuestSelector
-                            rooms={rooms}
-                            onChange={setRooms}
-                            className="w-full text-base font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0"
-                        />
+                    <div 
+                        className={`${mmtBoxClass} z-30`}
+                        onClick={(e) => {
+                            const btn = e.currentTarget.querySelector('button');
+                            if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                                btn.click();
+                            }
+                        }}
+                    >
+                        <div className={mmtLabelClass + " pointer-events-none"}>ROOMS & GUESTS</div>
+                        <div className="pointer-events-auto w-full">
+                            <RoomGuestSelector
+                                rooms={rooms}
+                                onChange={setRooms}
+                                className="w-full text-base font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -212,13 +208,6 @@ export default function HotelSearchSection() {
                             type="date"
                             value={checkIn}
                             onChange={(e) => setCheckIn(e.target.value)}
-                            onClick={(e) => {
-                                try {
-                                    if ('showPicker' in HTMLInputElement.prototype) {
-                                        (e.target as HTMLInputElement).showPicker();
-                                    }
-                                } catch (err) {}
-                            }}
                             min={getTodayStr()}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         />
@@ -235,27 +224,30 @@ export default function HotelSearchSection() {
                             type="date"
                             value={checkOut}
                             onChange={(e) => setCheckOut(e.target.value)}
-                            onClick={(e) => {
-                                try {
-                                    if ('showPicker' in HTMLInputElement.prototype) {
-                                        (e.target as HTMLInputElement).showPicker();
-                                    }
-                                } catch (err) {}
-                            }}
                             min={checkIn || getTodayStr()}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         />
                     </div>
 
                     {/* Rooms & Guests */}
-                    <div className="w-[23%] px-6 h-[80px] flex items-center relative cursor-pointer">
-                        <div className="flex flex-col justify-center h-full w-full">
-                            <span className="text-[13px] text-gray-500 font-medium mb-1 truncate">Rooms & Guests</span>
-                            <RoomGuestSelector
-                                rooms={rooms}
-                                onChange={setRooms}
-                                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all w-full text-left"
-                            />
+                    <div 
+                        className="w-[23%] px-6 h-[80px] flex items-center relative cursor-pointer"
+                        onClick={(e) => {
+                            const btn = e.currentTarget.querySelector('button');
+                            if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                                btn.click();
+                            }
+                        }}
+                    >
+                        <div className="flex flex-col justify-center h-full w-full pointer-events-none">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1 truncate pointer-events-none">Rooms & Guests</span>
+                            <div className="pointer-events-auto">
+                                <RoomGuestSelector
+                                    rooms={rooms}
+                                    onChange={setRooms}
+                                    className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all w-full text-left"
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>

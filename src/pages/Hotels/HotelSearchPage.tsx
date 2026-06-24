@@ -515,7 +515,18 @@ const HotelSearchPage = () => {
       setAllHotels([]);
       setCurrentBatchHotels([]);
       setTotalHotels(0);
-      resetFilters();
+      
+      const storedParamsStr = sessionStorage.getItem('hotelSearchParams');
+      if (storedParamsStr) {
+        try {
+          const storedParams = JSON.parse(storedParamsStr);
+          if (storedParams.location !== params.location) {
+            setSelectedLocations([]);
+          }
+        } catch (e) {}
+      } else {
+        resetFilters();
+      }
       // Bug 1.43 fix: update page title to reflect search context
       document.title = `Hotels in ${params.location} | Klar`;
       const apiParams = {
@@ -582,7 +593,16 @@ const HotelSearchPage = () => {
       setAllHotels([]);
       setCurrentBatchHotels([]);
       setTotalHotels(0);
-      resetFilters();
+
+      const storedParamsStr = sessionStorage.getItem('hotelSearchParams');
+      if (storedParamsStr) {
+        try {
+          const storedParams = JSON.parse(storedParamsStr);
+          if (storedParams.location !== searchParams.location) {
+            setSelectedLocations([]);
+          }
+        } catch (e) {}
+      }
       setUrlSearchParams({
         city: searchParams.location || '',
         destCode: searchParams.destinationCode || '',
@@ -738,22 +758,78 @@ const HotelSearchPage = () => {
   // ── Top Locations from API ───────────────────────────────────────────────────
   const topLocations = useMemo(() => {
     const locationCount: Record<string, number> = {};
+    const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
+
     allHotels.forEach(h => {
-      const parts: string[] = [];
-      if (h.city) parts.push(h.city.trim());
-      if (h.address) {
-        const firstPart = h.address.split(',')[0]?.trim();
-        if (firstPart && firstPart !== h.city?.trim()) parts.push(firstPart);
-      }
-      parts.forEach(p => {
-        if (p && p.length > 1) locationCount[p] = (locationCount[p] || 0) + 1;
+      if (!h.address) return;
+      
+      const addressParts = h.address.split(',').map(s => s.trim()).filter(Boolean);
+      
+      const validParts = addressParts.filter(p => {
+        const lower = p.toLowerCase();
+        
+        // Exclude if it contains the searched city name
+        if (searchedCityStr && lower.includes(searchedCityStr)) return false;
+        
+        // Exclude common legacy city names
+        if (lower.includes('madras') || lower.includes('bombay') || lower.includes('calcutta') || lower.includes('bengaluru') || lower.includes('bangalore')) return false;
+        
+        // Exclude country variations
+        if (lower === 'in' || lower === 'india' || lower === 'ind') return false;
+        
+        // Exclude if it contains numbers (removes pin codes, floor numbers, street numbers, plot numbers)
+        if (/\d/.test(p)) return false;
+        
+        // Exclude if it contains specific address/landmark keywords
+        const invalidKeywords = [
+          'floor', 'near', 'opp', 'opposite', 'behind', 'next to', 'beside',
+          'road', 'rd', 'street', 'st', 'marg', 'highway', 'expressway', 'gali',
+          'hotel', 'resort', 'room', 'shop', 'building', 'tower', 'mansion', 
+          'court', 'galaxy', 'line', 'block', 'plot', 'estate', 'nagar'
+        ];
+        
+        // We use word boundaries or just include checks. 
+        // "nagar" is actually a valid locality suffix (e.g. "T Nagar", "Indira Nagar"). So remove 'nagar' from invalidKeywords.
+        const actualInvalidKeywords = [
+          'floor', 'near', 'opp', 'opposite', 'behind', 'next to', 'beside',
+          'road', 'rd', 'street', 'st', 'marg', 'highway', 'expressway', 'gali',
+          'hotel', 'resort', 'room', 'shop', 'building', 'tower', 'mansion', 
+          'court', 'galaxy', 'line', 'block', 'plot', 'estate', 'cross', 'main'
+        ];
+        
+        // Check word match for short keywords to avoid false positives (e.g. "st" in "East")
+        const words = lower.split(/\s+/).map(w => w.replace(/[^a-z]/g, ''));
+        if (words.some(w => actualInvalidKeywords.includes(w))) return false;
+        
+        // Exclude if the part is too long (likely a full unformatted address line rather than a locality)
+        if (p.length > 25) return false;
+        
+        // Exclude if it matches hotel name
+        if (h.name && lower === h.name.toLowerCase()) return false;
+        
+        return true;
       });
+
+      if (validParts.length > 0) {
+        // Take the last valid part, which is usually the broadest locality before city/pincode
+        const locality = validParts[validParts.length - 1];
+        
+        if (locality.length > 2) {
+          const normalized = locality
+            .split(/\s+/)
+            .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+            .join(' ');
+            
+          locationCount[normalized] = (locationCount[normalized] || 0) + 1;
+        }
+      }
     });
+
     return Object.entries(locationCount)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
       .map(([name, count]) => ({ name, count }));
-  }, [allHotels]);
+  }, [allHotels, searchParams?.location]);
 
   const handleLocationToggle = useCallback((loc: string) => {
     setSelectedLocations(prev =>
@@ -936,21 +1012,23 @@ const HotelSearchPage = () => {
                   const input = e.currentTarget.querySelector('input');
                   if (input) {
                     try {
-                      input.showPicker();
-                    } catch (err) {
-                      input.focus();
-                    }
+                      if ('showPicker' in HTMLInputElement.prototype) {
+                        input.showPicker();
+                      } else {
+                        input.focus();
+                      }
+                    } catch (err) {}
                   }
                 }}
                 className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
               >
-                {/* Full-cover invisible date input so clicking anywhere opens picker */}
+                {/* Hidden date input */}
                 <input
                   type="date"
                   value={searchParams?.checkIn || ''}
                   min={new Date().toISOString().split('T')[0]}
                   onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkIn: e.target.value } : null)}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  className="absolute w-0 h-0 opacity-0 pointer-events-none"
                   style={{ colorScheme: 'light' }}
                 />
                 {/* Label row */}
@@ -973,21 +1051,23 @@ const HotelSearchPage = () => {
                   const input = e.currentTarget.querySelector('input');
                   if (input) {
                     try {
-                      input.showPicker();
-                    } catch (err) {
-                      input.focus();
-                    }
+                      if ('showPicker' in HTMLInputElement.prototype) {
+                        input.showPicker();
+                      } else {
+                        input.focus();
+                      }
+                    } catch (err) {}
                   }
                 }}
                 className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
               >
-                {/* Full-cover invisible date input */}
+                {/* Hidden date input */}
                 <input
                   type="date"
                   value={searchParams?.checkOut || ''}
                   min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
                   onChange={(e) => setSearchParams(prev => prev ? { ...prev, checkOut: e.target.value } : null)}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  className="absolute w-0 h-0 opacity-0 pointer-events-none"
                   style={{ colorScheme: 'light' }}
                 />
                 {/* Label row */}
@@ -1373,6 +1453,11 @@ const getHotelMealTypes = (hotel: Hotel): string[] => {
         types.add(titleCase);
       }
     });
+  }
+
+  if (hotel.mealBasis && typeof hotel.mealBasis === 'string' && hotel.mealBasis.trim()) {
+    const titleCase = hotel.mealBasis.trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    types.add(titleCase);
   }
 
   return Array.from(types);

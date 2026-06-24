@@ -1219,7 +1219,18 @@ const convertToINR = (amount: number, currency: string = 'INR'): number => {
   return amount * rate;
 };
 
-const DescriptionRenderer = ({ description }: { description: any }) => {
+const DescriptionRenderer = ({ description, isExpanded, onTruncated }: { description: any, isExpanded?: boolean, onTruncated?: (val: boolean) => void }) => {
+  const [localTruncated, setLocalTruncated] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (contentRef.current) {
+      const isTrunc = contentRef.current.scrollHeight > 250;
+      setLocalTruncated(isTrunc);
+      if (onTruncated) onTruncated(isTrunc);
+    }
+  }, [description, onTruncated]);
+
   if (!description) return <p className="text-gray-500 italic">data is not there</p>;
 
   const cleanText = (str: string) => {
@@ -1237,7 +1248,6 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<[^>]+>/g, '');
 
-    // Strip out the raw distances text since we now show them beautifully in the Attractions tab
     cleaned = cleaned.replace(/Distances are displayed to the nearest [^.]+\./ig, '');
     cleaned = cleaned.replace(/The nearest airports are:?/ig, '');
     cleaned = cleaned.replace(/The preferred airport for [^.]+\./ig, '');
@@ -1263,32 +1273,47 @@ const DescriptionRenderer = ({ description }: { description: any }) => {
     }
   }
 
-  if (typeof content === 'object' && content !== null) {
-    const entries = Object.entries(content).filter(([_, v]) => v && String(v).trim().length > 0);
-
-    if (entries.length === 0) return <p className="text-gray-500 italic">No description available</p>;
-
-    return (
-      <div className="space-y-8">
-        {entries.map(([key, value]) => {
-          const label = key.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-          return (
-            <div key={key} className="group">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-1.5 h-4 bg-blue-600/20 rounded-full group-hover:bg-blue-600 transition-colors"></div>
-                <h4 className="font-black text-gray-900 uppercase text-[11px] tracking-[0.1em]">{label}</h4>
+  const renderContent = () => {
+    if (typeof content === 'object' && content !== null) {
+      const entries = Object.entries(content).filter(([k, v]) => v && String(v).trim().length > 0 && k.toLowerCase() !== 'snippet');
+  
+      if (entries.length === 0) return <p className="text-gray-500 italic">No description available</p>;
+  
+      return (
+        <div className="space-y-6">
+          {entries.map(([key, value]) => {
+            const label = key.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+            return (
+              <div key={key}>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-1 h-3 bg-blue-600 rounded-full"></div>
+                  <h4 className="font-bold text-gray-900 uppercase text-[12px] tracking-wide">{label}</h4>
+                </div>
+                <p className="text-gray-700 text-[13px] leading-relaxed font-medium pl-3 whitespace-pre-line">
+                  {cleanText(String(value))}
+                </p>
               </div>
-              <p className="text-gray-600 text-[14px] leading-[1.8] font-medium pl-3.5 border-l border-gray-100 group-hover:border-blue-100 transition-colors whitespace-pre-line">
-                {cleanText(String(value))}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
+            );
+          })}
+        </div>
+      );
+    }
+    return <p className="text-gray-700 leading-relaxed text-[13px] whitespace-pre-line">{cleanText(String(description))}</p>;
+  };
 
-  return <p className="text-gray-700 leading-relaxed text-sm whitespace-pre-line">{cleanText(String(description))}</p>;
+  return (
+    <div className="relative">
+      <div 
+        ref={contentRef}
+        className={`overflow-hidden transition-all duration-300 ${isExpanded ? '' : 'max-h-[250px]'}`}
+      >
+        {renderContent()}
+      </div>
+      {!isExpanded && localTruncated && (
+        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+      )}
+    </div>
+  );
 };
 
 const HotelDetailPage: React.FC = () => {
@@ -1309,6 +1334,9 @@ const HotelDetailPage: React.FC = () => {
   const [selectedRooms, setSelectedRooms] = useState<Record<number, any>>({});
   const [allTjOptions, setAllTjOptions] = useState<any[]>([]);
   const [selectedRoomType, setSelectedRoomType] = useState('All');
+
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const [isDescTruncated, setIsDescTruncated] = useState(false);
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [sortedImages, setSortedImages] = useState<string[]>([]);
@@ -2081,14 +2109,28 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Check In — full-cover invisible input */}
-            <div className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible">
+            {/* Check In — hidden input triggered by wrapper click */}
+            <div 
+              onClick={(e) => {
+                const input = e.currentTarget.querySelector('input');
+                if (input) {
+                  try {
+                    if ('showPicker' in HTMLInputElement.prototype) {
+                      input.showPicker();
+                    } else {
+                      input.focus();
+                    }
+                  } catch (err) {}
+                }
+              }}
+              className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
+            >
               <input
                 type="date"
                 value={searchParams?.checkIn || ''}
                 min={new Date().toISOString().split('T')[0]}
                 onChange={(e) => setSearchParams((prev: any) => prev ? { ...prev, checkIn: e.target.value } : null)}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                className="absolute w-0 h-0 opacity-0 pointer-events-none"
                 style={{ colorScheme: 'light' }}
               />
               <div className="flex items-center gap-1.5 pointer-events-none">
@@ -2103,14 +2145,27 @@ const HotelDetailPage: React.FC = () => {
               </span>
             </div>
 
-            {/* Check Out — full-cover invisible input */}
-            <div className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible">
+            <div 
+              onClick={(e) => {
+                const input = e.currentTarget.querySelector('input');
+                if (input) {
+                  try {
+                    if ('showPicker' in HTMLInputElement.prototype) {
+                      input.showPicker();
+                    } else {
+                      input.focus();
+                    }
+                  } catch (err) {}
+                }
+              }}
+              className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
+            >
               <input
                 type="date"
                 value={searchParams?.checkOut || ''}
                 min={searchParams?.checkIn || new Date().toISOString().split('T')[0]}
                 onChange={(e) => setSearchParams((prev: any) => prev ? { ...prev, checkOut: e.target.value } : null)}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                className="absolute w-0 h-0 opacity-0 pointer-events-none"
                 style={{ colorScheme: 'light' }}
               />
               <div className="flex items-center gap-1.5 pointer-events-none">
@@ -2369,8 +2424,8 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mb-8 md:mb-10 mt-6 md:mt-0">
-            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-8">
+          <div className="mb-6 md:mb-8 mt-6 md:mt-0">
+            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-6">
               <div className="w-1 h-6 md:h-8 bg-[#FFC107]"></div>
               <h2 className="text-lg md:text-xl font-bold text-[#FFC107] uppercase tracking-wider">Popular Facilities</h2>
               <button onClick={() => setIsFacilitiesModalOpen(true)} className="ml-auto text-[10px] md:text-xs font-bold text-gray-500 hover:text-gray-900 border-b border-gray-400 pb-0.5">
@@ -2393,13 +2448,25 @@ const HotelDetailPage: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-white rounded-xl p-0 mb-8 md:mb-14">
-            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-8">
+          <div className="mb-8 md:mb-12">
+            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-6">
               <div className="w-1 h-6 md:h-8 bg-[#FFC107]"></div>
               <h2 className="text-lg md:text-xl font-bold text-[#FFC107] uppercase tracking-wider">Description</h2>
+              {isDescTruncated && (
+                <button 
+                  onClick={() => setIsDescExpanded(!isDescExpanded)} 
+                  className="ml-auto text-[10px] md:text-xs font-bold text-gray-500 hover:text-gray-900 border-b border-gray-400 pb-0.5"
+                >
+                  {isDescExpanded ? '- view less' : '+ view more'}
+                </button>
+              )}
             </div>
-            <div className="text-gray-700 leading-relaxed text-[13px] md:text-sm bg-gray-50/50 rounded-xl md:rounded-2xl p-4 md:p-8 border border-gray-100 shadow-inner">
-              <DescriptionRenderer description={hotelData.description} />
+            <div className="text-gray-700 leading-relaxed text-[13px] md:text-sm">
+              <DescriptionRenderer 
+                description={hotelData.description} 
+                isExpanded={isDescExpanded}
+                onTruncated={setIsDescTruncated}
+              />
             </div>
           </div>
 

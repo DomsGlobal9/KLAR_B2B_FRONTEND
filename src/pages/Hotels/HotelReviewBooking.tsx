@@ -13,7 +13,8 @@ import {
   FaUserCircle,
   FaLock,
   FaEdit,
-  FaChevronRight
+  FaChevronRight,
+  FaTrash
 } from 'react-icons/fa';
 import { CheckCircle2, X, Clock, Calendar, Users, Bed, MapPin, Building, Wifi, Check, ArrowLeft } from 'lucide-react';
 
@@ -1170,15 +1171,32 @@ const HotelReviewBooking = () => {
             <span className="text-sm font-bold text-gray-700 flex items-center gap-2">
               <FaUserCircle className="text-gray-400" /> {label}
             </span>
-            {showTravelerForm && (
-              <button
-                type="button"
-                onClick={() => setExpandedGuestId(guestId)}
-                className="text-gray-400 hover:text-blue-600 transition-colors"
-              >
-                <FaEdit size={14} />
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {!isPrimary && showTravelerForm && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (window.confirm("Guest count is tied to your room selection. To reduce the number of travelers, you must update your search. Do you want to go back to the search page?")) {
+                      navigate(-1);
+                    }
+                  }}
+                  className="text-red-400 hover:text-red-600 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+                  title="Remove Guest"
+                >
+                  <FaTrash size={12} /> Remove
+                </button>
+              )}
+              {showTravelerForm && (
+                <button
+                  type="button"
+                  onClick={() => setExpandedGuestId(guestId)}
+                  className="text-gray-400 hover:text-blue-600 transition-colors"
+                >
+                  <FaEdit size={14} />
+                </button>
+              )}
+            </div>
           </div>
           <div
             onClick={() => showTravelerForm && setExpandedGuestId(guestId)}
@@ -1192,17 +1210,34 @@ const HotelReviewBooking = () => {
 
     return (
       <div className="border border-blue-100 bg-blue-50/20 p-4 rounded-xl space-y-4" key={guestId}>
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center mb-2">
           <span className="text-sm font-bold text-blue-900 flex items-center gap-2">
             <FaUserCircle className="text-blue-500" /> {label} (Editing)
           </span>
-          <button
-            type="button"
-            onClick={() => setExpandedGuestId(null)}
-            className="text-xs text-blue-600 font-semibold hover:underline"
-          >
-            Collapse
-          </button>
+          <div className="flex items-center gap-4">
+            {!isPrimary && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (window.confirm("Guest count is tied to your room selection. To reduce the number of travelers, you must update your search. Do you want to go back to the search page?")) {
+                    navigate(-1);
+                  }
+                }}
+                className="text-red-500 hover:text-red-700 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                title="Remove Guest"
+              >
+                <FaTrash size={12} /> Remove
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setExpandedGuestId(null)}
+              className="text-xs text-blue-600 font-semibold hover:underline"
+            >
+              Collapse
+            </button>
+          </div>
         </div>
 
         {isPrimary ? (
@@ -2207,7 +2242,15 @@ const HotelReviewBooking = () => {
                 className="p-6 flex flex-col justify-between"
               >
                 <div>
-                  <h3 className="text-lg font-bold text-[#1A2B49] leading-tight">Add Guest Details</h3>
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-bold text-[#1A2B49] leading-tight">Add Guest Details</h3>
+                    <button 
+                      onClick={() => navigate(-1)}
+                      className="text-xs text-blue-600 hover:text-blue-800 font-semibold underline decoration-blue-300 underline-offset-2"
+                    >
+                      Modify guest count
+                    </button>
+                  </div>
                   <p className="text-xs text-gray-400 mt-1 mb-6">Please make sure you add the details as per your ID Proof</p>
 
                   {/* Guest List */}
@@ -2254,21 +2297,7 @@ const HotelReviewBooking = () => {
                     </div>
                   </label>
 
-                  <div className="flex items-center justify-between flex-wrap gap-4 mt-2">
-                    {useSameDetailsForAll ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUseSameDetailsForAll(false);
-                          setExpandedGuestId('0-1');
-                        }}
-                        className="text-blue-600 hover:text-[#1e1e6e] text-sm font-bold flex items-center gap-2 transition-colors"
-                      >
-                        <span className="text-lg">+</span> ADD NEW GUEST
-                      </button>
-                    ) : (
-                      <div />
-                    )}
+                  <div className="flex items-center justify-end flex-wrap gap-4 mt-2">
 
                     {showTravelerForm ? (
                       <button
