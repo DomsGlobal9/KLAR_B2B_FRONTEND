@@ -5,9 +5,6 @@ import {
   Home, 
   CreditCard, 
   Info, 
-  Phone, 
-  MessageSquare, 
-  Mail, 
   ChevronRight 
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -121,10 +118,19 @@ const PackageBookingCancellationScreen: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            
             {/* Helpline Module: Call */}
             <div className="bg-white rounded-xl border border-gray-100 p-4 flex flex-col items-center justify-center text-center space-y-2 shadow-sm">
-              <div className="w-10 h-10 rounded-full bg-[#EEF2FF] text-[#1D58F6] flex items-center justify-center">
-                <Phone size={16} className="fill-[#1D58F6] text-[#EEF2FF]" />
+              <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center">
+                {/* PLACEHOLDER: Replace src with your custom call option image asset */}
+                <img 
+                  src="/public/logo/tours_contact_icon.png" 
+                  alt="Call Us" 
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "https://placehold.co/40x40?text=Call";
+                  }}
+                />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#0F172A]">Call Us</h4>
@@ -134,8 +140,16 @@ const PackageBookingCancellationScreen: React.FC = () => {
 
             {/* Helpline Module: Live Chat */}
             <div className="bg-white rounded-xl border border-gray-100 p-4 flex flex-col items-center justify-center text-center space-y-2 shadow-sm">
-              <div className="w-10 h-10 rounded-full bg-[#E8FBF0] text-[#10B981] flex items-center justify-center">
-                <MessageSquare size={16} className="fill-[#10B981] text-[#E8FBF0]" />
+              <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center">
+                {/* PLACEHOLDER: Replace src with your custom live chat option image asset */}
+                <img 
+                  src="/public/logo/tours_chat_icon.png" 
+                  alt="Live Chat" 
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "https://placehold.co/40x40?text=Chat";
+                  }}
+                />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#0F172A]">Live Chat</h4>
@@ -145,14 +159,23 @@ const PackageBookingCancellationScreen: React.FC = () => {
 
             {/* Helpline Module: Email */}
             <div className="bg-white rounded-xl border border-gray-100 p-4 flex flex-col items-center justify-center text-center space-y-2 shadow-sm">
-              <div className="w-10 h-10 rounded-full bg-[#F5F3FF] text-[#8B5CF6] flex items-center justify-center">
-                <Mail size={16} className="fill-[#F5F3FF] text-[#8B5CF6]" />
+              <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center">
+                {/* PLACEHOLDER: Replace src with your custom email option image asset */}
+                <img 
+                  src="/public/logo/tours_email_icon.png" 
+                  alt="Email Us" 
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "https://placehold.co/40x40?text=Email";
+                  }}
+                />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#0F172A]">Email Us</h4>
                 <p className="text-[11px] text-[#64748B] font-medium mt-0.5">support@travel.com</p>
               </div>
             </div>
+
           </div>
         </div>
 
