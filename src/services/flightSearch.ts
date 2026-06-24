@@ -87,6 +87,15 @@ export interface Flight {
   };
   refundable: boolean;
   seatsAvailable: number;
+  stopDetails?: {
+    count: number;
+    stopNames?: string[];
+    stopCodes?: string[];
+    stopCities?: string[];
+    stopoverDurations?: string[];
+    details?: any[];
+    displayString?: string;
+  };
 }
 
 export interface Layover {

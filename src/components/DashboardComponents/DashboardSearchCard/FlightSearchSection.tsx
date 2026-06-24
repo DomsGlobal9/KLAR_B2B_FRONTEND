@@ -73,6 +73,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         if (children > adults || infants > adults) {
             return { isValid: false, error: 'Children/Infants cannot exceed adults' };
         }
+        setValidationErrors(prev => prev.filter(error => error.field !== 'travelers'));
         return { isValid: true, error: null };
     };
 
@@ -1258,7 +1259,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     return (
         <div className="flex-1 flex flex-col">
             {/* Trip Type Selector - Centered */}
-            <div className="flex justify-center mb-2">
+            <div className="flex justify-start mb-2">
                 <div className="flex items-center gap-6 backdrop-blur-sm px-6 py-2">
                     {(['oneway', 'return', 'multicity'] as const).map((t) => (
                         <label
