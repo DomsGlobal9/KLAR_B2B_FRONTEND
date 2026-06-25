@@ -190,9 +190,9 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
 
         // Navigate based on trip type
         if (formData.tripType === 'oneway') {
-          navigate('/flights/oneway-mobile');
+          navigate('/mobile-oneway-card');
         } else if (formData.tripType === 'round') {
-          navigate('/flights/round-mobile');
+          navigate('/mobile-return-card');
         } else if (formData.tripType === 'multi') {
           navigate('/flights/multi-mobile');
         }

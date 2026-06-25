@@ -35,7 +35,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   // Date states
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
-  
+
   // Passenger states
   const [passengers, setPassengers] = useState({
     adults: 1,
@@ -157,13 +157,12 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
-  // Search handler - NOW HANDLES API CALL DIRECTLY
+
   const handleSearchClick = async () => {
     console.log('🔍 SearchForm - Current tripType from prop:', propTripType);
-    
+
     if (isLoading) return;
 
-    // Validation based on trip type
     if (propTripType === 'oneway') {
       if (!from || !to || !departDate) {
         alert('Please fill in all fields (From, To, and Departure Date)');
@@ -187,7 +186,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setLocalIsLoading(true);
 
     try {
-      // Build payload based on trip type
       let payload: any = {
         cabinClass: getCabinClass(travelClass),
         paxInfo: {
@@ -202,7 +200,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
         }
       };
 
-      // Build routeInfos based on trip type
+
       if (propTripType === 'oneway') {
         payload.routeInfos = [{
           fromCityOrAirport: { code: fromCode || from },
@@ -234,7 +232,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
       console.log('📤 Sending payload to API:', payload);
       console.log('🎯 Trip type for API call:', propTripType);
 
-      // Choose the appropriate API based on trip type
       let response;
       if (propTripType === 'round') {
         console.log('🔵🔵🔵 Calling RETURN flight API');
@@ -243,7 +240,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
         console.log('🟢🟢🟢 Calling ONEWAY flight API');
         response = await searchOneWayFlights(payload);
       }
-      
+
       console.log('📥 API Response:', response);
 
       if (response.success === true) {
@@ -251,7 +248,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
           passengers.children +
           passengers.infants;
 
-        // Prepare params for navigation
         let params: any = {
           tripType: propTripType,
           from: propTripType === 'oneway' ? from : roundFrom,
@@ -273,43 +269,47 @@ const SearchForm: React.FC<SearchFormProps> = ({
           params.segments = multiCitySegments;
         }
 
-        // Store search params in sessionStorage
         sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
 
-        // Store flight results based on trip type
         if (response.data?.sessionId) {
           if (propTripType === 'round') {
             sessionStorage.setItem('roundFlightSessionId', response.data.sessionId);
           } else {
-            sessionStorage.setItem('flightSessionId', response.data.sessionId);
+            sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
           }
         }
 
-        if (response.data?.flights) {
+        
+        if (response.data) {
           if (propTripType === 'round') {
-            sessionStorage.setItem('roundFlightResults', JSON.stringify(response.data.flights));
+            
+            sessionStorage.setItem('roundFlightResults', JSON.stringify(response.data));
+          } else if (propTripType === 'oneway') {
+            
+            sessionStorage.setItem('onewayFlightResults', JSON.stringify(response.data));
           } else {
+            
             sessionStorage.setItem('flightResults', JSON.stringify(response.data.flights));
           }
         }
 
-        // Call the parent onSearch if provided
+        
         if (onSearch) {
           onSearch(params);
         }
 
-        // Navigate based on trip type - UPDATED ROUTES
+        
         if (propTripType === 'oneway') {
-          console.log('🟢 Navigating to oneway-mobile');
-          navigate('/flights/oneway-mobile');
+          console.log('🟢 Navigating to mobile-oneway-card');
+          navigate('/mobile-oneway-card');
         } else if (propTripType === 'round') {
           console.log('🔵🔵🔵 Navigating to mobile-return-card');
-          navigate('/mobile-return-card');  // <- Updated route for round trip
+          navigate('/mobile-return-card');
         } else if (propTripType === 'multi') {
           console.log('🟣 Navigating to multi-mobile');
           navigate('/flights/multi-mobile');
         }
-        
+
       } else {
         const errorMessage = response.message || 'No flights found. Please try different search criteria.';
         alert(errorMessage);
@@ -410,21 +410,19 @@ const SearchForm: React.FC<SearchFormProps> = ({
               console.log('🔄 Tab clicked:', tab.id);
               setTripType(tab.id as TripType);
             }}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${
-              propTripType === tab.id
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${propTripType === tab.id
                 ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
                 : 'text-gray-400 hover:bg-gray-100'
-            }`}
+              }`}
             style={propTripType === tab.id ? { borderWidth: '0.6px' } : {}}
           >
             <img
               src={tab.icon}
               alt={tab.label}
-              className={`w-4 h-4 object-contain ${
-                propTripType === tab.id
+              className={`w-4 h-4 object-contain ${propTripType === tab.id
                   ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
                   : 'filter grayscale opacity-50'
-              }`}
+                }`}
             />
             {tab.label}
           </button>
@@ -433,7 +431,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
       {/* Trip Form */}
       {renderTripForm()}
-      
+
       {/* Date Fields */}
       {renderBottomSection()}
 
@@ -462,11 +460,10 @@ const SearchForm: React.FC<SearchFormProps> = ({
       <button
         onClick={handleSearchClick}
         disabled={isLoading}
-        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${
-          isLoading
+        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${isLoading
             ? 'bg-gray-400 text-white cursor-not-allowed'
             : 'bg-[#7F0909] text-white hover:bg-blue-700'
-        }`}
+          }`}
       >
         {isLoading ? (
           <>

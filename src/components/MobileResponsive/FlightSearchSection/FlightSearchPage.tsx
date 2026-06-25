@@ -47,7 +47,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         alert('Please select destination city');
         return;
       }
-      if (!formData.departDate) {
+      if (!formData.departureDate) {
         alert('Please select departure date#############');
         return;
       }

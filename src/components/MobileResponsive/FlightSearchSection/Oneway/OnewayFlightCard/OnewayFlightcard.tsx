@@ -5,7 +5,6 @@ import FlightCard from './FlightCard';
 import OnewayFlightHeader from './OnewayFlightHeader';
 import { getOnewayFareDetails } from '@/api/flightService.api';
 
-
 interface Flight {
   airline: string;
   airlineCode: string;
@@ -21,18 +20,15 @@ interface Flight {
   price: string;
   perAdult: string;
   refundable: boolean;
-  flightKey?: string; // Add flightKey for API call
+  flightKey?: string;
 }
 
 interface ApiFlight {
+  flightKey: string;
   airline: string;
   airlineCode: string;
   flightNumber: string;
   cabinClass: string;
-  duration: string;
-  flightKey: string;
-  price: number;
-  stops: number;
   from: {
     airportCode: string;
     city: string;
@@ -47,6 +43,8 @@ interface ApiFlight {
     day: string;
     time: string;
   };
+  duration: string;
+  stops: number;
   stopDetails?: {
     count: number;
     stopNames: string[];
@@ -54,6 +52,7 @@ interface ApiFlight {
     stopCities: string[];
     displayString: string;
   };
+  price: number;
   refundable?: boolean;
 }
 
@@ -85,7 +84,6 @@ const OnewayFlightcard: React.FC = () => {
           const params = JSON.parse(paramsString);
           setSearchParams(params);
 
-          // Set from and to from search params
           if (params.from) setFrom(params.from);
           if (params.to) setTo(params.to);
 
@@ -103,8 +101,42 @@ const OnewayFlightcard: React.FC = () => {
         }
 
         const resultsString = sessionStorage.getItem('onewayFlightResults');
+        console.log('Raw session data:', resultsString);
+        
         if (resultsString) {
-          const flightData: ApiFlight[] = JSON.parse(resultsString);
+          const response = JSON.parse(resultsString);
+          console.log('Parsed response:', response);
+          
+          let flightData: ApiFlight[] = [];
+          
+          // Check different possible structures
+          if (response && response.flights && Array.isArray(response.flights)) {
+            // Structure: { flights: [...] }
+            flightData = response.flights;
+          } else if (response && response.data && response.data.flights && Array.isArray(response.data.flights)) {
+            // Structure: { data: { flights: [...] } }
+            flightData = response.data.flights;
+          } else if (Array.isArray(response)) {
+            // Structure: directly an array
+            flightData = response;
+          } else if (response && typeof response === 'object') {
+            // Try to find any array property that might be flights
+            const possibleFlights = Object.values(response).find(val => Array.isArray(val));
+            if (possibleFlights) {
+              flightData = possibleFlights;
+            }
+          }
+
+          console.log('Extracted flight data:', flightData);
+          console.log('Is array?', Array.isArray(flightData));
+          console.log('Length:', flightData?.length);
+
+          if (!flightData || flightData.length === 0) {
+            console.warn('No flight data found in response');
+            setFlights([]);
+            setLoading(false);
+            return;
+          }
 
           const transformedFlights: Flight[] = flightData.map(
             (flight: ApiFlight) => {
@@ -113,6 +145,8 @@ const OnewayFlightcard: React.FC = () => {
                 if (stopDetails?.displayString) return stopDetails.displayString;
                 return `${stops} Stop${stops > 1 ? 's' : ''}`;
               };
+
+              const formattedPrice = flight.price ? `₹ ${flight.price.toLocaleString('en-IN')}` : '₹ N/A';
 
               return {
                 airline: flight.airline || 'Unknown',
@@ -126,14 +160,15 @@ const OnewayFlightcard: React.FC = () => {
                 arrival: flight.to?.time || 'N/A',
                 destination: flight.to?.airportCode || flight.to?.city || 'N/A',
                 baggage: '15 KG / 7 KG',
-                price: flight.price ? `₹ ${flight.price.toLocaleString()}` : '₹ N/A',
+                price: formattedPrice,
                 perAdult: 'PER ADULT',
                 refundable: true,
-                flightKey: flight.flightKey, // Store flightKey
+                flightKey: flight.flightKey,
               };
             }
           );
 
+          console.log('Transformed flights:', transformedFlights);
           setFlights(transformedFlights);
         }
       } catch (error) {
@@ -227,17 +262,14 @@ const OnewayFlightcard: React.FC = () => {
     });
   };
 
-  // Updated handleSelectFlight to call API
   const handleSelectFlight = async (flight: Flight) => {
     try {
       setSelectingFlight(flight.flightKey || null);
       
-      // Get session ID from session storage
       const sessionId = sessionStorage.getItem('onewayFlightSessionId');
       
       if (!sessionId) {
         console.error('No session ID found');
-        // Fallback: just navigate with flight data
         sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
         navigate('/mobile-oneway-fare-card');
         return;
@@ -245,28 +277,23 @@ const OnewayFlightcard: React.FC = () => {
 
       if (!flight.flightKey) {
         console.error('No flight key found');
-        // Fallback: just navigate with flight data
         sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
         navigate('/mobile-oneway-fare-card');
         return;
       }
 
-      // Call the fare API
       const fareResponse = await getOnewayFareDetails({
         sessionId: sessionId,
         flightKey: flight.flightKey,
       });
 
-      // Store fare details in session storage
       sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
       sessionStorage.setItem('fareDetails', JSON.stringify(fareResponse));
       
-      // Navigate to fare card page
       navigate('/mobile-oneway-fare-card');
       
     } catch (error) {
       console.error('Error fetching fare details:', error);
-      // Fallback: navigate with flight data only
       sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
       navigate('/mobile-oneway-fare-card');
     } finally {
@@ -342,7 +369,6 @@ const OnewayFlightcard: React.FC = () => {
   return (
     <div className="block md:hidden lg:hidden h-screen bg-gray-100 flex flex-col">
 
-      {/* Sticky Header - Fixed at top */}
       <div className="flex-shrink-0">
         <OnewayFlightHeader
           from={from}
@@ -362,7 +388,6 @@ const OnewayFlightcard: React.FC = () => {
         />
       </div>
 
-      {/* Scrollable Flight Cards */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-4 pb-24">
         <div className="max-w-3xl mx-auto space-y-3 sm:space-y-4">
           {flights.map((flight, index) => (
@@ -377,7 +402,6 @@ const OnewayFlightcard: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Navigation - Fixed at bottom */}
       <div className="flex-shrink-0">
         <BottomNav />
       </div>
