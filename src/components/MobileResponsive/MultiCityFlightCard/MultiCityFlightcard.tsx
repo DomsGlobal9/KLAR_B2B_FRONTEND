@@ -229,9 +229,31 @@ const MultiCityFlightcard: React.FC = () => {
       const response = await getMultiCityFareDetails(payload);
 
       if (response.success && response.data) {
+        // Store selected itinerary
         sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
-        sessionStorage.setItem('multiCityFareDetails', JSON.stringify(response));
-        navigate('/multi-city-fare-details');
+
+        // ✅ CRITICAL: Store fare details in the format expected by FareSelectionPage
+        sessionStorage.setItem('fareDetails', JSON.stringify({
+          success: true,
+          data: response.data  // This matches the one-way fare response
+        }));
+
+        // ✅ Store selected flight
+        sessionStorage.setItem('selectedFlight', JSON.stringify({
+          flightKey: itinerary.itineraryKey,
+          // Add basic flight info for header
+          origin: itinerary.legs[0]?.from?.city || '',
+          destination: itinerary.legs[itinerary.legs.length - 1]?.to?.city || '',
+          airline: itinerary.legs[0]?.airline || '',
+          // Store all legs for display
+          legs: itinerary.legs
+        }));
+
+        // ✅ Store flow type to identify as multi-city
+        sessionStorage.setItem('flowType', 'multicity');
+
+        // Navigate to existing fare card page
+        navigate('/mobile-oneway-fare-card');
       } else {
         alert('Failed to fetch fare details. Please try again.');
       }
