@@ -1,37 +1,31 @@
-import React, { useEffect, useState } from 'react';
-import { Calendar, Users, Plane, Plus, X, Shield, CreditCard, Clock } from 'lucide-react';
+import React, { useState } from 'react';
 import OnewayLogo from '../../../../public/logo/OnewayLogo.png';
 import Round from '../../../../public/logo/RoundLogo.png';
 import Multi from '../../../../public/logo/MultiLogo.png';
-import Arrow from '../../../../public/logo/Arrow.png';
 import SearchLogo from '../../../../public/logo/si_inflight-line.png';
 import BestPrice from '../../../../public/logo/BestPrice.png';
 import Flexible from '../../../../public/logo/Flexible.png';
 import Secure from '../../../../public/logo/Secure.png';
+import OneWayForm from './SearchForm/OneWayForm';
+import RoundTripForm from './SearchForm/RoundTripForm';
+import { DateField, TravellerOptions, TravellerField } from './SearchForm/IndividualComp';
+import MultiCityForm, { CitySegment } from './SearchForm/MultiCityForm';
+
+type TripType = 'round' | 'oneway' | 'multi';
 
 interface SearchFormProps {
-  tripType: 'round' | 'oneway' | 'multi';
-  setTripType: (type: 'round' | 'oneway' | 'multi') => void;
+  tripType: TripType;
+  setTripType: (type: TripType) => void;
+  onSearch?: (data: any) => void;
+  isLoading?: boolean;
 }
 
-interface CitySegment {
-  id: number;
-  from: string;
-  fromCode: string;
-  via: string;
-  viaCode: string;
-  to: string;
-  toCode: string;
-  date?: string;
-}
-
-const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
-  const [from, setFrom] = useState('');
-  const [fromCode, setFromCode] = useState('');
-  const [via, setVia] = useState('');
-  const [viaCode, setViaCode] = useState('');
-  const [to, setTo] = useState('');
-  const [toCode, setToCode] = useState('');
+const SearchForm: React.FC<SearchFormProps> = ({
+  tripType,
+  setTripType,
+  onSearch,
+  isLoading = false
+}) => {
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
   const [passengers, setPassengers] = useState({
@@ -40,73 +34,243 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
     infants: 0
   });
   const [travelClass, setTravelClass] = useState('Economy');
-  const [multiCitySegments, setMultiCitySegments] = useState<CitySegment[]>([
-    { id: 1, from: '', fromCode: '', via: '', viaCode: '', to: '', toCode: '', date: '' }
-  ]);
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
+
+  const [roundFrom, setRoundFrom] = useState('');
+  const [roundFromCode, setRoundFromCode] = useState('');
+  const [roundFromAirportName, setRoundFromAirportName] = useState('');
+  const [roundTo, setRoundTo] = useState('');
+  const [roundToCode, setRoundToCode] = useState('');
+  const [roundToAirportName, setRoundToAirportName] = useState('');
+
+  const [from, setFrom] = useState('');
+  const [fromCode, setFromCode] = useState('');
+  const [fromAirportName, setFromAirportName] = useState('');
+  const [to, setTo] = useState('');
+  const [toCode, setToCode] = useState('');
+  const [toAirportName, setToAirportName] = useState('');
+
+  const [multiCitySegments, setMultiCitySegments] = useState<CitySegment[]>([
+    { id: 1, from: '', fromCode: '', to: '', toCode: '', departureDate: '' },
+    { id: 2, from: '', fromCode: '', to: '', toCode: '', departureDate: '' }
+  ]);
 
   const totalPassengers = passengers.adults + passengers.children + passengers.infants;
 
-  const addCitySegment = () => {
-    if (multiCitySegments.length < 5) {
-      const newId = multiCitySegments.length + 1;
-      setMultiCitySegments([...multiCitySegments, {
-        id: newId,
-        from: '',
-        fromCode: '',
-        via: '',
-        viaCode: '',
-        to: '',
-        toCode: '',
-        date: ''
-      }]);
-    }
-  };
-
-  const removeCitySegment = (id: number) => {
-    if (multiCitySegments.length > 1) {
-      setMultiCitySegments(multiCitySegments.filter(segment => segment.id !== id));
-    }
-  };
-
-  const updateCitySegment = (id: number, field: keyof CitySegment, value: string) => {
-    setMultiCitySegments(multiCitySegments.map(segment =>
-      segment.id === id ? { ...segment, [field]: value } : segment
-    ));
-  };
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
-  };
-
-  // Tab configuration with logos
   const tabs = [
     { id: 'oneway', label: 'One Way', icon: OnewayLogo },
     { id: 'round', label: 'Round Trip', icon: Round },
     { id: 'multi', label: 'Multi City', icon: Multi },
   ];
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (showTravellerDropdown && !target.closest('.traveller-dropdown')) {
-        setShowTravellerDropdown(false);
+  const handleFromChange = (city: string, code: string, airportName: string) => {
+    setFrom(city);
+    setFromCode(code);
+    setFromAirportName(airportName);
+  };
+
+  const handleToChange = (city: string, code: string, airportName: string) => {
+    setTo(city);
+    setToCode(code);
+    setToAirportName(airportName);
+  };
+
+  const handleRoundFromChange = (city: string, code: string, airportName: string) => {
+    setRoundFrom(city);
+    setRoundFromCode(code);
+    setRoundFromAirportName(airportName);
+  };
+
+  const handleRoundToChange = (city: string, code: string, airportName: string) => {
+    setRoundTo(city);
+    setRoundToCode(code);
+    setRoundToAirportName(airportName);
+  };
+
+  const addCitySegment = () => {
+    if (multiCitySegments.length < 4) {
+      const newId = Math.max(...multiCitySegments.map(s => s.id)) + 1;
+      setMultiCitySegments([...multiCitySegments, {
+        id: newId,
+        from: '',
+        fromCode: '',
+        to: '',
+        toCode: '',
+        departureDate: ''
+      }]);
+    }
+  };
+
+  const removeCitySegment = (id: number) => {
+    if (multiCitySegments.length > 2) {
+      setMultiCitySegments(multiCitySegments.filter(segment => segment.id !== id));
+    }
+  };
+
+  const updateCitySegment = (id: number, field: string, value: string) => {
+    setMultiCitySegments(multiCitySegments.map(segment =>
+      segment.id === id ? { ...segment, [field]: value } : segment
+    ));
+  };
+
+  const handleSwap = () => {
+    if (tripType === 'oneway') {
+      setFrom(to);
+      setFromCode(toCode);
+      setFromAirportName(toAirportName);
+      setTo(from);
+      setToCode(fromCode);
+      setToAirportName(fromAirportName);
+    } else if (tripType === 'round') {
+      setRoundFrom(roundTo);
+      setRoundFromCode(roundToCode);
+      setRoundFromAirportName(roundToAirportName);
+      setRoundTo(roundFrom);
+      setRoundToCode(roundFromCode);
+      setRoundToAirportName(roundFromAirportName);
+    }
+  };
+
+  const handleSearchClick = () => {
+    if (isLoading) return;
+
+    if (tripType === 'oneway') {
+      if (!from || !to || !departDate) {
+        alert('Please fill in all fields (From, To, and Departure Date)');
+        return;
       }
+    } else if (tripType === 'round') {
+      if (!roundFrom || !roundTo || !departDate || !returnDate) {
+        alert('Please fill in all fields (From, To, Departure Date, and Return Date)');
+        return;
+      }
+    } else if (tripType === 'multi') {
+      const hasEmptySegment = multiCitySegments.some(
+        seg => !seg.from || !seg.to || !seg.departureDate
+      );
+      if (hasEmptySegment) {
+        alert('Please fill in all fields for each segment');
+        return;
+      }
+    }
+
+    let formData: any = {
+      tripType: tripType,
+      passengers: passengers,
+      travelClass: travelClass
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showTravellerDropdown]);
+
+    if (tripType === 'oneway') {
+      formData = {
+        ...formData,
+        from: from,
+        fromCode: fromCode,
+        to: to,
+        toCode: toCode,
+        departDate: departDate
+      };
+    } else if (tripType === 'round') {
+      formData = {
+        ...formData,
+        from: roundFrom,
+        fromCode: roundFromCode,
+        to: roundTo,
+        toCode: roundToCode,
+        departDate: departDate,
+        returnDate: returnDate
+      };
+    } else if (tripType === 'multi') {
+      formData = {
+        ...formData,
+        segments: multiCitySegments
+      };
+    }
+
+    if (onSearch) {
+      onSearch(formData);
+    } else {
+      console.log('No search handler provided');
+    }
+  };
+
+  const renderTripForm = () => {
+    switch (tripType) {
+      case 'oneway':
+        return (
+          <OneWayForm
+            from={from}
+            fromCode={fromCode}
+            fromAirportName={fromAirportName}
+            to={to}
+            toCode={toCode}
+            toAirportName={toAirportName}
+            onFromChange={handleFromChange}
+            onFromCodeChange={setFromCode}
+            onToChange={handleToChange}
+            onToCodeChange={setToCode}
+            onSwap={handleSwap}
+          />
+        );
+      case 'round':
+        return (
+          <RoundTripForm
+            from={roundFrom}
+            fromCode={roundFromCode}
+            fromAirportName={roundFromAirportName}
+            to={roundTo}
+            toCode={roundToCode}
+            toAirportName={roundToAirportName}
+            onFromChange={handleRoundFromChange}
+            onFromCodeChange={setRoundFromCode}
+            onToChange={handleRoundToChange}
+            onToCodeChange={setRoundToCode}
+            onSwap={handleSwap}
+          />
+        );
+      case 'multi':
+        return (
+          <MultiCityForm
+            segments={multiCitySegments}
+            onUpdateSegment={updateCitySegment}
+            onAddSegment={addCitySegment}
+            onRemoveSegment={removeCitySegment}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
+  const renderBottomSection = () => {
+    if (tripType === 'multi') {
+      return null;
+    }
+
+    return (
+      <div className="grid grid-cols-2 gap-3 mt-4">
+        <DateField
+          label="Departure Date"
+          value={departDate}
+          onChange={setDepartDate}
+        />
+        <DateField
+          label="Return Date"
+          value={returnDate}
+          min={departDate}
+          onChange={setReturnDate}
+          disabled={tripType === 'oneway'}
+        />
+      </div>
+    );
+  };
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-5 mb-6 border border-gray-100">
-      {/* Trip Type Tabs */}
       <div className="flex gap-1 bg-white rounded-xl p-1 mb-5 border border-[#7F0909]/30" style={{ borderWidth: '0.6px' }}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setTripType(tab.id as 'round' | 'oneway' | 'multi')}
+            onClick={() => setTripType(tab.id as TripType)}
             className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tripType === tab.id
               ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
               : 'text-gray-400 hover:bg-gray-100'
@@ -126,374 +290,53 @@ const SearchForm: React.FC<SearchFormProps> = ({ tripType, setTripType }) => {
         ))}
       </div>
 
-      {/* FROM - VIA - TO Row - Only for One Way and Round Trip */}
-      {(tripType === 'oneway' || tripType === 'round') && (
-        <div className="space-y-4">
-          {/* FROM Field */}
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">From</label>
-            <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50 mt-1">
-              <Plane size={18} className="text-[#7F0909] mr-3" />
-              <input
-                type="text"
-                placeholder="New Delhi"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
-              />
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <input
-                type="text"
-                placeholder="DEL"
-                value={fromCode}
-                onChange={(e) => setFromCode(e.target.value.toUpperCase())}
-                className="text-xs text-gray-500 bg-transparent outline-none uppercase placeholder:text-gray-400 w-12"
-                maxLength={3}
-              />
-              <span className="text-xs text-gray-400">|</span>
-              <input
-                type="text"
-                placeholder="Indira Gandhi Int..."
-                className="text-xs text-gray-500 bg-transparent outline-none flex-1 placeholder:text-gray-400"
-                readOnly
-              />
-            </div>
-          </div>
+      {renderTripForm()}
+      {renderBottomSection()}
 
-          {/* Arrow Icon Between From and To */}
-          <div className="flex justify-center -my-1">
-            <img src={Arrow} alt="arrow" className="w-8 h-8 object-contain" />
-          </div>
+      <TravellerField
+        label="Travellers & Class"
+        totalPassengers={totalPassengers}
+        travelClass={travelClass}
+        showDropdown={showTravellerDropdown}
+        onToggle={() => setShowTravellerDropdown(!showTravellerDropdown)}
+        onClose={() => setShowTravellerDropdown(false)}
+      >
+        <TravellerOptions
+          adults={passengers.adults}
+          children={passengers.children}
+          infants={passengers.infants}
+          travelClass={travelClass}
+          onAdultChange={(count) => setPassengers(prev => ({ ...prev, adults: count }))}
+          onChildChange={(count) => setPassengers(prev => ({ ...prev, children: count }))}
+          onInfantChange={(count) => setPassengers(prev => ({ ...prev, infants: count }))}
+          onClassChange={setTravelClass}
+        />
+      </TravellerField>
 
-          {/* TO Field */}
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">To</label>
-            <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50 mt-1">
-              <Plane size={18} className="text-[#7F0909] mr-3 rotate-90" />
-              <input
-                type="text"
-                placeholder="Dubai"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
-              />
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <input
-                type="text"
-                placeholder="DXB"
-                value={toCode}
-                onChange={(e) => setToCode(e.target.value.toUpperCase())}
-                className="text-xs text-gray-500 bg-transparent outline-none uppercase placeholder:text-gray-400 w-12"
-                maxLength={3}
-              />
-              <span className="text-xs text-gray-400">|</span>
-              <input
-                type="text"
-                placeholder="Dubai International..."
-                className="text-xs text-gray-500 bg-transparent outline-none flex-1 placeholder:text-gray-400"
-                readOnly
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Multi City View */}
-      {tripType === 'multi' && (
-        <div className="space-y-4">
-          {multiCitySegments.map((segment, index) => (
-            <div key={segment.id} className="relative">
-              {index > 0 && <div className="border-t border-gray-200 pt-4 mt-4"></div>}
-
-              <div className="space-y-3">
-                {/* FROM Field */}
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">From</label>
-                  <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50 mt-1">
-                    <Plane size={18} className="text-[#7F0909] mr-3" />
-                    <input
-                      type="text"
-                      placeholder="New Delhi"
-                      value={segment.from}
-                      onChange={(e) => updateCitySegment(segment.id, 'from', e.target.value)}
-                      className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <input
-                      type="text"
-                      placeholder="DEL"
-                      value={segment.fromCode}
-                      onChange={(e) => updateCitySegment(segment.id, 'fromCode', e.target.value.toUpperCase())}
-                      className="text-xs text-gray-500 bg-transparent outline-none uppercase placeholder:text-gray-400 w-12"
-                      maxLength={3}
-                    />
-                    <span className="text-xs text-gray-400">|</span>
-                    <input
-                      type="text"
-                      placeholder="Indira Gandhi Int..."
-                      className="text-xs text-gray-500 bg-transparent outline-none flex-1 placeholder:text-gray-400"
-                      readOnly
-                    />
-                  </div>
-                </div>
-
-                {/* Arrow Icon */}
-                <div className="flex justify-center -my-1">
-                  <img src={Arrow} alt="arrow" className="w-8 h-8 object-contain" />
-                </div>
-
-                {/* TO Field */}
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">To</label>
-                  <div className="flex items-center border border-gray-200 rounded-xl px-4 py-3 bg-gray-50 mt-1">
-                    <Plane size={18} className="text-[#7F0909] mr-3 rotate-90" />
-                    <input
-                      type="text"
-                      placeholder="Dubai"
-                      value={segment.to}
-                      onChange={(e) => updateCitySegment(segment.id, 'to', e.target.value)}
-                      className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <input
-                      type="text"
-                      placeholder="DXB"
-                      value={segment.toCode}
-                      onChange={(e) => updateCitySegment(segment.id, 'toCode', e.target.value.toUpperCase())}
-                      className="text-xs text-gray-500 bg-transparent outline-none uppercase placeholder:text-gray-400 w-12"
-                      maxLength={3}
-                    />
-                    <span className="text-xs text-gray-400">|</span>
-                    <input
-                      type="text"
-                      placeholder="Dubai International..."
-                      className="text-xs text-gray-500 bg-transparent outline-none flex-1 placeholder:text-gray-400"
-                      readOnly
-                    />
-                  </div>
-                </div>
-
-                {/* Departure Date for each segment */}
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Departure Date</label>
-                  <div className="flex items-center border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 mt-1">
-                    <Calendar size={16} className="text-[#7F0909] mr-3" />
-                    <input
-                      type="date"
-                      value={segment.date || ''}
-                      onChange={(e) => updateCitySegment(segment.id, 'date' as any, e.target.value)}
-                      className="bg-transparent outline-none flex-1 text-sm text-gray-700"
-                      placeholder="Select date"
-                    />
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {segment.date ? formatDate(segment.date) : ''}
-                  </div>
-                </div>
-              </div>
-
-              {multiCitySegments.length > 1 && (
-                <button
-                  onClick={() => removeCitySegment(segment.id)}
-                  className="absolute -right-2 -top-2 p-1 bg-red-50 rounded-full hover:bg-red-100 transition-colors"
-                >
-                  <X size={14} className="text-red-500" />
-                </button>
-              )}
-            </div>
-          ))}
-
-          <button
-            onClick={addCitySegment}
-            className="flex items-center gap-2 text-blue-600 text-sm font-medium hover:text-blue-700 transition-colors mt-2"
-          >
-            <Plus size={18} />
-            Add Another City
-          </button>
-        </div>
-      )}
-
-      {/* DEPARTURE & RETURN Dates */}
-      <div className="grid grid-cols-2 gap-3 mt-4">
-        <div>
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Departure Date</label>
-          <div className="flex items-center border border-gray-200 rounded-xl px-3 py-2 bg-gray-50 mt-1">
-            <Calendar size={14} className="text-[#7F0909] mr-2" />
-            <input
-              type="date"
-              value={departDate}
-              onChange={(e) => setDepartDate(e.target.value)}
-              className="bg-transparent outline-none flex-1 text-sm text-gray-700"
-            />
-          </div>
-          <div className="text-xs text-gray-500 mt-1">
-            {departDate ? formatDate(departDate) : 'dd-mm-yyyy'}
-          </div>
-        </div>
-        {(tripType === 'round') && (
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Return Date</label>
-            <div className="flex items-center border border-gray-200 rounded-xl px-3 py-2 bg-gray-50 mt-1">
-              <Calendar size={14} className="text-[#7F0909] mr-2" />
-              <input
-                type="date"
-                value={returnDate}
-                onChange={(e) => setReturnDate(e.target.value)}
-                className="bg-transparent outline-none flex-1 text-sm text-gray-700"
-              />
-            </div>
-            <div className="text-xs text-gray-500 mt-1">
-              {returnDate ? formatDate(returnDate) : 'dd-mm-yyyy'}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* TRAVELLERS & CLASS */}
-      <div className="mt-4 traveller-dropdown relative">
-        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Travellers & Class</label>
-
-        {/* Dropdown Trigger */}
-        <div
-          className="flex items-center border border-gray-200 rounded-xl px-4 py-2.5 bg-gray-50 mt-1 cursor-pointer"
-          onClick={() => setShowTravellerDropdown(!showTravellerDropdown)}
-        >
-          <Users size={16} className="text-[#7F0909] mr-3" />
-          <div className="flex items-center justify-between flex-1">
-            <span className="text-sm text-gray-700">
-              {passengers.adults + passengers.children + passengers.infants} Traveller
-              {passengers.adults + passengers.children + passengers.infants !== 1 ? 's' : ''} · {travelClass}
-            </span>
-            <svg
-              className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${showTravellerDropdown ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      <button
+        onClick={handleSearchClick}
+        disabled={isLoading}
+        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${isLoading
+          ? 'bg-gray-400 text-white cursor-not-allowed'
+          : 'bg-[#7F0909] text-white hover:bg-blue-700'
+          }`}
+      >
+        {isLoading ? (
+          <>
+            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-          </div>
-        </div>
-
-        {/* Dropdown Content */}
-        {showTravellerDropdown && (
-          <div className="border border-gray-200 rounded-xl p-4 bg-white mt-2 shadow-lg absolute z-50 w-full left-0">
-            {/* Traveller Types */}
-            <div className="space-y-3">
-              {/* Adults */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-sm font-medium text-gray-700">Adults</span>
-                  <span className="text-xs text-gray-400 ml-2">(12+ yrs)</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setPassengers(prev => ({ ...prev, adults: Math.max(1, prev.adults - 1) }))}
-                    className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
-                  >
-                    -
-                  </button>
-                  <span className="font-semibold text-gray-800 w-5 text-center text-sm">
-                    {passengers.adults}
-                  </span>
-                  <button
-                    onClick={() => setPassengers(prev => ({ ...prev, adults: Math.min(9, prev.adults + 1) }))}
-                    className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              {/* Children */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-sm font-medium text-gray-700">Children</span>
-                  <span className="text-xs text-gray-400 ml-2">(2-11 yrs)</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setPassengers(prev => ({ ...prev, children: Math.max(0, prev.children - 1) }))}
-                    className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
-                  >
-                    -
-                  </button>
-                  <span className="font-semibold text-gray-800 w-5 text-center text-sm">
-                    {passengers.children}
-                  </span>
-                  <button
-                    onClick={() => setPassengers(prev => ({ ...prev, children: Math.min(8, prev.children + 1) }))}
-                    className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              {/* Infants */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-sm font-medium text-gray-700">Infants</span>
-                  <span className="text-xs text-gray-400 ml-2">(0-2 yrs)</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setPassengers(prev => ({ ...prev, infants: Math.max(0, prev.infants - 1) }))}
-                    className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
-                  >
-                    -
-                  </button>
-                  <span className="font-semibold text-gray-800 w-5 text-center text-sm">
-                    {passengers.infants}
-                  </span>
-                  <button
-                    onClick={() => setPassengers(prev => ({ ...prev, infants: Math.min(8, prev.infants + 1) }))}
-                    className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="border-t border-gray-200 my-3"></div>
-
-            {/* Class Selection & Total */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-gray-700">Total:</span>
-                <span className="text-sm text-gray-700">
-                  {passengers.adults + passengers.children + passengers.infants}
-                </span>
-                <span className="text-gray-300">|</span>
-                <select
-                  value={travelClass}
-                  onChange={(e) => setTravelClass(e.target.value)}
-                  className="text-sm text-gray-700 bg-transparent outline-none cursor-pointer focus:ring-0 border-0"
-                >
-                  <option value="Economy">Economy</option>
-                  <option value="Premium Economy">Premium Economy</option>
-                  <option value="Business">Business</option>
-                  <option value="First Class">First Class</option>
-                </select>
-              </div>
-            </div>
-          </div>
+            <span>Searching Flights...</span>
+          </>
+        ) : (
+          <>
+            <span>Search Flights</span>
+            <img src={SearchLogo} alt="search" className="w-7 h-7 object-contain" />
+          </>
         )}
-      </div>
-
-      {/* Search Button */}
-      <button className="w-full mt-5 bg-[#7F0909] text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center gap-3">
-        <span>Search Flights</span>
-        <img src={SearchLogo} alt="search" className="w-7 h-7 object-contain" />
       </button>
 
-      {/* Bottom Features - Best Price, Flexible Booking, Secure Payments */}
       <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-gray-200">
         <div className="flex flex-col items-center text-center">
           <img src={BestPrice} alt="Best Price" className="w-6 h-6 object-contain mb-1" />

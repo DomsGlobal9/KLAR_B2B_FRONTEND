@@ -1,4 +1,3 @@
-// components/PaymentHeader.tsx
 import React from 'react';
 
 interface PaymentHeaderProps {

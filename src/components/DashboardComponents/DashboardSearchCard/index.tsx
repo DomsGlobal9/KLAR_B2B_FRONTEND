@@ -4,6 +4,7 @@ import HotelSearchSection from './HotelSearchSection';
 import VisaSearchSection from './VisaSearchSection';
 import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
+import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -75,7 +76,8 @@ export default function DashboardSearchCard({
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
-        {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {['visa'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {activeTab === "tours" && <ToursAndPackagesSearchSection />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
     </div>
