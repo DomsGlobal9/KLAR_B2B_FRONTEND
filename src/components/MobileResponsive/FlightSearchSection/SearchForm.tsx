@@ -320,8 +320,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {
         alert('Server error. Please try again later.');
-      } else {
-        alert('Something went wrong. Please try again.');
       }
     } finally {
       setLocalIsLoading(false);

@@ -51,7 +51,7 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         return;
       }
       if (!formData.departDate) {
-        alert('Please select departure date&&&&&&&&&&&&&&&&&&&&&&&&');
+        alert('Please select departure date');
         return;
       }
     } else if (formData.tripType === 'round') {
@@ -64,7 +64,7 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         return;
       }
       if (!formData.departDate) {
-        alert('Please select departure date%%%%%%%%%%%%%%%%%%%%%%%');
+        alert('Please select departure date');
         return;
       }
       if (!formData.returnDate) {
@@ -207,8 +207,6 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {
         alert('Server error. Please try again later.');
-      } else {
-        alert('Something went wrong. Please try again.');
       }
     } finally {
       setIsSearching(false);

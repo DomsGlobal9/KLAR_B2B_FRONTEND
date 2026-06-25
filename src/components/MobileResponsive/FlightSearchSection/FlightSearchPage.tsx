@@ -62,8 +62,8 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         alert('Please select destination city');
         return;
       }
-      if (!formData.departDate) {
-        alert('Please select departure date$$$$$$$$$$$$$$$$$$$$$');
+      if (!formData.departureDate) {
+        alert('Please select departure date');
         return;
       }
       if (!formData.returnDate) {
@@ -175,8 +175,6 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {
         alert('Server error. Please try again later.');
-      } else {
-        alert('Something went wrong. Please try again.');
       }
     } finally {
       setIsSearching(false);
