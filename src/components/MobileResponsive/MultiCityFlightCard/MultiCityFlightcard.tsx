@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DomesticMultiCity from './DomesticMultiCity';
 import InternationalMultiCity from './InternationalMultiCity';
+import { getMultiCityFareDetails } from '../../../api/flightService.api'
 
 interface SearchParams {
   tripType: string;
@@ -96,6 +97,7 @@ const MultiCityFlightcard: React.FC = () => {
   const [internationalData, setInternationalData] = useState<InternationalItinerary[]>([]);
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectingFlight, setSelectingFlight] = useState<string | null>(null);
 
   useEffect(() => {
     const loadData = () => {
@@ -164,14 +166,81 @@ const MultiCityFlightcard: React.FC = () => {
     navigate(-1);
   };
 
-  const handleSelectDomesticFlight = (flight: DomesticFlightSegment) => {
-    sessionStorage.setItem('selectedMultiCityFlight', JSON.stringify(flight));
-    navigate('/flight-booking');
+  const handleSelectDomesticFlight = async (flight: DomesticFlightSegment) => {
+    if (selectingFlight) return;
+
+    setSelectingFlight(flight.flightKey);
+
+    try {
+      const sessionId = sessionStorage.getItem('multiCityFlightSessionId');
+
+      if (!sessionId) {
+        sessionStorage.setItem('selectedMultiCityFlight', JSON.stringify(flight));
+        navigate('/multi-city-fare-details');
+        return;
+      }
+
+      const payload = {
+        sessionId: sessionId,
+        legIndex: [0],
+        flightKey: flight.flightKey
+      };
+
+      const response = await getMultiCityFareDetails(payload);
+
+      if (response.success && response.data) {
+        sessionStorage.setItem('selectedMultiCityFlight', JSON.stringify(flight));
+        sessionStorage.setItem('multiCityFareDetails', JSON.stringify(response));
+        navigate('/multi-city-fare-details');
+      } else {
+        alert('Failed to fetch fare details. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error fetching fare details:', error);
+      alert('An error occurred. Please try again.');
+    } finally {
+      setSelectingFlight(null);
+    }
   };
 
-  const handleSelectInternationalItinerary = (itinerary: InternationalItinerary) => {
-    sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
-    navigate('/multi-city-booking');
+  const handleSelectInternationalItinerary = async (itinerary: InternationalItinerary) => {
+    if (selectingFlight) return;
+
+    setSelectingFlight(itinerary.itineraryKey);
+
+    try {
+      const sessionId = sessionStorage.getItem('multiCityFlightSessionId');
+
+      if (!sessionId) {
+        sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
+        navigate('/multi-city-fare-details');
+        return;
+      }
+
+      const legIndices = itinerary.legs.map(leg => leg.legIndex);
+      const flightKey = itinerary.legs[0]?.flightKey || itinerary.itineraryKey;
+
+      const payload = {
+        sessionId: sessionId,
+        legIndex: legIndices,
+        flightKey: flightKey
+      };
+
+      const response = await getMultiCityFareDetails(payload);
+
+      if (response.success && response.data) {
+        sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
+        sessionStorage.setItem('multiCityFareDetails', JSON.stringify(response));
+        navigate('/multi-city-fare-details');
+      } else {
+        alert('Failed to fetch fare details. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error fetching fare details:', error);
+      alert('An error occurred. Please try again.');
+    } finally {
+      setSelectingFlight(null);
+    }
   };
 
   const cities = getCities();
@@ -225,6 +294,7 @@ const MultiCityFlightcard: React.FC = () => {
             cities={cities}
             onBack={handleBack}
             onSelectFlight={handleSelectDomesticFlight}
+            isSelecting={selectingFlight}
           />
         ) : (
           <InternationalMultiCity
@@ -233,6 +303,7 @@ const MultiCityFlightcard: React.FC = () => {
             cities={cities}
             onBack={handleBack}
             onSelectItinerary={handleSelectInternationalItinerary}
+            isSelecting={selectingFlight}
           />
         )}
       </div>
