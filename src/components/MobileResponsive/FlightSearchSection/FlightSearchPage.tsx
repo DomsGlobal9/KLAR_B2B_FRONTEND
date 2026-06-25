@@ -48,10 +48,12 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         return;
       }
       if (!formData.departDate) {
-        alert('Please select departure date');
+        alert('Please select departure date#############');
         return;
       }
     } else if (formData.tripType === 'round') {
+
+      console.log("################# THe Formdata for ROUND\n", formData);
       if (!formData.fromCode && !formData.from) {
         alert('Please select departure city');
         return;
@@ -61,7 +63,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         return;
       }
       if (!formData.departDate) {
-        alert('Please select departure date');
+        alert('Please select departure date$$$$$$$$$$$$$$$$$$$$$');
         return;
       }
       if (!formData.returnDate) {

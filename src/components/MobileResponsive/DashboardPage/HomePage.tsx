@@ -51,7 +51,7 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         return;
       }
       if (!formData.departDate) {
-        alert('Please select departure date');
+        alert('Please select departure date&&&&&&&&&&&&&&&&&&&&&&&&');
         return;
       }
     } else if (formData.tripType === 'round') {
@@ -64,7 +64,7 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         return;
       }
       if (!formData.departDate) {
-        alert('Please select departure date');
+        alert('Please select departure date%%%%%%%%%%%%%%%%%%%%%%%');
         return;
       }
       if (!formData.returnDate) {
