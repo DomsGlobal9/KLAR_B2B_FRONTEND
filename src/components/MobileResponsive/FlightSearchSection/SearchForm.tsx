@@ -138,10 +138,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setMultiCitySegments(prev => prev.map(segment => {
       if (segment.id !== id) return segment;
 
-      // Create update object
       const update: any = { [field]: value };
 
-      // If updating 'from' or 'to', clear the corresponding code
       if (field === 'from') {
         update.fromCode = '';
       } else if (field === 'to') {
@@ -171,7 +169,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
-  // Search handler - NOW HANDLES API CALL DIRECTLY
+  // Search handler
   const handleSearchClick = async () => {
     console.log('🔍 SearchForm - Current tripType from prop:', propTripType);
 
@@ -201,7 +199,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setLocalIsLoading(true);
 
     try {
-      // Build payload based on trip type
       let payload: any = {
         cabinClass: getCabinClass(travelClass),
         paxInfo: {
@@ -216,7 +213,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
         }
       };
 
-      // Build routeInfos based on trip type
       if (propTripType === 'oneway') {
         payload.routeInfos = [{
           fromCityOrAirport: { code: fromCode || from },
@@ -248,7 +244,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
       console.log('📤 Sending payload to API:', payload);
       console.log('🎯 Trip type for API call:', propTripType);
 
-      // Choose the appropriate API based on trip type
       let response;
       if (propTripType === 'round') {
         console.log('🔵🔵🔵 Calling RETURN flight API');
@@ -277,7 +272,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
           passengers.children +
           passengers.infants;
 
-        // Prepare params for navigation
         let params: any = {
           tripType: propTripType,
           from: propTripType === 'oneway' ? from : roundFrom,
@@ -299,44 +293,45 @@ const SearchForm: React.FC<SearchFormProps> = ({
           params.segments = multiCitySegments;
         }
 
-        // Store search params in sessionStorage
         sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
 
-        // Store flight results based on trip type
+        // Store session ID based on trip type
         if (response.data?.sessionId) {
           if (propTripType === 'round') {
             sessionStorage.setItem('roundFlightSessionId', response.data.sessionId);
           } else if (propTripType === 'multi') {
-            sessionStorage.setItem('multiCityFlightSessionId', response.data.sessionId); // Changed
+            sessionStorage.setItem('multiCityFlightSessionId', response.data.sessionId);
           } else {
             sessionStorage.setItem('flightSessionId', response.data.sessionId);
+            sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
           }
         }
 
-        if (response.data?.flights) {
+        // Store flight results based on trip type
+        if (response.data) {
           if (propTripType === 'round') {
-            sessionStorage.setItem('roundFlightResults', JSON.stringify(response.data.flights));
+            sessionStorage.setItem('roundFlightResults', JSON.stringify(response.data));
           } else if (propTripType === 'multi') {
-            sessionStorage.setItem('multiCityFlightResults', JSON.stringify(response.data.flights)); // Changed
+            sessionStorage.setItem('multiCityFlightResults', JSON.stringify(response.data.flights));
           } else {
             sessionStorage.setItem('flightResults', JSON.stringify(response.data.flights));
+            sessionStorage.setItem('onewayFlightResults', JSON.stringify(response.data));
           }
         }
 
-        // Call the parent onSearch if provided
         if (onSearch) {
           onSearch(params);
         }
 
-        // Navigate based on trip type - UPDATED ROUTES
+        // Navigate based on trip type
         if (propTripType === 'oneway') {
-          console.log('🟢 Navigating to oneway-mobile');
-          navigate('/flights/oneway-mobile');
+          console.log('🟢 Navigating to mobile-oneway-card');
+          navigate('/mobile-oneway-card');
         } else if (propTripType === 'round') {
           console.log('🔵🔵🔵 Navigating to mobile-return-card');
-          navigate('/mobile-return-card');  // <- Updated route for round trip
+          navigate('/mobile-return-card');
         } else if (propTripType === 'multi') {
-          console.log('🟣 Navigating to multi-mobile');
+          console.log('🟣 Navigating to mobile-multicity-card');
           navigate('/mobile-multicity-card');
         }
 
