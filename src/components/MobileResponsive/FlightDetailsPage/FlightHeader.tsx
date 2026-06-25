@@ -36,9 +36,6 @@ const MobileFlightHeader: React.FC<FlightHeaderProps> = ({
     <div>
       {/* Flight departs from... & Refundable Badge */}
       <div className="flex justify-between items-start mb-3">
-        <div className="text-sm text-gray-500">
-          Flight departs from Kempegowda Int.
-        </div>
         {isRefundable ? (
           <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">
             REFUNDABLE
