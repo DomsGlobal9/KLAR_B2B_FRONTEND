@@ -5,7 +5,7 @@ import FlightCard from './FlightCard';
 import TripHeader from './TripHeader';
 import { FlightPair, FlightType, InternationalFlightPair, TripDetails, Flight, SelectedFlight } from '@/types/returnMobileFlight.type';
 import InternationalFlightCard from './InternationalFlightCard';
-import { getReturnFareDetails } from '@/api/flightService.api';
+import { getReturnFareDetails, getReviewDetails, getSeatDetails, getMealsAndBaggages } from '@/api/flightService.api';
 
 const ReturnTripFlightcard: React.FC = () => {
   const navigate = useNavigate();
@@ -15,6 +15,7 @@ const ReturnTripFlightcard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [flightType, setFlightType] = useState<FlightType>('domestic');
   const [selectingFlight, setSelectingFlight] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [selectedDeparture, setSelectedDeparture] = useState<SelectedFlight | null>(null);
   const [selectedReturn, setSelectedReturn] = useState<SelectedFlight | null>(null);
@@ -49,6 +50,48 @@ const ReturnTripFlightcard: React.FC = () => {
       setHeaderHeight(headerRef.current.offsetHeight);
     }
   }, [isEditing, flightPairs, internationalPairs]);
+
+  // Load selected flights from sessionStorage on mount
+  useEffect(() => {
+    const loadSelectedFlights = () => {
+      try {
+        const selectedDepartureStr = sessionStorage.getItem('selectedDeparture');
+        const selectedReturnStr = sessionStorage.getItem('selectedReturn');
+        const selectedInternationalStr = sessionStorage.getItem('selectedInternational');
+
+        if (selectedDepartureStr) {
+          try {
+            const departure = JSON.parse(selectedDepartureStr);
+            setSelectedDeparture(departure);
+          } catch (e) {
+            console.error('Error parsing departure:', e);
+          }
+        }
+
+        if (selectedReturnStr) {
+          try {
+            const returnFlight = JSON.parse(selectedReturnStr);
+            setSelectedReturn(returnFlight);
+          } catch (e) {
+            console.error('Error parsing return:', e);
+          }
+        }
+
+        if (selectedInternationalStr) {
+          try {
+            const international = JSON.parse(selectedInternationalStr);
+            setSelectedInternational(international);
+          } catch (e) {
+            console.error('Error parsing international:', e);
+          }
+        }
+      } catch (error) {
+        console.error('Error loading selected flights:', error);
+      }
+    };
+
+    loadSelectedFlights();
+  }, []);
 
   useEffect(() => {
     const loadFlightData = () => {
@@ -163,6 +206,25 @@ const ReturnTripFlightcard: React.FC = () => {
     loadFlightData();
   }, []);
 
+  const extractPriceId = (flightData: any): string | null => {
+    if (!flightData) return null;
+
+    // Try different possible paths
+    if (flightData.data?.fares?.[0]?.fareId) {
+      return flightData.data.fares[0].fareId;
+    }
+    if (flightData.data?.fareId) {
+      return flightData.data.fareId;
+    }
+    if (flightData.fareId) {
+      return flightData.fareId;
+    }
+    if (flightData.priceId) {
+      return flightData.priceId;
+    }
+    return null;
+  };
+
   const handleDomesticFlightSelect = async (flight: Flight, label: string) => {
     if (selectingFlight) return;
 
@@ -243,6 +305,15 @@ const ReturnTripFlightcard: React.FC = () => {
       const response = await getReturnFareDetails(payload);
 
       if (response.success && response.data) {
+        const selectedInternationalData: InternationalFlightPair = {
+          onward: onward,
+          return: returnFlight,
+          totalPrice: (onward.price || 0) + (returnFlight.price || 0)
+        };
+
+        setSelectedInternational(selectedInternationalData);
+        sessionStorage.setItem('selectedInternational', JSON.stringify(selectedInternationalData));
+
         sessionStorage.setItem('fareDetails', JSON.stringify(response));
         sessionStorage.setItem('selectedFlight', JSON.stringify(onward));
         sessionStorage.setItem('selectedReturnFlight', JSON.stringify(returnFlight));
@@ -260,18 +331,230 @@ const ReturnTripFlightcard: React.FC = () => {
     }
   };
 
-  const handleContinueToNext = () => {
+  const handleContinueToNext = async () => {
     if (flightType === 'domestic') {
       if (selectedDeparture && selectedReturn) {
-        const totalPrice = selectedDeparture.price + selectedReturn.price;
-        sessionStorage.setItem('selectedDeparture', JSON.stringify(selectedDeparture));
-        sessionStorage.setItem('selectedReturn', JSON.stringify(selectedReturn));
-        sessionStorage.setItem('totalRoundTripPrice', String(totalPrice));
-        navigate('/mobile-passenger-details');
+        try {
+          // Get fare IDs from consolidated session storage
+          const fareIdsStr = sessionStorage.getItem('returnDomesticFareIds');
+          let priceIds: string[] = [];
+
+          if (fareIdsStr) {
+            try {
+              const fareIdEntries = JSON.parse(fareIdsStr);
+              if (Array.isArray(fareIdEntries)) {
+                // Extract just the fare IDs from the array
+                priceIds = fareIdEntries.map(entry => entry.fareId).filter(Boolean);
+              }
+            } catch (e) {
+              console.error('Error parsing fare IDs:', e);
+            }
+          }
+
+          // Fallback: try to get from individual session storage keys
+          if (priceIds.length === 0) {
+            const departureFareStr = sessionStorage.getItem('selectedDepartureFare');
+            if (departureFareStr) {
+              try {
+                const departureFare = JSON.parse(departureFareStr);
+                if (departureFare.fareId) {
+                  priceIds.push(departureFare.fareId);
+                }
+              } catch (e) {
+                console.error('Error parsing departure fare:', e);
+              }
+            }
+
+            const returnFareStr = sessionStorage.getItem('selectedReturnFare');
+            if (returnFareStr) {
+              try {
+                const returnFare = JSON.parse(returnFareStr);
+                if (returnFare.fareId) {
+                  priceIds.push(returnFare.fareId);
+                }
+              } catch (e) {
+                console.error('Error parsing return fare:', e);
+              }
+            }
+          }
+
+          // Final fallback: try to extract from selected objects
+          if (priceIds.length === 0) {
+            const departurePriceId = extractPriceId(selectedDeparture.fareData);
+            if (departurePriceId) {
+              priceIds.push(departurePriceId);
+            }
+
+            const returnPriceId = extractPriceId(selectedReturn.fareData);
+            if (returnPriceId) {
+              priceIds.push(returnPriceId);
+            }
+          }
+
+          if (priceIds.length === 0) {
+            console.error('No price IDs found');
+            alert('Unable to find fare information. Please try again.');
+            return;
+          }
+
+          // Show loading state
+          setIsSubmitting(true);
+
+          // Call getReviewDetails with both price IDs
+          const reviewResponse = await getReviewDetails({ priceIds });
+
+          if (reviewResponse?.success) {
+            // Store review data
+            sessionStorage.setItem('reviewData', JSON.stringify(reviewResponse));
+
+            // Get booking ID from review response
+            const bookingId = reviewResponse.data?.bookingId ||
+              reviewResponse.data?.booking_id ||
+              reviewResponse.bookingId ||
+              reviewResponse.booking_id;
+
+            const sessionId = sessionStorage.getItem('roundFlightSessionId') || '';
+
+            // Call APIs in parallel for better performance
+            const apiCalls = [];
+
+            if (bookingId) {
+              apiCalls.push(
+                getSeatDetails({ bookingId })
+                  .then(response => {
+                    if (response?.success) {
+                      sessionStorage.setItem('seatData', JSON.stringify(response));
+                    }
+                    return response;
+                  })
+                  .catch(error => {
+                    console.error('Error fetching seat details:', error);
+                    return null;
+                  })
+              );
+            }
+
+            if (sessionId) {
+              apiCalls.push(
+                getMealsAndBaggages(sessionId)
+                  .then(response => {
+                    if (response?.success) {
+                      sessionStorage.setItem('ancillaryData', JSON.stringify(response));
+                    }
+                    return response;
+                  })
+                  .catch(error => {
+                    console.error('Error fetching ancillary details:', error);
+                    return null;
+                  })
+              );
+            }
+
+            // Wait for all API calls to complete (or fail)
+            await Promise.allSettled(apiCalls);
+
+            // Calculate total price
+            const totalPrice = selectedDeparture.price + selectedReturn.price;
+            sessionStorage.setItem('selectedDeparture', JSON.stringify(selectedDeparture));
+            sessionStorage.setItem('selectedReturn', JSON.stringify(selectedReturn));
+            sessionStorage.setItem('totalRoundTripPrice', String(totalPrice));
+
+            // Navigate to passenger details
+            navigate('/mobile-ancillary-flight-details');
+          } else {
+            alert('Failed to get review details. Please try again.');
+          }
+        } catch (error) {
+          console.error('Error in continue flow:', error);
+          alert('An error occurred. Please try again.');
+        } finally {
+          setIsSubmitting(false);
+        }
+      } else {
+        alert('Please select both departure and return flights');
       }
     } else {
+      // International flight flow
       if (selectedInternational) {
-        navigate('/mobile-passenger-details');
+        try {
+          const priceIds: string[] = [];
+
+          // Get price IDs from international flight
+          const onwardPriceId = extractPriceId(selectedInternational.onward?.fareData);
+          const returnPriceId = extractPriceId(selectedInternational.return?.fareData);
+
+          if (onwardPriceId) priceIds.push(onwardPriceId);
+          if (returnPriceId) priceIds.push(returnPriceId);
+
+          if (priceIds.length === 0) {
+            console.error('No price IDs found for international flight');
+            alert('Unable to find fare information. Please try again.');
+            return;
+          }
+
+          setIsSubmitting(true);
+
+          const reviewResponse = await getReviewDetails({ priceIds });
+
+          if (reviewResponse?.success) {
+            sessionStorage.setItem('reviewData', JSON.stringify(reviewResponse));
+
+            const bookingId = reviewResponse.data?.bookingId ||
+              reviewResponse.data?.booking_id ||
+              reviewResponse.bookingId ||
+              reviewResponse.booking_id;
+
+            const sessionId = sessionStorage.getItem('roundFlightSessionId') || '';
+
+            const apiCalls = [];
+
+            if (bookingId) {
+              apiCalls.push(
+                getSeatDetails({ bookingId })
+                  .then(response => {
+                    if (response?.success) {
+                      sessionStorage.setItem('seatData', JSON.stringify(response));
+                    }
+                    return response;
+                  })
+                  .catch(error => {
+                    console.error('Error fetching seat details:', error);
+                    return null;
+                  })
+              );
+            }
+
+            if (sessionId) {
+              apiCalls.push(
+                getMealsAndBaggages(sessionId)
+                  .then(response => {
+                    if (response?.success) {
+                      sessionStorage.setItem('ancillaryData', JSON.stringify(response));
+                    }
+                    return response;
+                  })
+                  .catch(error => {
+                    console.error('Error fetching ancillary details:', error);
+                    return null;
+                  })
+              );
+            }
+
+            await Promise.allSettled(apiCalls);
+
+            sessionStorage.setItem('selectedInternational', JSON.stringify(selectedInternational));
+            navigate('/mobile-passenger-details');
+          } else {
+            alert('Failed to get review details. Please try again.');
+          }
+        } catch (error) {
+          console.error('Error in international continue flow:', error);
+          alert('An error occurred. Please try again.');
+        } finally {
+          setIsSubmitting(false);
+        }
+      } else {
+        alert('Please select an international flight');
       }
     }
   };
@@ -402,6 +685,7 @@ const ReturnTripFlightcard: React.FC = () => {
             onClassChange={handleClassChange}
             onBack={() => navigate(-1)}
             onContinue={handleContinueToNext}
+            isSubmitting={isSubmitting}
           />
         </div>
 
