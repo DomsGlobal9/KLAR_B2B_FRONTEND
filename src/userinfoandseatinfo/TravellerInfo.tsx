@@ -12,6 +12,7 @@ import EmergencyContactForm from './TravellerInfo/EmergencyContactForm';
 import { initLocalBooking } from '@/api/flightService.api';
 import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
 import PriceInfoCard from './TravellerInfo/PriceInfoCard';
+import { FlightSegment } from '@/services/flightSearch';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -49,6 +50,31 @@ interface DateRange {
   max: string;
 }
 
+interface FlightSegment {
+  origin: string;
+  destination: string;
+  originAirport: string;
+  destinationAirport: string;
+  departureDate: string;
+  departureTime: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  duration: string;
+  stops: number;
+  airline: string;
+  flightNumber: string;
+  refundableType?: number;
+  baggage: {
+    checkIn: string;
+    cabin: string;
+  };
+  segmentType?: 'outbound' | 'return' | 'multicity';
+  tripNumber?: number;
+  segmentNumber?: number;
+  totalSegmentsInTrip?: number;
+  priceDetails?: any;
+}
+
 export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('flights');
@@ -67,7 +93,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [hasTimerExpired, setHasTimerExpired] = useState(false);
   const [reviewData, setReviewData] = useState<any>(null);
-  const [onewayFlightDetails, setOnewayFlightDetails] = useState<any>(null);
+  const [flightSegments, setFlightSegments] = useState<FlightSegment[]>([]);
+  const [tripType, setTripType] = useState<string>('oneway');
 
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
@@ -229,14 +256,14 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     { id: 5, name: 'Booking Confirmed' }
   ];
 
-  const extractFlightDetailsFromOnewayReview = (data: any) => {
+  const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: number = 0, segmentIndex: number = 0) => {
     try {
-      const tripInfo = data?.TripInformation?.[0] || data?.mappedData?.TripInformation?.[0];
+      const tripInfo = data?.TripInformation?.[tripIndex] || data?.mappedData?.TripInformation?.[tripIndex];
       if (!tripInfo) {
         return null;
       }
 
-      const segmentInfo = tripInfo?.SegmentInformation?.[0];
+      const segmentInfo = tripInfo?.SegmentInformation?.[segmentIndex];
       if (!segmentInfo) {
         return null;
       }
@@ -369,13 +396,64 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   useEffect(() => {
     const onewayReviewData = sessionStorage.getItem('onewayReviewData');
+    const tripTypeFromStorage = sessionStorage.getItem('tripType') || 'oneway';
+
     if (onewayReviewData) {
       try {
         const parsedData = JSON.parse(onewayReviewData);
-        const extractedData = extractFlightDetailsFromOnewayReview(parsedData);
-        if (extractedData) {
-          setOnewayFlightDetails(extractedData);
+        const tripInfoArray = parsedData?.TripInformation || parsedData?.mappedData?.TripInformation || [];
+
+        // Get search type from data
+        const searchType = parsedData?.mappedData?.searchQuery?.searchType ||
+          parsedData?.searchQuery?.searchType ||
+          tripTypeFromStorage;
+
+        let allSegments: FlightSegment[] = [];
+
+        // Process each trip
+        tripInfoArray.forEach((trip: any, tripIndex: number) => {
+          const segmentInfoArray = trip?.SegmentInformation || [];
+
+          // Process each segment within the trip
+          segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
+            const extractedData = extractFlightDetailsFromOnewayReview(
+              parsedData,
+              tripIndex,
+              segmentIndex
+            );
+
+            if (extractedData) {
+              // Determine segment type based on search type and position
+              let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
+
+              if (searchType === 'RETURN') {
+                segmentType = tripIndex === 0 ? 'outbound' : 'return';
+              } else if (searchType === 'MULTICITY') {
+                segmentType = 'multicity';
+              }
+
+              allSegments.push({
+                ...extractedData,
+                segmentType: segmentType,
+                tripNumber: tripIndex + 1,
+                segmentNumber: segmentIndex + 1,
+                totalSegmentsInTrip: segmentInfoArray.length
+              });
+            }
+          });
+        });
+
+        // Set the trip type
+        let finalTripType = 'oneway';
+        if (searchType === 'RETURN') {
+          finalTripType = 'roundtrip';
+        } else if (searchType === 'MULTICITY') {
+          finalTripType = 'multicity';
         }
+
+        setTripType(finalTripType);
+        setFlightSegments(allSegments);
+
       } catch (error) {
         console.error('Error parsing onewayReviewData:', error);
       }
@@ -794,24 +872,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="w-full lg:w-[70%]">
             <TravellerInfoCard
-              flightDetails={{
-                origin: onewayFlightDetails?.origin || '',
-                destination: onewayFlightDetails?.destination || '',
-                originAirport: onewayFlightDetails?.originAirport || '',
-                destinationAirport: onewayFlightDetails?.destinationAirport || '',
-                departureDate: onewayFlightDetails?.departureDate || '',
-                departureTime: onewayFlightDetails?.departureTime || '',
-                arrivalDate: onewayFlightDetails?.arrivalDate || '',
-                arrivalTime: onewayFlightDetails?.arrivalTime || '',
-                duration: onewayFlightDetails?.duration || '',
-                stops: onewayFlightDetails?.stops || 0,
-                airline: onewayFlightDetails?.airline || '',
-                flightNumber: onewayFlightDetails?.flightNumber || '',
-                refundableType: onewayFlightDetails?.refundableType ?? -1
-              }}
-              baggageInfo={{
-                checkIn: onewayFlightDetails?.baggage?.checkIn || '',
-                cabin: onewayFlightDetails?.baggage?.cabin || ''
+              flightSegments={flightSegments}
+              tripType={tripType}
+              passengerCount={{
+                adult: travelerCounts.ADULT,
+                child: travelerCounts.CHILD,
+                infant: travelerCounts.INFANT
               }}
               onContinue={(travellerData) => { }}
             />
@@ -870,15 +936,15 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           <div className="w-full lg:w-[30%] flex flex-col gap-4">
             <PriceInfoCard
               priceDetails={{
-                baseFare: onewayFlightDetails?.priceDetails?.baseFare || 0,
-                airlineGSTComponent: onewayFlightDetails?.priceDetails?.airlineGSTComponent || 0,
-                fuelSurcharge: onewayFlightDetails?.priceDetails?.fuelSurcharge || 0,
-                otherTaxes: onewayFlightDetails?.priceDetails?.otherTaxes || 0,
-                managementFee: onewayFlightDetails?.priceDetails?.managementFee || 0,
-                managementFeeTax: onewayFlightDetails?.priceDetails?.managementFeeTax || 0,
-                totalFare: onewayFlightDetails?.priceDetails?.totalFare || 0,
-                addOnsTotal: onewayFlightDetails?.priceDetails?.addOnsTotal || 0,
-                totalAmount: onewayFlightDetails?.priceDetails?.totalAmount || 0
+                baseFare: flightSegments[0]?.priceDetails?.baseFare || 0,
+                airlineGSTComponent: flightSegments[0]?.priceDetails?.airlineGSTComponent || 0,
+                fuelSurcharge: flightSegments[0]?.priceDetails?.fuelSurcharge || 0,
+                otherTaxes: flightSegments[0]?.priceDetails?.otherTaxes || 0,
+                managementFee: flightSegments[0]?.priceDetails?.managementFee || 0,
+                managementFeeTax: flightSegments[0]?.priceDetails?.managementFeeTax || 0,
+                totalFare: flightSegments.reduce((sum, seg) => sum + (seg.priceDetails?.totalFare || 0), 0),
+                addOnsTotal: flightSegments.reduce((sum, seg) => sum + (seg.priceDetails?.addOnsTotal || 0), 0),
+                totalAmount: flightSegments.reduce((sum, seg) => sum + (seg.priceDetails?.totalAmount || 0), 0)
               }}
             />
 

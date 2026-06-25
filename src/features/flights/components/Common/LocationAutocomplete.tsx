@@ -29,10 +29,15 @@ export default function LocationAutocomplete({
   onBlur,
   autoFocus = false,
 }: LocationAutocompleteProps) {
+  const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<Location[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setQuery(value);
+  }, [value]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -75,45 +80,43 @@ export default function LocationAutocomplete({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
+    setQuery(newValue);
     onChange(newValue);
     fetchSuggestions(newValue);
   };
 
   const handleSelectLocation = (location: Location) => {
     const displayValue = `${location.city} (${location.code}), ${location.country}`;
+    setQuery(displayValue);
     onChange(displayValue);
     setShowSuggestions(false);
   };
 
   const handleFocus = () => {
-    if (value.length >= 2) {
-      fetchSuggestions(value);
+    if (query.length >= 2) {
+      fetchSuggestions(query);
     }
     setShowSuggestions(true);
-    if (window.innerWidth < 1024 && containerRef.current) {
-      setTimeout(() => {
-        containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 300);
-    }
   };
 
   return (
-    <div className="relative w-full" ref={containerRef}>
-      <div className="relative w-full">
+    <div className="relative w-full h-full" ref={containerRef}>
+      <div className="relative w-full h-full">
         <input
           type="text"
-          value={value}
+          value={query}
           onChange={handleInputChange}
           onFocus={handleFocus}
           onBlur={onBlur}
-          autoFocus={autoFocus}
+          autoFocus={autoFocus} 
           placeholder={placeholder}
+          className={`w-full px-3 py-2.5 text-sm font-medium text-gray-900 bg-white border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all hover:border-gray-300 ${className}`}
         />
-        <Search className="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 opacity-0 pointer-events-none" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
       </div>
 
       {showSuggestions && (suggestions.length > 0 || isLoading) && (
-        <div className="absolute z-[9999] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-80 overflow-y-auto thin-scrollbar">
+        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-80 overflow-y-auto">
           {isLoading ? (
             <div className="p-4 text-center text-gray-500">Loading...</div>
           ) : suggestions.length > 0 ? (
@@ -173,7 +176,7 @@ export default function LocationAutocomplete({
                 </li>
               ))}
             </ul>
-          ) : value.length >= 2 ? (
+          ) : query.length >= 2 ? (
             <div className="p-4 text-center text-gray-500">No locations found</div>
           ) : null}
         </div>
@@ -198,4 +201,3 @@ export default function LocationAutocomplete({
     </div>
   );
 }
-

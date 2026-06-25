@@ -1,4 +1,4 @@
-export const extractFlightDetailsFromOnewayReview = (data: any) => {
+export const extractFlightDetailsFromOnewayReview = (data: any, tripIndex: number, segmentIndex: number) => {
     try {
         const tripInfo = data?.TripInformation?.[0] || data?.mappedData?.TripInformation?.[0];
         if (!tripInfo) return null;

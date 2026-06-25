@@ -87,6 +87,36 @@ export interface FlightData {
   arrivalDate?: string;
   class?: string;
   baggage?: string;
+
+  // Add this property
+  fareRuleData?: {
+    fareRule?: {
+      [key: string]: {
+        tfr?: {
+          CANCELLATION?: Array<{
+            st?: string;
+            et?: string;
+            amount?: number;
+            additionalFee?: number;
+            policyInfo?: string;
+          }>;
+          DATECHANGE?: Array<{
+            st?: string;
+            et?: string;
+            amount?: number;
+            additionalFee?: number;
+            policyInfo?: string;
+          }>;
+          NO_SHOW?: Array<{
+            policyInfo?: string;
+          }>;
+          SEAT_CHARGEABLE?: Array<{
+            policyInfo?: string;
+          }>;
+        };
+      };
+    };
+  };
 }
 
 export interface SearchParams {
