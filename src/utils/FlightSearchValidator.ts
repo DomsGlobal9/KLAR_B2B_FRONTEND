@@ -66,7 +66,7 @@ export class FlightSearchValidator {
         }
 
         if (!params.departureDate) {
-            errors.push({ field: 'departureDate', message: 'Please select departure date' });
+            errors.push({ field: 'departureDate', message: 'Please select departure date@@@@@@@@@@@@@@' });
         } else if (params.departureDate < params.today) {
             errors.push({ field: 'departureDate', message: 'Departure date cannot be in the past' });
         }
