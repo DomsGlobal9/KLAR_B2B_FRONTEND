@@ -36,6 +36,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
 
+
   // Passenger states
   const [passengers, setPassengers] = useState({
     adults: 1,

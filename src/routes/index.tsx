@@ -8,6 +8,10 @@ import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
 import KlarTravellerDossier from '@/components/Insurance/KlarTravellerDossier';
 import InsurancePaymentVault from '@/components/Insurance/InsurancePaymentVault';
 import InsuranceBookingConfirmationDossier from '@/components/Insurance/InsuranceBookingConfirmationDossier';
+import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
+import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
+import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
+import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -147,6 +151,10 @@ export const AppRouter = () => {
                 <Route path="/packages/search" element={<PackagesPage />} />
                 <Route path="/tours/search" element={<ToursPage />} />
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
+                <Route path="/package/booking" element={<PackageBookingScreen />} />
+                <Route path="/package/payment" element={<PackagePaymentScreen />} />
+                <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
+                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -170,6 +178,8 @@ export const AppRouter = () => {
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
+              
+              
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
 
