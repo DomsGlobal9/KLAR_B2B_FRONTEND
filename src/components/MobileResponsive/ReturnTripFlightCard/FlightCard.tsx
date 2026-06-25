@@ -5,9 +5,10 @@ import { Flight } from '@/types/returnMobileFlight.type';
 interface FlightCardProps {
     flight: Flight;
     label: string;
+    onSelect?: (flight: Flight, label: string) => void;
 }
 
-const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
+const FlightCard: React.FC<FlightCardProps> = ({ flight, label, onSelect }) => {
     const getStopDisplay = (flight: Flight) => {
         if (flight.stops === 0) return 'Non-stop';
         if (flight.stopDetails?.displayString) return flight.stopDetails.displayString;
@@ -27,6 +28,12 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
             'FIRST': 'First Class'
         };
         return cabinMap[cabinClass] || cabinClass;
+    };
+
+    const handleSelectClick = () => {
+        if (onSelect) {
+            onSelect(flight, label);
+        }
     };
 
     return (
@@ -50,7 +57,6 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
                     <span className="text-[8px] sm:text-[9px] text-gray-600">{flight.flightKey}</span>
                 </div>
 
-                {/* Departure with Takeoff Icon */}
                 <div className="mb-0.5">
                     <div className="flex items-center gap-1">
                         <PlaneTakeoff size={12} className="text-[#060E49]" />
@@ -62,7 +68,6 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
                     <div className="text-[6px] sm:text-[7px] text-gray-400 pl-5">{flight.from.day}, {flight.from.date}</div>
                 </div>
 
-                {/* Duration & Stops - with line */}
                 <div className="relative my-0.5 sm:my-1">
                     <div className="border-t border-gray-300"></div>
                     <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-0.5 sm:px-1">
@@ -73,7 +78,6 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
                     </div>
                 </div>
 
-                {/* Arrival with Landing Icon */}
                 <div className="text-right mb-0.5 sm:mb-1">
                     <div className="flex items-center justify-end gap-1">
                         <div className="font-bold text-gray-800 text-xs sm:text-sm">{flight.to.time}</div>
@@ -87,7 +91,6 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
 
                 <div className="border-t border-gray-200 my-0.5 sm:my-1"></div>
 
-                {/* Bottom Row - Removed Flight Details button */}
                 <div className="flex items-center justify-end">
                     <div className="text-right">
                         <div className="font-bold text-[#EF4444] text-xs sm:text-sm">{formatPrice(flight.price)}</div>
@@ -95,8 +98,10 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label }) => {
                     </div>
                 </div>
 
-                {/* Select Button */}
-                <button className="w-full mt-0.5 sm:mt-1 bg-[#060E49] hover:bg-blue-700 text-white py-0.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors">
+                <button 
+                    onClick={handleSelectClick}
+                    className="w-full mt-0.5 sm:mt-1 bg-[#060E49] hover:bg-blue-700 text-white py-0.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors"
+                >
                     Select
                 </button>
             </div>

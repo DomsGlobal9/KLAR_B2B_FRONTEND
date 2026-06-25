@@ -1,17 +1,19 @@
 import React from 'react';
 import { PlaneTakeoff, PlaneLanding } from 'lucide-react';
-import { Flight } from  '@/types/returnMobileFlight.type';
+import { Flight } from '@/types/returnMobileFlight.type';
 
 interface InternationalFlightCardProps {
   onward: Flight;
   return: Flight;
   totalPrice: number;
+  onSelect?: (onward: Flight, returnFlight: Flight) => void;
 }
 
 const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({ 
   onward, 
   return: returnFlight, 
-  totalPrice 
+  totalPrice,
+  onSelect 
 }) => {
   const getStopDisplay = (flight: Flight) => {
     if (flight.stops === 0) return 'Non-stop';
@@ -33,10 +35,13 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
     return cabinMap[cabinClass] || cabinClass;
   };
 
+  const handleSelectClick = () => {
+    if (onSelect) {
+      onSelect(onward, returnFlight);
+    }
+  };
+
   const renderFlightSegment = (flight: Flight, label: string, isOnward: boolean) => {
-    const icon = isOnward ? PlaneTakeoff : PlaneLanding;
-    const iconColor = isOnward ? '#060E49' : '#060E49';
-    
     return (
       <div className="flex-1">
         <div className="text-[8px] sm:text-[10px] font-bold text-[#060E49] mb-0.5 uppercase">{label}</div>
@@ -57,7 +62,6 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           <span className="text-[8px] sm:text-[9px] text-gray-600">{flight.flightKey}</span>
         </div>
 
-        {/* Departure */}
         <div className="mb-0.5">
           <div className="flex items-center gap-1">
             <PlaneTakeoff size={12} className="text-[#060E49]" />
@@ -69,7 +73,6 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           <div className="text-[6px] sm:text-[7px] text-gray-400 pl-5">{flight.from.day}, {flight.from.date}</div>
         </div>
 
-        {/* Duration & Stops */}
         <div className="relative my-0.5 sm:my-1">
           <div className="border-t border-gray-300"></div>
           <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-0.5 sm:px-1">
@@ -80,7 +83,6 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           </div>
         </div>
 
-        {/* Arrival */}
         <div className="text-right mb-0.5 sm:mb-1">
           <div className="flex items-center justify-end gap-1">
             <div className="font-bold text-gray-800 text-xs sm:text-sm">{flight.to.time}</div>
@@ -98,22 +100,18 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
   return (
     <div className="bg-white rounded-xl border border-[#0A2662] shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
       <div className="p-2 sm:p-3">
-        {/* Onward Flight */}
         <div className="mb-2 sm:mb-3">
           {renderFlightSegment(onward, 'Departure', true)}
         </div>
 
-        {/* Separator */}
         <div className="border-t border-gray-200 my-2 sm:my-3"></div>
 
-        {/* Return Flight */}
         <div className="mb-2 sm:mb-3">
           {renderFlightSegment(returnFlight, 'Return', false)}
         </div>
 
         <div className="border-t border-gray-200 my-1 sm:my-2"></div>
 
-        {/* Bottom Row - Total Price */}
         <div className="flex items-center justify-between">
           <div className="text-[8px] sm:text-[9px] text-gray-500">
             Total Price
@@ -124,8 +122,10 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           </div>
         </div>
 
-        {/* Select Button */}
-        <button className="w-full mt-1 sm:mt-2 bg-[#060E49] hover:bg-blue-700 text-white py-1 sm:py-1.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors">
+        <button 
+          onClick={handleSelectClick}
+          className="w-full mt-1 sm:mt-2 bg-[#060E49] hover:bg-blue-700 text-white py-1 sm:py-1.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors"
+        >
           Select
         </button>
       </div>
