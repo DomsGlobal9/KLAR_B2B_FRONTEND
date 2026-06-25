@@ -9,12 +9,8 @@ interface FlightDetailsModalProps {
 export default function FlightDetailsModal({ isOpen, onClose, flightDetails }: FlightDetailsModalProps) {
     if (!isOpen || !flightDetails) return null;
 
-    console.log("Flight Details we are getting", flightDetails);
-
-    // Extract data from the response structure
     const { data } = flightDetails;
 
-    // Check if data exists
     if (!data) return null;
 
     const {

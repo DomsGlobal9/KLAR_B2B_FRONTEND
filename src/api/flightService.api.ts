@@ -560,7 +560,6 @@ export const searchMultiCityFlightsPrint = async (
   }
 };
 
-
 /**
  * Download flight voucher PDF
  * GET /api/flight/voucher/:bookingId/download

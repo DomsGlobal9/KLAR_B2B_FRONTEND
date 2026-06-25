@@ -73,7 +73,7 @@ export default function CabResultCard({ cab, onSelect }: CabResultCardProps) {
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 rounded-lg border border-blue-100 max-w-xs">
                 <Check className="w-4 h-4 text-blue-500 shrink-0" />
-                <span className="text-[11px] font-bold text-blue-700 truncate" title={cab.cancellationPolicy}>
+                <span className="text-[11px] font-bold text-blue-700 break-words whitespace-normal" title={cab.cancellationPolicy}>
                   {cab.cancellationPolicy}
                 </span>
               </div>

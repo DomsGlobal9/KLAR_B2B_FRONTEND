@@ -4,9 +4,12 @@ import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
 import { RootState } from '../../../app/store';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
 import ForgotPassword from "./ForgotPassword";
+import LoginBackground from "../../../../public/images/login_background.png";
+import OverlayImage from "../../../../public/images/OverlayImage.jpg";
+import KlarLogo from "../../../../public/logo/KLARBlue.png";
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -296,18 +299,22 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   if (showForgotPassword) {
     return (
       <div className="min-h-screen flex">
-        <div className="hidden md:block md:w-1/2 relative bg-blue-900">
-          <img
-            src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
-            alt="Travel"
-            className="absolute inset-0 w-full h-full object-cover opacity-80"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
-          <div className="absolute bottom-0 left-0 p-12 text-white">
-            <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
-            <p className="text-lg opacity-90">
-              Access your B2B travel portal and manage your business efficiently.
-            </p>
+        <div className="hidden md:block md:w-1/2 relative bg-blue-900 overflow-hidden">
+          <div className="absolute inset-0">
+            <img
+              src={LoginBackground}
+              alt="Travel"
+              className="w-full h-full object-cover opacity-60"
+            />
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center p-4">
+            <div className="w-[70%] h-[65%] rounded-3xl overflow-hidden">
+              <img
+                src={OverlayImage}
+                alt="Boarding Pass"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
         </div>
         <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
@@ -320,33 +327,44 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   return (
     <div className="min-h-screen flex">
       {/* Left side image */}
-      <div className="hidden md:block md:w-1/2 relative bg-blue-900">
-        <img
-          src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
-          alt="Travel"
-          className="absolute inset-0 w-full h-full object-cover opacity-80"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
-        <div className="absolute bottom-0 left-0 p-12 text-white">
-          <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
-          <p className="text-lg opacity-90">
-            Access your B2B travel portal and manage your business efficiently.
-          </p>
+      <div className="hidden md:block md:w-1/2 relative bg-blue-900 overflow-hidden">
+        <div className="absolute inset-0">
+          <img
+            src={LoginBackground}
+            alt="Travel"
+            className="w-full h-full object-cover opacity-60"
+          />
+        </div>
+        <div className="absolute inset-0 flex items-center justify-center p-4">
+          <img
+            src={OverlayImage}
+            alt="Boarding Pass"
+            className="w-[70%] h-[70%] object-contain rounded-3xl"
+          />
         </div>
       </div>
 
       {/* Right side form */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="max-w-md w-full">
+          <div className="flex justify-center mb-6 -ml-2">
+            <Link to="/" className="cursor-pointer">
+              <img
+                src={KlarLogo}
+                alt="Klar Travel"
+                className="h-12 w-auto object-contain transition-transform duration-300 hover:scale-105"
+              />
+            </Link>
+          </div>
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              {showOtpInput ? 'Enter Verification Code' : 'B2B Partner Login'}
+              {showOtpInput ? 'Enter Verification Code' : 'Hello Travel partner'}
             </h1>
             <p className="text-gray-600">
               {showOtpInput
                 ? `We've sent a verification code to ${email}`
-                : 'Access your business travel dashboard'}
+                : 'Sign in to explore and book your next adventure'}
             </p>
           </div>
 
@@ -357,7 +375,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                 {/* Email Field */}
                 <div>
                   <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Email or Mobile Number <span className="text-red-500">*</span>
+                    Email <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -365,7 +383,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                       type="text"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email or mobile"
+                      placeholder="Enter your email"
                       className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition duration-200"
                       required
                       disabled={isSendingOtp || isVerifyingOtp}
@@ -422,15 +440,6 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
                   >
                     Forgot password?
                   </button>
-                </div>
-
-                {/* Security Notice */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <p className="text-sm text-gray-700">
-                    <span className="font-semibold">Security Notice:</span> For admin-level access,
-                    enhanced security measures are in place. Contact support if you experience any login
-                    issues.
-                  </p>
                 </div>
               </>
             ) : (
@@ -507,6 +516,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
               type="submit"
               disabled={isSendingOtp || isVerifyingOtp || (showOtpInput ? !otp : false)}
               className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              style={{ backgroundColor: '#234977' }}
             >
               {isSendingOtp && (
                 <span className="flex items-center justify-center">

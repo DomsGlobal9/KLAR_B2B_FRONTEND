@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock } from 'lucide-react';
+import { CheckCircle, ChevronDown, Clock } from 'lucide-react';
 import FareDetailsCard from "./FareDetailsCard";
 import FlightDetailsModal from '../FlightDetailsModal';
 import { FlightData } from '../../types/types.oneWayFlight';
@@ -139,15 +139,25 @@ const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
   const stopDisplay = getStopDisplay(stopDetails);
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative w-full flex items-center justify-center px-2">
-        <div className="w-full border-t-2 border-gray-300 border-dashed"></div>
-        <div className="absolute bg-white px-2 flex items-center gap-1 text-xs text-gray-600 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5" />
-          <span>{formatDuration(duration)}</span>
-        </div>
+    <div className="flex flex-col items-center w-full">
+      {/* Duration */}
+      <p className="text-sm text-gray-600 mb-1">
+        {formatDuration(duration)}
+      </p>
+
+      {/* Line */}
+      <div className="relative w-full flex items-center">
+        <div className="w-full border-t-2 border-dashed border-gray-300"></div>
+
+        {/* Dots */}
+        <div className="absolute left-0 w-2 h-2 bg-indigo-700 rounded-full -translate-x-1/2"></div>
+        <div className="absolute right-0 w-2 h-2 bg-indigo-700 rounded-full translate-x-1/2"></div>
       </div>
-      <p className="text-xs text-gray-500 mt-1">{stopDisplay}</p>
+
+      {/* Stops */}
+      <p className="text-red-600 text-sm font-medium mt-1">
+        {stopDisplay}
+      </p>
     </div>
   );
 };
@@ -185,26 +195,42 @@ interface FooterInfoProps {
 }
 
 const FooterInfo = ({
-  // isRefundable = true,
   baggageInfo = '15 KG / 7 KG',
   onViewDetails
 }: FooterInfoProps) => {
   return (
     <div
-      className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t border-amber-200/60 flex items-center justify-between text-xs bg-gradient-to-r from-rose-50 to-amber-100"
+      className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t flex items-center justify-between text-xs"
+      style={{
+        borderTop: '1px solid rgba(203, 139, 12, 0.25)',
+        background:
+          'linear-gradient(90deg, rgba(250, 197, 93, 0.25) 11.01%, rgba(203, 139, 12, 0.25) 59.57%)',
+      }}
     >
-      <div className="flex items-center gap-4">
-        <span className="text-green-600 font-medium">REFUNDABLE</span>
-        <span className="text-gray-400">|</span>
-        <span className="text-gray-600">{baggageInfo}</span>
+      <div className="flex items-center gap-25">
+        <div className="flex items-center gap-1">
+          <CheckCircle className="w-4 h-4 text-green-600" />
+          <span className="text-green-600 font-medium font-semibold">REFUNDABLE</span>
+        </div>
+
+
+        <div className="flex items-center gap-1">
+          <img
+            src="/logo/luggage.png"
+            alt="Baggage"
+            className="w-4 h-4 object-contain"
+          />
+          <span className="text-gray-600">{baggageInfo}</span>
+        </div>
       </div>
 
-      <button
+      {/* <button
         onClick={onViewDetails}
-        className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+        className="flex items-center gap-1 text-gray-900 hover:text-blue-800 hover:underline font-medium"
       >
-        Flight Details
-      </button>
+        <span>Flight Details</span>
+        <ChevronDown className="w-4 h-4" />
+      </button> */}
     </div>
   );
 };
@@ -268,7 +294,8 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
 
   return (
     <>
-      <div className="bg-white border border-2 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border"
+        style={{ border: '0.4px solid #F3393F' }}>
 
         {/* Main Flight Info */}
         <div className="p-4 pb-0"> {/* Changed: removed bottom padding */}

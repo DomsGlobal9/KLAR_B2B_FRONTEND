@@ -8,6 +8,10 @@ import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
 import KlarTravellerDossier from '@/components/Insurance/KlarTravellerDossier';
 import InsurancePaymentVault from '@/components/Insurance/InsurancePaymentVault';
 import InsuranceBookingConfirmationDossier from '@/components/Insurance/InsuranceBookingConfirmationDossier';
+import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
+import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
+import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
+import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
 
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
@@ -18,6 +22,20 @@ import AgentDashboard from '@/pages/AgentDashboard/AgentDashboard';
 import CookiePolicy from '@/pages/Terms/CookiePolicy';
 import ScrollToTop from './ScrollToTop';
 import HotelLayout from '../components/layout/HotelLayout';
+import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePage';
+// Add this import
+import ResponsiveRedirect from '../components/ResponsiveRedirect';
+import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
+
+import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
+import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
+
+import MobilePaymentPage from '@/components/MobileResponsive/MobileReview/MobilePaymentPage';
+import MobileTicketConfirmationPage from '@/components/MobileResponsive/MobileTicketConfirmation/MobileTicketConfirmationPage';
+import OnewayFlightcard from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFlightCard/OnewayFlightcard';
+import FareSelectionPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareSelectionPage';
+import MobileFareRulesPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareRulesPage';
+import MobileAncillaryDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
 
 
 // Loading component
@@ -84,7 +102,8 @@ export const AppRouter = () => {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
-          <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<PageLoader />}>
+          <ResponsiveRedirect>
             <Routes>
               {/* Root redirect or Home */}
               <Route path="/" element={<HomePage />} />
@@ -130,6 +149,10 @@ export const AppRouter = () => {
                 <Route path="/packages/search" element={<PackagesPage />} />
                 <Route path="/tours/search" element={<ToursPage />} />
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
+                <Route path="/package/booking" element={<PackageBookingScreen />} />
+                <Route path="/package/payment" element={<PackagePaymentScreen />} />
+                <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
+                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -155,6 +178,8 @@ export const AppRouter = () => {
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
+              
+              
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
 
@@ -166,11 +191,25 @@ export const AppRouter = () => {
               <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
               <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
 
+
+              {/*Mobile Responsive routes*/}
+              <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
+              <Route path={ROUTES.MOBILE_FLIGHT_SEARCH} element={<MobileFlightSearch />} />
+              <Route path={ROUTES.ONEWAY_FLIGHT_CARD} element={<OnewayFlightcard />} />
+              <Route path={ROUTES.RETURN_FLIGHT_CARD} element={<ReturnTripFlightcard />} />
+              <Route path={ROUTES.MULTICITY_FLIGHT_CARD} element={<MultiCityFlightcard />} />
+              <Route path={ROUTES.ONEWAY_FARE_CARD} element={<FareSelectionPage />} />
+              <Route path={ROUTES.ONEWAY_FARE_RULE} element={<MobileFareRulesPage />} />
+              <Route path={ROUTES.MOBILE_ANCILLARY_FLIGHT_DETAILS} element={<MobileAncillaryDetailsPage />} />
+              <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
+              <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
+
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Suspense>
+          </ResponsiveRedirect>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

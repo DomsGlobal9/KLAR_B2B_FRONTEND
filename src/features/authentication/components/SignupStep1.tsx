@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { User, Building2, Mail, Phone, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';
 import { requestSignupOTPService } from '../authService';
+import LoginBackground from "../../../../public/images/login_background.png";
+import OverlayImage from "../../../../public/images/OverlayImage.jpg";
 
 export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Props) {
   const [formData, setFormData] = useState<SignupStep1Data>({
@@ -18,7 +20,7 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  
+
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [otp, setOtp] = useState('');
   const [isSendingOtp, setIsSendingOtp] = useState(false);
@@ -32,7 +34,7 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
     'Hotel Partner'
   ];
 
-  
+
   const sendOtp = async () => {
     setIsSendingOtp(true);
     setOtpError('');
@@ -65,14 +67,14 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    
+
     if (showOtpInput) {
       return;
     }
 
     const newErrors: string[] = [];
 
-    
+
     if (!formData.businessName.trim()) {
       newErrors.push('Business name is required');
     }
@@ -93,13 +95,13 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
       newErrors.push('Password must be at least 6 characters');
     }
 
-    
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.businessEmail)) {
       newErrors.push('Please enter a valid email address');
     }
 
-    
+
     const mobileRegex = /^[0-9+\-\s]{10,15}$/;
     if (!mobileRegex.test(formData.businessMobile)) {
       newErrors.push('Please enter a valid mobile number');
@@ -112,11 +114,11 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
 
     setErrors([]);
 
-    
+
     await sendOtp();
   };
 
-  
+
   const handleVerifyOtp = () => {
     if (!otp.trim()) {
       setOtpError('Please enter the OTP');
@@ -152,24 +154,45 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden md:block md:w-1/2 relative">
-        <img
-          src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
-          alt="Travel"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+      <div className="hidden md:block md:w-1/2 relative bg-blue-900 overflow-hidden">
+        <div className="absolute inset-0">
+          <img
+            src={LoginBackground}
+            alt="Travel"
+            className="w-full h-full object-cover opacity-60"
+          />
+        </div>
+        <div className="absolute inset-0 flex items-center justify-center p-4">
+          {!showOtpInput ? (
+            <div className="w-[80%] h-[55%] rounded-3xl overflow-hidden">
+              <img
+                src={OverlayImage}
+                alt="Boarding Pass"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="w-[70%] h-[70%] rounded-3xl overflow-hidden">
+              <img
+                src={OverlayImage}
+                alt="Verify Email"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="max-w-md w-full">
           <div className="mb-6">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              {showOtpInput ? 'Verify Your Email' : 'Create Business Account'}
+              {showOtpInput ? 'Verify Your Email' : 'Create Your Account'}
             </h1>
             <p className="text-gray-600">
               {showOtpInput
                 ? `We've sent a verification code to ${formData.businessEmail}`
-                : 'Register as a B2B travel partner'}
+                : 'Join us and start planning your dream vacation'}
             </p>
           </div>
 

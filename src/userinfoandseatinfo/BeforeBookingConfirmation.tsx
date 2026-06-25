@@ -16,6 +16,33 @@ import {
   TravelerBaggageSelection
 } from '@/types/beforeBooking.type';
 import { extractFlightDetailsFromOnewayReview } from '@/utils/beforeBooking.util';
+import { FlightSegment } from '@/services/flightSearch';
+import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
+
+interface FlightSegment {
+  origin: string;
+  destination: string;
+  originAirport: string;
+  destinationAirport: string;
+  departureDate: string;
+  departureTime: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  duration: string;
+  stops: number;
+  airline: string;
+  flightNumber: string;
+  refundableType?: number;
+  baggage: {
+    checkIn: string;
+    cabin: string;
+  };
+  segmentType?: 'outbound' | 'return' | 'multicity';
+  tripNumber?: number;
+  segmentNumber?: number;
+  totalSegmentsInTrip?: number;
+  priceDetails?: any;
+}
 
 export default function BeforeBookingConfirmation({ onBack, onContinue }: BeforeBookingConfirmationProps) {
   const navigate = useNavigate();
@@ -48,6 +75,9 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
   const [markupPrice, setMarkupPrice] = useState(0);
   const [baseFare, setBaseFare] = useState(0);
   const [addonsTotal, setAddonsTotal] = useState(0);
+  const [flightSegments, setFlightSegments] = useState<FlightSegment[]>([]);
+  const [tripType, setTripType] = useState<string>('oneway');
+  const [passengerCount, setPassengerCount] = useState({ ADULT: 0, CHILD: 0, INFANT: 0 });
 
   // Steps for progress bar
   const steps = [
@@ -114,9 +144,21 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
         if (travelerInfoStr) {
           const travelerInfo = JSON.parse(travelerInfoStr);
           setTravelerDetails(travelerInfo);
+
+          // Calculate passenger counts
+          // const travelers = travelerInfo.travelers || travelerInfo || [];
+          // const adultCount = travelers.filter((t: any) => t.paxType === 'ADULT' || t.type === 'ADULT').length;
+          // const childCount = travelers.filter((t: any) => t.paxType === 'CHILD' || t.type === 'CHILD').length;
+          // const infantCount = travelers.filter((t: any) => t.paxType === 'INFANT' || t.type === 'INFANT').length;
+
+          // setPassengerCount({
+          //   ADULT: adultCount || 1,
+          //   CHILD: childCount || 0,
+          //   INFANT: infantCount || 0
+          // });
+
           if (!travelerCount) {
-            const count = travelerInfo.travelers?.length ||
-              (travelerInfo.adults || 0) + (travelerInfo.children || 0) || 1;
+            const count = travelers.length || 1;
             setTravelerCount(count);
           }
         }
@@ -132,6 +174,55 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
           setReviewData(reviewData);
           const extractedData = extractFlightDetailsFromOnewayReview(reviewData);
           if (extractedData) setFlightDetails(extractedData);
+
+          // EXTRACT FLIGHT SEGMENTS - THIS SHOULD BE INSIDE THE IF BLOCK
+          const tripInfoArray = reviewData?.TripInformation || reviewData?.mappedData?.TripInformation || [];
+          const searchType = reviewData?.mappedData?.searchQuery?.searchType ||
+            reviewData?.searchQuery?.searchType ||
+            'oneway';
+
+          let allSegments: FlightSegment[] = [];
+
+          tripInfoArray.forEach((trip: any, tripIndex: number) => {
+            const segmentInfoArray = trip?.SegmentInformation || [];
+
+            segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
+              const extractedData = extractFlightDetailsFromOnewayReview(
+                reviewData,
+                tripIndex,
+                segmentIndex
+              );
+
+              if (extractedData) {
+                let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
+
+                if (searchType === 'RETURN') {
+                  segmentType = tripIndex === 0 ? 'outbound' : 'return';
+                } else if (searchType === 'MULTICITY') {
+                  segmentType = 'multicity';
+                }
+
+                allSegments.push({
+                  ...extractedData,
+                  segmentType: segmentType,
+                  tripNumber: tripIndex + 1,
+                  segmentNumber: segmentIndex + 1,
+                  totalSegmentsInTrip: segmentInfoArray.length
+                });
+              }
+            });
+          });
+
+          setFlightSegments(allSegments);
+
+          // Set trip type
+          let finalTripType = 'oneway';
+          if (searchType === 'RETURN') {
+            finalTripType = 'roundtrip';
+          } else if (searchType === 'MULTICITY') {
+            finalTripType = 'multicity';
+          }
+          setTripType(finalTripType);
         }
 
         // 6. Get wallet data
@@ -206,6 +297,7 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
     getDataFromStorage();
   }, [location]);
 
+
   // Timer effect
   useEffect(() => {
     if (timeLeft <= 0) return;
@@ -220,6 +312,28 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
     }, 1000);
     return () => clearInterval(timer);
   }, [timeLeft]);
+
+  // Set passengerCount from onewayReviewData
+  useEffect(() => {
+    try {
+      const reviewDataStr = sessionStorage.getItem('onewayReviewData');
+      if (reviewDataStr) {
+        const reviewData = JSON.parse(reviewDataStr);
+        const paxInfo = reviewData?.searchQuery?.paxInfo ||
+          reviewData?.mappedData?.searchQuery?.paxInfo || {};
+
+        console.log('📊 Setting passenger count from paxInfo:', paxInfo);
+
+        setPassengerCount({
+          ADULT: paxInfo?.AdultFare || paxInfo?.ADULT || 1,
+          CHILD: paxInfo?.ChildFare || paxInfo?.CHILD || 0,
+          INFANT: paxInfo?.INFANT || paxInfo?.infant || 0
+        });
+      }
+    } catch (error) {
+      console.error('Error getting passenger count:', error);
+    }
+  }, [reviewData]); // Add reviewData as dependency
 
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -436,9 +550,9 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
       if (selectedSeatsPerTravelerPerSegment[index]) {
         Object.entries(selectedSeatsPerTravelerPerSegment[index]).forEach(([segmentId, seatId]) => {
           if (seatId) {
-            ssrSeatInfos.push({ 
-              key: segmentId, 
-              code: seatId as string 
+            ssrSeatInfos.push({
+              key: segmentId,
+              code: seatId as string
             });
           }
         });
@@ -452,9 +566,9 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
               // Get the actual airline code for the meal
               const actualMealCode = getActualMealCode(mealId, segmentId as string);
               for (let i = 0; i < (quantity as number); i++) {
-                ssrMealInfos.push({ 
-                  key: segmentId as string, 
-                  code: actualMealCode 
+                ssrMealInfos.push({
+                  key: segmentId as string,
+                  code: actualMealCode
                 });
               }
             }
@@ -470,9 +584,9 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
               // Get the actual airline code for the baggage
               const actualBaggageCode = getActualBaggageCode(baggageId, segmentId as string);
               for (let i = 0; i < (quantity as number); i++) {
-                ssrBaggageInfos.push({ 
-                  key: segmentId as string, 
-                  code: actualBaggageCode 
+                ssrBaggageInfos.push({
+                  key: segmentId as string,
+                  code: actualBaggageCode
                 });
               }
             }
@@ -643,8 +757,15 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Left Section - Details */}
           <div className="flex-1">
-            {flightDetails && (
-              <FlightDetailsSection flightDetails={flightDetails} />
+            {flightSegments.length > 0 && (
+              <div className="mb-6">
+                <TravellerInfoCard
+                  flightSegments={flightSegments}
+                  tripType={tripType}
+                  passengerCount={passengerCount}
+                  onContinue={() => { }}
+                />
+              </div>
             )}
 
             <TravelerAndContactDetails
