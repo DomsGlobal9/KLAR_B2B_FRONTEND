@@ -55,3 +55,11 @@ export interface InternationalFlightPair {
 }
 
 export type FlightType = 'domestic' | 'international';
+
+export interface SelectedFlight {
+  flight: Flight;
+  fareData?: any;
+  price: number;
+  segment: 'departure' | 'return';
+  flightKey: string;
+}

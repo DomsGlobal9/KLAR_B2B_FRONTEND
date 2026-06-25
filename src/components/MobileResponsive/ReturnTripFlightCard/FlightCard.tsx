@@ -1,14 +1,15 @@
 import React from 'react';
-import { PlaneTakeoff, PlaneLanding } from 'lucide-react';
+import { PlaneTakeoff, PlaneLanding, Check } from 'lucide-react';
 import { Flight } from '@/types/returnMobileFlight.type';
 
 interface FlightCardProps {
     flight: Flight;
     label: string;
+    isSelected?: boolean;
     onSelect?: (flight: Flight, label: string) => void;
 }
 
-const FlightCard: React.FC<FlightCardProps> = ({ flight, label, onSelect }) => {
+const FlightCard: React.FC<FlightCardProps> = ({ flight, label, isSelected = false, onSelect }) => {
     const getStopDisplay = (flight: Flight) => {
         if (flight.stops === 0) return 'Non-stop';
         if (flight.stopDetails?.displayString) return flight.stopDetails.displayString;
@@ -31,13 +32,19 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label, onSelect }) => {
     };
 
     const handleSelectClick = () => {
-        if (onSelect) {
+        if (onSelect && !isSelected) {
             onSelect(flight, label);
         }
     };
 
     return (
-        <div className="bg-white rounded-xl border border-[#0A2662] shadow-lg overflow-hidden hover:shadow-xl transition-shadow flex-1">
+        <div className={`bg-white rounded-xl border ${isSelected ? 'border-green-500 border-2' : 'border-[#0A2662]'} shadow-lg overflow-hidden hover:shadow-xl transition-all flex-1 relative`}>
+            {isSelected && (
+                <div className="absolute top-2 right-2 z-10 bg-green-500 text-white text-[8px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Check size={10} />
+                    SELECTED
+                </div>
+            )}
             <div className="p-2 sm:p-2.5">
                 <div className="text-[8px] sm:text-[10px] font-bold text-[#060E49] mb-0.5 uppercase">{label}</div>
 
@@ -100,9 +107,10 @@ const FlightCard: React.FC<FlightCardProps> = ({ flight, label, onSelect }) => {
 
                 <button 
                     onClick={handleSelectClick}
-                    className="w-full mt-0.5 sm:mt-1 bg-[#060E49] hover:bg-blue-700 text-white py-0.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors"
+                    disabled={isSelected}
+                    className={`w-full mt-0.5 sm:mt-1 ${isSelected ? 'bg-green-500 cursor-default' : 'bg-[#060E49] hover:bg-blue-700'} text-white py-0.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors`}
                 >
-                    Select
+                    {isSelected ? 'Selected' : 'Select'}
                 </button>
             </div>
         </div>

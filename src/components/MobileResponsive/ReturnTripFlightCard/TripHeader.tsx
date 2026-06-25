@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlightPair, InternationalFlightPair, TripDetails, FlightType } from '@/types/returnMobileFlight.type';
+import { FlightPair, InternationalFlightPair, TripDetails, FlightType, SelectedFlight } from '@/types/returnMobileFlight.type';
 
 interface TripHeaderProps {
   flightPairs: FlightPair[];
@@ -7,6 +7,11 @@ interface TripHeaderProps {
   flightType: FlightType;
   isEditing: boolean;
   tripDetails: TripDetails;
+  selectedDeparture: SelectedFlight | null;
+  selectedReturn: SelectedFlight | null;
+  selectedInternational: InternationalFlightPair | null;
+  isDomesticBothSelected: boolean;
+  isInternationalSelected: boolean;
   onEditToggle: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -15,6 +20,7 @@ interface TripHeaderProps {
   onTravellerChange: (type: 'adult' | 'child' | 'infant', value: number) => void;
   onClassChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onBack: () => void;
+  onContinue: () => void;
 }
 
 const TripHeader: React.FC<TripHeaderProps> = ({
@@ -23,6 +29,11 @@ const TripHeader: React.FC<TripHeaderProps> = ({
   flightType,
   isEditing,
   tripDetails,
+  selectedDeparture,
+  selectedReturn,
+  selectedInternational,
+  isDomesticBothSelected,
+  isInternationalSelected,
   onEditToggle,
   onCancel,
   onSave,
@@ -30,7 +41,8 @@ const TripHeader: React.FC<TripHeaderProps> = ({
   onReturnDateChange,
   onTravellerChange,
   onClassChange,
-  onBack
+  onBack,
+  onContinue
 }) => {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return 'N/A';
@@ -52,7 +64,6 @@ const TripHeader: React.FC<TripHeaderProps> = ({
     return parts.join(' • ') || 'No travellers';
   };
 
-  // Get the first flight for display
   const getFirstFlight = () => {
     if (flightType === 'domestic' && flightPairs.length > 0) {
       return flightPairs[0]?.departure;
@@ -63,6 +74,44 @@ const TripHeader: React.FC<TripHeaderProps> = ({
   };
 
   const firstFlight = getFirstFlight();
+  const totalPrice = selectedDeparture && selectedReturn 
+    ? selectedDeparture.price + selectedReturn.price 
+    : 0;
+
+  const showContinueButton = (flightType === 'domestic' && isDomesticBothSelected) || 
+                            (flightType === 'international' && isInternationalSelected);
+
+  // Add safety check - if no flights available, show a loading/empty state
+  if (!firstFlight) {
+    return (
+      <div className="p-4 sm:p-6 pb-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            <button
+              className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors shadow-md"
+              onClick={onBack}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </button>
+            <span className="text-gray-500 text-sm">No flights available</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 pb-2">
@@ -88,7 +137,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
             </svg>
           </button>
 
-          {firstFlight && (
+          {firstFlight && firstFlight.from && firstFlight.to && (
             <>
               <span
                 className="font-bold tracking-normal text-xl sm:text-3xl"
@@ -99,7 +148,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
                   verticalAlign: 'middle'
                 }}
               >
-                {firstFlight.from.airportCode}
+                {firstFlight.from.airportCode || 'N/A'}
               </span>
               <span
                 className="font-bold text-xl sm:text-3xl"
@@ -121,7 +170,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
                   verticalAlign: 'middle'
                 }}
               >
-                {firstFlight.to.airportCode}
+                {firstFlight.to.airportCode || 'N/A'}
               </span>
             </>
           )}
@@ -214,12 +263,39 @@ const TripHeader: React.FC<TripHeaderProps> = ({
             </div>
           </div>
         ) : (
-          <span className="text-xs sm:text-sm">
-            {formatDate(tripDetails.date)} → {formatDate(tripDetails.returnDate)} • {getTravellerDisplay()} • {tripDetails.class}
-            {flightType === 'international' && (
-              <span className="ml-2 text-[#EF4444] font-medium">• International</span>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <span className="text-xs sm:text-sm">
+              {formatDate(tripDetails.date)} → {formatDate(tripDetails.returnDate)} • {getTravellerDisplay()} • {tripDetails.class}
+              {flightType === 'international' && (
+                <span className="ml-2 text-[#EF4444] font-medium">• International</span>
+              )}
+              {flightType === 'domestic' && (
+                <span className="ml-2 text-blue-600 font-medium">
+                  {selectedDeparture && selectedReturn 
+                    ? '✓ Both segments selected' 
+                    : selectedDeparture || selectedReturn 
+                      ? '• 1/2 segments selected' 
+                      : '• Select flights'}
+                </span>
+              )}
+            </span>
+            
+            {showContinueButton && (
+              <div className="flex items-center gap-3">
+                {flightType === 'domestic' && (
+                  <div className="text-sm font-bold text-[#EF4444]">
+                    Total: ₹{totalPrice.toLocaleString('en-IN')}
+                  </div>
+                )}
+                <button
+                  onClick={onContinue}
+                  className="bg-[#060E49] hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap"
+                >
+                  Continue
+                </button>
+              </div>
             )}
-          </span>
+          </div>
         )}
       </div>
     </div>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../DashboardPage/BottomNav';
 import FlightCard from './FlightCard';
 import TripHeader from './TripHeader';
-import { FlightPair, FlightType, InternationalFlightPair, TripDetails, Flight } from '@/types/returnMobileFlight.type';
+import { FlightPair, FlightType, InternationalFlightPair, TripDetails, Flight, SelectedFlight } from '@/types/returnMobileFlight.type';
 import InternationalFlightCard from './InternationalFlightCard';
 import { getReturnFareDetails } from '@/api/flightService.api';
 
@@ -15,6 +15,10 @@ const ReturnTripFlightcard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [flightType, setFlightType] = useState<FlightType>('domestic');
   const [selectingFlight, setSelectingFlight] = useState(false);
+
+  const [selectedDeparture, setSelectedDeparture] = useState<SelectedFlight | null>(null);
+  const [selectedReturn, setSelectedReturn] = useState<SelectedFlight | null>(null);
+  const [selectedInternational, setSelectedInternational] = useState<InternationalFlightPair | null>(null);
 
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -159,7 +163,7 @@ const ReturnTripFlightcard: React.FC = () => {
     loadFlightData();
   }, []);
 
-  const handleSelectFlight = async (flight: Flight, label: string) => {
+  const handleDomesticFlightSelect = async (flight: Flight, label: string) => {
     if (selectingFlight) return;
 
     setSelectingFlight(true);
@@ -184,11 +188,27 @@ const ReturnTripFlightcard: React.FC = () => {
       const response = await getReturnFareDetails(payload);
 
       if (response.success && response.data) {
+        const selectedFlightData: SelectedFlight = {
+          flight: flight,
+          fareData: response.data,
+          price: flight.price || 0,
+          segment: label.toLowerCase() === 'departure' ? 'departure' : 'return',
+          flightKey: flight.flightKey
+        };
+
+        if (label.toLowerCase() === 'departure') {
+          setSelectedDeparture(selectedFlightData);
+          sessionStorage.setItem('selectedDeparture', JSON.stringify(selectedFlightData));
+        } else {
+          setSelectedReturn(selectedFlightData);
+          sessionStorage.setItem('selectedReturn', JSON.stringify(selectedFlightData));
+        }
+
         sessionStorage.setItem('fareDetails', JSON.stringify(response));
         sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
         sessionStorage.setItem('selectedSegment', segment);
 
-        navigate('/mobile-oneway-fare-card');
+        navigate('/mobile_return_fare_card');
       } else {
         alert('Failed to fetch fare details. Please try again.');
       }
@@ -200,7 +220,7 @@ const ReturnTripFlightcard: React.FC = () => {
     }
   };
 
-  const handleSelectInternationalFlight = async (onward: Flight, returnFlight: Flight) => {
+  const handleInternationalFlightSelect = async (onward: Flight, returnFlight: Flight) => {
     if (selectingFlight) return;
 
     setSelectingFlight(true);
@@ -237,6 +257,22 @@ const ReturnTripFlightcard: React.FC = () => {
       alert('An error occurred while fetching fare details. Please try again.');
     } finally {
       setSelectingFlight(false);
+    }
+  };
+
+  const handleContinueToNext = () => {
+    if (flightType === 'domestic') {
+      if (selectedDeparture && selectedReturn) {
+        const totalPrice = selectedDeparture.price + selectedReturn.price;
+        sessionStorage.setItem('selectedDeparture', JSON.stringify(selectedDeparture));
+        sessionStorage.setItem('selectedReturn', JSON.stringify(selectedReturn));
+        sessionStorage.setItem('totalRoundTripPrice', String(totalPrice));
+        navigate('/mobile-passenger-details');
+      }
+    } else {
+      if (selectedInternational) {
+        navigate('/mobile-passenger-details');
+      }
     }
   };
 
@@ -285,6 +321,9 @@ const ReturnTripFlightcard: React.FC = () => {
       class: e.target.value
     }));
   };
+
+  const isDomesticBothSelected = flightType === 'domestic' && selectedDeparture && selectedReturn;
+  const isInternationalSelected = flightType === 'international' && selectedInternational;
 
   if (isLoading) {
     return (
@@ -349,6 +388,11 @@ const ReturnTripFlightcard: React.FC = () => {
             flightType={flightType}
             isEditing={isEditing}
             tripDetails={tripDetails}
+            selectedDeparture={selectedDeparture}
+            selectedReturn={selectedReturn}
+            selectedInternational={selectedInternational}
+            isDomesticBothSelected={isDomesticBothSelected}
+            isInternationalSelected={isInternationalSelected}
             onEditToggle={handleEditToggle}
             onCancel={handleCancel}
             onSave={handleSave}
@@ -357,6 +401,7 @@ const ReturnTripFlightcard: React.FC = () => {
             onTravellerChange={handleTravellerChange}
             onClassChange={handleClassChange}
             onBack={() => navigate(-1)}
+            onContinue={handleContinueToNext}
           />
         </div>
 
@@ -374,15 +419,19 @@ const ReturnTripFlightcard: React.FC = () => {
                 }}
               >
                 <div className="space-y-2 sm:space-y-3 pr-1">
-                  {flightPairs.map((pair, index) => (
-                    <div key={`departure-${index}`}>
-                      <FlightCard
-                        flight={pair.departure}
-                        label="Departure"
-                        onSelect={handleSelectFlight}
-                      />
-                    </div>
-                  ))}
+                  {flightPairs.map((pair, index) => {
+                    const isSelected = selectedDeparture?.flightKey === pair.departure.flightKey;
+                    return (
+                      <div key={`departure-${index}`}>
+                        <FlightCard
+                          flight={pair.departure}
+                          label="Departure"
+                          isSelected={isSelected}
+                          onSelect={handleDomesticFlightSelect}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -394,15 +443,19 @@ const ReturnTripFlightcard: React.FC = () => {
                 }}
               >
                 <div className="space-y-2 sm:space-y-3 pl-1">
-                  {flightPairs.map((pair, index) => (
-                    <div key={`return-${index}`}>
-                      <FlightCard
-                        flight={pair.return}
-                        label="Return"
-                        onSelect={handleSelectFlight}
-                      />
-                    </div>
-                  ))}
+                  {flightPairs.map((pair, index) => {
+                    const isSelected = selectedReturn?.flightKey === pair.return.flightKey;
+                    return (
+                      <div key={`return-${index}`}>
+                        <FlightCard
+                          flight={pair.return}
+                          label="Return"
+                          isSelected={isSelected}
+                          onSelect={handleDomesticFlightSelect}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -420,7 +473,8 @@ const ReturnTripFlightcard: React.FC = () => {
                       onward={pair.onward}
                       return={pair.return}
                       totalPrice={pair.totalPrice}
-                      onSelect={handleSelectInternationalFlight}
+                      isSelected={selectedInternational?.onward?.flightKey === pair.onward.flightKey}
+                      onSelect={handleInternationalFlightSelect}
                     />
                   </div>
                 ))}
