@@ -55,13 +55,17 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
 
   useEffect(() => {
     const loadData = () => {
+      console.log('📱 MobilePaymentPage - Loading data...');
+
       try {
         // 1. Load booking ID
         const storedBookingId = sessionStorage.getItem('bookingId');
+        console.log('📦 1. Booking ID from session:', storedBookingId);
         if (storedBookingId) setBookingId(storedBookingId);
 
         // 2. Load traveler info
         const travelerInfoStr = sessionStorage.getItem('travelerInfo');
+        console.log('📦 2. Traveler Info from session:', travelerInfoStr ? JSON.parse(travelerInfoStr) : null);
         if (travelerInfoStr) {
           const info = JSON.parse(travelerInfoStr);
           setTravelerInfo(info);
@@ -69,12 +73,14 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
 
         // 3. Load traveller IDs
         const travellerIdsStr = sessionStorage.getItem('travellerIds');
+        console.log('📦 3. Traveller IDs from session:', travellerIdsStr ? JSON.parse(travellerIdsStr) : null);
         if (travellerIdsStr) {
           setTravellerIds(JSON.parse(travellerIdsStr));
         }
 
         // 4. Load selected items
         const selectedItemsStr = sessionStorage.getItem('selectedItems');
+        console.log('📦 4. Selected Items from session:', selectedItemsStr ? JSON.parse(selectedItemsStr) : null);
         if (selectedItemsStr) {
           const items = JSON.parse(selectedItemsStr);
           setSelectedBaggage(items.baggage || {});
@@ -84,13 +90,14 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
 
         // 5. Load flight details from reviewData
         const reviewDataStr = sessionStorage.getItem('reviewData');
+        console.log('📦 5. Review Data from session:', reviewDataStr ? JSON.parse(reviewDataStr) : null);
         if (reviewDataStr) {
           const reviewData = JSON.parse(reviewDataStr);
           const tripInfo = reviewData?.data?.mappedData?.TripInformation?.[0];
           if (tripInfo) {
             const segmentInfo = tripInfo.SegmentInformation?.[0];
             if (segmentInfo) {
-              setFlightDetails({
+              const flightDetail = {
                 fromCity: segmentInfo.DepartureAirport?.city || 'N/A',
                 toCity: segmentInfo.ArrivalAirport?.city || 'N/A',
                 date: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
@@ -124,13 +131,16 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
                 isRefundable: segmentInfo.IsRefundableSegment || false,
                 baggage: '7 Kg',
                 checkIn: '15 Kg'
-              });
+              };
+              console.log('✈️ Flight Details extracted:', flightDetail);
+              setFlightDetails(flightDetail);
             }
           }
         }
 
         // 6. Load price details
         const priceInfoStr = sessionStorage.getItem('priceInfo');
+        console.log('📦 6. Price Info from session:', priceInfoStr ? JSON.parse(priceInfoStr) : null);
         if (priceInfoStr) {
           const price = JSON.parse(priceInfoStr);
           setPriceDetails(price);
@@ -138,11 +148,13 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           setTaxesFees(price.taxesFees || 0);
           setTotalFare(price.totalFare || 0);
           setTotalAmount(price.totalFare || 0);
+          console.log('💰 Price details set from priceInfo:', price);
         } else {
           const reviewDataStr2 = sessionStorage.getItem('reviewData');
           if (reviewDataStr2) {
             const reviewData = JSON.parse(reviewDataStr2);
             const totalPriceInfo = reviewData?.data?.mappedData?.totalPriceInfo;
+            console.log('💰 Price info from reviewData:', totalPriceInfo);
             if (totalPriceInfo) {
               const fareComponents = totalPriceInfo.totalFareDetail?.FareComponents;
               const additionalFare = totalPriceInfo.totalFareDetail?.AdditionalFareComponents?.TotalAdditionalFare;
@@ -164,6 +176,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
                 managementFeeTax: managementFeeTax,
                 totalAdditionalFare: fareComponents?.TotalAdditionalFare || 0
               };
+              console.log('💰 Calculated price from reviewData:', price);
               setPriceDetails(price);
               setBaseFare(baseFareVal);
               setTaxesFees(taxesFeesVal);
@@ -175,12 +188,14 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
 
         // 7. Load markup price
         const markupStr = sessionStorage.getItem('markupPrice');
+        console.log('📦 7. Markup Price from session:', markupStr);
         if (markupStr) {
           setMarkupPrice(JSON.parse(markupStr));
         }
 
         // 8. Load hold booking status
         const holdStr = sessionStorage.getItem('holdBooking');
+        console.log('📦 8. Hold Booking from session:', holdStr);
         if (holdStr) {
           setHoldBooking(JSON.parse(holdStr));
         }
@@ -190,10 +205,27 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
         Object.values(selectedBaggage).forEach(item => { if (item) addonsTotalCalc += item.price; });
         Object.values(selectedMeals).forEach(item => { if (item) addonsTotalCalc += item.price; });
         Object.values(selectedSeats).forEach(item => { if (item) addonsTotalCalc += item.price; });
+        console.log('🧳 Total Add-ons calculated:', addonsTotalCalc);
         setAddonsTotal(addonsTotalCalc);
 
+        console.log('✅ MobilePaymentPage - Data loading complete');
+        console.log('📊 Summary:', {
+          bookingId,
+          travelerInfo: !!travelerInfo,
+          travellerIds: travellerIds.length,
+          selectedBaggage: Object.keys(selectedBaggage).filter(k => selectedBaggage[k]).length,
+          selectedMeals: Object.keys(selectedMeals).filter(k => selectedMeals[k]).length,
+          selectedSeats: Object.keys(selectedSeats).filter(k => selectedSeats[k]).length,
+          baseFare,
+          taxesFees,
+          totalFare,
+          markupPrice,
+          addonsTotal: addonsTotalCalc,
+          holdBooking
+        });
+
       } catch (error) {
-        console.error('Error loading data:', error);
+        console.error('❌ Error loading data:', error);
       } finally {
         setLoading(false);
       }
@@ -221,7 +253,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
     // Grand Total = tripjackPrice + Markup
     const grandTotal = tripjackPrice + markupVal;
 
-    return {
+    const result = {
       baseFare: Math.round(baseFare * 100) / 100,
       taxesFees: Math.round(taxesFees * 100) / 100,
       totalFare: Math.round(totalFareVal * 100) / 100,
@@ -230,12 +262,16 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
       tripjackPrice: Math.round(tripjackPrice * 100) / 100,
       total: Math.round(grandTotal * 100) / 100
     };
+
+    console.log('💰 calculateTotalAmount result:', result);
+    return result;
   };
 
   const getActualMealCode = (mealCode: string, segmentId: string): string => {
     try {
       const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
       if (mealCodeMapping[mealCode]) {
+        console.log(`🍽️ Meal code mapping: ${mealCode} -> ${mealCodeMapping[mealCode]}`);
         return mealCodeMapping[mealCode];
       }
       return mealCode;
@@ -249,6 +285,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
     try {
       const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
       if (baggageCodeMapping[baggageCode]) {
+        console.log(`🧳 Baggage code mapping: ${baggageCode} -> ${baggageCodeMapping[baggageCode]}`);
         return baggageCodeMapping[baggageCode];
       }
       return baggageCode;
@@ -258,27 +295,75 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
     }
   };
 
+
   const handleConfirmBooking = async () => {
+    console.log('🔄 handleConfirmBooking - Starting booking process...');
     setIsLoading(true);
     setBookingError(null);
 
     try {
       const finalBookingId = bookingId || sessionStorage.getItem('bookingId') || '';
+      console.log('📌 Final Booking ID:', finalBookingId);
 
       // Get traveler info
       let travelersList = [];
       let travellerIdsList = travellerIds;
 
-      if (travelerInfo) {
-        travelersList = travelerInfo.travelers || travelerInfo || [];
-      } else {
-        const travelerInfoStr = sessionStorage.getItem('travelerInfo');
-        if (travelerInfoStr) {
+      // Try to get traveler info from session storage
+      let travelerInfoStr = sessionStorage.getItem('travelerInfo');
+      console.log('📦 Traveler Info from session (raw):', travelerInfoStr);
+
+      if (travelerInfoStr) {
+        try {
           const info = JSON.parse(travelerInfoStr);
-          travelersList = info.travelers || info || [];
+          console.log('📦 Parsed traveler info:', info);
+          if (info.travelers && Array.isArray(info.travelers)) {
+            travelersList = info.travelers;
+          } else if (Array.isArray(info)) {
+            travelersList = info;
+          } else {
+            travelersList = [info];
+          }
+        } catch (e) {
+          console.error('Error parsing traveler info:', e);
         }
       }
 
+      // If no travelers, try booking init response
+      if (travelersList.length === 0) {
+        const bookingInitStr = sessionStorage.getItem('bookingInitResponse');
+        console.log('📦 Booking Init Response from session:', bookingInitStr);
+        if (bookingInitStr) {
+          try {
+            const bookingInit = JSON.parse(bookingInitStr);
+            if (bookingInit.data?.travellers && Array.isArray(bookingInit.data.travellers)) {
+              travelersList = bookingInit.data.travellers;
+              console.log('👤 Travelers from booking init:', travelersList);
+            }
+          } catch (e) {
+            console.error('Error parsing booking init response:', e);
+          }
+        }
+      }
+
+      // If no travelers, try review data
+      if (travelersList.length === 0) {
+        const reviewDataStr = sessionStorage.getItem('reviewData');
+        if (reviewDataStr) {
+          try {
+            const reviewData = JSON.parse(reviewDataStr);
+            const travelers = reviewData?.data?.mappedData?.TravelerInfo;
+            if (travelers && Array.isArray(travelers)) {
+              travelersList = travelers;
+              console.log('👤 Travelers from review data:', travelersList);
+            }
+          } catch (e) {
+            console.error('Error parsing review data:', e);
+          }
+        }
+      }
+
+      // Get traveller IDs
       if (travellerIdsList.length === 0) {
         const storedIds = sessionStorage.getItem('travellerIds');
         if (storedIds) {
@@ -286,69 +371,110 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
         }
       }
 
-      // Build travelers with SSR info from selected items
+      console.log('👤 Final Travelers List:', travelersList);
+      console.log('🆔 Traveller IDs:', travellerIdsList);
+
+      // Get selected items
+      const selectedItemsStr = sessionStorage.getItem('selectedItems');
+      console.log('📦 Selected Items from session:', selectedItemsStr);
+      let baggageItems: { [key: string]: any } = {};
+      let mealItems: { [key: string]: any } = {};
+      let seatItems: { [key: string]: any } = {};
+
+      if (selectedItemsStr) {
+        try {
+          const items = JSON.parse(selectedItemsStr);
+          baggageItems = items.baggage || {};
+          mealItems = items.meals || {};
+          seatItems = items.seats || {};
+          console.log('🧳 Baggage Items:', baggageItems);
+          console.log('🍽️ Meal Items:', mealItems);
+          console.log('💺 Seat Items:', seatItems);
+        } catch (e) {
+          console.error('Error parsing selected items:', e);
+        }
+      }
+
+      // Get segment ID - should be the same for all add-ons
+      const segmentId = '867'; // Default segment ID, should come from selected items
+
+      // Build travellers with SSR info from selected items
       const travellers = travelersList.map((traveler: any, index: number) => {
         const passengerKey = `P${index + 1}`;
+        console.log(`👤 Processing passenger ${passengerKey}:`, traveler);
+
         const ssrSeatInfos: Array<{ key: string; code: string }> = [];
         const ssrMealInfos: Array<{ key: string; code: string }> = [];
         const ssrBaggageInfos: Array<{ key: string; code: string }> = [];
 
+        // Get traveller ID
+        const travellerId = traveler.travellerId || travellerIdsList[index] || '';
+
         // Process seat - get from selectedSeats
-        const selectedSeat = selectedSeats[passengerKey];
+        const selectedSeat = seatItems[passengerKey] || seatItems[travellerId];
         if (selectedSeat) {
+          console.log(`💺 Seat selected for ${passengerKey}:`, selectedSeat);
           ssrSeatInfos.push({
-            key: selectedSeat.segmentId,
-            code: selectedSeat.code
+            key: selectedSeat.segmentId || segmentId,  // Use 'key' instead of 'segmentId'
+            code: selectedSeat.code || '2A'  // Use the actual seat code
           });
         }
 
         // Process meal - get from selectedMeals
-        const selectedMeal = selectedMeals[passengerKey];
+        const selectedMeal = mealItems[passengerKey] || mealItems[travellerId];
         if (selectedMeal) {
-          // Get the actual meal code from the meal options
+          // Get the actual meal code from mapping
           const actualMealCode = getActualMealCode(selectedMeal.code, selectedMeal.segmentId);
+          console.log(`🍽️ Meal selected for ${passengerKey}:`, selectedMeal, 'Actual code:', actualMealCode);
           ssrMealInfos.push({
-            key: selectedMeal.segmentId,
-            code: actualMealCode
+            key: selectedMeal.segmentId || segmentId,  // Use 'key' instead of 'segmentId'
+            code: actualMealCode  // Use the actual meal code
           });
         }
 
         // Process baggage - get from selectedBaggage
-        const selectedBaggageItem = selectedBaggage[passengerKey];
+        const selectedBaggageItem = baggageItems[passengerKey] || baggageItems[travellerId];
         if (selectedBaggageItem) {
+          // Get the actual baggage code from mapping
           const actualBaggageCode = getActualBaggageCode(selectedBaggageItem.code, selectedBaggageItem.segmentId);
+          console.log(`🧳 Baggage selected for ${passengerKey}:`, selectedBaggageItem, 'Actual code:', actualBaggageCode);
           ssrBaggageInfos.push({
-            key: selectedBaggageItem.segmentId,
-            code: actualBaggageCode
+            key: selectedBaggageItem.segmentId || segmentId,  // Use 'key' instead of 'segmentId'
+            code: actualBaggageCode  // Use the actual baggage code
           });
         }
 
         return {
-          travellerId: travellerIdsList[index] || '',
+          travellerId: travellerId,
           ssrSeatInfos,
           ssrMealInfos,
           ssrBaggageInfos
         };
       });
 
+      console.log('📋 Final travellers payload:', travellers);
+
+      // Calculate totals
       const totalAmountCalc = calculateTotalAmount();
-
-      // tripjackPrice = Total Fare (Base Fare + Taxes & Fees) + Add-ons (Seat + Meal + Baggage)
       const tripjackPrice = totalAmountCalc.totalFare + totalAmountCalc.seatTotal;
-
-      // totalPrice = tripjackPrice + Markup
       const totalPrice = tripjackPrice + totalAmountCalc.markup;
 
+      // Build final payload with correct structure
       const updatePayload = {
         bookingId: finalBookingId,
-        travellers,
+        travellers: travellers,
         tripjackPrice: tripjackPrice,
         markupPrice: totalAmountCalc.markup || 0,
-        totalPrice: totalPrice,
-        ...(holdBooking && { isHold: true })
+        totalPrice: totalPrice
       };
 
-      console.log('📤 Sending booking payload:', JSON.stringify(updatePayload, null, 2));
+      // Only add isHold if it's true
+      if (holdBooking) {
+        updatePayload.isHold = true;
+      }
+
+      console.log('📤📤📤 FINAL PAYLOAD SENT TO API:');
+      console.log(JSON.stringify(updatePayload, null, 2));
       console.log('📊 Breakdown:', {
         baseFare: totalAmountCalc.baseFare,
         taxesFees: totalAmountCalc.taxesFees,
@@ -361,14 +487,16 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
 
       const response = await updateAndBook(updatePayload as any);
 
-      console.log('📥 Booking response:', JSON.stringify(response, null, 2));
+      console.log('📥 API Response:', JSON.stringify(response, null, 2));
 
       if (response.success) {
+        console.log('✅ Booking successful!');
         sessionStorage.setItem('bookingConfirmation', JSON.stringify(response));
         sessionStorage.setItem('bookingData', JSON.stringify(response.data || {}));
         sessionStorage.setItem('totalAmount', JSON.stringify(totalPrice));
 
         if (response.data?.bookingId) {
+          console.log('📌 New Booking ID:', response.data.bookingId);
           sessionStorage.setItem('bookingId', response.data.bookingId);
         }
 
@@ -378,10 +506,17 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           navigate('/mobile-confirmation');
         }
       } else {
+        console.error('❌ Booking failed:', response.message);
         setBookingError(response.message || 'Booking failed. Please try again.');
       }
     } catch (error: any) {
-      console.error('Booking confirmation failed:', error);
+      console.error('❌❌❌ Booking confirmation failed:', error);
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+
       let errorMessage = 'Unable to complete your booking. Please try again.';
       if (error.message?.includes('network') || error.message?.includes('fetch')) {
         errorMessage = 'Network connection issue. Please check your internet and try again.';

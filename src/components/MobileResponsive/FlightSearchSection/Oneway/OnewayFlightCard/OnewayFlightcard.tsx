@@ -101,35 +101,22 @@ const OnewayFlightcard: React.FC = () => {
         }
 
         const resultsString = sessionStorage.getItem('onewayFlightResults');
-        console.log('Raw session data:', resultsString);
         
         if (resultsString) {
-          const response = JSON.parse(resultsString);
-          console.log('Parsed response:', response);
-          
-          let flightData: ApiFlight[] = [];
-          
-          // Check different possible structures
+          const response = JSON.parse(resultsString);          
+          let flightData: ApiFlight[] = [];         
           if (response && response.flights && Array.isArray(response.flights)) {
-            // Structure: { flights: [...] }
             flightData = response.flights;
           } else if (response && response.data && response.data.flights && Array.isArray(response.data.flights)) {
-            // Structure: { data: { flights: [...] } }
             flightData = response.data.flights;
           } else if (Array.isArray(response)) {
-            // Structure: directly an array
             flightData = response;
           } else if (response && typeof response === 'object') {
-            // Try to find any array property that might be flights
             const possibleFlights = Object.values(response).find(val => Array.isArray(val));
             if (possibleFlights) {
               flightData = possibleFlights;
             }
           }
-
-          console.log('Extracted flight data:', flightData);
-          console.log('Is array?', Array.isArray(flightData));
-          console.log('Length:', flightData?.length);
 
           if (!flightData || flightData.length === 0) {
             console.warn('No flight data found in response');
@@ -168,7 +155,6 @@ const OnewayFlightcard: React.FC = () => {
             }
           );
 
-          console.log('Transformed flights:', transformedFlights);
           setFlights(transformedFlights);
         }
       } catch (error) {

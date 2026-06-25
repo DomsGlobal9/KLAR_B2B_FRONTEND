@@ -140,8 +140,6 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         response = await searchOneWayFlights(payload);
       }
 
-      console.log('📥 API Response:', response);
-
       if (response.success === true) {
         const totalPassengers = formData.passengers.adults +
           formData.passengers.children +

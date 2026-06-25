@@ -241,8 +241,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
         response = await searchOneWayFlights(payload);
       }
 
-      console.log('📥 API Response:', response);
-
       if (response.success === true) {
         const totalPassengers = passengers.adults +
           passengers.children +
@@ -300,13 +298,10 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
         
         if (propTripType === 'oneway') {
-          console.log('🟢 Navigating to mobile-oneway-card');
           navigate('/mobile-oneway-card');
         } else if (propTripType === 'round') {
-          console.log('🔵🔵🔵 Navigating to mobile-return-card');
           navigate('/mobile-return-card');
         } else if (propTripType === 'multi') {
-          console.log('🟣 Navigating to multi-mobile');
           navigate('/flights/multi-mobile');
         }
 
