@@ -52,6 +52,8 @@ export interface InternationalFlightPair {
   onward: Flight;
   return: Flight;
   totalPrice: number;
+  onwardFareData?: any;
+  returnFareData?: any;
 }
 
 export type FlightType = 'domestic' | 'international';
