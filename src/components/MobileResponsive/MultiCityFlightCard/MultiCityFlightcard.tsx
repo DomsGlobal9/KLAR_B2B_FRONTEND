@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DomesticMultiCity from './DomesticMultiCity';
 import InternationalMultiCity from './InternationalMultiCity';
-import { getMultiCityFareDetails } from '../../../api/flightService.api'
+import { getMultiCityFareDetails } from '../../../api/flightService.api';
 
 interface SearchParams {
   tripType: string;
