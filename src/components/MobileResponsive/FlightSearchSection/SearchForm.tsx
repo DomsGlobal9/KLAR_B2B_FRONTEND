@@ -10,7 +10,7 @@ import OneWayForm from './SearchForm/OneWayForm';
 import RoundTripForm from './SearchForm/RoundTripForm';
 import { DateField, TravellerOptions, TravellerField } from './SearchForm/IndividualComp';
 import MultiCityForm, { CitySegment } from './SearchForm/MultiCityForm';
-import { searchOneWayFlights, searchReturnFlights } from '@/api/flightService.api';
+import { searchOneWayFlights, searchReturnFlights, searchMultiCityFlights } from '@/api/flightService.api';
 import { useNavigate } from 'react-router-dom';
 
 type TripType = 'round' | 'oneway' | 'multi';
@@ -253,6 +253,18 @@ const SearchForm: React.FC<SearchFormProps> = ({
       if (propTripType === 'round') {
         console.log('🔵🔵🔵 Calling RETURN flight API');
         response = await searchReturnFlights(payload);
+      } else if (propTripType === 'multi') {
+        console.log('🟣🟣🟣 Calling MULTI-CITY flight API');
+        const multiCityPayload = {
+          cabinClass: payload.cabinClass,
+          paxInfo: payload.paxInfo,
+          routeInfos: payload.routeInfos,
+          searchModifiers: {
+            isDirectFlight: payload.searchModifiers.isDirectFlight,
+            isConnectingFlight: payload.searchModifiers.isConnectingFlight
+          }
+        };
+        response = await searchMultiCityFlights(multiCityPayload);
       } else {
         console.log('🟢🟢🟢 Calling ONEWAY flight API');
         response = await searchOneWayFlights(payload);
@@ -294,6 +306,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
         if (response.data?.sessionId) {
           if (propTripType === 'round') {
             sessionStorage.setItem('roundFlightSessionId', response.data.sessionId);
+          } else if (propTripType === 'multi') {
+            sessionStorage.setItem('multiCityFlightSessionId', response.data.sessionId); // Changed
           } else {
             sessionStorage.setItem('flightSessionId', response.data.sessionId);
           }
@@ -302,6 +316,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
         if (response.data?.flights) {
           if (propTripType === 'round') {
             sessionStorage.setItem('roundFlightResults', JSON.stringify(response.data.flights));
+          } else if (propTripType === 'multi') {
+            sessionStorage.setItem('multiCityFlightResults', JSON.stringify(response.data.flights)); // Changed
           } else {
             sessionStorage.setItem('flightResults', JSON.stringify(response.data.flights));
           }
@@ -321,7 +337,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
           navigate('/mobile-return-card');  // <- Updated route for round trip
         } else if (propTripType === 'multi') {
           console.log('🟣 Navigating to multi-mobile');
-          navigate('/flights/multi-mobile');
+          navigate('/mobile-multicity-card');
         }
 
       } else {
