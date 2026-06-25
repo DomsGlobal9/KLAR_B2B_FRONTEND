@@ -59,14 +59,13 @@ const FooterLinks = () => {
               IMPORTANT LINKS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Cheap Flights</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Domestic Airlines</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">International Airlines</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">India Railways</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Trip Ideas</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Popular Destinations</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Resorts in Udaipur</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Thailand</span>
+              <a href="#" className="hover:text-black">Cheap Flights</a>
+              <a href="#" className="hover:text-black">Domestic Airlines</a>
+              <a href="#" className="hover:text-black">International Airlines</a>
+              <a href="#" className="hover:text-black">Trip Ideas</a>
+              <a href="#" className="hover:text-black">Popular Destinations</a>
+              <a href="#" className="hover:text-black">Resorts in Udaipur</a>
+              <a href="#" className="hover:text-black">Hotels in Thailand</a>
             </div>
           </div>
 
@@ -90,13 +89,11 @@ const FooterLinks = () => {
               PRODUCT OFFERING
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="/flights" className="hover:text-black">Flights</a>
-              <a href="/hotels" className="hover:text-black">Hotels</a>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Activities</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Holiday Packages</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Bus Tickets</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Train Tickets</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Travel Insurance</span>
+              <a href="#" className="hover:text-black">Flights</a>
+              <a href="#" className="hover:text-black">Hotels</a>
+              <a href="#" className="hover:text-black">Activities</a>
+              <a href="#" className="hover:text-black">Holiday Packages</a>
+              <a href="#" className="hover:text-black">Travel Insurance</a>
             </div>
           </div>
 

@@ -4,6 +4,7 @@ import HotelSearchSection from './HotelSearchSection';
 import VisaSearchSection from './VisaSearchSection';
 import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
+import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -40,9 +41,17 @@ export default function DashboardSearchCard({
         transition: 'transform 0.3s ease-in-out',
       }}
     >
-      {/* Tab bar */}
+      {/* Tab bar - Centered with items-center and reduced padding */}
       <div
-        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar pb-1 bg-[#FAF5F5] border border-[#D4AF37] rounded-xl p-2 gap-3 md:gap-[60px]"
+        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar bg-[#FAF5F5] border border-[#D4AF37] rounded-xl py-2 px-2 gap-3 md:gap-[60px]"
+        style={{
+          boxShadow: '0 4px 12px rgba(9, 7, 0, 0.2)',
+          minHeight: '60px',
+          justifyContent: 'flex-start',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+          WebkitOverflowScrolling: 'touch',
+        }}
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
@@ -67,7 +76,8 @@ export default function DashboardSearchCard({
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
-        {['visa', 'tours'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {['visa'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
+        {activeTab === "tours" && <ToursAndPackagesSearchSection />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
     </div>

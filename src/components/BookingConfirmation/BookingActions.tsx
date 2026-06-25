@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Home, Download, Printer, Share2 } from 'lucide-react';
+import { Home, Printer, Calendar, LayoutDashboard } from 'lucide-react';
 import { downloadFlightVoucher } from '@/api/flightService.api';
 
 interface BookingActionsProps {
@@ -47,25 +47,18 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
     }
   };
 
-  const handleDownload = (e: React.MouseEvent) => {
+  const handleViewAllBookings = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log('📥 Download GST button clicked - Preparing GST invoice download...');
-    alert('Download functionality coming soon!');
+    console.log('📋 View All Bookings button clicked - Navigating to bookings page...');
+    navigate('/my-bookings');
   };
 
-  const handleShare = (e: React.MouseEvent) => {
+  const handleGoToDashboard = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log('📧 Email Confirmation button clicked - Sending email confirmation...');
-    alert('Share functionality coming soon!');
-  };
-
-  const handleHome = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    console.log('🏠 Home button clicked - Navigating to home page...');
-    navigate('/');
+    console.log('🏠 Go to Dashboard button clicked - Navigating to dashboard...');
+    navigate('/dashboard');
   };
 
   return (
@@ -81,19 +74,19 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
         </button>
         <button
           type="button"
-          onClick={handleDownload}
+          onClick={handleViewAllBookings}
           className="flex items-center justify-center gap-2 px-4 py-3 bg-green-50 hover:bg-green-100 active:bg-green-200 rounded-lg text-sm font-medium text-green-700 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-green-200"
         >
-          <Download className="w-4 h-4" />
-          Download GST
+          <Calendar className="w-4 h-4" />
+          View All Bookings
         </button>
         <button
           type="button"
-          onClick={handleShare}
+          onClick={handleGoToDashboard}
           className="flex items-center justify-center gap-2 px-4 py-3 bg-purple-50 hover:bg-purple-100 active:bg-purple-200 rounded-lg text-sm font-medium text-purple-700 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-purple-200"
         >
-          <Share2 className="w-4 h-4" />
-          Email Confirmation
+          <LayoutDashboard className="w-4 h-4" />
+          Go to Dashboard
         </button>
       </div>
     </div>

@@ -52,9 +52,29 @@ export const ROUTES = {
   CAB_SEARCH: '/cabs/search',
   CAB_REVIEW: '/cabs/review',
 
+
+  //Mobile Responsive for flight
+  MOBILE_HOME: '/mobile-home',
+  MOBILE_FLIGHT_SEARCH: '/mobile-flight-search',
+
+  ONEWAY_FLIGHT_CARD: '/mobile-oneway-card',
+  ONEWAY_FARE_CARD: '/mobile-oneway-fare-card',
+  ONEWAY_FARE_RULE: '/mobile-oneway-fare-rule',
+
+  RETURN_FLIGHT_CARD: '/mobile-return-card',
+
+  MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
+
+  MOBILE_ANCILLARY_FLIGHT_DETAILS: '/mobile-ancillary-flight-details',
+  
+  MOBILE_REVIEW: '/mobile-review-page',
+  MOBILE_CONFIRMATION: '/mobile-confirmation',
+
+
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
+
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

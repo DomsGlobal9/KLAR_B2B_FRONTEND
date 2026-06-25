@@ -20,6 +20,121 @@ export default function CabSearchResultsPage() {
     const [activeFilter, setActiveFilter] = useState<'all' | 'sedan' | 'mini-bus' | 'mini-van' | 'suv' | 'convertable' | 'bus' | 'limousine' | 'hatchback'>('all');
     const [priceMin, setPriceMin] = useState<number>(0);
     const [priceMax, setPriceMax] = useState<number>(50000);
+    useEffect(() => {
+        const style = document.createElement('style');
+        style.textContent = `
+            * {
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            html, body {
+                overflow-x: hidden !important;
+                width: 100% !important;
+            }
+            .cab-result-card * {
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+}
+.cab-result-card .break-words {
+    word-break: break-all !important;
+    white-space: normal !important;
+}
+            
+            .cab-result-card img {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+            @media (max-width: 768px) {
+                .filter-sidebar {
+                    display: none !important;
+                }
+                .filter-sidebar.open {
+                    display: block !important;
+                }
+                .filter-toggle-btn {
+                    display: flex !important;
+                }
+                .px-4 {
+                    padding-left: 12px !important;
+                    padding-right: 12px !important;
+                }
+                .gap-6 {
+                    gap: 12px !important;
+                }
+                .p-6 {
+                    padding: 16px !important;
+                }
+                .grid-cols-3 {
+                    grid-template-columns: repeat(2, 1fr) !important;
+                }
+                .text-2xl {
+                    font-size: 18px !important;
+                }
+                .flex-wrap {
+                    flex-wrap: nowrap !important;
+                }
+             .cab-result-card .truncate {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }
+    .cab-result-card .whitespace-nowrap {
+        white-space: normal !important;
+    }
+    .cab-result-card .flex {
+        flex-wrap: wrap !important;
+    }
+}        
+
+            @media (max-width: 480px) {
+                .grid-cols-3 {
+                    grid-template-columns: repeat(2, 1fr) !important;
+                }
+                .gap-2 {
+                    gap: 6px !important;
+                }
+            }
+        @media (max-width: 768px) {
+    .footer-links .flex {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    .footer-links .flex a {
+        flex: 0 1 auto !important;
+        white-space: nowrap !important;
+        font-size: 15px !important;
+    }
+    .footer-links .space-y-8 > div h3 {
+        font-size: 18px !important;
+        margin-bottom: 12px !important;
+    }
+}        
+            @media (min-width: 769px) {
+    .filter-toggle-btn {
+        display: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+    .filter-sidebar {
+        display: block !important;
+        cursor: pointer;
+    }
+}
+        `;
+        document.head.appendChild(style);
+        return () => {
+            document.head.removeChild(style);
+        };
+    }, []);
+
+
     const hasFetched = useRef(false);
 
     useEffect(() => {
@@ -141,7 +256,7 @@ export default function CabSearchResultsPage() {
         <div className="min-h-screen bg-gray-50 flex flex-col pt-16">
             <MainNavbar activeService="cabs" />
 
-            <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
+            <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-8 overflow-x-hidden">
                 {/* Header Section */}
                 <div className="mb-8">
                     <button
@@ -176,10 +291,30 @@ export default function CabSearchResultsPage() {
                     </div>
                 </div>
 
-                <div className="flex flex-col lg:flex-row gap-8">
+                <div className="flex flex-col lg:flex-row gap-8 overflow-x-hidden">
+
                     {/* Filters Sidebar */}
-                    <aside className="w-full lg:w-72 shrink-0">
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24">
+                    <button
+                        className="filter-toggle-btn"
+                        style={{ display: 'none', alignItems: 'center', gap: '8px', width: '100%', padding: '12px', background: '#2563eb', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' }}
+                        onClick={() => {
+
+                            document.querySelector('.filter-sidebar')?.classList.toggle('open');
+                        }}
+                    >
+                        <span style={{ fontSize: '24px' }}>☰</span> Filters
+                    </button>
+                    <aside
+                        className="filter-sidebar w-full lg:w-72 shrink-0 mt-0"
+                        onClick={(e) => {
+                            // Only close if click is on the backdrop (the aside itself), not on the inner div
+
+                            document.querySelector('.filter-sidebar')?.classList.remove('open');
+
+                        }}
+                    >
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 top-24 mt-0"
+                            onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight flex items-center gap-2">
                                     <Filter className="w-5 h-5 text-blue-600" />
@@ -271,8 +406,8 @@ export default function CabSearchResultsPage() {
                                                     }
                                                 }}
                                                 className={`py-1.5 px-0.5 rounded-lg border text-[11px] font-semibold transition-all duration-200 text-center w-full ${activePax === option.id
-                                                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100'
-                                                        : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                                                    ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100'
+                                                    : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
                                                     }`}
                                             >
                                                 {option.label}
@@ -300,8 +435,8 @@ export default function CabSearchResultsPage() {
                                                 key={option.id}
                                                 onClick={() => applyFilter(option.id as any)}
                                                 className={`py-2.5 px-1 rounded-xl border text-[13px] font-semibold transition-all duration-200 text-center break-words leading-tight min-h-[44px] flex items-center justify-center ${activeFilter === option.id
-                                                        ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100'
-                                                        : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                                                    ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100'
+                                                    : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
                                                     }`}
                                             >
                                                 {option.label}
@@ -379,7 +514,9 @@ export default function CabSearchResultsPage() {
                 </div>
             </div>
 
-            <Footer />
+            <div className="footer-links">
+                <Footer />
+            </div>
         </div>
     );
 }
