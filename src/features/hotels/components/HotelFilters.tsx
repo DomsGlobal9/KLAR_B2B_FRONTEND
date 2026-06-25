@@ -415,8 +415,8 @@ const HotelFilters = ({
   };
 
   const handleStarToggle = (star: number) => {
-    const next = filterStateRef.current.stars.includes(star) 
-      ? filterStateRef.current.stars.filter(s => s !== star) 
+    const next = filterStateRef.current.stars.includes(star)
+      ? filterStateRef.current.stars.filter(s => s !== star)
       : [...filterStateRef.current.stars, star];
     filterStateRef.current.stars = next;
     setSelectedStars(next);
@@ -572,9 +572,9 @@ const HotelFilters = ({
           <div className="flex flex-col gap-3">
             {validSuggested.map(opt => {
               let checked = false;
-              let onChange = () => {};
+              let onChange = () => { };
               let count = 0;
-              
+
               if (opt.type === 'star') {
                 checked = selectedStars.includes(opt.id as number);
                 onChange = () => handleStarToggle(opt.id as number);
@@ -589,7 +589,7 @@ const HotelFilters = ({
                 const am = allAmenitiesWithCounts.find(a => a.name.toLowerCase() === (opt.id as string).toLowerCase());
                 count = am ? am.count : 0;
               }
-              
+
               return (
                 <label key={`${opt.type}-${opt.id}`} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
                   <span className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}>

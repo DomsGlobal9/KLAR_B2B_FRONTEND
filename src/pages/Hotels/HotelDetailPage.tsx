@@ -2079,7 +2079,7 @@ const HotelDetailPage: React.FC = () => {
       {/* Search Header */}
       <div className={`bg-white/90 backdrop-blur-md py-4 sticky top-0 z-[60] shadow-md border-b border-gray-200 px-4 ${!isMobileSearchOpen ? 'hidden md:block' : 'block'}`}>
         <div
-          className="w-full max-w-[1216px] mx-auto flex flex-col md:flex-row items-stretch justify-between gap-3 md:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
+          className="w-full mx-auto flex flex-col md:flex-row items-stretch justify-between gap-3 md:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
           style={{ minHeight: '76px' }}
         >
           {isMobileSearchOpen && (
@@ -2211,7 +2211,7 @@ const HotelDetailPage: React.FC = () => {
       </div>
 
       <main className="flex-grow">
-        <div className="max-w-7xl mx-auto px-4 py-4 md:py-6">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 py-4 md:py-6">
           <div className="flex flex-wrap items-center gap-y-1 mb-4 md:mb-6 font-sans text-sm md:text-base">
             <span
               onClick={() => navigate('/')}
@@ -2280,7 +2280,7 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Image Grid + Room Card – stacked on mobile, side-by-side on desktop */}
-          <div className="flex flex-col md:flex-row items-stretch justify-between w-full max-w-[1210px] mx-auto mb-4 font-sans gap-3">
+          <div className="flex flex-col md:flex-row items-stretch justify-between w-full mx-auto mb-4 font-sans gap-3">
             {/* Images block */}
             <div className="flex flex-row justify-between items-stretch gap-2 w-full md:flex-1 min-w-0" style={{ height: 'clamp(200px, 50vw, 385px)' }}>
               {/* Left Column: Single Main Image */}

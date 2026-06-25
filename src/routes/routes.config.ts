@@ -56,6 +56,7 @@ export const ROUTES = {
   //Mobile Responsive for flight
   MOBILE_HOME: '/mobile-home',
   MOBILE_FLIGHT_SEARCH: '/mobile-flight-search',
+  MOBILE_HOTEL_SEARCH: '/mobile-hotel-search',
 
   ONEWAY_FLIGHT_CARD: '/mobile-oneway-card',
   ONEWAY_FARE_CARD: '/mobile-oneway-fare-card',

@@ -516,7 +516,7 @@ const HotelSearchPage = () => {
       setAllHotels([]);
       setCurrentBatchHotels([]);
       setTotalHotels(0);
-      
+
       const storedParamsStr = sessionStorage.getItem('hotelSearchParams');
       if (storedParamsStr) {
         try {
@@ -524,7 +524,7 @@ const HotelSearchPage = () => {
           if (storedParams.location !== params.location) {
             setSelectedLocations([]);
           }
-        } catch (e) {}
+        } catch (e) { }
       } else {
         resetFilters();
       }
@@ -602,7 +602,7 @@ const HotelSearchPage = () => {
           if (storedParams.location !== searchParams.location) {
             setSelectedLocations([]);
           }
-        } catch (e) {}
+        } catch (e) { }
       }
       setUrlSearchParams({
         city: searchParams.location || '',
@@ -763,64 +763,64 @@ const HotelSearchPage = () => {
 
     allHotels.forEach(h => {
       if (!h.address) return;
-      
+
       const addressParts = h.address.split(',').map(s => s.trim()).filter(Boolean);
-      
+
       const validParts = addressParts.filter(p => {
         const lower = p.toLowerCase();
-        
+
         // Exclude if it contains the searched city name
         if (searchedCityStr && lower.includes(searchedCityStr)) return false;
-        
+
         // Exclude common legacy city names
         if (lower.includes('madras') || lower.includes('bombay') || lower.includes('calcutta') || lower.includes('bengaluru') || lower.includes('bangalore')) return false;
-        
+
         // Exclude country variations
         if (lower === 'in' || lower === 'india' || lower === 'ind') return false;
-        
+
         // Exclude if it contains numbers (removes pin codes, floor numbers, street numbers, plot numbers)
         if (/\d/.test(p)) return false;
-        
+
         // Exclude if it contains specific address/landmark keywords
         const invalidKeywords = [
           'floor', 'near', 'opp', 'opposite', 'behind', 'next to', 'beside',
           'road', 'rd', 'street', 'st', 'marg', 'highway', 'expressway', 'gali',
-          'hotel', 'resort', 'room', 'shop', 'building', 'tower', 'mansion', 
+          'hotel', 'resort', 'room', 'shop', 'building', 'tower', 'mansion',
           'court', 'galaxy', 'line', 'block', 'plot', 'estate', 'nagar'
         ];
-        
+
         // We use word boundaries or just include checks. 
         // "nagar" is actually a valid locality suffix (e.g. "T Nagar", "Indira Nagar"). So remove 'nagar' from invalidKeywords.
         const actualInvalidKeywords = [
           'floor', 'near', 'opp', 'opposite', 'behind', 'next to', 'beside',
           'road', 'rd', 'street', 'st', 'marg', 'highway', 'expressway', 'gali',
-          'hotel', 'resort', 'room', 'shop', 'building', 'tower', 'mansion', 
+          'hotel', 'resort', 'room', 'shop', 'building', 'tower', 'mansion',
           'court', 'galaxy', 'line', 'block', 'plot', 'estate', 'cross', 'main'
         ];
-        
+
         // Check word match for short keywords to avoid false positives (e.g. "st" in "East")
         const words = lower.split(/\s+/).map(w => w.replace(/[^a-z]/g, ''));
         if (words.some(w => actualInvalidKeywords.includes(w))) return false;
-        
+
         // Exclude if the part is too long (likely a full unformatted address line rather than a locality)
         if (p.length > 25) return false;
-        
+
         // Exclude if it matches hotel name
         if (h.name && lower === h.name.toLowerCase()) return false;
-        
+
         return true;
       });
 
       if (validParts.length > 0) {
         // Take the last valid part, which is usually the broadest locality before city/pincode
         const locality = validParts[validParts.length - 1];
-        
+
         if (locality.length > 2) {
           const normalized = locality
             .split(/\s+/)
             .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
             .join(' ');
-            
+
           locationCount[normalized] = (locationCount[normalized] || 0) + 1;
         }
       }
@@ -991,7 +991,7 @@ const HotelSearchPage = () => {
         {/* Search Header - Hidden on mobile unless opened */}
         <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white/90 backdrop-blur-md py-4 sticky top-[66px] lg:top-0 z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}>
           <div
-            className="w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
+            className="w-full mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
             style={{ minHeight: '76px' }}
           >
             {/* Fields row */}
@@ -1025,7 +1025,7 @@ const HotelSearchPage = () => {
                       } else {
                         input.focus();
                       }
-                    } catch (err) {}
+                    } catch (err) { }
                   }
                 }}
                 className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
@@ -1064,7 +1064,7 @@ const HotelSearchPage = () => {
                       } else {
                         input.focus();
                       }
-                    } catch (err) {}
+                    } catch (err) { }
                   }
                 }}
                 className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
@@ -1136,7 +1136,7 @@ const HotelSearchPage = () => {
           </div>
         </div>
 
-        <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 py-4">
+        <div className="w-full mx-auto px-4 md:px-8 xl:px-12 py-4">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 mb-6 font-sans">
             <div className="flex items-center gap-0">
@@ -1153,9 +1153,9 @@ const HotelSearchPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-6">
+          <div className="flex flex-col lg:flex-row gap-6 items-start">
             {/* Sidebar - Hidden on mobile */}
-            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] z-10 pb-4">
+            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4">
 
               <HotelFilters
                 hotels={allHotels}
@@ -1325,8 +1325,8 @@ const HotelSearchPage = () => {
                             key={opt.id}
                             onClick={() => setSortBy(opt.id)}
                             className={`px-4 py-2 text-[12px] font-semibold whitespace-nowrap border-r border-gray-100 transition-colors flex-shrink-0 ${sortBy === opt.id
-                                ? 'text-[#008cff] border-b-2 border-b-[#008cff] bg-blue-50'
-                                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                              ? 'text-[#008cff] border-b-2 border-b-[#008cff] bg-blue-50'
+                              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                               }`}
                           >
                             {opt.label}

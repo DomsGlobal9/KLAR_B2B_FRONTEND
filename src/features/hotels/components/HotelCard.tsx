@@ -360,16 +360,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {/* Spacer */}
         <div className="flex-1" />
 
-        {/* Facilities Bottom Bar */}
-        {tagsToDisplay.length >= 1 && (
-          <div className="mt-3 flex items-center border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
-            {tagsToDisplay.slice(0, 3).map((tag, idx, arr) => (
-              <div key={idx} className={`flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 ${idx < arr.length - 1 ? 'border-r-[0.61px] border-[#E5E7EB]' : ''} px-1 min-w-0`}>
-                <span className="truncate">{tag}</span>
-              </div>
-            ))}
-          </div>
-        )}
+
       </div>
 
       {/* ── Right pricing column ── */}

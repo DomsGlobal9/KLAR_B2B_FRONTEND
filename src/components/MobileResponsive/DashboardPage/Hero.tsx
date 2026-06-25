@@ -16,7 +16,7 @@ const Hero: React.FC = () => {
     const navigate = useNavigate();
     const services = [
         { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
-        { icon: HotelLogo, label: 'HOTELS', path: '/' },
+        { icon: HotelLogo, label: 'HOTELS', path: '/mobile-hotel-search' },
         { icon: CabLogo, label: 'CABS', path: '/' },
         { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
         { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },

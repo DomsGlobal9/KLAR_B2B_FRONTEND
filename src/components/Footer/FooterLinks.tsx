@@ -1,7 +1,48 @@
+import { useNavigate } from 'react-router-dom';
+import { encodeRoomsToUrl } from '@/utils/hotelUtils';
+
 const FooterLinks = () => {
+  const navigate = useNavigate();
+
+  const getTomorrowStr = () => {
+      const date = new Date();
+      date.setDate(date.getDate() + 1);
+      return date.toISOString().split('T')[0];
+  };
+
+  const getDayAfterStr = (dateStr: string) => {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return getTomorrowStr();
+      date.setDate(date.getDate() + 1);
+      return date.toISOString().split('T')[0];
+  };
+
+  const handleDestinationClick = (e: React.MouseEvent, destName: string) => {
+    e.preventDefault();
+    const checkIn = getTomorrowStr();
+    const checkOut = getDayAfterStr(checkIn);
+    const rooms = [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
+    const roomsStr = encodeRoomsToUrl(rooms);
+
+    const searchParams = {
+        location: destName,
+        destinationCode: '',
+        checkIn,
+        checkOut,
+        rooms,
+        bookForGroup: false,
+    };
+
+    sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+    sessionStorage.removeItem('hotelSearchResults');
+
+    const searchUrl = `/hotels/search?city=${encodeURIComponent(destName)}&destCode=&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+    navigate(searchUrl, { state: { triggerSearch: true } });
+  };
+
   return (
     <div className="border-b border-gray-200 bg-white">
-      <div className="max-w-7xl mx-auto px-6 py-10 text-[13px] text-gray-600">
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-10 text-[13px] text-gray-600">
         <div className="space-y-8">
 
           {/* KLAR TRAVELS */}
@@ -148,12 +189,12 @@ const FooterLinks = () => {
               BOOK HOTELS IN INDIA FROM TOP DESTINATIONS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Goa</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Delhi</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Mumbai</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Bangalore</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Hyderabad</span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Chennai</span>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Goa')} className="hover:text-black">Hotels in Goa</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Delhi')} className="hover:text-black">Hotels in Delhi</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Mumbai')} className="hover:text-black">Hotels in Mumbai</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Bangalore')} className="hover:text-black">Hotels in Bangalore</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Hyderabad')} className="hover:text-black">Hotels in Hyderabad</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Chennai')} className="hover:text-black">Hotels in Chennai</a>
             </div>
           </div>
 
