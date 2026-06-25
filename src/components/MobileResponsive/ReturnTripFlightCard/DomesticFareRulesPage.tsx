@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { getReviewDetails } from '@/api/flightService.api';
-
-
 
 interface SectionCardProps {
   title: string;
@@ -110,7 +107,6 @@ const DomesticFareRulesPage: React.FC = () => {
   const [fareRuleData, setFareRuleData] = useState<FareRuleData | null>(null);
   const [loading, setLoading] = useState(true);
   const [totalAmount, setTotalAmount] = useState('₹4,110');
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const loadFareRuleData = () => {
@@ -150,71 +146,22 @@ const DomesticFareRulesPage: React.FC = () => {
     navigate('/mobile_return_fare_card');
   };
 
-  const handleContinue = async () => {
+  const handleContinue = () => {
     if (!isChecked) return;
-
-    setIsSubmitting(true);
-    try {
-      let priceIds: string[] = [];
-      
-      const selectedFareDataStr = sessionStorage.getItem('selectedFareData');
-      if (selectedFareDataStr) {
-        const fareData = JSON.parse(selectedFareDataStr);
-        if (fareData.fareId) {
-          priceIds = [fareData.fareId];
-        }
-      }
-
-      const selectedFareStr = sessionStorage.getItem('selectedFare');
-      if (selectedFareStr) {
-        const fare = JSON.parse(selectedFareStr);
-        if (fare.fareId && !priceIds.includes(fare.fareId)) {
-          priceIds.push(fare.fareId);
-        }
-      }
-
-      if (priceIds.length === 0 && fareRuleData) {
-        const routeKeys = Object.keys(fareRuleData.fareRule);
-        if (routeKeys.length > 0) {
-          const routeKey = routeKeys[0];
-          const routeData = fareRuleData.fareRule[routeKey as any];
-          if (routeData?.fr) {
-            const frKeys = Object.keys(routeData.fr);
-            if (frKeys.length > 0) {
-              priceIds = frKeys;
-            }
-          }
-        }
-      }
-
-      if (priceIds.length === 0) {
-        console.error('No price IDs found');
-        navigate('/mobile-return-card');
-        return;
-      }
-
-      const response = await getReviewDetails({
-        priceIds: priceIds
-      });
-
-      sessionStorage.setItem('reviewData', JSON.stringify(response));
-      
-      const selectedSegment = sessionStorage.getItem('selectedSegment');
-      
-      if (selectedSegment === 'ONWARD') {
-        sessionStorage.setItem('selectedDepartureFare', selectedFareDataStr || '');
-      } else if (selectedSegment === 'RETURN') {
-        sessionStorage.setItem('selectedReturnFare', selectedFareDataStr || '');
-      }
-      
-      navigate('/mobile-return-card');
-
-    } catch (error) {
-      console.error('Error calling review API:', error);
-      navigate('/mobile-return-card');
-    } finally {
-      setIsSubmitting(false);
+    
+    // Get the selected segment
+    const selectedSegment = sessionStorage.getItem('selectedSegment');
+    const selectedFareDataStr = sessionStorage.getItem('selectedFareData');
+    
+    // Store the fare data based on segment
+    if (selectedSegment === 'ONWARD') {
+      sessionStorage.setItem('selectedDepartureFare', selectedFareDataStr || '');
+    } else if (selectedSegment === 'RETURN') {
+      sessionStorage.setItem('selectedReturnFare', selectedFareDataStr || '');
     }
+    
+    // Navigate back to flight card
+    navigate('/mobile-return-card');
   };
 
   const getFareRules = () => {
@@ -403,24 +350,14 @@ const DomesticFareRulesPage: React.FC = () => {
 
           <button
             onClick={handleContinue}
-            disabled={!isChecked || isSubmitting}
+            disabled={!isChecked}
             className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${
-              isChecked && !isSubmitting
+              isChecked
                 ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
-            {isSubmitting ? (
-              <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Processing...
-              </>
-            ) : (
-              'I Understand, Continue'
-            )}
+            I Understand, Continue
           </button>
         </div>
       </div>
