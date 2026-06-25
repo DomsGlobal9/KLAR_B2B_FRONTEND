@@ -53,23 +53,31 @@ export default function DashboardSearchCard({
           WebkitOverflowScrolling: 'touch',
         }}
       >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => onTabChange(tab.key)}
-              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                  ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
-                  : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
-                }`}
-            >
-              <Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isActive ? 'text-white' : 'text-black'}`} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+{TABS.map((tab) => {
+  const isActive = activeTab === tab.key;
+  const Icon = tab.icon;
+  return (
+    <button
+      key={tab.key}
+      onClick={() => onTabChange(tab.key)}
+      className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${
+        isActive
+          ? 'bg-white text-[#8B1A1A] border-2 border-[#8B1A1A] shadow-md transform scale-105'
+          : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
+      }`}
+    >
+      {/* ✅ Icon - Maroon when active, Black when inactive */}
+      <Icon 
+        className={`w-3.5 h-3.5 md:w-4 md:h-4 ${
+          isActive ? 'text-[#8B1A1A]' : 'text-black'
+        }`} 
+      />
+      <span className={isActive ? 'text-[#8B1A1A]' : 'text-black'}>
+        {tab.label}
+      </span>
+    </button>
+  );
+})}
       </div>
 
       <div className="flex-1 flex flex-col">

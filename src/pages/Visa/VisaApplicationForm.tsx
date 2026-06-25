@@ -720,8 +720,11 @@ const VisaApplicationForm = () => {
                       <p className="text-sm opacity-90 leading-relaxed">
                         Our visa experts are available 24/7 to guide you through the process.
                       </p>
-                      <button className="w-full bg-white text-[#1F2A6B] rounded-lg font-bold text-sm py-2.5 hover:bg-gray-100 transition-colors">
-                        Contact Support
+                     <button 
+                      onClick={() => navigate('/contact-us')}
+                       className="w-full bg-white text-[#1F2A6B] rounded-lg font-bold text-sm py-2.5 hover:bg-gray-100 transition-colors"
+                      >
+                       Contact Support
                       </button>
                     </div>
                   </div>
@@ -776,9 +779,12 @@ const VisaApplicationForm = () => {
               <p className="text-xs opacity-80">Available 24/7</p>
             </div>
           </div>
-          <button className="bg-white text-[#1F2A6B] rounded-lg font-bold text-xs px-4 py-2 hover:bg-gray-100 transition-colors whitespace-nowrap">
-            Contact Support
-          </button>
+         <button 
+          onClick={() => navigate('/contact-us')}
+        className="bg-white text-[#1F2A6B] rounded-lg font-bold text-xs px-4 py-2 hover:bg-gray-100 transition-colors whitespace-nowrap"
+        >
+        Contact Support
+        </button>
         </div>
       )}
     </>
