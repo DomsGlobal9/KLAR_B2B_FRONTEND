@@ -459,7 +459,7 @@ const ReturnTripFlightcard: React.FC = () => {
             sessionStorage.setItem('selectedReturn', JSON.stringify(selectedReturn));
             sessionStorage.setItem('totalRoundTripPrice', String(totalPrice));
 
-            // Navigate to passenger details
+            // Navigate to ancillary page
             navigate('/mobile-ancillary-flight-details');
           } else {
             alert('Failed to get review details. Please try again.');
@@ -477,14 +477,48 @@ const ReturnTripFlightcard: React.FC = () => {
       // International flight flow
       if (selectedInternational) {
         try {
-          const priceIds: string[] = [];
+          // For international flights, we need to get fare IDs from session storage
+          // since Flight type doesn't have fareData
+          const fareIdsStr = sessionStorage.getItem('returnDomesticFareIds');
+          let priceIds: string[] = [];
 
-          // Get price IDs from international flight
-          const onwardPriceId = extractPriceId(selectedInternational.onward?.fareData);
-          const returnPriceId = extractPriceId(selectedInternational.return?.fareData);
+          if (fareIdsStr) {
+            try {
+              const fareIdEntries = JSON.parse(fareIdsStr);
+              if (Array.isArray(fareIdEntries)) {
+                priceIds = fareIdEntries.map(entry => entry.fareId).filter(Boolean);
+              }
+            } catch (e) {
+              console.error('Error parsing fare IDs:', e);
+            }
+          }
 
-          if (onwardPriceId) priceIds.push(onwardPriceId);
-          if (returnPriceId) priceIds.push(returnPriceId);
+          // Fallback: try to get from individual session storage keys
+          if (priceIds.length === 0) {
+            const onwardFareStr = sessionStorage.getItem('selectedDepartureFare');
+            if (onwardFareStr) {
+              try {
+                const onwardFare = JSON.parse(onwardFareStr);
+                if (onwardFare.fareId) {
+                  priceIds.push(onwardFare.fareId);
+                }
+              } catch (e) {
+                console.error('Error parsing onward fare:', e);
+              }
+            }
+
+            const returnFareStr = sessionStorage.getItem('selectedReturnFare');
+            if (returnFareStr) {
+              try {
+                const returnFare = JSON.parse(returnFareStr);
+                if (returnFare.fareId) {
+                  priceIds.push(returnFare.fareId);
+                }
+              } catch (e) {
+                console.error('Error parsing return fare:', e);
+              }
+            }
+          }
 
           if (priceIds.length === 0) {
             console.error('No price IDs found for international flight');
@@ -605,8 +639,10 @@ const ReturnTripFlightcard: React.FC = () => {
     }));
   };
 
-  const isDomesticBothSelected = flightType === 'domestic' && selectedDeparture && selectedReturn;
-  const isInternationalSelected = flightType === 'international' && selectedInternational;
+  // const isDomesticBothSelected = flightType === 'domestic' && selectedDeparture && selectedReturn;
+  const isDomesticBothSelected = flightType === 'domestic' && !!(selectedDeparture && selectedReturn);
+  // const isInternationalSelected = flightType === 'international' && selectedInternational;
+  const isInternationalSelected = flightType === 'international' && !!selectedInternational;
 
   if (isLoading) {
     return (
