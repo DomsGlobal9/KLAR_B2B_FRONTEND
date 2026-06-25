@@ -38,6 +38,8 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
 
   const [flightDetails, setFlightDetails] = useState<any>(null);
   const [priceDetails, setPriceDetails] = useState<any>(null);
+  const [flightSegments, setFlightSegments] = useState<any[]>([]);
+  const [tripType, setTripType] = useState<'oneway' | 'roundtrip' | 'multicity'>('oneway');
   const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: SelectedItem | null }>({});
   const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: SelectedItem | null }>({});
   const [selectedSeats, setSelectedSeats] = useState<{ [key: string]: SelectedSeatItem | null }>({});
@@ -89,17 +91,55 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
         }
 
         // 5. Load flight details from reviewData
+        // 5. Load flight details from reviewData - Support multiple segments
         const reviewDataStr = sessionStorage.getItem('reviewData');
         console.log('📦 5. Review Data from session:', reviewDataStr ? JSON.parse(reviewDataStr) : null);
         if (reviewDataStr) {
           const reviewData = JSON.parse(reviewDataStr);
-          const tripInfo = reviewData?.data?.mappedData?.TripInformation?.[0];
-          if (tripInfo) {
-            const segmentInfo = tripInfo.SegmentInformation?.[0];
-            if (segmentInfo) {
-              const flightDetail = {
+          const tripInfoArray = reviewData?.data?.mappedData?.TripInformation || [];
+
+          // Detect trip type from searchQuery
+          let detectedTripType: 'oneway' | 'roundtrip' | 'multicity' = 'oneway';
+          const searchType = reviewData?.data?.mappedData?.searchQuery?.searchType;
+          if (searchType === 'MULTICITY') {
+            detectedTripType = 'multicity';
+          } else if (searchType === 'ROUNDTRIP') {
+            detectedTripType = 'roundtrip';
+          } else {
+            detectedTripType = 'oneway';
+          }
+
+          console.log('📊 Trip Type detected:', detectedTripType);
+          setTripType(detectedTripType);
+
+          // Process ALL segments from ALL trips
+          const allSegments: any[] = [];
+
+          tripInfoArray.forEach((trip: any, tripIndex: number) => {
+            const segmentInfoArray = trip.SegmentInformation || [];
+
+            segmentInfoArray.forEach((segmentInfo: any, index: number) => {
+              const segId = segmentInfo.SegmentID || `SEG${tripIndex}_${index + 1}`;
+
+              // Get baggage info from the segment
+              let baggageInfo = '';
+              let checkInInfo = '';
+
+              // Try to get baggage from TotalPriceList
+              if (trip.TotalPriceList && trip.TotalPriceList.length > 0) {
+                const fareDetails = trip.TotalPriceList[0]?.FareDetails?.AdultFare;
+                if (fareDetails?.BaggageInfo) {
+                  baggageInfo = fareDetails.BaggageInfo.ClassCode;
+                  checkInInfo = fareDetails.BaggageInfo.CheckInBaggage;
+                }
+              }
+
+              const segment = {
+                id: segId,
                 fromCity: segmentInfo.DepartureAirport?.city || 'N/A',
                 toCity: segmentInfo.ArrivalAirport?.city || 'N/A',
+                fromAirportCode: segmentInfo.DepartureAirport?.AirlineCode || '',
+                toAirportCode: segmentInfo.ArrivalAirport?.AirlineCode || '',
                 date: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
                   day: 'numeric',
                   month: 'short',
@@ -129,13 +169,27 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
                 flightNumber: `${segmentInfo.FlightDetails?.AirlineInfo?.AirlineCode || ''}-${segmentInfo.FlightDetails?.FlightNumber || ''}`,
                 cabin: segmentInfo.FlightDetails?.CabinClass || 'Economy',
                 isRefundable: segmentInfo.IsRefundableSegment || false,
-                baggage: '7 Kg',
-                checkIn: '15 Kg'
+                baggage: baggageInfo,
+                checkIn: checkInInfo,
+                duration: segmentInfo.Duration || 0,
+                stops: segmentInfo.NumberOfStops || 0,
+                departureAirport: segmentInfo.DepartureAirport,
+                arrivalAirport: segmentInfo.ArrivalAirport,
+                segmentInfo: segmentInfo
               };
-              console.log('✈️ Flight Details extracted:', flightDetail);
-              setFlightDetails(flightDetail);
-            }
-          }
+
+              allSegments.push(segment);
+
+              // Keep first segment for backward compatibility
+              if (tripIndex === 0 && index === 0) {
+                console.log('✈️ First Flight Details extracted:', segment);
+                setFlightDetails(segment);
+              }
+            });
+          });
+
+          console.log('✈️ All Flight Segments extracted:', allSegments);
+          setFlightSegments(allSegments);
         }
 
         // 6. Load price details
@@ -469,9 +523,9 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
       };
 
       // Only add isHold if it's true
-      if (holdBooking) {
-        updatePayload.isHold = true;
-      }
+      // if (holdBooking) {
+      //   updatePayload.isHold = true;
+      // }
 
       console.log('📤📤📤 FINAL PAYLOAD SENT TO API:');
       console.log(JSON.stringify(updatePayload, null, 2));
@@ -577,7 +631,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
         <h1 className="text-2xl font-bold text-gray-800 mb-6">Review Booking</h1>
 
         <div className="block md:hidden lg:hidden">
-          <PaymentHeader {...flightDetails} />
+          <PaymentHeader
+            segments={flightSegments}
+            tripType={tripType}
+            {...flightDetails}
+          />
         </div>
 
         {/* Selected Items Summary */}
