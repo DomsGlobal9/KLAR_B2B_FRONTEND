@@ -39,7 +39,7 @@ const HeroSection: React.FC = () => {
             className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center cursor-pointer hover:bg-white/40 transition-all duration-300"
             onClick={handleArrowClick}
           >
-            <img src={Arrow} alt="Back" className="w-4 h-4 brightness-0 invert" style={{ transform: 'rotate(180deg)' }} />
+            <img src={Arrow} alt="Back" className="w-4 h-4 brightness-0 invert" />
           </div>
 
           <h1
