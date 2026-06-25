@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../../components/MobileResponsive/DashboardPage/Navbar';
 import Hero from './Hero';
-import { searchOneWayFlights } from '@/api/flightService.api';
+import { searchOneWayFlights, searchReturnFlights } from '@/api/flightService.api';
 import SearchForm from '../FlightSearchSection/SearchForm';
 
 interface HomePageProps {
@@ -36,8 +36,11 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
   };
 
   const handleMobileSearch = async (formData: any) => {
-    console.log('Mobile search started with data:', formData);
+    console.log('🔍 HomePage - Received formData:', formData);
+    console.log('🔍 HomePage - Trip type in formData:', formData.tripType);
+    console.log('🔍 HomePage - Current state tripType:', tripType);
 
+    // Validation based on trip type
     if (formData.tripType === 'oneway') {
       if (!formData.fromCode && !formData.from) {
         alert('Please select departure city');
@@ -95,6 +98,7 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         }
       };
 
+      // Build routeInfos based on trip type
       if (formData.tripType === 'oneway') {
         payload.routeInfos = [{
           fromCityOrAirport: { code: formData.fromCode || formData.from },
@@ -123,17 +127,28 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         delete payload.searchModifiers.pft;
       }
 
-      console.log('Sending payload to API:', payload);
+      console.log('📤 Sending payload to API:', payload);
+      console.log('🎯 Trip type for API call:', formData.tripType);
 
-      const response = await searchOneWayFlights(payload);
-      console.log('API Response:', response);
+      // Choose the appropriate API based on trip type
+      let response;
+      if (formData.tripType === 'round') {
+        console.log('🔵🔵🔵 Calling RETURN flight API');
+        response = await searchReturnFlights(payload);
+      } else {
+        console.log('🟢🟢🟢 Calling ONEWAY flight API');
+        response = await searchOneWayFlights(payload);
+      }
+
+      console.log('📥 API Response:', response);
 
       if (response.success === true) {
         const totalPassengers = formData.passengers.adults +
           formData.passengers.children +
           formData.passengers.infants;
 
-        const params = {
+        // Prepare params for navigation
+        let params: any = {
           tripType: formData.tripType,
           from: formData.from || formData.segments?.[0]?.from || '',
           to: formData.to || formData.segments?.[0]?.to || '',
@@ -150,27 +165,44 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
           }
         };
 
+        // For multi-city, add segments
+        if (formData.tripType === 'multi') {
+          params.segments = formData.segments;
+          params.from = formData.segments[0]?.from || '';
+          params.to = formData.segments[formData.segments.length - 1]?.to || '';
+          params.departureDate = formData.segments[0]?.departureDate || '';
+          params.returnDate = formData.segments[formData.segments.length - 1]?.departureDate || '';
+        }
+
         sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
 
         if (response.data?.sessionId) {
-          sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+          sessionStorage.setItem('flightSessionId', response.data.sessionId);
         }
 
         if (response.data?.flights) {
-          sessionStorage.setItem('onewayFlightResults', JSON.stringify(response.data.flights));
+          sessionStorage.setItem('flightResults', JSON.stringify(response.data.flights));
         }
 
         if (onFlightSearch) {
           onFlightSearch(params);
         }
 
-        navigate('/flights/oneway-mobile');
+        // Navigate based on trip type
+        if (formData.tripType === 'oneway') {
+          navigate('/flights/oneway-mobile');
+        } else if (formData.tripType === 'round') {
+          navigate('/flights/round-mobile');
+        } else if (formData.tripType === 'multi') {
+          navigate('/flights/multi-mobile');
+        }
+
       } else {
         const errorMessage = response.message || 'No flights found. Please try different search criteria.';
         alert(errorMessage);
       }
     } catch (error: any) {
-      console.error('Search error:', error);
+      console.error('❌ Search error:', error);
       if (error?.code === 'NETWORK_ERROR') {
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {
