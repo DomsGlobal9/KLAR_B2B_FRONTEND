@@ -1,16 +1,26 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import { Flight, ReturnFlightProps, PairedFlight } from '../types/types.returnFlight';
+// ReturnFlight.tsx - Updated with independent scrolling for flight lists
+
 import { parseLocation } from '../utils/utils';
+import { ArrowLeft, ChevronRight, Home, Loader2, Plane } from 'lucide-react';
+import { useToast } from '../components/useToast';
+import FlightList from './ReturnFlight/FlightList';
 import CommonSearchBar from './Common/CommonSearchBar';
+import FlightFilterSidebar from './Common/filterSidebar';
+import ToastContainer from '../components/ToastContainer';
 import FlightDetailsModal from './modals/FlightDetailsModal';
 import { getFlightDetailsBySegmentId } from '../../../api/flights.api';
-import FlightFilterSidebar from './Common/filterSidebar';
-import { useToast } from '../components/useToast';
-import ToastContainer from '../components/ToastContainer';
-import FlightList from './ReturnFlight/FlightList';
-import InternationalReturnFlightComboList from './ReturnFlight/InternationalReturnFlightComboList';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { Flight, ReturnFlightProps, PairedFlight } from '../types/types.returnFlight';
 import { getReviewDetails, searchReturnFlights } from '../../../api/flightService.api';
+import InternationalReturnFlightComboList from './ReturnFlight/InternationalReturnFlightComboList';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../../@/components/ui/breadcrumb";
 
 export default function ReturnFlight({ searchParams, onBack, onBookNow }: ReturnFlightProps) {
   const { success, error } = useToast();
@@ -66,7 +76,10 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   const [isLoadingMoreReturn, setIsLoadingMoreReturn] = useState(false);
   const [departureFareRuleData, setDepartureFareRuleData] = useState<any>(null);
   const [returnFareRuleData, setReturnFareRuleData] = useState<any>(null);
-  const [airlineStats, setAirlineStats] = useState<{airline: string, flights: number}[]>([]);
+  const [airlineStats, setAirlineStats] = useState<{ airline: string, flights: number }[]>([]);
+
+  // Ref for main content to scroll to top
+  const mainContentRef = useRef<HTMLDivElement>(null);
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId?: string) => {
     if (flightType === 'departure') {
@@ -167,9 +180,9 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       const response = await searchReturnFlights(payload);
       sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
 
-       if (response.data?.airlineStats) {
-            setAirlineStats(response.data.airlineStats);
-        }
+      if (response.data?.airlineStats) {
+        setAirlineStats(response.data.airlineStats);
+      }
 
       if (response && response.success !== false) {
 
@@ -245,8 +258,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       }
     } catch (err) {
       console.error('Error fetching flights:', err);
-      setFetchError('An error occurred while searching for flights');
-      error('An error occurred while searching for flights', 'Error');
     } finally {
       setIsFetching(false);
       setIsLoadingMoreOnward(false);
@@ -318,6 +329,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setOnwardHasMore(false);
     setReturnHasMore(false);
     success('Filters applied successfully', 'Success');
+
+    // Scroll to top when filters are applied
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   useEffect(() => {
@@ -390,6 +406,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setSelectedRoundTrip(null);
     setIsFilterApplied(false);
     setLastSearchPayload(searchQuery);
+
+    // Scroll to top when searching
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     await fetchFlights(searchQuery);
   };
 
@@ -507,12 +529,12 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
     setSelectedReturnFlight(null);
   };
 
-  // Calculate if booking button should be shown
+
   const shouldShowBookingButton =
     (flightType === 'domestic' && selectedOnwardFlight && selectedReturnFlight) ||
     (flightType === 'international' && selectedRoundTrip);
 
-  // Calculate total price for booking bar
+
   const getTotalPrice = () => {
     if (flightType === 'international' && selectedRoundTrip) {
       return selectedRoundTrip.totalPrice;
@@ -536,13 +558,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header - Keep centered */}
       <div className="sticky top-0 z-30 bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
-            <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-              <ArrowLeft className="w-5 h-5 mt-24 text-gray-700" />
-            </button>
-            <h1 className="text-xl font-bold mt-22 text-gray-900">Search Results</h1>
+            <h1 className="text-xl font-bold mt-22 text-gray-900"></h1>
           </div>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 pb-2">
             <CommonSearchBar
@@ -578,27 +598,57 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                 })(),
               }}
             />
+            {/* Breadcrumbs under search box */}
+            <div className="mt-3">
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink href="/">
+                      <Home className="h-4 w-4" />
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator>
+                    <ChevronRight className="h-4 w-4" />
+                  </BreadcrumbSeparator>
+                  <BreadcrumbItem>
+                    <BreadcrumbPage className="flex items-center gap-1">
+                      <Plane className="h-4 w-4" />
+                      Return Flight
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex flex-col gap-6">
-          <div className="w-full sticky top-24 z-30">
-            <FlightFilterSidebar
-              searchQuery={lastSearchPayload}
-              onFilterChange={handleFilteredFlights}
-              onLoadingChange={setIsFilterLoading}
-              onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-              flightType="return"
-              availableAirlines={airlineStats}
-            />
+      {/* Main Content - Sidebar 30% | Flight Cards 70% */}
+      <div
+        ref={mainContentRef}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"
+      >
+        <div className="flex flex-col lg:flex-row gap-6">
+
+          {/* Sidebar - 30% width - Fixed height and scrollable */}
+          <div className="w-full lg:w-[30%] flex-shrink-0">
+            <div className="lg:sticky lg:top-24 h-[calc(100vh-140px)] overflow-y-auto scrollbar-hide">
+              <FlightFilterSidebar
+                searchQuery={lastSearchPayload}
+                onFilterChange={handleFilteredFlights}
+                onLoadingChange={setIsFilterLoading}
+                onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                flightType="return"
+                availableAirlines={airlineStats}
+              />
+            </div>
           </div>
 
-          <div className="flex-1 min-w-0">
+          {/* Flight Cards - 70% width - Same height as sidebar */}
+          <div className="w-full lg:w-[70%] min-w-0">
             {isFilterApplied && (
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-blue-700">
+              <div className="mb-3 p-2 bg-blue-50 border border-blue-200 rounded-lg flex-shrink-0">
+                <p className="text-xs text-blue-700">
                   Showing filtered results •
                   <button
                     onClick={() => {
@@ -607,7 +657,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                         fetchFlights(lastSearchPayload);
                       }
                     }}
-                    className="ml-2 underline hover:text-blue-900 font-medium"
+                    className="ml-2 underline hover:text-blue-900 font-medium text-xs"
                   >
                     Clear filters
                   </button>
@@ -616,11 +666,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {(isFetching || isFilterLoading) && (
-              <div className="flex items-center justify-center py-20">
+              <div className="flex items-center justify-center py-12 h-[calc(100vh-140px)]">
                 <div className="text-center">
-                  <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900">Searching for flights</h3>
-                  <p className="text-gray-500">Finding the best deals for you...</p>
+                  <Loader2 className="w-10 h-10 text-blue-600 animate-spin mx-auto mb-3" />
+                  <h3 className="text-base font-semibold text-gray-900">Searching for flights</h3>
+                  <p className="text-sm text-gray-500">Finding the best deals for you...</p>
                 </div>
               </div>
             )}
@@ -628,7 +678,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             {!isFetching && !isFilterLoading && (
               <>
                 {flightType === 'international' ? (
-                  // International combo flights display
                   <InternationalReturnFlightComboList
                     combos={roundTrips}
                     selectedCombo={selectedRoundTrip}
@@ -640,60 +689,66 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                     isReturnFlightSearch={true}
                   />
                 ) : (
-                  // Domestic flights display
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ height: 'calc(100vh - 6rem)' }}>
-                    <div className="overflow-y-auto pr-2 scrollbar-hide">
-                      <FlightList
-                        title="Departure Flights"
-                        flights={onwardFlights}
-                        selectedFlight={selectedOnwardFlight}
-                        onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
-                        onDeselectFlight={() => setSelectedOnwardFlight(null)}
-                        onViewDetails={async (flight) => {
-                          try {
-                            const segmentId = flight.segmentId?.split(',')[0];
-                            if (!segmentId) return;
-                            const response = await getFlightDetailsBySegmentId(segmentId);
-                            setModalFlight(response);
-                            setShowFlightDetailsModal(true);
-                          } catch (error) {
-                            console.error('Error fetching flight details:', error);
-                          }
-                        }}
-                        fromCode={fromLocation.code}
-                        toCode={toLocation.code}
-                        date={activeSearchParams.departure}
-                        isLoading={false}
-                        onFareRuleLoaded={handleFareRuleLoaded}
-                        isReturnFlight={true}
-                      />
-                    </div>
+                  /* Domestic flights - Same height as sidebar with independent scrolling */
+                  <div className="h-[calc(100vh-140px)]">
+                    <div className="flex flex-col lg:flex-row gap-4 h-full">
+                      {/* Departure Flights - Independent scroll */}
+                      <div className="flex-1 min-w-0 h-full">
+                        <FlightList
+                          title="Departure Flights"
+                          flights={onwardFlights}
+                          selectedFlight={selectedOnwardFlight}
+                          onSelectFlight={(flight) => handleSelectFlight(flight, 'onward')}
+                          onDeselectFlight={() => setSelectedOnwardFlight(null)}
+                          onViewDetails={async (flight) => {
+                            try {
+                              const segmentId = flight.segmentId?.split(',')[0];
+                              if (!segmentId) return;
+                              const response = await getFlightDetailsBySegmentId(segmentId);
+                              setModalFlight(response);
+                              setShowFlightDetailsModal(true);
+                            } catch (error) {
+                              console.error('Error fetching flight details:', error);
+                            }
+                          }}
+                          fromCode={fromLocation.code}
+                          toCode={toLocation.code}
+                          date={activeSearchParams.departure}
+                          isLoading={false}
+                          onFareRuleLoaded={handleFareRuleLoaded}
+                          isReturnFlight={true}
+                          type="departure"
+                        />
+                      </div>
 
-                    <div className="overflow-y-auto pr-2 scrollbar-hide">
-                      <FlightList
-                        title="Return Flights"
-                        flights={returnFlights}
-                        selectedFlight={selectedReturnFlight}
-                        onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
-                        onDeselectFlight={() => setSelectedReturnFlight(null)}
-                        onViewDetails={async (flight) => {
-                          try {
-                            const segmentId = flight.segmentId?.split(',')[0];
-                            if (!segmentId) return;
-                            const response = await getFlightDetailsBySegmentId(segmentId);
-                            setModalFlight(response);
-                            setShowFlightDetailsModal(true);
-                          } catch (error) {
-                            console.error('Error fetching flight details:', error);
-                          }
-                        }}
-                        fromCode={toLocation.code}
-                        toCode={fromLocation.code}
-                        date={activeSearchParams.returnDate}
-                        isLoading={false}
-                        onFareRuleLoaded={handleFareRuleLoaded}
-                        isReturnFlight={true}
-                      />
+                      {/* Return Flights - Independent scroll */}
+                      <div className="flex-1 min-w-0 h-full">
+                        <FlightList
+                          title="Return Flights"
+                          flights={returnFlights}
+                          selectedFlight={selectedReturnFlight}
+                          onSelectFlight={(flight) => handleSelectFlight(flight, 'return')}
+                          onDeselectFlight={() => setSelectedReturnFlight(null)}
+                          onViewDetails={async (flight) => {
+                            try {
+                              const segmentId = flight.segmentId?.split(',')[0];
+                              if (!segmentId) return;
+                              const response = await getFlightDetailsBySegmentId(segmentId);
+                              setModalFlight(response);
+                              setShowFlightDetailsModal(true);
+                            } catch (error) {
+                              console.error('Error fetching flight details:', error);
+                            }
+                          }}
+                          fromCode={toLocation.code}
+                          toCode={fromLocation.code}
+                          date={activeSearchParams.returnDate}
+                          isLoading={false}
+                          onFareRuleLoaded={handleFareRuleLoaded}
+                          isReturnFlight={true}
+                          type="return"
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
@@ -701,53 +756,54 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
             )}
 
             {fetchError && !isFetching && !isFilterLoading && (
-              <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex-shrink-0">
                 <p>{fetchError}</p>
               </div>
             )}
           </div>
         </div>
-
-        {shouldShowBookingButton && (
-          <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
-            <div className="max-w-7xl mx-auto flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Total Price</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  ₹ {getTotalPrice().toLocaleString()}
-                </p>
-                <p className="text-xs text-gray-500">Includes taxes and fees</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handleCancelSelection}
-                  disabled={isBooking}
-                  className="px-8 py-3 bg-gray-200 text-gray-700 font-bold rounded-lg shadow-lg hover:bg-gray-300 transition-all"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  onClick={handleBookNow}
-                  disabled={isBooking}
-                  className={`px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition-all ${isBooking ? 'opacity-75 cursor-not-allowed' : ''
-                    }`}
-                >
-                  {isBooking ? (
-                    <div className="flex items-center gap-2">
-                      <Loader2 className="w-5 h-5 text-white animate-spin" />
-                      <span>Processing...</span>
-                    </div>
-                  ) : (
-                    'Book Now'
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
+      {/* Booking Button - Keep centered */}
+      {shouldShowBookingButton && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 z-40">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600">Total Price</p>
+              <p className="text-2xl font-bold text-gray-900">
+                ₹ {getTotalPrice().toLocaleString()}
+              </p>
+              <p className="text-xs text-gray-500">Includes taxes and fees</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleCancelSelection}
+                disabled={isBooking}
+                className="px-8 py-3 bg-gray-200 text-gray-700 font-bold rounded-lg shadow-lg hover:bg-gray-300 transition-all"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={handleBookNow}
+                disabled={isBooking}
+                className={`px-8 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition-all ${isBooking ? 'opacity-75 cursor-not-allowed' : ''}`}
+              >
+                {isBooking ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-5 h-5 text-white animate-spin" />
+                    <span>Processing...</span>
+                  </div>
+                ) : (
+                  'Book Now'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rest of the modals */}
       {isBooking && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-xl">

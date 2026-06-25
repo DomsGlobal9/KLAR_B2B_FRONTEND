@@ -10,169 +10,45 @@ interface ReturnFareDetailsCardProps {
     flightType?: 'departure' | 'return';
 }
 
-// Colour palette for fare cards
-const fareStyles: { card: string; gradient: string; badge: string; body: string }[] = [
-    {
-        card: 'border border-blue-100 hover:border-blue-300 hover:shadow-md',
-        gradient: 'bg-gradient-to-br from-blue-50 via-sky-50 to-white',
-        badge: 'bg-blue-100 text-blue-800 border border-blue-200',
-        body: 'bg-blue-50/30',
-    },
-    {
-        card: 'border border-green-100 hover:border-green-300 hover:shadow-md',
-        gradient: 'bg-gradient-to-br from-green-50 via-emerald-50 to-white',
-        badge: 'bg-green-100 text-green-800 border border-green-200',
-        body: 'bg-green-50/30',
-    },
-    {
-        card: 'border border-purple-100 hover:border-purple-300 hover:shadow-md',
-        gradient: 'bg-gradient-to-br from-purple-50 via-fuchsia-50 to-white',
-        badge: 'bg-purple-100 text-purple-800 border border-purple-200',
-        body: 'bg-purple-50/30',
-    },
-    {
-        card: 'border border-orange-100 hover:border-orange-300 hover:shadow-md',
-        gradient: 'bg-gradient-to-br from-orange-50 via-amber-50 to-white',
-        badge: 'bg-orange-100 text-orange-800 border border-orange-200',
-        body: 'bg-orange-50/30',
-    },
-    {
-        card: 'border border-rose-100 hover:border-rose-300 hover:shadow-md',
-        gradient: 'bg-gradient-to-br from-rose-50 via-pink-50 to-white',
-        badge: 'bg-rose-100 text-rose-800 border border-rose-200',
-        body: 'bg-rose-50/30',
-    },
-];
-
-const getFareCardClasses = (index: number, isSelected: boolean) => {
-    if (isSelected) {
-        return {
-            card: 'border-2 border-blue-500 shadow-lg shadow-blue-100',
-            gradient: 'bg-gradient-to-br from-blue-50 via-indigo-50 to-white',
-            badge: 'bg-blue-100 text-blue-800 border border-blue-200',
-            body: 'bg-blue-50/30',
-        };
-    }
-    return (fareStyles[index % fareStyles.length] || fareStyles[0]);
+// Helper to get cabin class display name
+const getCabinDisplayName = (cabinClass: string): string => {
+    if (!cabinClass) return 'Economy';
+    const lower = cabinClass.toLowerCase();
+    if (lower.includes('first')) return 'First Class';
+    if (lower.includes('business')) return 'Business Class';
+    if (lower.includes('premium') || lower.includes('premium economy')) return 'Premium Economy';
+    if (lower.includes('economy')) return 'Economy';
+    return cabinClass;
 };
 
-// SVG helpers
-const GreenCheck = () => (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5">
-        <circle cx="8" cy="8" r="8" fill="#22c55e" fillOpacity="0.15" />
-        <path d="M4.5 8l2.5 2.5 4.5-4.5" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-);
-
-const RedCross = () => (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5">
-        <circle cx="8" cy="8" r="8" fill="#ef4444" fillOpacity="0.12" />
-        <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-);
-
-const FeatureRow = ({ ok, label }: { ok: boolean; label: string }) => (
-    <div className="flex items-start gap-1.5 mb-1.5 text-xs text-gray-700 leading-snug">
-        {ok ? <GreenCheck /> : <RedCross />}
-        <span>{label}</span>
-    </div>
-);
-
-const SectionLabel = ({ label }: { label: string }) => (
-    <p className="text-[10px] font-bold text-gray-800 uppercase tracking-wide mt-3 mb-1.5">{label}</p>
-);
-
-const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return `${hours}h ${mins}m`;
+// Helper to get cabin class order for sorting
+const getCabinOrder = (cabinClass: string): number => {
+    const lower = cabinClass?.toLowerCase() || '';
+    if (lower.includes('first')) return 0;
+    if (lower.includes('business')) return 1;
+    if (lower.includes('premium')) return 2;
+    if (lower.includes('economy')) return 3;
+    return 4;
 };
 
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
-
-const getStopText = (stops: number) => {
-    if (stops === 0) return 'Non-stop';
-    if (stops === 1) return '1 Stop';
-    return `${stops} Stops`;
+// Helper to get color for cabin class
+const getCabinColor = (cabinClass: string): string => {
+    const lower = cabinClass?.toLowerCase() || '';
+    if (lower.includes('first')) return 'amber';
+    if (lower.includes('business')) return 'purple';
+    if (lower.includes('premium')) return 'blue';
+    if (lower.includes('economy')) return 'green';
+    return 'gray';
 };
 
-// Helper function to transform backend fare data to component format
-const transformFareData = (fare: any) => {
-    if (!fare?.data?.fares) return [];
-
-    return fare.data.fares.map((fareItem: any, index: number) => {
-        const adultFare = fareItem.FareDetails?.AdultFare || fareItem.passengerBreakup?.AdultFare || {};
-        const fareComponents = adultFare.FareComponents || {};
-        const baggageInfo = adultFare.BaggageInfo || {};
-        const additionalFare = adultFare.AdditionalFareComponents?.TotalAdditionalFare || {};
-
-        // Calculate total fare
-        const totalFare = fareComponents.TotalFare || fareComponents.NetFare || fareItem.priceSummary?.AdultFare?.total || 0;
-        const baseFare = fareComponents.BaseFare || fareItem.priceSummary?.AdultFare?.baseFare || 0;
-
-        // Calculate tax fare
-        let taxFare = fareComponents.TotalAdditionalFare || fareItem.priceSummary?.AdultFare?.tax || 0;
-        if (taxFare === 0 && Object.keys(additionalFare).length > 0) {
-            taxFare = Object.values(additionalFare).reduce((sum: number, val: any) => sum + (typeof val === 'number' ? val : 0), 0);
-        }
-
-        // Extract baggage info
-        let cabinBaggage = "7 Kg";
-        let checkInBaggage = "15 kg";
-
-        if (baggageInfo.ClassCode) {
-            cabinBaggage = baggageInfo.ClassCode;
-        }
-        if (baggageInfo.CheckInBaggage) {
-            checkInBaggage = baggageInfo.CheckInBaggage;
-        }
-
-        // Get fare identifier
-        const fareIdentifier = fareItem.FareIdentifierType ||
-            (fareItem.meta?.fareType) ||
-            `FARE ${index + 1}`;
-
-        // Get seats remaining
-        const seatsRemaining = adultFare.SeatsRemaining || 9;
-
-        // Check if refundable
-        const isRefundable = adultFare.RefundableType === 1;
-
-        // Get cabin class
-        const cabinClass = adultFare.CabinClass || "ECONOMY";
-        const classCode = adultFare.ClassCode || "N/A";
-
-        // Get fare basis
-        const fareBasis = adultFare.FareBasis || "N/A";
-
-        // Check if meal included (you might need to determine this from your data)
-        const mealIncluded = fareItem.mealIncluded || false;
-
-        return {
-            id: fareItem.fareId || fareItem.SegmentID || `fare_${index}`,
-            fareIdentifier: fareIdentifier,
-            fd: {
-                ADULT: {
-                    fC: {
-                        TF: totalFare,
-                        BF: baseFare,
-                        TAF: taxFare
-                    },
-                    bI: {
-                        cB: cabinBaggage,
-                        iB: checkInBaggage
-                    },
-                    rT: isRefundable ? 1 : 0,
-                    sR: seatsRemaining,
-                    cc: cabinClass,
-                    cB: classCode,
-                    mI: mealIncluded,
-                    fB: fareBasis
-                }
-            }
-        };
-    });
+// Helper to get description for cabin class
+const getCabinDescription = (cabinClass: string): string => {
+    const lower = cabinClass?.toLowerCase() || '';
+    if (lower.includes('first')) return 'Ultimate luxury with exclusive services';
+    if (lower.includes('business')) return 'Luxury experience with premium services';
+    if (lower.includes('premium')) return 'Comfortable seating & priority check-in';
+    if (lower.includes('economy')) return 'Affordable fares & value for money';
+    return '';
 };
 
 export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flightType }: ReturnFareDetailsCardProps) {
@@ -183,6 +59,7 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
     const [fareRuleData, setFareRuleData] = useState<any>(null);
     const [loadingFareId, setLoadingFareId] = useState<string | null>(null);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<string>('');
 
     const toggleSection = (sectionId: string) => {
         setExpandedSections(prev =>
@@ -192,25 +69,84 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
 
     const isSectionExpanded = (sectionId: string) => expandedSections.includes(sectionId);
 
-    // Transform the fare data
-    const fareOptions = transformFareData(fare);
+    const formatDuration = (minutes: number) => {
+        const hours = Math.floor(minutes / 60);
+        const mins = minutes % 60;
+        return `${hours}h ${mins}m`;
+    };
+
+    const formatCurrency = (amount: number) =>
+        new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
+
+    const getStopText = (stops: number) => {
+        if (stops === 0) return 'Non-stop';
+        if (stops === 1) return '1 Stop';
+        return `${stops} Stops`;
+    };
+
+    if (!fare?.data) return null;
+
+    const { data } = fare;
+    const segments = data?.segments || [];
+    const fareOptions = data.fares || [];
+
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+
+    // Group fares by cabin class
+    const groupedFares: { [key: string]: any[] } = {};
+
+    fareOptions.forEach((fareOption: any) => {
+        const adultFare = fareOption.FareDetails?.AdultFare || fareOption.passengerBreakup?.AdultFare || {};
+        const cabinClass = adultFare.CabinClass || 'ECONOMY';
+        const displayName = getCabinDisplayName(cabinClass);
+
+        if (!groupedFares[displayName]) {
+            groupedFares[displayName] = [];
+        }
+        groupedFares[displayName].push(fareOption);
+    });
+
+    // Sort cabin classes
+    const sortedCabinNames = Object.keys(groupedFares).sort((a, b) => {
+        return getCabinOrder(a) - getCabinOrder(b);
+    });
+
+    // Set active tab to first cabin class if not set
+    if (sortedCabinNames.length > 0 && !activeTab) {
+        setActiveTab(sortedCabinNames[0] as string);
+    }
+
+    // SVG helpers
+    const GreenCheck = () => (
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5">
+            <circle cx="8" cy="8" r="8" fill="#22c55e" fillOpacity="0.15" />
+            <path d="M4.5 8l2.5 2.5 4.5-4.5" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+
+    const RedCross = () => (
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5">
+            <circle cx="8" cy="8" r="8" fill="#ef4444" fillOpacity="0.12" />
+            <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+    );
 
     const handleFareSelect = async (fareOption: any) => {
-        setSelectedFareId(fareOption.id);
+        setSelectedFareId(fareOption.fareId);
         setSelectedFareDetails(fareOption);
         setErrorBanner(null);
 
         // Fetch fare rules for the selected fare
         try {
-            setLoadingFareId(fareOption.id);
+            setLoadingFareId(fareOption.fareId);
             const response = await getFareRule({
                 flowType: "SEARCH",
-                id: fareOption.id
+                id: fareOption.fareId
             });
             console.log(JSON.stringify(response, null, 2));
 
-            // Check if response is valid - UPDATED CONDITION
-            // The response has fareRule object directly, not nested in data.fareRules
+            // Check if response is valid
             if (response?.fareRule && Object.keys(response.fareRule).length > 0) {
                 setFareRuleData(response);
                 setShowFareRuleCard(true);
@@ -257,94 +193,130 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
         setFareRuleData(null);
     };
 
-    if (!fare?.data?.fares || fare.data.fares.length === 0) return null;
+    // ── Fare Card Component ──────────────────────────────────────────────
+    const FareOptionRow = ({ fareOption, cabinColor, isSelected }: { fareOption: any; cabinColor: string; isSelected: boolean }) => {
+        const adultFare = fareOption.FareDetails?.AdultFare || fareOption.passengerBreakup?.AdultFare || {};
+        const fareComponents = adultFare.FareComponents || {};
+        const baggageInfo = adultFare.BaggageInfo || {};
+        const additionalFare = adultFare.AdditionalFareComponents?.TotalAdditionalFare || {};
 
-    const { data } = fare;
-    const segments = data.segments || [];
+        // Calculate total fare
+        const totalFare = fareComponents.TotalFare || fareComponents.NetFare || fareOption.priceSummary?.AdultFare?.total || 0;
+        const baseFare = fareComponents.BaseFare || fareOption.priceSummary?.AdultFare?.baseFare || 0;
 
-    // Calculate flight summary data from segments
-    const airlines = [...new Set(segments.map((s: any) => s.FlightDetails?.AirlineInfo?.AirlineName).filter(Boolean))];
-    const flightNumbers = segments.map((s: any) => `${s.FlightDetails?.AirlineInfo?.AirlineCode} ${s.FlightDetails?.FlightNumber}`).filter(Boolean);
-    const firstSegment = segments[0];
-    const lastSegment = segments[segments.length - 1];
-    const totalDuration = segments.reduce((total: number, segment: any) => total + (segment.Duration || 0), 0);
-    const totalStops = segments.length - 1;
+        // Calculate tax fare
+        let taxFare = fareComponents.TotalAdditionalFare || fareOption.priceSummary?.AdultFare?.tax || 0;
+        if (taxFare === 0 && Object.keys(additionalFare).length > 0) {
+            taxFare = Object.values(additionalFare).reduce((sum: number, val: any) => sum + (typeof val === 'number' ? val : 0), 0);
+        }
 
-    // Fare card component
-    const FareCard = ({ fareOption, index }: { fareOption: any; index: number }) => {
-        const fd = fareOption?.fd?.ADULT;
-        const fC = fd?.fC;
-        const bI = fd?.bI;
-        const isSelected = selectedFareId === fareOption.id;
-        const isLoading = loadingFareId === fareOption.id;
-        const lowSeat = (fd?.sR || 0) <= 4;
-        const { card, gradient, badge, body } = getFareCardClasses(index, isSelected);
+        // Extract baggage info
+        const cabinBaggage = baggageInfo.ClassCode || '7 Kgs';
+        const checkInBaggage = baggageInfo.CheckInBaggage || '15 Kgs';
 
-        const totalFare = fC?.TF || 0;
-        const baseFare = fC?.BF || 0;
-        const taxFare = fC?.TAF || 0;
+        const isRefundable = adultFare.RefundableType === 1;
+        const isMealIncluded = adultFare.MealIncluded === true;
+        const cabinClass = adultFare.CabinClass || 'ECONOMY';
+        const classCode = adultFare.ClassCode || 'N/A';
+        const fareIdentifier = fareOption.FareIdentifierType || 'STANDARD';
+        const seatsRemaining = adultFare.SeatsRemaining || 0;
+
+        const isLoading = loadingFareId === fareOption.fareId;
 
         return (
             <div
+                className={`border border-[#272E7CD9] rounded-lg p-8 mb-4 transition-all duration-200 min-h-[400px] flex flex-col ${isSelected ? 'border-2 border-blue-500 shadow-lg shadow-blue-100' : 'hover:border-gray-300'
+                    } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
                 onClick={() => !isLoading && handleFareSelect(fareOption)}
-                className={`flex-none w-64 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 ${card} ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}
             >
-                {/* Gradient header */}
-                <div className={`${gradient} px-4 pt-4 pb-3`}>
-                    {/* Selected stripe */}
-                    {isSelected && !isLoading && (
-                        <div className="h-1 w-full bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full mb-3 -mx-4 -mt-4 px-0"
-                            style={{ marginLeft: '-16px', marginRight: '-16px', marginTop: '-16px', width: 'calc(100% + 32px)' }} />
-                    )}
-
-                    {/* Price + check */}
-                    <div className="flex items-start justify-between mb-1">
-                        <div>
-                            <p className="text-2xl font-bold text-gray-900 leading-none tracking-tight">
-                                {formatCurrency(totalFare)}
-                            </p>
-                            <p className="text-[10px] text-gray-400 mt-1">
-                                Base {formatCurrency(baseFare)} + Tax {formatCurrency(taxFare)}
-                            </p>
-                        </div>
+                {/* Price and Fare Name */}
+                <div className="flex flex-col items-start gap-2 mb-4 pb-4 border-b border-gray-200">
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <span className="text-2xl font-bold text-gray-900">
+                            {formatCurrency(totalFare)}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                            per adult
+                        </span>
                         {isSelected && !isLoading && (
-                            <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
-                                <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                                    <path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                            <span className="inline-flex items-center gap-1 text-xs text-blue-600 font-medium">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                                    <circle cx="8" cy="8" r="7" stroke="#2563eb" strokeWidth="1.5" />
+                                    <path d="M4.5 8l2.5 2.5 4.5-4.5" stroke="#2563eb" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
-                            </div>
+                                Selected
+                            </span>
                         )}
                         {isLoading && (
-                            <div className="w-5 h-5 animate-spin rounded-full border-2 border-blue-400 border-t-transparent shrink-0" />
+                            <span className="inline-flex items-center">
+                                <div className="w-4 h-4 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />
+                            </span>
                         )}
                     </div>
+                    <span className="text-sm font-bold text-gray-700">
+                        {fareIdentifier}
+                    </span>
+                </div>
 
-                    {/* Fare name + seats */}
-                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                        <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${badge}`}>
-                            {fareOption.fareIdentifier || 'STANDARD'}
-                        </span>
-                        <span className={`text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full border ${lowSeat ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
-                            {fd?.sR || 0} seats left
-                        </span>
+                {/* Details Grid - Row layout with items stacked vertically */}
+                <div className="flex flex-col gap-3 flex-1">
+                    {/* Baggage - Row 1 */}
+                    <div>
+                        <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Baggage</p>
+                        <div className="mt-1 text-xs text-gray-600 space-y-1">
+                            <div className="flex items-start gap-1.5">
+                                <GreenCheck />
+                                <span>{cabinBaggage} Cabin Baggage</span>
+                            </div>
+                            <div className="flex items-start gap-1.5">
+                                <GreenCheck />
+                                <span>{checkInBaggage} Check-in Baggage</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Flexibility - Row 2 */}
+                    <div>
+                        <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Flexibility</p>
+                        <div className="mt-1 text-xs text-gray-600">
+                            <div className="flex items-start gap-1.5">
+                                {isRefundable ? <GreenCheck /> : <RedCross />}
+                                <span>{isRefundable ? 'Refundable' : 'Non-Refundable'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Seats, Meals & More - Row 3 */}
+                    <div>
+                        <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Seats, Meals & More</p>
+                        <div className="mt-1 text-xs text-gray-600 space-y-1">
+                            <div className="flex items-start gap-1.5">
+                                <GreenCheck />
+                                <span>{cabinClass} · Class {classCode}</span>
+                            </div>
+                            <div className="flex items-start gap-1.5">
+                                {isMealIncluded ? <GreenCheck /> : <RedCross />}
+                                <span>{isMealIncluded ? 'Meal Included' : 'Meal Not Included'}</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                {/* Body */}
-                <div className={`${body} px-4 pb-3 pt-1`}>
-                    <SectionLabel label="Baggage" />
-                    <FeatureRow ok label={`${bI?.cB || 'N/A'} Cabin Baggage`} />
-                    <FeatureRow ok label={`${bI?.iB || 'N/A'} Check-in Baggage`} />
-
-                    <SectionLabel label="Flexibility" />
-                    <FeatureRow ok={fd?.rT === 1} label={fd?.rT === 1 ? 'Refundable' : 'Non-Refundable'} />
-
-                    <SectionLabel label="Seats, Meals & More" />
-                    <FeatureRow ok label={`${fd?.cc || 'ECONOMY'} · Class ${fd?.cB || 'N/A'}`} />
-                    <FeatureRow ok={!!fd?.mI} label={fd?.mI ? 'Meal Included' : 'Meal Not Included'} />
-
-                    <div className="mt-2 pt-2 border-t border-gray-100 text-[10px] text-gray-400">
-                        Fare Basis: {fd?.fB || 'N/A'}
+                {/* Benefits and Actions */}
+                <div className="mt-6 pt-4 border-t border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <span className="text-xs font-bold text-gray-600">{seatsRemaining} seats left</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <button
+                            className="text-xs text-white bg-[#FF0004] hover:bg-blue-700 font-medium px-6 py-2 rounded-full transition-colors"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleFareSelect(fareOption);
+                            }}
+                        >
+                            BOOK NOW
+                        </button>
                     </div>
                 </div>
             </div>
@@ -354,93 +326,74 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
     return (
         <>
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col">
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[100vh] overflow-y-auto flex flex-col scrollbar-hide">
 
-                    {/* Header */}
-                    <div className="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start justify-between">
+                    {/* ── Header ───────────────────────────────────────────── */}
+                    <div className="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start justify-between sticky top-0 bg-white z-10">
                         <div>
-                            <h2 className="text-xl font-bold text-gray-900">Select Fare for Return Flight</h2>
-                            <p className="text-xs text-gray-500 mt-0.5">{fareOptions.length} fare options available</p>
+                            <h2 className="text-xl font-bold text-gray-900">
+                                Flight Details and Fare Options available for you!
+                            </h2>
+                            <p className="text-sm font-bold text-gray-600 mt-1">
+                                {firstSegment?.DepartureAirport?.city || 'New Delhi'} → {lastSegment?.ArrivalAirport?.city || 'Bengaluru'}
+                                <span className="text-xs text-gray-400 ml-2">
+                                    {data.airlines?.[0]?.name || 'Air India'} • {firstSegment?.DepartureTime ? new Date(firstSegment.DepartureTime).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: '2-digit' }) : ''}
+                                </span>
+                            </p>
                         </div>
                         <button
                             onClick={onClose}
-                            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
+                            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors shrink-0"
                         >
                             <X size={15} className="text-gray-600" />
                         </button>
                     </div>
 
-                    {/* Flight Summary */}
-                    {firstSegment && lastSegment && (
-                        <div
-                            className="mx-6 mt-4 mb-0 bg-blue-50 border border-blue-100 rounded-xl p-3 cursor-pointer"
-                            onClick={() => toggleSection('flight-summary')}
-                        >
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <Plane className="w-4 h-4 text-blue-600" />
-                                    <span className="text-sm font-semibold text-blue-800">
-                                        Flight Summary {isSectionExpanded('flight-summary') ? '(Show Less)' : '(Show More)'}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-3 text-xs text-gray-500">
-                                    <span>{airlines.join(', ')} · {flightNumbers.join(', ')}</span>
-                                    {isSectionExpanded('flight-summary') ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                                </div>
-                            </div>
+                    {/* ── Cabin Class Tabs ─────────────────────────────────────── */}
+                    <div className="px-6 pt-4">
+                        <div className="flex gap-1 overflow-x-auto border-b-2 border-[#27407C]">
+                            {sortedCabinNames.map((cabinName) => {
+                                const fares = groupedFares[cabinName] || [];
+                                const minFare = fares.length > 0
+                                    ? Math.min(...fares.map((f: any) => {
+                                        const adultFare = f.FareDetails?.AdultFare || f.passengerBreakup?.AdultFare || {};
+                                        const fareComponents = adultFare.FareComponents || {};
+                                        return fareComponents.TotalFare || fareComponents.NetFare || f.priceSummary?.AdultFare?.total || 0;
+                                    }))
+                                    : 0;
+                                const isActive = activeTab === cabinName;
 
-                            {isSectionExpanded('flight-summary') && (
-                                <div className="mt-3">
-                                    {segments.map((segment: any, idx: number) => (
-                                        <div key={idx} className="mb-4 last:mb-0">
-                                            <div className="flex justify-between items-center">
-                                                <div>
-                                                    <p className="text-lg font-bold text-gray-900">{segment.DepartureAirport?.AirlineCode}</p>
-                                                    <p className="text-sm text-gray-600">{segment.DepartureAirport?.city}</p>
-                                                    <p className="text-xs text-gray-400">Terminal {segment.DepartureAirport?.terminal || 'N/A'}</p>
-                                                    {segment.DepartureTime && (
-                                                        <p className="text-xs text-gray-500 mt-1">
-                                                            {new Date(segment.DepartureTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                                <div className="text-center">
-                                                    <Clock className="w-4 h-4 text-gray-400 mx-auto" />
-                                                    <p className="text-xs text-gray-500 mt-0.5">{formatDuration(segment.Duration || 0)}</p>
-                                                    <p className="text-xs font-semibold text-gray-600">{getStopText(segment.NumberOfStops || 0)}</p>
-                                                    <p className="text-xs text-gray-400 mt-1">
-                                                        {segment.FlightDetails?.AirlineInfo?.AirlineCode} {segment.FlightDetails?.FlightNumber}
-                                                    </p>
-                                                </div>
-                                                <div className="text-right">
-                                                    <p className="text-lg font-bold text-gray-900">{segment.ArrivalAirport?.AirlineCode}</p>
-                                                    <p className="text-sm text-gray-600">{segment.ArrivalAirport?.city}</p>
-                                                    <p className="text-xs text-gray-400">Terminal {segment.ArrivalAirport?.terminal || 'N/A'}</p>
-                                                    {segment.ArrivalTime && (
-                                                        <p className="text-xs text-gray-500 mt-1">
-                                                            {new Date(segment.ArrivalTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            {idx < segments.length - 1 && (
-                                                <div className="relative my-3">
-                                                    <div className="absolute inset-0 flex items-center">
-                                                        <div className="w-full border-t border-gray-200"></div>
-                                                    </div>
-                                                    <div className="relative flex justify-center">
-                                                        <span className="bg-blue-50 px-2 text-xs text-gray-400">Layover</span>
-                                                    </div>
-                                                </div>
-                                            )}
+                                return (
+                                    <button
+                                        key={cabinName}
+                                        onClick={() => setActiveTab(cabinName)}
+                                        className={`px-4 py-3 text-left transition-all ${isActive
+                                            ? 'border-[#27407C] bg-white text-gray-900'
+                                            : 'border-transparent bg-white text-gray-500 hover:text-gray-700'
+                                            }`}
+                                        style={{
+                                            borderWidth: isActive ? '3px 2px 0px 2px' : '0px',
+                                            borderStyle: 'solid',
+                                            borderColor: isActive ? '#27407C' : 'transparent',
+                                            borderRadius: '8px 8px 0px 0px'
+                                        }}
+                                    >
+                                        <div className={`font-semibold text-sm ${isActive ? 'text-gray-900' : 'text-gray-500'}`}>
+                                            {cabinName}
                                         </div>
-                                    ))}
-                                </div>
-                            )}
+                                        <div className={`text-xs ${isActive ? 'text-[#001289]' : 'text-gray-400'}`}>
+                                            Starting at {formatCurrency(minFare)}
+                                        </div>
+                                        <div className={`text-xs ${isActive ? 'text-gray-500' : 'text-gray-400'}`}>
+                                            {getCabinDescription(cabinName)}
+                                        </div>
+                                    </button>
+                                );
+                            })}
                         </div>
-                    )}
+                    </div>
 
-                    {/* Error Banner */}
+                    {/* ── Error Banner ─────────────────────────────────────────── */}
                     {errorBanner && (
                         <div className="mx-6 mt-4 bg-red-50 text-red-600 p-3 rounded-lg text-sm flex items-start gap-2 border border-red-100">
                             <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
@@ -451,28 +404,24 @@ export default function ReturnFareDetailsCard({ fare, onClose, onConfirm, flight
                         </div>
                     )}
 
-                    {/* Scrollable fare cards */}
-                    <div className="overflow-y-auto flex-1 px-6 py-5">
-                        <p className="text-sm font-bold text-gray-700 mb-3">
-                            Select a Fare ({fareOptions.length} options)
-                        </p>
-                        <div className="flex gap-3 overflow-x-auto pb-2">
-                            {fareOptions.map((fareOption: any, idx: number) => (
-                                <FareCard key={fareOption.id || idx} fareOption={fareOption} index={idx} />
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4">
-                        <div className="flex items-center justify-end gap-3">
-                            <button
-                                onClick={onClose}
-                                className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                            >
-                                Cancel
-                            </button>
-                        </div>
+                    {/* ── Fare Options by Active Tab ─────────────────────────── */}
+                    <div className="flex-1 px-6 py-4">
+                        {activeTab && groupedFares[activeTab] && groupedFares[activeTab].length > 0 && (
+                            <div className="w-full">
+                                {/* Fare Options for this cabin class - HORIZONTAL LAYOUT */}
+                                <div className="flex gap-4 overflow-x-auto pb-2">
+                                    {groupedFares[activeTab].map((fareOption: any) => (
+                                        <div key={fareOption.fareId} className="min-w-[240px] max-w-[280px] flex-shrink-0">
+                                            <FareOptionRow
+                                                fareOption={fareOption}
+                                                cabinColor={getCabinColor(activeTab)}
+                                                isSelected={selectedFareId === fareOption.fareId}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

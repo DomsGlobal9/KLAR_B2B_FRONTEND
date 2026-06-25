@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Filter, Car, IndianRupee, Clock, Info, ShieldCheck, Search, Loader2, Star, Users, Briefcase, Check } from 'lucide-react';
@@ -32,6 +33,19 @@ export default function CabSearchResultsPage() {
         }
     }, [navigate]);
 
+    // Bug 1.43 fix: update document title to reflect search context
+    useEffect(() => {
+        if (!searchParams) return;
+        const from = typeof searchParams.from === 'string'
+            ? searchParams.from.split(',')[0]
+            : (searchParams.from?.city || 'Origin');
+        const to = typeof searchParams.to === 'string'
+            ? searchParams.to.split(',')[0]
+            : ((searchParams.to as any)?.city || 'Destination');
+        document.title = `Cabs from ${from} to ${to} | Klar`;
+        return () => { document.title = 'Klar B2B'; };
+    }, [searchParams]);
+
     const fetchQuotes = async (params: any) => {
         setIsLoading(true);
         setError(null);
@@ -58,23 +72,26 @@ export default function CabSearchResultsPage() {
                 });
             });
 
-            const mappedCabs = allQuotes.map((q: any, index: number) => ({
-                cabId: q.quotationId ? `${q.quotationId}-${q.quoteChildId || ''}-${index}` : `cab-${index}`,
-                vehicleName: q.model || q.similarType || q.label || `${q.vehicleType} ${q.vehicleCategory}`,
-                vehicleType: q.vehicleType || 'Sedan',
-                vehicleCategory: q.vehicleCategory || 'Standard',
-                provider: q.vendorName || `Partner ${q.vendorId || ''}`.trim() || 'Klar Partner',
-                rating: 4.5 + (Math.random() * 0.5),
-                seats: q.paxCount || q.paxCapacity || 4,
-                bags: q.luggageCount || q.luggageCapacity || 2,
-                price: Number(q.fareBreakup?.totalFare || q.pricing?.totalAmount || q.totalAmount || 0),
-                tax: Number(q.fareBreakup?.totalTax || q.pricing?.totalTax || 0),
-                image: (q.vehicleImages && q.vehicleImages.length > 0) ? q.vehicleImages[0] : getVehicleImage(q.vehicleType),
-                features: q.policies?.inclusions || ['AC', 'GPS', 'Professional Driver'],
-                cancellationPolicy: q.policies?.cancellationPolicy?.[0]?.description || 'Free cancellation before pickup',
-                waitingTime: q.policies?.waitingTime || 'Wait time included',
-                rawQuote: q
-            }));
+            const mappedCabs = allQuotes.map((q: any, index: number) => {
+                const cabId = q.quotationId ? `${q.quotationId}-${q.quoteChildId || ''}-${index}` : `cab-${index}`;
+                return {
+                    cabId,
+                    vehicleName: q.model || q.similarType || q.label || `${q.vehicleType} ${q.vehicleCategory}`,
+                    vehicleType: q.vehicleType || 'Sedan',
+                    vehicleCategory: q.vehicleCategory || 'Standard',
+                    provider: q.vendorName || `Partner ${q.vendorId || ''}`.trim() || 'Klar Partner',
+                    rating: q.vendorRating ?? q.rating ?? (4.0 + ((cabId.charCodeAt(cabId.length - 1) || 50) % 10) / 10),
+                    seats: q.paxCount || q.paxCapacity || 4,
+                    bags: q.luggageCount || q.luggageCapacity || 2,
+                    price: Number(q.fareBreakup?.totalFare || q.pricing?.totalAmount || q.totalAmount || 0),
+                    tax: Number(q.fareBreakup?.totalTax || q.pricing?.totalTax || 0),
+                    image: (q.vehicleImages && q.vehicleImages.length > 0) ? q.vehicleImages[0] : getVehicleImage(q.vehicleType),
+                    features: q.policies?.inclusions || ['AC', 'GPS', 'Professional Driver'],
+                    cancellationPolicy: q.policies?.cancellationPolicy?.[0]?.description || 'Free cancellation before pickup',
+                    waitingTime: q.policies?.waitingTime || 'Wait time included',
+                    rawQuote: q
+                };
+            });
 
             setCabs(mappedCabs);
             setFilteredCabs(mappedCabs);
@@ -98,14 +115,14 @@ export default function CabSearchResultsPage() {
         if (filter === 'all') {
             setFilteredCabs(cabs);
         } else {
-            setFilteredCabs(cabs.filter(c => c.vehicleType.toLowerCase().includes(filter)));
+            setFilteredCabs(cabs.filter(c => c.vehicleType.toLowerCase().includes(filter.toLowerCase())));
         }
     };
 
     const handleSelectCab = (cab: any) => {
         sessionStorage.setItem('selectedCab', JSON.stringify(cab));
         
-        const activeToken = token || localStorage.getItem('token') || localStorage.getItem('authToken');
+        const activeToken = token || getItemWithTTL('token') || localStorage.getItem('authToken');
         
         if (!activeToken) {
             // Store target path to return after login
@@ -135,7 +152,7 @@ export default function CabSearchResultsPage() {
                     <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
                             <h1 className="text-2xl font-black text-gray-900 mb-1 flex items-center gap-3">
-                                Cabs in {searchParams?.to?.split(',')[0] || 'Delhi'}
+                                Cabs in {typeof searchParams?.to === 'string' ? searchParams.to.split(',')[0] : ((searchParams?.to as any)?.city || (searchParams?.to as any)?.address?.city || 'Destination')}
                                 <span className="text-sm font-bold px-3 py-1 bg-blue-50 text-blue-600 rounded-full">
                                     {filteredCabs.length} Options Found
                                 </span>

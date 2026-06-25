@@ -2,10 +2,12 @@ import { useEffect, useState, useRef } from 'react';
 import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import Footer from '@/components/layout/Footer';
 
 export default function HotelsContent() {
   const navigate = useNavigate();
+  const { applyMarkup } = useMarkup('HOTELS');
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -143,7 +145,7 @@ export default function HotelsContent() {
                       <div className="flex items-baseline justify-between">
                         <div>
                           <span className="text-xs text-gray-500">From </span>
-                          <span className="text-xl font-bold text-gray-900">₹{hotel.price}</span>
+                          <span className="text-xl font-bold text-gray-900">₹{applyMarkup(hotel.price || 0).toLocaleString('en-IN')}</span>
                           <span className="text-xs text-gray-500"> per night</span>
                         </div>
                       </div>
@@ -211,8 +213,8 @@ export default function HotelsContent() {
                 <br />
                 of comfort, premium booking experience.
               </p>
-              <button className="bg-white hover:bg-gray-100 text-gray-900 px-8 py-3 rounded-lg font-semibold w-fit transition-colors">
-                Book Now
+              <button disabled className="bg-white/80 cursor-not-allowed text-gray-600 px-8 py-3 rounded-lg font-semibold w-fit transition-colors">
+                Coming Soon
               </button>
             </div>
           </div>
@@ -253,8 +255,9 @@ export default function HotelsContent() {
                   'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=400',
               },
             ].map((type, index) => (
-              <div key={index} className="group cursor-pointer shrink-0 snap-start w-[140px] md:w-auto">
-                <div className="relative rounded-2xl overflow-hidden h-40 mb-3">
+              <div key={index} className="group cursor-not-allowed shrink-0 snap-start w-[140px] md:w-auto relative" title="Coming Soon">
+                <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">Coming Soon</div>
+                <div className="relative rounded-2xl overflow-hidden h-40 mb-3 opacity-80">
                   <img
                     src={type.image}
                     alt={type.name}
@@ -278,9 +281,10 @@ export default function HotelsContent() {
             {['Beach', 'Culture', 'Family', 'Wellness', 'Adventure'].map((style, index) => (
               <button
                 key={index}
-                className={`whitespace-nowrap px-6 py-2 rounded-full font-medium transition-colors ${index === 0
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                disabled
+                className={`cursor-not-allowed whitespace-nowrap px-6 py-2 rounded-full font-medium transition-colors ${index === 0
+                  ? 'bg-blue-600/70 text-white'
+                  : 'bg-gray-100 text-gray-500'
                   }`}
               >
                 {style}
@@ -324,8 +328,12 @@ export default function HotelsContent() {
             ].map((destination, index) => (
               <div
                 key={index}
-                className="shrink-0 snap-start w-[240px] md:w-auto bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+                className="shrink-0 snap-start w-[240px] md:w-auto bg-white rounded-2xl shadow-md overflow-hidden relative cursor-not-allowed opacity-90 group"
+                title="Coming Soon"
               >
+                <div className="absolute inset-0 bg-white/30 z-10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                   <span className="bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm">Coming Soon</span>
+                </div>
                 <div className="relative">
                   <img
                     src={destination.image}
@@ -388,8 +396,12 @@ export default function HotelsContent() {
             ].map((bundle, index) => (
               <div
                 key={index}
-                className="shrink-0 snap-start w-[280px] md:w-auto bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+                className="shrink-0 snap-start w-[280px] md:w-auto bg-white rounded-2xl shadow-md overflow-hidden relative cursor-not-allowed opacity-90 group"
+                title="Coming Soon"
               >
+                <div className="absolute inset-0 bg-white/30 z-10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                   <span className="bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm">Coming Soon</span>
+                </div>
                 <div className="relative">
                   <img src={bundle.image} alt={bundle.name} className="w-full h-48 object-cover" />
                   <div className="absolute top-3 left-3 bg-gray-900/80 backdrop-blur-sm text-white text-sm font-medium px-3 py-1 rounded-full">
@@ -419,8 +431,8 @@ export default function HotelsContent() {
                     <div>
                       <span className="text-2xl font-bold text-gray-900">₹ {bundle.price}</span>
                     </div>
-                    <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
-                      View Details
+                    <button disabled className="bg-blue-400 cursor-not-allowed text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                      Coming Soon
                     </button>
                   </div>
                 </div>

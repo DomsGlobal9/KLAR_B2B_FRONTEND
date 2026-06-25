@@ -16,6 +16,15 @@ interface PriceInformationProps {
     walletData: any;
     holdBooking: boolean;
     setHoldBooking: (value: boolean) => void;
+    isConfirmationPage?: boolean;
+    // Add new prop for pre-calculated markup
+    preCalculatedMarkup?: number;
+    totalAmount?: {
+        baseFare: number;
+        seatTotal: number;
+        markup: number;
+        total: number;
+    };
 }
 
 export default function PriceInformation({
@@ -32,8 +41,10 @@ export default function PriceInformation({
     walletData,
     holdBooking,
     setHoldBooking,
+    isConfirmationPage,
+    preCalculatedMarkup,
+    totalAmount: propsTotalAmount
 }: PriceInformationProps) {
-
 
     const calculateMarkup = (totalFare: number) => {
         if (!makedPrice || !makedPrice?.services?.length) {
@@ -59,7 +70,6 @@ export default function PriceInformation({
 
         return 0;
     };
-
 
     const getPricingInfo = () => {
         let totalFare = 0;
@@ -98,11 +108,9 @@ export default function PriceInformation({
 
     // Helper function to get meal price from meal options
     const getMealPrice = (segmentId: string, mealId: string): number => {
-        // First try to get from mealsBySegment in sessionStorage
         const mealsBySegment = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
         const segmentMeals = mealsBySegment[segmentId] || [];
 
-        // Extract index from mealId (format: meal_segmentId_index)
         const match = mealId.match(/meal_.*_(\d+)$/);
         if (match && match[1]) {
             const index = parseInt(match[1]);
@@ -111,7 +119,6 @@ export default function PriceInformation({
             }
         }
 
-        // Fallback to priceData
         const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
         const flights = priceData?.data?.flights || [];
         for (const flight of flights) {
@@ -127,13 +134,10 @@ export default function PriceInformation({
         return 0;
     };
 
-    // Helper function to get baggage price from baggage options
     const getBaggagePrice = (segmentId: string, baggageId: string): number => {
-        // First try to get from baggageBySegment in sessionStorage
         const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
         const segmentBaggage = baggageBySegment[segmentId] || [];
 
-        // Extract index from baggageId (format: baggage_segmentId_index)
         const match = baggageId.match(/baggage_.*_(\d+)$/);
         if (match && match[1]) {
             const index = parseInt(match[1]);
@@ -142,7 +146,6 @@ export default function PriceInformation({
             }
         }
 
-        // Fallback to priceData
         const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
         const flights = priceData?.data?.flights || [];
         for (const flight of flights) {
@@ -190,9 +193,36 @@ export default function PriceInformation({
 
     const { totalFare, baseFare, currency, taxBreakdown } = getPricingInfo();
     const addonsTotal = seatTotal + mealTotal + baggageTotal;
-    const markupAmount = calculateMarkup(totalFare);
-    const grandTotal = totalFare + addonsTotal + markupAmount;
 
+    // 🔥 FIX: Calculate markup amount correctly
+    let markupAmount = 0;
+    
+    // If on confirmation page and totalAmount is provided, use it
+    if (propsTotalAmount) {
+        markupAmount = propsTotalAmount.markup || 0;
+    } 
+    // If preCalculatedMarkup is provided, use it
+    else if (preCalculatedMarkup) {
+        markupAmount = preCalculatedMarkup;
+    } 
+    // Otherwise calculate it from the total fare (including addons)
+    else {
+        // Calculate markup on totalFare + addonsTotal (same as SeatSelection)
+        markupAmount = calculateMarkup(totalFare + addonsTotal);
+    }
+
+    // 🔥 FIX: Use pre-calculated total if provided, otherwise calculate it
+    const grandTotal = propsTotalAmount 
+        ? propsTotalAmount.total 
+        : totalFare + addonsTotal + markupAmount;
+
+    const displayBaseFare = propsTotalAmount 
+        ? propsTotalAmount.baseFare 
+        : baseFare;
+
+    const displayAddonsTotal = propsTotalAmount 
+        ? propsTotalAmount.seatTotal 
+        : addonsTotal;
 
     return (
         <div className="bg-white rounded-lg shadow-sm p-6 sticky top-24">
@@ -206,12 +236,13 @@ export default function PriceInformation({
             <h3 className="text-lg font-bold text-gray-900 mb-4">Price Information</h3>
 
             <div className="space-y-3 mb-4">
-
+                {/* Base Fare */}
                 <div className="flex justify-between text-sm">
                     <span>Base Fare</span>
-                    <span>{currency} {baseFare.toFixed(2)}</span>
+                    <span>{currency} {displayBaseFare.toFixed(2)}</span>
                 </div>
 
+                {/* Tax Breakdown */}
                 <div className="pl-3 space-y-1 text-xs text-gray-500 border-l border-gray-200">
                     <div className="flex justify-between">
                         <span>Airline GST Component</span>
@@ -235,11 +266,15 @@ export default function PriceInformation({
                     </div>
                 </div>
 
-                <div className="flex justify-between text-sm font-medium pt-2 border-t">
-                    <span>Total Fare</span>
-                    <span>{currency} {totalFare.toFixed(2)}</span>
-                </div>
+                {/* Total Fare - Show only on SeatSelection page or when not on confirmation */}
+                {!isConfirmationPage && (
+                    <div className="flex justify-between text-sm font-medium pt-2 border-t">
+                        <span>Total Fare</span>
+                        <span>{currency} {totalFare.toFixed(2)}</span>
+                    </div>
+                )}
 
+                {/* Add-ons */}
                 {seatTotal > 0 && (
                     <div className="flex justify-between text-sm">
                         <span>Seats ({selectedSeatPrices.length} item{selectedSeatPrices.length !== 1 ? 's' : ''})</span>
@@ -261,20 +296,27 @@ export default function PriceInformation({
                     </div>
                 )}
 
+                {/* Add-ons Total */}
                 <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
                     <span className="font-medium">Add-ons Total</span>
-                    <span className="font-medium">{currency} {addonsTotal.toFixed(2)}</span>
+                    <span className="font-medium">{currency} {displayAddonsTotal.toFixed(2)}</span>
                 </div>
 
+                {/* 🔥 FIX: Markup - Now prominently displayed with better styling */}
                 {markupAmount > 0 && (
-                    <div className="flex justify-between text-sm">
-                        <span>Markup</span>
-                        <span>{currency} {markupAmount.toFixed(2)}</span>
-                    </div>
+                    <>
+                        <div className="flex justify-between text-sm py-2 bg-amber-50 px-3 rounded-lg border border-amber-200">
+                            <span className="font-semibold text-amber-700">✨ Service Fee (Markup)</span>
+                            <span className="font-semibold text-amber-700">{currency} {markupAmount.toFixed(2)}</span>
+                        </div>
+                        <div className="text-xs text-gray-400 italic text-center">
+                            Service fee includes platform charges and processing fees
+                        </div>
+                    </>
                 )}
-
             </div>
 
+            {/* Grand Total */}
             <div className="border-t pt-4">
                 <div className="flex justify-between mb-4">
                     <span className="font-bold text-lg">Total Amount</span>
@@ -303,39 +345,35 @@ export default function PriceInformation({
                 )}
 
                 {/* Hold Booking Checkbox */}
-                {/* <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
-                    <input
-                        type="checkbox"
-                        checked={holdBooking}
-                        onChange={(e) => setHoldBooking(e.target.checked)}
-                        className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
-                    />
-                    <div className="flex-1">
-                        <span className="font-medium text-gray-900">Hold Booking</span>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                            Confirm booking without immediate payment. Payment can be completed later.
-                        </p>
-                    </div>
-                </label> */}
+                {/* {!isConfirmationPage && (
+                    <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                        <input
+                            type="checkbox"
+                            checked={holdBooking}
+                            onChange={(e) => setHoldBooking(e.target.checked)}
+                            className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                        />
+                        <div className="flex-1">
+                            <span className="font-medium text-gray-900">Hold Booking</span>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                                Confirm booking without immediate payment. Payment can be completed later.
+                            </p>
+                        </div>
+                    </label>
+                )} */}
 
                 <button
                     onClick={handleContinue}
                     disabled={isProcessing}
-                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${isProcessing
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-blue-900 hover:bg-blue-800 text-white'
-                        }`}
+                    className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {isProcessing ? (
-                        <div className="flex items-center justify-center gap-2">
-                            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
+                        <span className="flex items-center justify-center gap-2">
+                            <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                             Processing...
-                        </div>
+                        </span>
                     ) : (
-                        'Continue'
+                        isConfirmationPage ? 'Confirm & Book' : 'Continue to Payment'
                     )}
                 </button>
             </div>

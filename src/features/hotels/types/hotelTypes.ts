@@ -30,6 +30,7 @@ export interface HotelSearchParams {
   countryCode?: string;
   currency?: string;
   pageNo?: number;
+  providers?: string[];
 }
 
 
@@ -84,8 +85,8 @@ export interface Hotel {
   features?: string[];
   badges?: string[];
   description?: string;
-  latitude?: string | number;
-  longitude?: string | number;
+  latitude?: number;
+  longitude?: number;
   allotment?: number;
   source?: "RG" | "TJ";
   isRefundable?: boolean;

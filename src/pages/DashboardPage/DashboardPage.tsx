@@ -8,9 +8,12 @@ import MobileLandingContent from '../../components/DashboardComponents/MobileLan
 import BottomNav from '../../components/layout/BottomNav';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { User, Menu, X, Plane, Building2, Umbrella, ShieldCheck, ShieldAlert, Car } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
+import BackGroundImage from '../../../public/images/LandingPage.png';
+import LuxuryFeatures from '@/features/flights/components/LuxuryFeatures';
+
 interface DashboardProps {
   onLogout: () => void;
   onFlightSearch?: (params: {
@@ -59,13 +62,24 @@ const heroContent: Record<string, { main: React.ReactNode; tagline: string }> = 
 };
 
 export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState('flights');
-  const [isSearchMode, setIsSearchMode] = useState(false);
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  
+  const [activeTab, setActiveTab] = useState(tabParam || 'flights');
+  const [isSearchMode, setIsSearchMode] = useState(!!tabParam);
   const { user } = useAuth();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) {
+      setActiveTab(tab);
+      setIsSearchMode(true);
+    }
+  }, [searchParams]);
 
   const currentContent = isSearchMode ? (heroContent[activeTab] || heroContent.landing) : heroContent.landing;
 
@@ -112,42 +126,55 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       <div>
         {/* Header Section with Airplane Wing Background */}
         <div className="relative">
-          {/* Background Image - Luxury Sunset Pool */}
+          {/* Background Image - Airplane Wing Sunset */}
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{
-              backgroundImage: 'url(/images/Background.png)',
+              backgroundImage: `url(${BackGroundImage})`,
             }}
           />
           {/* Gradient overlay for better text readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" />
+          {/* <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 via-purple-900/30 to-pink-900/40" /> */}
 
           <div className="relative z-10">
             <nav className="bg-transparent backdrop-blur-sm">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-20">
                   <div className="flex items-center gap-12">
-                    {/* <button className="text-white hover:text-gray-200 transition-colors font-medium">
-                    Destinations
-                  </button>
-                  <button className="text-white hover:text-gray-200 transition-colors font-medium">
-                    Experiences
-                  </button> */}
                   </div>
 
-                  <div className="absolute left-1/2 transform -translate-x-1/2">
-                    <img src="/images/klar-logo.png" alt="Klar Travel" className="h-10 md:h-12 w-auto" />
+                  <div className="absolute left-14 top-1/2 transform -translate-y-1/2">
+                    <img src="/logo/klarLogo.png" alt="Klar Travel" className="h-12 w-auto" />
                   </div>
 
-                  {/* Desktop Nav */}
-                  <div className="hidden md:flex items-center gap-8">
-                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                  <div className="flex items-center gap-8">
+                    <button
+                      className="hover:text-gray-600 transition-colors font-medium"
                       onClick={() => navigate('/contact-us')}
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: '15px',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        color: '#000000'
+                      }}
                     >
                       Contact Us
                     </button>
-                    <button className="text-white hover:text-gray-200 transition-colors font-medium"
+                    <button
+                      className="hover:text-gray-600 transition-colors font-medium"
                       onClick={() => navigate('/about-us')}
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: '15px',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        color: '#000000'
+                      }}
                     >
                       About Us
                     </button>
@@ -161,94 +188,102 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         </div>
                       </div>
                     ) : (
-                      <button
-                        onClick={onLogout}
-                        className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md font-medium transition-colors"
-                      >
-                        Login | Create Account
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Mobile Nav */}
-                  <div className="flex md:hidden items-center gap-2 sm:gap-4">
-                    {user && (
-                      <div className="relative" ref={dropdownRef}>
-                        <div
-                          className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
-                          onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                        >
-                          <User className="w-4 h-4 text-white" />
-                        </div>
-                      </div>
-                    )}
-                    <button
-                      onClick={() => setShowMobileMenu(!showMobileMenu)}
-                      className="text-white p-1 ml-1 hover:bg-white/10 rounded-md transition-colors"
-                    >
-                      {showMobileMenu ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Mobile Menu Dropdown */}
-                {showMobileMenu && (
-                  <div className="md:hidden absolute top-full left-0 right-0 bg-white shadow-xl rounded-b-xl border-t border-gray-100 py-2 z-50">
-                    <button
-                      className="block w-full text-left px-6 py-3 text-gray-800 hover:bg-gray-50 font-medium"
-                      onClick={() => { navigate('/contact-us'); setShowMobileMenu(false); }}
-                    >
-                      Contact Us
-                    </button>
-                    <button
-                      className="block w-full text-left px-6 py-3 text-gray-800 hover:bg-gray-50 font-medium"
-                      onClick={() => { navigate('/about-us'); setShowMobileMenu(false); }}
-                    >
-                      About Us
-                    </button>
-                    {!user && (
-                      <div className="px-6 py-3 border-t border-gray-100">
+                      <div className="flex items-center gap-3">
                         <button
-                          className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md font-medium transition-colors text-sm mb-2"
-                          onClick={() => { onLogout(); setShowMobileMenu(false); }}
+                          onClick={() => navigate(ROUTES.LOGIN)}
+                          className="px-6 py-2 rounded-md font-medium transition-colors"
+                          style={{
+                            backgroundColor: 'transparent',
+                            color: '#1A1F4D',
+                            // border: '1px solid #1A1F4D',
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 700,
+                            fontSize: '14px',
+                            lineHeight: '20px'
+                          }}
                         >
                           Login
                         </button>
                         <button
-                          className="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-md font-medium transition-colors text-sm"
-                          onClick={() => { onLogout(); setShowMobileMenu(false); }}
+                          onClick={() => navigate(ROUTES.SIGNUP)} // Make sure ROUTES.SIGNUP is defined
+                          className="px-6 py-2 rounded-md font-medium transition-colors"
+                          style={{
+                            backgroundColor: '#600505',
+                            color: '#FFFFFF',
+                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 600,
+                            fontSize: '14px',
+                            lineHeight: '20px'
+                          }}
                         >
-                          Create Account
+                          Sign Up
                         </button>
                       </div>
                     )}
                   </div>
-                )}
+                </div>
               </div>
             </nav>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
-              {/* Desktop Hero Text */}
-              <div className="text-center mb-12 hidden md:block transition-all duration-300">
-                <h1 className="text-5xl font-bold text-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
-                  {currentContent.main}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -pt-4 pb-20">
+              {/* Premium Travel Experiences Since 2020 - Top Badge */}
+              <div className="text-center mb-6 flex justify-center">
+                <div className="inline-block text-[#D38F0C] font-medium tracking-wider px-6 py-2 rounded-full bg-white shadow-sm">
+                  {/* Left Sparkling Star */}
+                  <span style={{ color: '#D4AF37', fontSize: '16px' }}>✦</span>
+
+                  <span
+                    className="inline-block font-medium"
+                    style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontWeight: 500,
+                      fontStyle: 'normal',
+                      fontSize: '16px',
+                      lineHeight: '20px',
+                      letterSpacing: '0px',
+                      textAlign: 'center',
+                      color: '#1A1F4D',
+                      backgroundColor: '#FFFFFF'
+                    }}
+                  >
+                    Premium Travel Experiences Since 2020
+                  </span>
+
+                  {/* Right Sparkling Star */}
+                  <span style={{ color: '#D4AF37', fontSize: '16px' }}>✦</span>
+                </div>
+              </div>
+              <div className="text-center mb-12">
+                <h1
+                  className="font-['Playfair_Display'] font-bold text-center mb-4"
+                  style={{
+                    fontSize: '55px',
+                    lineHeight: '75px',
+                    letterSpacing: '0px',
+                    fontWeight: 700,
+                    fontStyle: 'normal'
+                  }}
+                >
+                  <span style={{ color: '#1A1F4DF2' }}>Extraordinary Journeys,<br />Unforgettable </span>
+                  <span style={{ color: '#D38F0C' }}>Luxury.</span>
                 </h1>
-                <p className="text-xl text-white/90">
-                  {currentContent.tagline}
+                <p
+                  className="text-center"
+                  style={{
+                    fontFamily: 'Inter, sans-serif',
+                    fontWeight: 500,
+                    fontStyle: 'normal',
+                    fontSize: '24px',
+                    lineHeight: '35px',
+                    letterSpacing: '0px',
+                    color: '#000000'
+                  }}
+                >
+                  Handpicked luxury travel experiences crafted around you
                 </p>
               </div>
-
-              {/* Mobile Hero Text (Luxury Redesign) */}
-              <div className="mb-10 mt-6 md:hidden transition-all duration-300">
-                <p className="text-xs font-bold text-[#F1E0B3] tracking-[0.15em] mb-4 uppercase flex items-center gap-2">
-                  WELCOME , TRAVELER! <span>👋</span>
-                </p>
-                <h1 className="text-[28px] leading-[35px] font-bold text-white mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
-                  {currentContent.main}
-                </h1>
-                <p className="text-sm text-gray-200 max-w-xs">
-                  {currentContent.tagline}
-                </p>
+              <div className="mt-8 pb-5 pt-5 mb-8">
+                <LuxuryFeatures />
               </div>
 
               {/* Mobile Service Icons Grid */}
@@ -303,15 +338,15 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                     {activeTab === 'cabs' && <Car className="w-6 h-6 text-[#5b191a]" />}
                   </button>
                 )}
-                <DashboardSearchCard
-                  activeTab={activeTab}
-                  onTabChange={setActiveTab}
-                  onFlightSearch={onFlightSearch}
-                />
+                  <DashboardSearchCard
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    onFlightSearch={onFlightSearch}
+                  />
+              </div>
               </div>
             </div>
           </div>
-        </div>
 
         {/* Body Section - Results/Content */}
         <div className="bg-gray-50">

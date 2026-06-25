@@ -1,3 +1,4 @@
+import { logger } from '@/utils/logger';
 import { useState, useEffect } from 'react';
 import {
     ChevronDown,
@@ -52,6 +53,8 @@ export default function CabReviewPage() {
     const [markups, setMarkups] = useState<any[]>([]);
     const [showInsufficientBalanceModal, setShowInsufficientBalanceModal] = useState(false);
     const [bookingError, setBookingError] = useState<string | null>(null);
+    const [refundFailed, setRefundFailed] = useState(false);
+    const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
         const storedCab = sessionStorage.getItem('selectedCab');
@@ -63,7 +66,7 @@ export default function CabReviewPage() {
                 setSearchParams(JSON.parse(storedParams));
                 setIsLoading(false);
             } catch (err) {
-                console.error("Failed to parse session storage", err);
+                logger.error("Failed to parse session storage", err);
                 navigate('/dashboard');
             }
         } else {
@@ -115,7 +118,7 @@ export default function CabReviewPage() {
                 setMarkups(response.data.data);
             }
         } catch (error) {
-            console.error('Failed to fetch markups:', error);
+            logger.error('Failed to fetch markups:', error);
         }
     };
 
@@ -126,7 +129,7 @@ export default function CabReviewPage() {
                 setWalletBalance(response.balance);
             }
         } catch (error) {
-            console.error('Failed to fetch wallet info:', error);
+            logger.error('Failed to fetch wallet info:', error);
         }
     };
 
@@ -154,8 +157,24 @@ export default function CabReviewPage() {
     const handleBooking = async () => {
         if (!confirmed || !selectedCab || !searchParams) return;
 
+        // Bug 1.52 fix: validate required traveller fields before proceeding
+        const errors: Record<string, string> = {};
+        if (!travellerForm.firstName.trim()) errors.firstName = 'First name is required';
+        if (!travellerForm.lastName.trim()) errors.lastName = 'Last name is required';
+        if (!travellerForm.email.trim()) {
+            errors.email = 'Email is required';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(travellerForm.email)) {
+            errors.email = 'Enter a valid email address';
+        }
+        if (!travellerForm.phone.trim()) errors.phone = 'Phone number is required';
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
+            return;
+        }
+        setFormErrors({});
         setIsSubmitting(true);
         setBookingError(null);
+        setRefundFailed(false);
         try {
             const totalAmount = finalCabPrice;
 
@@ -185,20 +204,23 @@ export default function CabReviewPage() {
             const netAmount = Number(q.fareBreakup?.totalFare || q.pricing?.totalAmount || selectedCab?.price || 0);
             const grossAmount = netAmount + taxAmount;
 
-            // Ensure date is in a format both TripJack and JS can parse (YYYY-MM-DD HH:mm)
+            // Bug 1.33 fix: use explicit ISO regex instead of fragile length check
             let formattedPickupDate = searchParams.pickupDate;
-            if (formattedPickupDate.includes('-') && formattedPickupDate.split('-')[0].length === 2) {
-                // Convert DD-MM-YYYY to YYYY-MM-DD
-                const [d, m, y_h] = formattedPickupDate.split('-');
-                const [y, h_m] = y_h.split(' ');
-                formattedPickupDate = `${y}-${m}-${d} ${h_m}`;
+            const isAlreadyISO = /^\d{4}-\d{2}-\d{2}/.test(formattedPickupDate);
+            if (!isAlreadyISO && formattedPickupDate.includes('-')) {
+                const [day, month, yearAndTime] = formattedPickupDate.split('-');
+                const [year, time] = yearAndTime.split(' ');
+                formattedPickupDate = `${year}-${month}-${day} ${time}`;
             }
 
             let formattedReturnDate = searchParams?.returnDate;
-            if (formattedReturnDate && formattedReturnDate.includes('-') && formattedReturnDate.split('-')[0].length === 2) {
-                const [d, m, y_h] = formattedReturnDate.split('-');
-                const [y, h_m] = y_h.split(' ');
-                formattedReturnDate = `${y}-${m}-${d} ${h_m}`;
+            if (formattedReturnDate) {
+                const isReturnISO = /^\d{4}-\d{2}-\d{2}/.test(formattedReturnDate);
+                if (!isReturnISO && formattedReturnDate.includes('-')) {
+                    const [day, month, yearAndTime] = formattedReturnDate.split('-');
+                    const [year, time] = yearAndTime.split(' ');
+                    formattedReturnDate = `${year}-${month}-${day} ${time}`;
+                }
             }
 
             const bookingPayload = {
@@ -239,12 +261,12 @@ export default function CabReviewPage() {
                     addonsPrice: "0.00",
                     tjTaxAmount: taxAmount.toFixed(2),
                     tjManagementFee: "0.00",
-                    agentMarkup: 0,
+                    agentMarkup: cabMarkupAmount, // Bug 1.34 fix: use actual markup, not hardcoded 0
                     agentMarkupSplitup: {
-                        onwardJourneyMarkup: 0,
+                        onwardJourneyMarkup: cabMarkupAmount,
                         returnJourneyMarkup: 0
                     },
-                    grossAmount: grossAmount.toFixed(2)
+                    grossAmount: (grossAmount + cabMarkupAmount).toFixed(2)
                 },
                 passengerDetail: {
                     firstName: travellerForm.firstName,
@@ -258,9 +280,9 @@ export default function CabReviewPage() {
                 consent: "yes"
             };
 
-            console.log('Sending booking request:', bookingPayload);
+            logger.info('Sending booking request:', bookingPayload);
             const response = await createCabBooking(bookingPayload);
-            console.log('Booking API response:', response);
+            logger.info('Booking API response:', response);
 
             const resStatus = response?.data?.status || response?.data?.data?.status;
             if (resStatus === "FAILED") {
@@ -280,7 +302,8 @@ export default function CabReviewPage() {
                             fetchWalletInfo();
                         }
                     } catch (refundErr) {
-                        console.error('Auto-refund error:', refundErr);
+                        logger.error('Auto-refund error:', refundErr);
+                        setRefundFailed(true); // Bug 1.35 fix: surface refund failure to user
                     }
                 }
                 throw new Error('Booking was rejected by the cab vendor/supplier. Your wallet has been automatically refunded.');
@@ -312,7 +335,7 @@ export default function CabReviewPage() {
                 policies: response?.data?.additionalInfo?.policies || q.policies
             });
         } catch (error: any) {
-            console.error('Booking failed:', error);
+            logger.error('Booking failed:', error);
             const errMsg =
                 error?.response?.data?.message ||
                 error?.message ||
@@ -560,6 +583,18 @@ export default function CabReviewPage() {
             </div>
 
             <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+
+                {/* Bug 1.35 fix: Refund failure banner */}
+                {refundFailed && (
+                    <div role="alert" className="mb-6 bg-red-100 border border-red-400 text-red-800 p-4 rounded-xl flex items-start gap-3">
+                        <span className="text-xl">⚠️</span>
+                        <div>
+                            <p className="font-bold">Wallet deducted but refund failed</p>
+                            <p className="text-sm mt-1">Your wallet was debited but the automatic refund could not be processed. Please contact support at <strong>support@klar.com</strong> with your reference ID.</p>
+                        </div>
+                    </div>
+                )}
+
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
                     {/* Left Column: Details & Forms */}
@@ -817,30 +852,33 @@ export default function CabReviewPage() {
                                         <input
                                             type="text"
                                             value={travellerForm.firstName}
-                                            onChange={(e) => setTravellerForm(prev => ({ ...prev, firstName: e.target.value }))}
+                                            onChange={(e) => { setTravellerForm(prev => ({ ...prev, firstName: e.target.value })); setFormErrors(prev => ({ ...prev, firstName: '' })); }}
                                             placeholder="Enter first name"
-                                            className="w-full bg-gray-50 border border-gray-100 rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-outfit"
+                                            className={`w-full bg-gray-50 border rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-outfit ${formErrors.firstName ? 'border-red-400 bg-red-50' : 'border-gray-100'}`}
                                         />
+                                        {formErrors.firstName && <p className="text-xs text-red-500 ml-1">{formErrors.firstName}</p>}
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Last name</label>
                                         <input
                                             type="text"
                                             value={travellerForm.lastName}
-                                            onChange={(e) => setTravellerForm(prev => ({ ...prev, lastName: e.target.value }))}
+                                            onChange={(e) => { setTravellerForm(prev => ({ ...prev, lastName: e.target.value })); setFormErrors(prev => ({ ...prev, lastName: '' })); }}
                                             placeholder="Enter last name"
-                                            className="w-full bg-gray-50 border border-gray-100 rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-outfit"
+                                            className={`w-full bg-gray-50 border rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-outfit ${formErrors.lastName ? 'border-red-400 bg-red-50' : 'border-gray-100'}`}
                                         />
+                                        {formErrors.lastName && <p className="text-xs text-red-500 ml-1">{formErrors.lastName}</p>}
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Email address</label>
                                         <input
                                             type="email"
                                             value={travellerForm.email}
-                                            onChange={(e) => setTravellerForm(prev => ({ ...prev, email: e.target.value }))}
+                                            onChange={(e) => { setTravellerForm(prev => ({ ...prev, email: e.target.value })); setFormErrors(prev => ({ ...prev, email: '' })); }}
                                             placeholder="Enter email address"
-                                            className="w-full bg-gray-50 border border-gray-100 rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-outfit font-normal"
+                                            className={`w-full bg-gray-50 border rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-outfit font-normal ${formErrors.email ? 'border-red-400 bg-red-50' : 'border-gray-100'}`}
                                         />
+                                        {formErrors.email && <p className="text-xs text-red-500 ml-1">{formErrors.email}</p>}
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Phone number</label>
@@ -849,11 +887,12 @@ export default function CabReviewPage() {
                                             <input
                                                 type="tel"
                                                 value={travellerForm.phone}
-                                                onChange={(e) => setTravellerForm(prev => ({ ...prev, phone: e.target.value }))}
+                                                onChange={(e) => { setTravellerForm(prev => ({ ...prev, phone: e.target.value })); setFormErrors(prev => ({ ...prev, phone: '' })); }}
                                                 placeholder="9876543210"
-                                                className="flex-1 bg-gray-50 border border-gray-100 rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                                                className={`flex-1 bg-gray-50 border rounded-xl px-5 py-3 text-sm font-bold focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all ${formErrors.phone ? 'border-red-400 bg-red-50' : 'border-gray-100'}`}
                                             />
                                         </div>
+                                        {formErrors.phone && <p className="text-xs text-red-500 ml-1">{formErrors.phone}</p>}
                                     </div>
                                 </div>
                             </div>
