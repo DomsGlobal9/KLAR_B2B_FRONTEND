@@ -77,9 +77,9 @@ const MultiCityFlightcard: React.FC = () => {
         const resultsStr = sessionStorage.getItem('multiCityFlightResults');
         if (resultsStr) {
           const results = JSON.parse(resultsStr);
-          
+
           let parsedData: RouteData[] = [];
-          
+
           if (Array.isArray(results)) {
             parsedData = results;
           } else if (results.data && Array.isArray(results.data)) {
@@ -94,7 +94,7 @@ const MultiCityFlightcard: React.FC = () => {
               parsedData = dataArray;
             }
           }
-          
+
           setFlightsData(parsedData);
         }
       } catch (error) {
@@ -122,10 +122,10 @@ const MultiCityFlightcard: React.FC = () => {
     if (!dateStr) return '';
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString('en-US', { 
-        day: '2-digit', 
-        month: 'short', 
-        year: 'numeric' 
+      return date.toLocaleDateString('en-US', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
       });
     } catch {
       return dateStr;
@@ -148,16 +148,16 @@ const MultiCityFlightcard: React.FC = () => {
   const getFilteredFlights = () => {
     // Find the route that matches the current legIndex
     const route = flightsData.find(r => r.legIndex === activeTab);
-    
+
     if (route && route.flights && Array.isArray(route.flights)) {
       return route.flights;
     }
-    
+
     // Fallback: try by array index
     if (flightsData[activeTab] && flightsData[activeTab].flights) {
       return flightsData[activeTab].flights;
     }
-    
+
     return [];
   };
 
@@ -172,6 +172,36 @@ const MultiCityFlightcard: React.FC = () => {
 
   const toggleFlightDetails = (flightKey: string) => {
     setExpandedFlight(expandedFlight === flightKey ? null : flightKey);
+  };
+
+  const renderAirlineLogo = (airlineCode: string, airline: string) => {
+    const airlineLogo = airlineCode ? `/airline-logos/${airlineCode}.png` : null;
+
+    if (airlineLogo) {
+      return (
+        <img
+          src={airlineLogo}
+          alt={airline}
+          className="w-10 h-10 object-contain rounded-lg"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+            const parent = e.currentTarget.parentElement;
+            if (parent) {
+              const fallback = document.createElement('span');
+              fallback.className = 'text-sm font-bold text-blue-600';
+              fallback.textContent = airlineCode || airline?.substring(0, 2) || 'NA';
+              parent.appendChild(fallback);
+            }
+          }}
+        />
+      );
+    }
+
+    return (
+      <span className="text-sm font-bold text-blue-600">
+        {airlineCode || airline?.substring(0, 2) || 'NA'}
+      </span>
+    );
   };
 
   const cities = getCities();
@@ -197,10 +227,10 @@ const MultiCityFlightcard: React.FC = () => {
             <div className="text-6xl mb-4">✈️</div>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Flights Found</h3>
             <p className="text-gray-600 mb-6">
-              We couldn't find any flights matching your search criteria. 
+              We couldn't find any flights matching your search criteria.
               Please try different dates or routes.
             </p>
-            <button 
+            <button
               onClick={() => navigate('/flights')}
               className="bg-[#060E49] text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition-colors"
             >
@@ -222,7 +252,7 @@ const MultiCityFlightcard: React.FC = () => {
         <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 sm:space-x-3">
-              <button 
+              <button
                 className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition-colors"
                 onClick={handleBack}
               >
@@ -295,18 +325,17 @@ const MultiCityFlightcard: React.FC = () => {
         <div className="flex flex-nowrap gap-1 sm:gap-2 mb-4 overflow-x-auto pb-1">
           {cities.map((city, index) => {
             const route = flightsData.find(r => r.legIndex === index);
-            const flightCount = route?.flights?.length || 
-                              (flightsData[index]?.flights?.length || 0);
-            
+            const flightCount = route?.flights?.length ||
+              (flightsData[index]?.flights?.length || 0);
+
             return (
               <button
                 key={index}
                 onClick={() => setActiveTab(index)}
-                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                  activeTab === index
-                    ? 'bg-[#060E49] text-white shadow-md'
-                    : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'
-                }`}
+                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${activeTab === index
+                  ? 'bg-[#060E49] text-white shadow-md'
+                  : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'
+                  }`}
               >
                 <span className="font-semibold">{city.from}</span>
                 <span className="mx-1">→</span>
@@ -324,7 +353,7 @@ const MultiCityFlightcard: React.FC = () => {
           {(() => {
             // Calculate current flights here - this will update when activeTab changes
             const currentFlights = getFilteredFlights();
-            
+
             if (currentFlights.length === 0) {
               return (
                 <div className="bg-white rounded-xl p-8 text-center shadow-lg">
@@ -338,11 +367,11 @@ const MultiCityFlightcard: React.FC = () => {
             return currentFlights.map((flight, index) => {
               const isExpanded = expandedFlight === flight.flightKey;
               const stopsText = flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`;
-              
+
               const uniqueKey = `${flight.flightKey}-${flight.airlineCode}-${flight.from.airportCode}-${flight.to.airportCode}-${flight.from.time}-${index}`;
-              
+
               return (
-                <div 
+                <div
                   key={uniqueKey}
                   className="bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300"
                 >
@@ -350,11 +379,7 @@ const MultiCityFlightcard: React.FC = () => {
                     {/* Airline & Flight Info */}
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center space-x-2">
-                        <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center">
-                          <span className="font-bold text-blue-600 text-sm">
-                            {flight.airlineCode}
-                          </span>
-                        </div>
+                        {renderAirlineLogo(flight.airlineCode, flight.airline)}
                         <div>
                           <div className="font-semibold text-gray-800 text-sm sm:text-base">
                             {flight.airline}
