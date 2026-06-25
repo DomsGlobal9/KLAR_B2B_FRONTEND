@@ -294,6 +294,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       },
       duration: flight.duration,
       stops: flight.stops || 0,
+      stopDetails: flight.stopDetails || { count: flight.stops || 0 },
       price: flight.price || 0,
       currency: '₹',
       class: flight.cabinClass || '',

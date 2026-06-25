@@ -29,12 +29,12 @@ export const StopsSection = ({
             />
 
             {isOpen && (
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 w-full">
                     {stopOptions.map((option) => (
                         <button
                             key={option.key}
                             onClick={() => onStopChange(option.key)}
-                            className={`px-1.5 py-1.5 sm:px-3 sm:py-2 text-[9px] xs:text-[10px] sm:text-sm font-medium rounded-md transition-colors truncate ${selectedStops.includes(option.key)
+                            className={`px-1.5 py-1.5 sm:px-3 sm:py-2 text-[9px] xs:text-[10px] sm:text-sm font-medium rounded-md transition-colors truncate min-w-0 ${selectedStops.includes(option.key)
                                     ? 'bg-[#1A1F4D] text-white hover:bg-[#2A2F6D]'
                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}

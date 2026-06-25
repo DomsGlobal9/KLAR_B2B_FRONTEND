@@ -33,7 +33,7 @@ export const AirlinesSection = ({
             />
 
             {isOpen && (
-                <div className="flex flex-wrap gap-1 xs:gap-1.5 sm:gap-2">
+                <div className="flex flex-wrap gap-1 xs:gap-1.5 sm:gap-2 w-full">
                     {availableAirlines.length === 0 ? (
                         <div className="w-full text-xs sm:text-sm text-gray-500 text-center py-2">
                             No airlines available
