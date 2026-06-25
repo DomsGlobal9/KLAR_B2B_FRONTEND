@@ -35,7 +35,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   // Date states
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
-  
+
   // Passenger states
   const [passengers, setPassengers] = useState({
     adults: 1,
@@ -63,8 +63,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
   // Multi city states
   const [multiCitySegments, setMultiCitySegments] = useState<CitySegment[]>([
-    { id: 1, from: '', fromCode: '', to: '', toCode: '', departureDate: '' },
-    { id: 2, from: '', fromCode: '', to: '', toCode: '', departureDate: '' }
+    { id: 1, from: '', fromCode: '', fromAirportName: '', to: '', toCode: '', toAirportName: '', departureDate: '' },
+    { id: 2, from: '', fromCode: '', fromAirportName: '', to: '', toCode: '', toAirportName: '', departureDate: '' }
   ]);
 
   const totalPassengers = passengers.adults + passengers.children + passengers.infants;
@@ -119,8 +119,10 @@ const SearchForm: React.FC<SearchFormProps> = ({
         id: newId,
         from: '',
         fromCode: '',
+        fromAirportName: '',
         to: '',
         toCode: '',
+        toAirportName: '',
         departureDate: ''
       }]);
     }
@@ -133,9 +135,21 @@ const SearchForm: React.FC<SearchFormProps> = ({
   };
 
   const updateCitySegment = (id: number, field: string, value: string) => {
-    setMultiCitySegments(multiCitySegments.map(segment =>
-      segment.id === id ? { ...segment, [field]: value } : segment
-    ));
+    setMultiCitySegments(prev => prev.map(segment => {
+      if (segment.id !== id) return segment;
+
+      // Create update object
+      const update: any = { [field]: value };
+
+      // If updating 'from' or 'to', clear the corresponding code
+      if (field === 'from') {
+        update.fromCode = '';
+      } else if (field === 'to') {
+        update.toCode = '';
+      }
+
+      return { ...segment, ...update };
+    }));
   };
 
   // Swap handler
@@ -160,7 +174,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   // Search handler - NOW HANDLES API CALL DIRECTLY
   const handleSearchClick = async () => {
     console.log('🔍 SearchForm - Current tripType from prop:', propTripType);
-    
+
     if (isLoading) return;
 
     // Validation based on trip type
@@ -243,7 +257,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
         console.log('🟢🟢🟢 Calling ONEWAY flight API');
         response = await searchOneWayFlights(payload);
       }
-      
+
       console.log('📥 API Response:', response);
 
       if (response.success === true) {
@@ -309,7 +323,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
           console.log('🟣 Navigating to multi-mobile');
           navigate('/flights/multi-mobile');
         }
-        
+
       } else {
         const errorMessage = response.message || 'No flights found. Please try different search criteria.';
         alert(errorMessage);
@@ -412,21 +426,19 @@ const SearchForm: React.FC<SearchFormProps> = ({
               console.log('🔄 Tab clicked:', tab.id);
               setTripType(tab.id as TripType);
             }}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${
-              propTripType === tab.id
-                ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
-                : 'text-gray-400 hover:bg-gray-100'
-            }`}
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${propTripType === tab.id
+              ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
+              : 'text-gray-400 hover:bg-gray-100'
+              }`}
             style={propTripType === tab.id ? { borderWidth: '0.6px' } : {}}
           >
             <img
               src={tab.icon}
               alt={tab.label}
-              className={`w-4 h-4 object-contain ${
-                propTripType === tab.id
-                  ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
-                  : 'filter grayscale opacity-50'
-              }`}
+              className={`w-4 h-4 object-contain ${propTripType === tab.id
+                ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
+                : 'filter grayscale opacity-50'
+                }`}
             />
             {tab.label}
           </button>
@@ -435,7 +447,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
       {/* Trip Form */}
       {renderTripForm()}
-      
+
       {/* Date Fields */}
       {renderBottomSection()}
 
@@ -464,11 +476,10 @@ const SearchForm: React.FC<SearchFormProps> = ({
       <button
         onClick={handleSearchClick}
         disabled={isLoading}
-        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${
-          isLoading
-            ? 'bg-gray-400 text-white cursor-not-allowed'
-            : 'bg-[#7F0909] text-white hover:bg-blue-700'
-        }`}
+        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${isLoading
+          ? 'bg-gray-400 text-white cursor-not-allowed'
+          : 'bg-[#7F0909] text-white hover:bg-blue-700'
+          }`}
       >
         {isLoading ? (
           <>
