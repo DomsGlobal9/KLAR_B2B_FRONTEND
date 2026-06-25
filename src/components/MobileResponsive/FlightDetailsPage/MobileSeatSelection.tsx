@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CheckCircle } from 'lucide-react';
 
 interface Seat {
   seatNo: string;
@@ -13,51 +14,65 @@ interface Seat {
   iswca: boolean;
 }
 
+interface SelectedSeatItem {
+  segmentId: string;
+  code: string;
+  price: number;
+  seatNo: string;
+  isLegroom?: boolean;
+  isAisle?: boolean;
+  isExitRow?: boolean;
+}
+
 interface SeatSelectionProps {
-  seats?: Seat[];
-  onSelect?: (seat: Seat) => void;
+  seats?: { [segmentId: string]: Seat[] };
+  onSelect?: (passengerKey: string, seat: Seat, segmentId: string) => void;
+  passengerKeys?: string[];
+  activePassenger?: number;
+  setActivePassenger?: (index: number) => void;
+  isPassengerComplete?: (index: number) => boolean;
+  selectedSeats?: { [key: string]: SelectedSeatItem | null };
+  segmentIds?: string[];
 }
 
 const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
-  seats = [],
-  onSelect
+  seats = {},
+  onSelect,
+  passengerKeys = [],
+  activePassenger = 0,
+  setActivePassenger,
+  isPassengerComplete,
+  selectedSeats = {},
+  segmentIds = []
 }) => {
   const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string>(segmentIds[0] || '');
+  const currentPassenger = passengerKeys[activePassenger] || 'P1';
+  const currentSelection = selectedSeats[currentPassenger] || null;
 
-  const getSeatColor = (seat: Seat) => {
+  const getSeatColor = (seat: Seat, segmentId: string) => {
+    const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
-    if (selectedSeat?.seatNo === seat.seatNo) return 'bg-blue-500 border-blue-500 text-white';
+    if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
+    if (selectedSeat?.seatNo === seat.seatNo && selectedSegmentId === segmentId) return 'bg-blue-500 border-blue-500 text-white';
     if (seat.isLegroom || seat.isExitRow) return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
     return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
   };
 
-  const getSeatLabel = (seat: Seat) => {
-    if (seat.isBooked) return 'Booked';
-    if (selectedSeat?.seatNo === seat.seatNo) return 'Selected';
-    if (seat.isLegroom || seat.isExitRow) return 'Extra Legroom';
-    if (seat.isAisle) return 'Aisle';
-    return 'Available';
-  };
-
-  const getStatusDotColor = (seat: Seat) => {
-    if (seat.isBooked) return 'bg-gray-400';
-    if (selectedSeat?.seatNo === seat.seatNo) return 'bg-blue-500';
-    if (seat.isLegroom || seat.isExitRow) return 'bg-green-500';
-    if (seat.isAisle) return 'bg-yellow-500';
-    return 'bg-green-500';
-  };
-
-  const handleSeatClick = (seat: Seat) => {
+  const handleSeatClick = (seat: Seat, segmentId: string) => {
     if (seat.isBooked) return;
+    
+    const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
+    if (isAlreadySelected) return;
 
-    if (selectedSeat?.seatNo === seat.seatNo) {
+    if (selectedSeat?.seatNo === seat.seatNo && selectedSegmentId === segmentId) {
       setSelectedSeat(null);
       return;
     }
 
     setSelectedSeat(seat);
-    onSelect?.(seat);
+    setSelectedSegmentId(segmentId);
   };
 
   const getSeatPrice = (seat: Seat) => {
@@ -65,7 +80,51 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     return `₹${seat.amount}`;
   };
 
-  if (seats.length === 0) {
+  const handleAddSeat = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (selectedSeat) {
+      onSelect?.(currentPassenger, selectedSeat, selectedSegmentId);
+      setSelectedSeat(null);
+
+      const nextIndex = activePassenger + 1;
+      if (nextIndex < passengerKeys.length) {
+        setActivePassenger?.(nextIndex);
+      }
+    }
+  };
+
+  const handleRemoveSeat = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (currentSelection) {
+      const seatToRemove: Seat = {
+        seatNo: currentSelection.seatNo,
+        seatPosition: { row: 0, column: 0 },
+        isBooked: false,
+        isLegroom: currentSelection.isLegroom || false,
+        isAisle: currentSelection.isAisle || false,
+        isExitRow: currentSelection.isExitRow || false,
+        AirlineCode: currentSelection.code,
+        amount: currentSelection.price,
+        isEmdResynced: false,
+        iswca: false
+      };
+      onSelect?.(currentPassenger, seatToRemove, currentSelection.segmentId);
+    }
+  };
+
+  const handlePassengerClick = (index: number) => {
+    setActivePassenger?.(index);
+    setSelectedSeat(null);
+  };
+
+  const handleRemoveSelectedSeat = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedSeat(null);
+  };
+
+  const hasAnySeats = Object.values(seats).some(seatArray => seatArray && seatArray.length > 0);
+
+  if (!hasAnySeats) {
     return (
       <div>
         <h3 className="text-lg font-bold text-gray-800 mb-2">Seat Selection</h3>
@@ -77,54 +136,131 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     );
   }
 
-  const maxRow = Math.max(...seats.map(s => s.seatPosition.row));
-  const minRow = Math.min(...seats.map(s => s.seatPosition.row));
-  const maxCol = Math.max(...seats.map(s => s.seatPosition.column));
-  const minCol = Math.min(...seats.map(s => s.seatPosition.column));
-
-  const columnLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const selectedCount = Object.values(selectedSeats).filter(v => v !== null).length;
 
   return (
-    <div>
-      <h3 className="text-lg font-bold text-gray-800 mb-2">Seat Selection</h3>
-      <p className="text-sm text-gray-600 mb-4">
-        Pick your favorite window or aisle seat for maximum comfort.
-      </p>
+    <div onClick={(e) => e.stopPropagation()}>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-bold text-gray-800">Seat Selection</h3>
+        <span className="text-sm text-gray-500">
+          {selectedCount}/{passengerKeys.length} selected
+        </span>
+      </div>
 
-      <div className="mb-4 overflow-x-auto">
+      <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+        {passengerKeys.map((key, index) => {
+          const isActive = activePassenger === index;
+          const isComplete = isPassengerComplete?.(index) || false;
+
+          return (
+            <button
+              key={key}
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePassengerClick(index);
+              }}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
+                ? 'bg-[#001B85] text-white shadow-md'
+                : isComplete
+                  ? 'bg-green-100 text-green-700 border border-green-300'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+            >
+              {key}
+              {isComplete && <CheckCircle className="w-3 h-3" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mb-3">
+        <p className="text-sm font-medium text-gray-700">
+          Selecting for: <span className="text-[#001B85] font-bold">{currentPassenger}</span>
+        </p>
+        {currentSelection && (
+          <p className="text-xs text-green-600 mt-1">
+            ✓ Selected: Seat {currentSelection.seatNo} (Segment {currentSelection.segmentId})
+          </p>
+        )}
+      </div>
+
+      {segmentIds.length > 1 && (
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+          {segmentIds.map((segId) => (
+            <button
+              key={segId}
+              onClick={() => setSelectedSegmentId(segId)}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
+                selectedSegmentId === segId
+                  ? 'bg-[#001B85] text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              Segment {segId}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="mb-4 overflow-x-auto max-h-[320px] overflow-y-auto">
         <div className="min-w-[300px]">
-          <div className="grid grid-cols-6 gap-2 mb-2">
-            {columnLabels.slice(minCol - 1, maxCol).map(col => (
-              <div key={col} className="text-center text-sm font-semibold text-gray-500">
-                {col}
-              </div>
-            ))}
-          </div>
+          {Object.entries(seats).map(([segmentId, seatArray]) => {
+            if (segmentId !== selectedSegmentId) return null;
+            if (!seatArray || seatArray.length === 0) return null;
 
-          {Array.from({ length: maxRow - minRow + 1 }, (_, i) => minRow + i).map(row => {
-            const rowSeats = seats.filter(s => s.seatPosition.row === row);
-            const sortedSeats = rowSeats.sort((a, b) => a.seatPosition.column - b.seatPosition.column);
+            const maxRow = Math.max(...seatArray.map(s => s.seatPosition.row));
+            const minRow = Math.min(...seatArray.map(s => s.seatPosition.row));
+            const maxCol = Math.max(...seatArray.map(s => s.seatPosition.column));
+            const minCol = Math.min(...seatArray.map(s => s.seatPosition.column));
+            const columnLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
 
             return (
-              <div key={row} className="grid grid-cols-6 gap-2 mb-2">
-                {sortedSeats.map(seat => (
-                  <button
-                    key={seat.seatNo}
-                    onClick={() => handleSeatClick(seat)}
-                    disabled={seat.isBooked}
-                    className={`
-                      w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
-                      ${getSeatColor(seat)}
-                      ${!seat.isBooked && 'hover:scale-105 hover:shadow-md'}
-                      ${selectedSeat?.seatNo === seat.seatNo && 'scale-105 shadow-md'}
-                    `}
-                  >
-                    <span>{seat.seatNo}</span>
-                    {seat.amount > 0 && !seat.isBooked && (
-                      <span className="text-[8px] font-normal">₹{seat.amount}</span>
-                    )}
-                  </button>
-                ))}
+              <div key={segmentId}>
+                <div className="text-xs text-gray-500 mb-2">Segment {segmentId}</div>
+                <div className="grid grid-cols-6 gap-2 mb-2 sticky top-0 bg-white z-10 py-2">
+                  {columnLabels.slice(minCol - 1, maxCol).map(col => (
+                    <div key={col} className="text-center text-sm font-semibold text-gray-500">
+                      {col}
+                    </div>
+                  ))}
+                </div>
+
+                {Array.from({ length: maxRow - minRow + 1 }, (_, i) => minRow + i).map(row => {
+                  const rowSeats = seatArray.filter(s => s.seatPosition.row === row);
+                  const sortedSeats = rowSeats.sort((a, b) => a.seatPosition.column - b.seatPosition.column);
+
+                  return (
+                    <div key={row} className="grid grid-cols-6 gap-2 mb-2">
+                      {sortedSeats.map(seat => {
+                        const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
+                        const isDisabled = currentSelection !== null && !isAlreadySelected;
+
+                        return (
+                          <button
+                            key={seat.seatNo}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSeatClick(seat, segmentId);
+                            }}
+                            disabled={seat.isBooked || isDisabled}
+                            className={`
+                              w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
+                              ${isAlreadySelected ? 'bg-blue-500 border-blue-500 text-white' : getSeatColor(seat, segmentId)}
+                              ${!seat.isBooked && !isDisabled && 'hover:scale-105 hover:shadow-md'}
+                              ${selectedSeat?.seatNo === seat.seatNo && selectedSegmentId === segmentId && 'scale-105 shadow-md'}
+                              ${isDisabled && 'opacity-60 cursor-not-allowed'}
+                            `}
+                          >
+                            <span>{seat.seatNo}</span>
+                            {seat.amount > 0 && !seat.isBooked && (
+                              <span className="text-[8px] font-normal">{isAlreadySelected ? '✓' : `₹${seat.amount}`}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}
@@ -154,7 +290,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         </div>
       </div>
 
-      {selectedSeat && (
+      {selectedSeat && !currentSelection && (
         <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg mb-4">
           <div>
             <span className="text-sm text-gray-600">Selected Seat:</span>
@@ -169,9 +305,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
             </span>
           </div>
           <button
-            onClick={() => {
-              setSelectedSeat(null);
-            }}
+            onClick={handleRemoveSelectedSeat}
             className="text-sm text-red-500 hover:text-red-700 font-medium"
           >
             Remove
@@ -179,29 +313,48 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+      {currentSelection && (
+        <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg mb-4">
+          <div>
+            <span className="text-sm text-gray-600">Selected Seat:</span>
+            <span className="text-lg font-bold text-green-700 ml-2">{currentSelection.seatNo}</span>
+            <span className="text-sm text-gray-500 ml-2">
+              ₹{currentSelection.price}
+            </span>
+            <span className="text-xs text-gray-400 ml-2">
+              {currentSelection.isLegroom && '• Extra Legroom'}
+              {currentSelection.isExitRow && '• Exit Row'}
+              {currentSelection.isAisle && '• Aisle'}
+            </span>
+          </div>
+          <button
+            onClick={handleRemoveSeat}
+            className="text-sm text-red-500 hover:text-red-700 font-medium"
+          >
+            Remove
+          </button>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between pt-3 border-t border-gray-100 sticky bottom-0 bg-white py-2">
         <div>
           <span className="text-sm text-gray-500">Seat Price</span>
           <div className="text-2xl font-bold text-[#EF4444]">
-            {selectedSeat ? getSeatPrice(selectedSeat) : 'Select a seat'}
+            {selectedSeat ? getSeatPrice(selectedSeat) : currentSelection ? 'Selected' : 'Select a seat'}
           </div>
         </div>
         <button
-          onClick={() => {
-            if (selectedSeat) {
-              onSelect?.(selectedSeat);
-            }
-          }}
-          disabled={!selectedSeat}
+          onClick={handleAddSeat}
+          disabled={!selectedSeat || !!currentSelection}
           className={`
             px-6 py-2.5 rounded-lg text-sm font-medium transition-colors
-            ${selectedSeat
+            ${selectedSeat && !currentSelection
               ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
               : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }
           `}
         >
-          {selectedSeat ? `Select Seat ${selectedSeat.seatNo}` : 'Select Seat'}
+          {currentSelection ? 'Seat Selected' : selectedSeat ? `Select Seat ${selectedSeat.seatNo}` : 'Select Seat'}
         </button>
       </div>
     </div>

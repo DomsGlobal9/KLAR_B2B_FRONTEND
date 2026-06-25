@@ -10,14 +10,22 @@ interface SSRItem {
   isEmdResynced: boolean;
 }
 
+interface SelectedItem {
+  segmentId: string;
+  code: string;
+  price: number;
+  description?: string;
+}
+
 interface ExtraBaggageProps {
   baggageOptions?: SSRItem[];
-  selectedBaggage?: { [key: string]: string | null };
-  onSelect?: (passengerKey: string, baggageId: string) => void;
+  selectedBaggage?: { [key: string]: SelectedItem | null };
+  onSelect?: (passengerKey: string, baggageCode: string, segmentId: string, price: number, description: string) => void;
   passengerKeys?: string[];
   activePassenger?: number;
   setActivePassenger?: (index: number) => void;
   isPassengerComplete?: (index: number) => boolean;
+  segmentIds?: string[];
 }
 
 const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
@@ -27,14 +35,16 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
   passengerKeys = [],
   activePassenger = 0,
   setActivePassenger,
-  isPassengerComplete
+  isPassengerComplete,
+  segmentIds = []
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedBaggage[currentPassenger] || null;
+  const currentSegmentId = segmentIds[0] || '';
 
-  const handleAddClick = (e: React.MouseEvent, baggageId: string) => {
+  const handleAddClick = (e: React.MouseEvent, baggageCode: string, price: number, description: string) => {
     e.stopPropagation();
-    onSelect?.(currentPassenger, baggageId);
+    onSelect?.(currentPassenger, baggageCode, currentSegmentId, price, description);
 
     const nextIndex = activePassenger + 1;
     if (nextIndex < passengerKeys.length) {
@@ -54,12 +64,14 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
     );
   }
 
+  const selectedCount = Object.values(selectedBaggage).filter(v => v !== null).length;
+
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-bold text-gray-800">Extra Baggage</h3>
         <span className="text-sm text-gray-500">
-          {selectedBaggage ? Object.values(selectedBaggage).filter(v => v !== null).length : 0}/{passengerKeys.length} selected
+          {selectedCount}/{passengerKeys.length} selected
         </span>
       </div>
 
@@ -92,7 +104,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         </p>
         {currentSelection && (
           <p className="text-xs text-green-600 mt-1">
-            ✓ Selected: {baggageOptions.find(b => b.AirlineCode === currentSelection)?.Description}
+            ✓ Selected: {currentSelection.description || currentSelection.code}
           </p>
         )}
       </div>
@@ -103,7 +115,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
 
       <div className="space-y-3">
         {baggageOptions.map((option) => {
-          const isSelected = currentSelection === option.AirlineCode;
+          const isSelected = currentSelection && currentSelection.code === option.AirlineCode;
           const isDisabled = currentSelection !== null && !isSelected;
 
           return (
@@ -141,9 +153,9 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
                   onClick={(e) => {
                     if (isSelected) {
                       e.stopPropagation();
-                      onSelect?.(currentPassenger, option.AirlineCode);
+                      onSelect?.(currentPassenger, option.AirlineCode, currentSegmentId, option.amount, option.Description);
                     } else {
-                      handleAddClick(e, option.AirlineCode);
+                      handleAddClick(e, option.AirlineCode, option.amount, option.Description);
                     }
                   }}
                   disabled={isDisabled}
@@ -168,13 +180,12 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
           <div className="space-y-1">
             {Object.entries(selectedBaggage).map(([key, value]) => {
               if (!value) return null;
-              const item = baggageOptions.find(b => b.AirlineCode === value);
-              return item ? (
+              return (
                 <div key={key} className="flex justify-between text-xs">
                   <span className="text-gray-700">{key}:</span>
-                  <span className="text-gray-800 font-medium">{item.Description} (INR {item.amount})</span>
+                  <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
                 </div>
-              ) : null;
+              );
             })}
           </div>
         </div>
