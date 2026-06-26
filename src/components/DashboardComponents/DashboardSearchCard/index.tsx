@@ -77,7 +77,7 @@ export default function DashboardSearchCard({
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
         {['visa'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
-        {activeTab === "tours" && <ToursAndPackagesSearchSection />}
+        {activeTab === "tours" && <ToursAndPackagesSearchSection onToursSearch={undefined} />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
     </div>
