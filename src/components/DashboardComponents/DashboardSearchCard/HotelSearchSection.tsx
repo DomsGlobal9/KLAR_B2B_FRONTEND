@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Calendar, Search, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
@@ -8,14 +8,21 @@ import { config } from '@/config/env.config';
 import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
 import { searchHotels } from '@/features/hotels/services/hotelSearchService';
 import { encodeRoomsToUrl, saveRecentSearch } from '@/utils/hotelUtils';
+import HotelDateRangePicker from '@/features/hotels/components/HotelDateRangePicker';
 
 export default function HotelSearchSection() {
     const navigate = useNavigate();
     
-    // Default dates: Today and Tomorrow
+    // Default dates: Tomorrow and Day After
     const getTodayStr = () => new Date().toISOString().split('T')[0];
     const getTomorrowStr = () => {
         const date = new Date();
+        date.setDate(date.getDate() + 1);
+        return date.toISOString().split('T')[0];
+    };
+    const getDayAfterStr = (dateStr: string) => {
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return getTomorrowStr();
         date.setDate(date.getDate() + 1);
         return date.toISOString().split('T')[0];
     };
@@ -23,18 +30,26 @@ export default function HotelSearchSection() {
     const [hotelLocation, setHotelLocation] = useState('');
     const [hotelDestCode, setHotelDestCode] = useState('');
     const [hotelId, setHotelId] = useState<string | undefined>(undefined);
-    const [checkIn, setCheckIn] = useState(getTodayStr());
-    const [checkOut, setCheckOut] = useState(getTomorrowStr());
+    const [checkIn, setCheckIn] = useState(getTomorrowStr());
+    const [checkOut, setCheckOut] = useState(getDayAfterStr(getTomorrowStr()));
     const [bookForGroup] = useState(false);
     const [searching, setSearching] = useState(false);
     const [rooms, setRooms] = useState<RoomOccupancy[]>([
         { numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] },
     ]);
 
+    const checkOutRefMobile = useRef<HTMLInputElement>(null);
+    const checkOutRefDesktop = useRef<HTMLInputElement>(null);
+
     const handleAutocompleteChange = (loc: string, code: string, hId?: string) => {
         setHotelLocation(loc);
         setHotelDestCode(code);
         setHotelId(hId);
+    };
+
+    const handleDateSelect = (newCheckIn: string, newCheckOut: string) => {
+        setCheckIn(newCheckIn);
+        setCheckOut(newCheckOut);
     };
 
     const handleHotelSearch = async () => {
@@ -111,50 +126,42 @@ export default function HotelSearchSection() {
                         />
                     </div>
 
-                    <div className="flex gap-2 w-full z-40 relative">
-                        <div className={`${mmtBoxClass} flex-1`}>
-                            <div className={mmtLabelClass}>CHECK-IN</div>
-                            <input
-                                type="date"
-                                value={checkIn}
-                                min={getTodayStr()}
-                                onChange={(e) => setCheckIn(e.target.value)}
-                                onClick={(e) => {
-                                    try {
-                                        if ('showPicker' in HTMLInputElement.prototype) {
-                                            (e.target as HTMLInputElement).showPicker();
-                                        }
-                                    } catch (err) {}
-                                }}
-                                className="w-full text-sm font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0 relative z-10"
-                            />
-                        </div>
-                        <div className={`${mmtBoxClass} flex-1`}>
-                            <div className={mmtLabelClass}>CHECK-OUT</div>
-                            <input
-                                type="date"
-                                value={checkOut}
-                                min={checkIn || getTodayStr()}
-                                onChange={(e) => setCheckOut(e.target.value)}
-                                onClick={(e) => {
-                                    try {
-                                        if ('showPicker' in HTMLInputElement.prototype) {
-                                            (e.target as HTMLInputElement).showPicker();
-                                        }
-                                    } catch (err) {}
-                                }}
-                                className="w-full text-sm font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0 relative z-10"
-                            />
-                        </div>
-                    </div>
+                    <HotelDateRangePicker
+                        checkIn={checkIn}
+                        checkOut={checkOut}
+                        onSelect={handleDateSelect}
+                        isMobile={true}
+                        renderTrigger={(openCheckIn, openCheckOut) => (
+                            <div className="flex gap-2 w-full z-40 relative">
+                                <div className={`${mmtBoxClass} flex-1`} onClick={openCheckIn}>
+                                    <div className={mmtLabelClass}>CHECK-IN</div>
+                                    <div className="w-full text-sm font-bold text-gray-900 bg-transparent">{new Date(checkIn).toLocaleDateString('en-GB')}</div>
+                                </div>
+                                <div className={`${mmtBoxClass} flex-1`} onClick={openCheckOut}>
+                                    <div className={mmtLabelClass}>CHECK-OUT</div>
+                                    <div className="w-full text-sm font-bold text-gray-900 bg-transparent">{new Date(checkOut).toLocaleDateString('en-GB')}</div>
+                                </div>
+                            </div>
+                        )}
+                    />
 
-                    <div className={`${mmtBoxClass} z-30`}>
-                        <div className={mmtLabelClass}>ROOMS & GUESTS</div>
-                        <RoomGuestSelector
-                            rooms={rooms}
-                            onChange={setRooms}
-                            className="w-full text-base font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0"
-                        />
+                    <div 
+                        className={`${mmtBoxClass} z-30`}
+                        onClick={(e) => {
+                            const btn = e.currentTarget.querySelector('button');
+                            if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                                btn.click();
+                            }
+                        }}
+                    >
+                        <div className={mmtLabelClass + " pointer-events-none"}>ROOMS & GUESTS</div>
+                        <div className="pointer-events-auto w-full">
+                            <RoomGuestSelector
+                                rooms={rooms}
+                                onChange={setRooms}
+                                className="w-full text-base font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer p-0 border-0"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -189,73 +196,72 @@ export default function HotelSearchSection() {
                     }}
                 >
                     {/* Location */}
-                    <div className="w-[31%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center">
+                    <div className="w-1/4 shrink-0 px-6 border-r border-[#e5d9c5] h-[80px] flex items-center">
                         <div className="flex flex-col justify-center h-full w-full">
                             <span className="text-[13px] text-gray-500 font-medium mb-1">City, Property or Location</span>
                             <HotelAutocomplete
                                 value={hotelLocation}
                                 onChange={handleAutocompleteChange}
                                 placeholder="e.g. Goa, Taj Palace"
-                                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all"
+                                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!outline-none focus:!ring-0 transition-all"
                             />
                         </div>
                     </div>
 
-                    {/* Check-In */}
-                    <div className="w-[23%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
-                        <div className="flex flex-col justify-center h-full">
-                            <span className="text-[13px] text-gray-500 font-medium mb-1">Check-In</span>
-                            <span className="text-[18px] font-semibold text-[#2c3e50]">{new Date(checkIn).toLocaleDateString('en-GB')}</span>
-                            <span className="text-[13px] text-gray-400 mt-1">Select date</span>
-                        </div>
-                        <input
-                            type="date"
-                            value={checkIn}
-                            onChange={(e) => setCheckIn(e.target.value)}
-                            onClick={(e) => {
-                                try {
-                                    if ('showPicker' in HTMLInputElement.prototype) {
-                                        (e.target as HTMLInputElement).showPicker();
-                                    }
-                                } catch (err) {}
-                            }}
-                            min={getTodayStr()}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                        />
-                    </div>
-
-                    {/* Check-Out */}
-                    <div className="w-[23%] px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative">
-                        <div className="flex flex-col justify-center h-full">
-                            <span className="text-[13px] text-gray-500 font-medium mb-1">Check-Out</span>
-                            <span className="text-[18px] font-semibold text-[#2c3e50]">{new Date(checkOut).toLocaleDateString('en-GB')}</span>
-                            <span className="text-[13px] text-gray-400 mt-1">Select date</span>
-                        </div>
-                        <input
-                            type="date"
-                            value={checkOut}
-                            onChange={(e) => setCheckOut(e.target.value)}
-                            onClick={(e) => {
-                                try {
-                                    if ('showPicker' in HTMLInputElement.prototype) {
-                                        (e.target as HTMLInputElement).showPicker();
-                                    }
-                                } catch (err) {}
-                            }}
-                            min={checkIn || getTodayStr()}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    <div className="w-1/2 shrink-0 h-[80px] flex items-center">
+                        <HotelDateRangePicker
+                            checkIn={checkIn}
+                            checkOut={checkOut}
+                            onSelect={handleDateSelect}
+                            isMobile={false}
+                            renderTrigger={(openCheckIn, openCheckOut) => (
+                                <div className="w-full flex items-center h-full">
+                                    {/* Check-In */}
+                                    <div 
+                                        className="w-1/2 shrink-0 px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative hover:bg-gray-50 transition-colors cursor-pointer"
+                                        onClick={openCheckIn}
+                                    >
+                                        <div className="flex flex-col justify-center h-full pointer-events-none">
+                                            <span className="text-[13px] text-gray-500 font-medium mb-1">Check-In</span>
+                                            <span className="text-[18px] font-semibold text-[#2c3e50]">{new Date(checkIn).toLocaleDateString('en-GB')}</span>
+                                            <span className="text-[13px] text-gray-400 mt-1">Select date</span>
+                                        </div>
+                                    </div>
+                                    {/* Check-Out */}
+                                    <div 
+                                        className="w-1/2 shrink-0 px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative hover:bg-gray-50 transition-colors cursor-pointer"
+                                        onClick={openCheckOut}
+                                    >
+                                        <div className="flex flex-col justify-center h-full pointer-events-none">
+                                            <span className="text-[13px] text-gray-500 font-medium mb-1">Check-Out</span>
+                                            <span className="text-[18px] font-semibold text-[#2c3e50]">{new Date(checkOut).toLocaleDateString('en-GB')}</span>
+                                            <span className="text-[13px] text-gray-400 mt-1">Select date</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         />
                     </div>
 
                     {/* Rooms & Guests */}
-                    <div className="w-[23%] px-6 h-[80px] flex items-center relative cursor-pointer">
-                        <div className="flex flex-col justify-center h-full w-full">
-                            <span className="text-[13px] text-gray-500 font-medium mb-1 truncate">Rooms & Guests</span>
-                            <RoomGuestSelector
-                                rooms={rooms}
-                                onChange={setRooms}
-                                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all w-full text-left"
-                            />
+                    <div 
+                        className="w-1/4 shrink-0 px-6 h-[80px] flex items-center relative cursor-pointer"
+                        onClick={(e) => {
+                            const btn = e.currentTarget.querySelector('button');
+                            if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                                btn.click();
+                            }
+                        }}
+                    >
+                        <div className="flex flex-col justify-center h-full w-full pointer-events-none">
+                            <span className="text-[13px] text-gray-500 font-medium mb-1 truncate pointer-events-none">Rooms & Guests</span>
+                            <div className="pointer-events-auto">
+                                <RoomGuestSelector
+                                    rooms={rooms}
+                                    onChange={setRooms}
+                                    className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all w-full text-left"
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -273,4 +279,4 @@ export default function HotelSearchSection() {
             </div>
         </div>
     );
-}
+}

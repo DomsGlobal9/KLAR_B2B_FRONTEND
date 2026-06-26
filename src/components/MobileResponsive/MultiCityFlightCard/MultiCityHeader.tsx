@@ -1,0 +1,138 @@
+// MultiCityHeader.tsx
+import React from 'react';
+
+interface SearchParams {
+  tripType: string;
+  from?: string;
+  to?: string;
+  departureDate?: string;
+  returnDate?: string;
+  travelers: string;
+  class: string;
+  fareType: string;
+  travelerDetails?: {
+    adults: number;
+    children: number;
+    infants: number;
+    total: number;
+  };
+  segments?: Array<{
+    from: string;
+    fromCode: string;
+    to: string;
+    toCode: string;
+    departureDate: string;
+  }>;
+}
+
+interface MultiCityHeaderProps {
+  cities: Array<{ from: string; to: string; date: string }>;
+  searchParams: SearchParams | null;
+  onBack: () => void;
+}
+
+const MultiCityHeader: React.FC<MultiCityHeaderProps> = ({
+  cities,
+  searchParams,
+  onBack,
+}) => {
+  const getTravellerDisplay = () => {
+    if (!searchParams?.travelerDetails) return '1 Adult';
+    const { adults, children, infants } = searchParams.travelerDetails;
+    const parts = [];
+    if (adults > 0) parts.push(`${adults} Adult${adults > 1 ? 's' : ''}`);
+    if (children > 0) parts.push(`${children} Child${children > 1 ? 'ren' : ''}`);
+    if (infants > 0) parts.push(`${infants} Infant${infants > 1 ? 's' : ''}`);
+    return parts.join(' • ') || '1 Adult';
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-US', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2 sm:space-x-3">
+          <button
+            className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition-colors"
+            onClick={onBack}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
+            </svg>
+          </button>
+
+          <div className="flex items-center space-x-1">
+            <span
+              className="font-bold tracking-normal text-xl sm:text-2xl"
+              style={{
+                fontFamily: 'Playfair Display, serif',
+                fontWeight: 700,
+                color: '#060E49'
+              }}
+            >
+              {cities[0]?.from || 'From'}
+            </span>
+            <span className="font-bold text-xl sm:text-2xl text-[#060E49]">→</span>
+            <span
+              className="font-bold tracking-normal text-xl sm:text-2xl"
+              style={{
+                fontFamily: 'Playfair Display, serif',
+                fontWeight: 700,
+                color: '#060E49'
+              }}
+            >
+              {cities[cities.length - 1]?.to || 'To'}
+            </span>
+          </div>
+        </div>
+
+        <div className="text-right">
+          <div className="text-xs text-gray-500">{searchParams?.class || 'Economy'}</div>
+          <div className="text-xs text-gray-500">{getTravellerDisplay()}</div>
+        </div>
+      </div>
+
+      {/* Trip Details */}
+      <div className="mt-3 pt-3 border-t border-gray-100">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          {cities.map((city, index) => (
+            <React.Fragment key={index}>
+              <span className="font-medium text-gray-700">
+                {city.from} → {city.to}
+              </span>
+              <span className="text-gray-400">{formatDate(city.date)}</span>
+              {index < cities.length - 1 && (
+                <span className="text-gray-300">•</span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MultiCityHeader;

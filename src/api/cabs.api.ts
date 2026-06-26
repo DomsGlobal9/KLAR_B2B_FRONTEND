@@ -19,8 +19,12 @@ export const searchCabLocations = async (input: string) => {
     const response = await cabsAPI.post('/search/location', { input });
     return response.data;
   } catch (error) {
-    console.error('Error searching cab locations:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -32,8 +36,12 @@ export const getCabLatLong = async (placeId: string) => {
     const response = await cabsAPI.post('/search/lat-long', { placeId });
     return response.data;
   } catch (error) {
-    console.error('Error getting cab lat-long:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -46,13 +54,13 @@ export const getCabQuotes = async (searchParams: any) => {
     const response = await cabsAPI.post('/search/quotes', searchParams);
     console.log('Cab quotes response:', response.data);
     return response.data;
-  } catch (error: any) {
-    console.error('Error fetching cab quotes:', error);
-    if (error.response) {
-      console.error('Error Response Data:', error.response.data);
-      console.error('Error Response Status:', error.response.status);
+  } catch (error) {
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
     }
-    throw error;
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -64,8 +72,12 @@ export const createCabBooking = async (bookingData: any) => {
     const response = await cabsAPI.post('/booking/create', bookingData);
     return response.data;
   } catch (error) {
-    console.error('Error creating cab booking:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -79,8 +91,12 @@ export const getCabBookingDetails = async (bookingIds: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error('Error fetching cab booking details:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -94,8 +110,12 @@ export const getMyCabBookings = async (userId: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error('Error fetching my cab bookings:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -109,8 +129,12 @@ export const getCabAmendmentCharges = async (bookingId: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error('Error fetching cab cancellation charges:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 
@@ -126,8 +150,12 @@ export const cancelCabBooking = async (bookingId: string, remarks: string = "Use
     });
     return response.data;
   } catch (error) {
-    console.error('Error cancelling cab booking:', error);
-    throw error;
+    console.error('API Error:', error?.response?.data || error);
+    if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
+      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+    }
+    throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
 

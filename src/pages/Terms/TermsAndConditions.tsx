@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 const TermsAndConditions: React.FC = () => {
   const navigate = useNavigate();
   useEffect(() => {
-    document.title = 'Terms & Conditions - Klar Travels';
+    document.title = 'KLAR B2B - Terms & Conditions';
   }, []);
 
   const headerStyle: React.CSSProperties = {

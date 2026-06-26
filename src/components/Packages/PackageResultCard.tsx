@@ -1,76 +1,90 @@
-import React from 'react';
+import { Plane, Hotel, Utensils, Car, Heart } from 'lucide-react';
+
 interface PackageResultCardProps {
   image: string;
   title: string;
-  location: string; // e.g., "Included 3stars Hotels"
-  duration: string; // e.g., "3N/4D"
-  stayDetails: string; // e.g., "3N Port Blair"
-  price: string; // e.g., "11791"
-  perPerson?: boolean;
+  duration: string; // e.g., "6 Nights / 7 Days"
+  price: string; // e.g., "89,999"
+  isBestseller?: boolean;
   onClick?: () => void;
 }
 
 const PackageResultCard = ({
   image,
   title,
-  location,
   duration,
-  stayDetails,
   price,
-  perPerson = true,
+  isBestseller = true,
   onClick,
 }: PackageResultCardProps) => {
   return (
     <div
-      className="bg-white cursor-pointer hover:shadow-2xl transition-all duration-500 group flex flex-col overflow-hidden animate-slideUp"
-      style={{
-        width: '100%',
-        maxWidth: '298px',
-        height: '488px',
-        borderRadius: '10px',
-        padding: '10px',
-        boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.08)',
-        border: '1px solid #E5E7EB',
-      }}
       onClick={onClick}
+      className="group relative flex flex-col bg-white cursor-pointer rounded-[24px] overflow-hidden transition-transform duration-300 hover:scale-[1.02] w-full"
     >
-      {/* Image Section */}
-      <div className="relative h-[213px] w-full overflow-hidden rounded-[8px]">
+      {/* Top Banner Badges */}
+      <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
+        {isBestseller && (
+          <span className="bg-[#FF9E44] text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider scale-90 origin-left">
+            Bestseller
+          </span>
+        )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+          className="pointer-events-auto p-1.5 rounded-full bg-black/10 backdrop-blur-md text-white/80 hover:text-red-500 transition-colors"
+        >
+          <Heart className="w-4 h-4" strokeWidth={2.5} />
+        </button>
+      </div>
+
+      {/* Image Container */}
+      <div className="relative aspect-[340/220] w-full overflow-hidden rounded-[24px]">
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
       </div>
 
-      {/* Content Section */}
-      <div className="flex flex-col flex-grow p-[5px] mt-[15px] gap-[12px]">
-        <div>
-          <h3 className="text-[#1A2B48] font-bold text-[18px] leading-tight mb-1 group-hover:text-[#0A4BB3] transition-colors">
+      {/* Content Body Container (No Borders or Box Shadows) */}
+      <div className="flex flex-col flex-grow pt-4 pb-2 px-1 bg-white">
+        {/* Title and Duration */}
+        <div className="mb-3">
+          <h3 className="text-[#111111] font-bold text-[20px] tracking-tight leading-tight mb-1 font-serif">
             {title}
           </h3>
-          <p className="text-[#8995a1] text-[15px] font-medium">{location}</p>
+          <p className="text-gray-500 text-[13px] font-medium">{duration}</p>
         </div>
 
-        {/* Tags */}
-        <div className="flex items-center gap-[15px]">
-          <div className="bg-[#0b4a8e] text-white text-[13px] px-[12px] py-[6px] rounded-[5px] font-bold">
-            {duration}
+        {/* Amenity Icons Row */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-medium mb-3 pt-1">
+          <div className="flex items-center gap-1">
+            <Plane className="w-3.5 h-3.5 text-sky-400" />
+            <span className="text-gray-500">Flights</span>
           </div>
-          <span className="text-[#1A2B48] text-[15px] font-medium opacity-80">{stayDetails}</span>
+          <div className="flex items-center gap-1">
+            <Hotel className="w-3.5 h-3.5 text-amber-500" />
+            <span className="text-gray-500">Hotel</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Utensils className="w-3.5 h-3.5 text-stone-400" />
+            <span className="text-gray-400 line-through">Meals</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Car className="w-3.5 h-3.5 text-rose-500" />
+            <span className="text-gray-500">Transfers</span>
+          </div>
         </div>
 
-        <div className="mt-auto mb-[5px]">
-          {/* Price Section */}
-          <div className="bg-[#F2F6F9] rounded-[8px] px-[15px] py-[15px] flex flex-col justify-center gap-1 group-hover:bg-[#EBF1F6] transition-colors">
-            <p className="text-[#1A2B48] text-[14px] font-bold opacity-80">Starting Price</p>
-            <div className="flex items-baseline gap-[5px]">
-              <span className="text-[#0A4BB3] font-extrabold text-[24px]">INR {price}</span>
-              {perPerson && (
-                <span className="text-[#8995a1] text-[13px] font-medium">/ Per Person</span>
-              )}
-            </div>
-          </div>
+        {/* Pricing Layout Block */}
+        <div className="mt-auto flex items-baseline gap-1">
+          <span className="text-gray-400 text-[13px]">From</span>
+          <span className="text-[#111111] font-extrabold text-[20px]">
+            ₹{price}
+          </span>
+          <span className="text-gray-400 text-[13px]">/ person</span>
         </div>
       </div>
     </div>

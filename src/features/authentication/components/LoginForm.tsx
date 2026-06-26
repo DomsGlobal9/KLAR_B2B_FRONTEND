@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
@@ -69,7 +70,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       console.log('Login successful - User:', user);
       console.log('Login successful - Token:', token);
       // Sync token to localStorage for hotel/flight API interceptors
-      localStorage.setItem('token', token);
+      setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
       // First, handle user status for any specific flows
       handleUserStatus(user);
 

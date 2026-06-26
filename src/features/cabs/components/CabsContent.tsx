@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import { Bell, MapPin, Search, Car, User, CheckCircle, ChevronDown, Plus, Globe, ArrowRight } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +10,7 @@ export default function CabsContent() {
     const navigate = useNavigate();
     const { user, token } = useAuth();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
+    const [faqCategory, setFaqCategory] = useState<string>('About TJ Cabs');
     const [cabBookings, setCabBookings] = useState<any[]>([]);
     const [isLoadingBookings, setIsLoadingBookings] = useState(false);
     const [bookingError, setBookingError] = useState<string | null>(null);
@@ -177,18 +179,22 @@ export default function CabsContent() {
 
     const faqs = [
         {
+            category: 'About TJ Cabs',
             question: "Is there a free trial available?",
             answer: "Yes, you can try us for free for 30 days. If you want, we'll provide you with a free, personalized 30-minute onboarding call to get you up and running as soon as possible."
         },
         {
+            category: 'Booking Process',
             question: "Can I change my plan later?",
             answer: "Yes, you can upgrade or downgrade your plan at any time from your settings."
         },
         {
+            category: 'Pricing & Commission',
             question: "What is your cancellation policy?",
             answer: "Cancellations made 24 hours prior to the trip start time are eligible for a full refund. Specific operator policies may vary."
         },
         {
+            category: 'Booking Process',
             question: "Can other info be added to an invoice?",
             answer: "Yes, you can add GST numbers and other corporate details during the booking process or from your profile."
         }
@@ -219,8 +225,15 @@ export default function CabsContent() {
 
     const hasFetchedBookings = useRef(false);
 
+    // Reset ref on auth change
     useEffect(() => {
-        if (!user || hasFetchedBookings.current) return;
+        hasFetchedBookings.current = false;
+    }, [user, token]);
+
+    useEffect(() => {
+        if (!user) return;
+        if (hasFetchedBookings.current) return;
+        hasFetchedBookings.current = true;
 
         const fetchBookings = async () => {
             setIsLoadingBookings(true);
@@ -228,7 +241,7 @@ export default function CabsContent() {
             try {
                 // Use token and user from useAuth() first, fallback to localStorage
                 // Check both 'token' and 'authToken' as different app parts use different keys
-                const activeToken = token || localStorage.getItem('token') || localStorage.getItem('authToken');
+                const activeToken = token || getItemWithTTL('token') || localStorage.getItem('authToken');
                 const activeUser = user || JSON.parse(localStorage.getItem('user') || 'null');
 
                 let userId = activeUser?.id || activeUser?._id || activeUser?.userId;
@@ -260,7 +273,6 @@ export default function CabsContent() {
                 if (cabResponse?.success && Array.isArray(cabResponse.data)) {
                     setCabBookings(cabResponse.data);
                 }
-                hasFetchedBookings.current = true;
             } catch (err: any) {
                 console.error('[CabsContent] Error fetching bookings:', err);
                 setBookingError('Failed to load bookings. ' + (err.message || ''));
@@ -278,11 +290,44 @@ export default function CabsContent() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
                 {/* Featured Verified Routes - MOVED TO TOP FOR VISIBILITY */}
+                {featuredRoutes.length > 0 && (
+                    <section className="mb-20">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-8 font-outfit">Featured Routes</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                            {featuredRoutes.map((route, idx) => (
+                                <button key={idx} onClick={() => handleRouteClick(route)} className="text-left bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all overflow-hidden flex flex-col group">
+                                    <div className="h-32 overflow-hidden relative">
+                                        <img src={route.image} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                    </div>
+                                    <div className="p-4">
+                                        <div className="text-xs text-blue-600 font-bold mb-1">{route.city}, {route.country}</div>
+                                        <div className="text-sm text-gray-900 font-bold leading-tight">{route.from} &rarr; {route.to}</div>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
 
-
-
-
-                {/* How It Works Section */}
+                {/* My Recent Cab Bookings */}
+                {cabBookings.length > 0 && (
+                    <section className="mb-20">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-8 font-outfit">My Recent Cab Bookings</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {cabBookings.map((b: any, idx: number) => (
+                                <div key={b.bookingId || idx} className="p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
+                                    <div className="font-bold text-gray-800">{b.bookingId || 'No ID'}</div>
+                                    <div className="text-sm text-gray-600">{b.route || 'Route unavailable'}</div>
+                                    <div className="text-sm text-gray-600">{b.date || 'Date unavailable'}</div>
+                                    <div className="mt-2 flex gap-4">
+                                        <span className="text-sm font-semibold">{b.status || 'Pending'}</span>
+                                        <span className="text-sm font-bold text-blue-600">₹{b.fare || b.totalFare || 0}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}                {/* How It Works Section */}
                 <div className="mb-20">
                     <h2 className="text-2xl font-bold text-gray-900 mb-2 font-outfit">How It Works – Booking Made Simple!</h2>
                     <p className="text-gray-500 mb-10 max-w-2xl text-sm font-medium">TripJack brings you a smooth and reliable cab booking experience with a wide network of trusted operators across India.</p>
@@ -315,7 +360,8 @@ export default function CabsContent() {
                         {['About TJ Cabs', 'Booking Process', 'Vehicle Options & Features', 'Pricing & Commission'].map((cat, idx) => (
                             <button
                                 key={cat}
-                                className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap shadow-sm ${idx === 0 ? 'bg-orange-50 text-orange-500 border border-orange-100' : 'bg-white text-gray-500 border border-gray-100 hover:bg-gray-50'}`}
+                                onClick={() => setFaqCategory(cat)}
+                                className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap shadow-sm ${cat === faqCategory ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-500 border border-gray-100 hover:bg-gray-50'}`}
                             >
                                 {cat}
                             </button>
@@ -323,7 +369,7 @@ export default function CabsContent() {
                     </div>
 
                     <div className="space-y-4">
-                        {faqs.map((faq, idx) => (
+                        {faqs.filter(item => item.category === faqCategory).map((faq, idx) => (
                             <div key={idx} className="bg-white rounded-2xl border border-gray-100 overflow-hidden transition-all shadow-sm">
                                 <button
                                     onClick={() => setOpenFaq(openFaq === idx ? null : idx)}

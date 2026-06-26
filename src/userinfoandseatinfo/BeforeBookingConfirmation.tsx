@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { updateAndBook } from '@/api/flightService.api';
 import Loader from './TravellerInfo/Loader';
-import Header from './TravellerInfo/Header';
 import ProgressSteps from './TravellerInfo/ProgressSteps';
 import PriceSummarySection from './BeforeBookingConfirmation/PriceSummarySection';
-import FlightDetailsSection from './BeforeBookingConfirmation/FlightDetailsSection';
 import TravelerAndContactDetails from './BeforeBookingConfirmation/TravelerAndContactDetails';
 import SelectedAddonsSection from './BeforeBookingConfirmation/SelectedAddonsSection';
 import {
@@ -18,6 +16,7 @@ import {
 import { extractFlightDetailsFromOnewayReview } from '@/utils/beforeBooking.util';
 import { FlightSegment } from '@/services/flightSearch';
 import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface FlightSegment {
   origin: string;
@@ -175,43 +174,84 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
           const extractedData = extractFlightDetailsFromOnewayReview(reviewData);
           if (extractedData) setFlightDetails(extractedData);
 
-          // EXTRACT FLIGHT SEGMENTS - THIS SHOULD BE INSIDE THE IF BLOCK
-          const tripInfoArray = reviewData?.TripInformation || reviewData?.mappedData?.TripInformation || [];
+          // EXTRACT FLIGHT SEGMENTS - FIXED FOR INTERNATIONAL TRIPS
+          const tripInfoArray = reviewData?.TripInformation ||
+            reviewData?.mappedData?.TripInformation ||
+            reviewData?.data?.TripInformation ||
+            reviewData?.tripInfos || [];
+
           const searchType = reviewData?.mappedData?.searchQuery?.searchType ||
             reviewData?.searchQuery?.searchType ||
+            reviewData?.data?.searchQuery?.searchType ||
             'oneway';
 
           let allSegments: FlightSegment[] = [];
 
-          tripInfoArray.forEach((trip: any, tripIndex: number) => {
-            const segmentInfoArray = trip?.SegmentInformation || [];
+          // Check if we have segments directly from the response
+          if (tripInfoArray.length === 0) {
+            // Try to get from segments directly
+            const segments = reviewData?.data?.segments || reviewData?.segments || [];
+            if (segments.length > 0) {
+              segments.forEach((segment: any, idx: number) => {
+                const segmentData = {
+                  origin: segment.origin || segment.fromCityOrAirport?.code || segment.departureAirport?.code || 'N/A',
+                  destination: segment.destination || segment.toCityOrAirport?.code || segment.arrivalAirport?.code || 'N/A',
+                  originAirport: segment.origin || segment.fromCityOrAirport?.code || segment.departureAirport?.code || 'N/A',
+                  destinationAirport: segment.destination || segment.toCityOrAirport?.code || segment.arrivalAirport?.code || 'N/A',
+                  departureDate: segment.departureDate || segment.dt?.split('T')[0] || 'N/A',
+                  departureTime: segment.departureTime || segment.dt || 'N/A',
+                  arrivalDate: segment.arrivalDate || segment.at?.split('T')[0] || 'N/A',
+                  arrivalTime: segment.arrivalTime || segment.at || 'N/A',
+                  duration: segment.duration || 'N/A',
+                  stops: segment.stops || 0,
+                  airline: segment.airlineName || segment.airline?.name || segment.al?.name || 'N/A',
+                  flightNumber: segment.flightNumber || segment.flightNo || segment.fN || 'N/A',
+                  refundableType: segment.refundableType || 0,
+                  baggage: {
+                    checkIn: segment.baggage?.checkIn || segment.bI?.iB || 'N/A',
+                    cabin: segment.baggage?.cabin || segment.bI?.cB || 'N/A'
+                  },
+                  segmentType: searchType === 'RETURN' ? (idx === 0 ? 'outbound' : 'return') : 'multicity',
+                  tripNumber: 1,
+                  segmentNumber: idx + 1,
+                  totalSegmentsInTrip: segments.length,
+                  priceDetails: segment.priceDetails || {}
+                };
+                allSegments.push(segmentData);
+              });
+            }
+          } else {
+            // Existing logic for tripInfoArray
+            tripInfoArray.forEach((trip: any, tripIndex: number) => {
+              const segmentInfoArray = trip?.SegmentInformation || trip?.segments || trip?.sI || [];
 
-            segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
-              const extractedData = extractFlightDetailsFromOnewayReview(
-                reviewData,
-                tripIndex,
-                segmentIndex
-              );
+              segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
+                const extractedData = extractFlightDetailsFromOnewayReview(
+                  reviewData,
+                  tripIndex,
+                  segmentIndex
+                );
 
-              if (extractedData) {
-                let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
+                if (extractedData) {
+                  let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
 
-                if (searchType === 'RETURN') {
-                  segmentType = tripIndex === 0 ? 'outbound' : 'return';
-                } else if (searchType === 'MULTICITY') {
-                  segmentType = 'multicity';
+                  if (searchType === 'RETURN') {
+                    segmentType = tripIndex === 0 ? 'outbound' : 'return';
+                  } else if (searchType === 'MULTICITY') {
+                    segmentType = 'multicity';
+                  }
+
+                  allSegments.push({
+                    ...extractedData,
+                    segmentType: segmentType,
+                    tripNumber: tripIndex + 1,
+                    segmentNumber: segmentIndex + 1,
+                    totalSegmentsInTrip: segmentInfoArray.length
+                  });
                 }
-
-                allSegments.push({
-                  ...extractedData,
-                  segmentType: segmentType,
-                  tripNumber: tripIndex + 1,
-                  segmentNumber: segmentIndex + 1,
-                  totalSegmentsInTrip: segmentInfoArray.length
-                });
-              }
+              });
             });
-          });
+          }
 
           setFlightSegments(allSegments);
 
@@ -734,10 +774,13 @@ export default function BeforeBookingConfirmation({ onBack, onContinue }: Before
       {isLoading && <Loader />}
 
       {/* Header */}
-      <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
+      {/* <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} /> */}
+      <MainNavbar activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
 
       {/* Progress Steps */}
-      <ProgressSteps steps={steps} currentStep={currentStep} />
+      <div className='mt-20'>
+        <ProgressSteps steps={steps} currentStep={currentStep} />
+      </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Back Button and Title */}
