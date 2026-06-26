@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import { createContext, useContext, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -36,7 +37,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const clearAllAuthState = () => {
         dispatch(reduxLogout());
         persistor.purge();
-        localStorage.removeItem('token');
+        removeTTLItem('token');
         localStorage.removeItem('authToken');
         localStorage.removeItem('userId');
         sessionStorage.removeItem('token');
@@ -89,10 +90,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         if (token) {
-            localStorage.setItem('token', token);
+            setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
             tokenStore.setToken(token);
         } else {
-            localStorage.removeItem('token');
+            removeTTLItem('token');
             tokenStore.setToken(null);
         }
     }, [token]);

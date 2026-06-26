@@ -141,7 +141,7 @@ export default function HotelAutocomplete({
   useEffect(() => {
     getPopularDestinations()
       .then((data) => setPopularDestinations(data.slice(0, 6)))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -184,7 +184,7 @@ export default function HotelAutocomplete({
     setIsOpen(true);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     if (inputValue.length < 2) { setSuggestions([]); return; }
-    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 250);
+    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 500);
   };
 
   const handleSelect = (suggestion: HotelSuggestion) => {
@@ -250,7 +250,7 @@ export default function HotelAutocomplete({
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto overflow-x-hidden thin-scrollbar" style={{ minWidth: '320px' }}>
+        <div className="absolute z-40 w-full sm:min-w-[320px] mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto overflow-x-hidden thin-scrollbar left-1/2 -translate-x-1/2">
 
           {/* ── Empty / recent searches ── */}
           {value.length < 2 && (
@@ -263,7 +263,10 @@ export default function HotelAutocomplete({
                   {recentSearches.map((search, idx) => (
                     <button
                       key={`recent-${idx}`}
-                      onClick={() => handleSelect({ ...search, id: search.hotelId || search.destCode || '' })}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelect({ ...search, id: search.hotelId || search.destCode || '' });
+                      }}
                       className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0"
                     >
                       <div className="flex items-start gap-3">
@@ -288,7 +291,10 @@ export default function HotelAutocomplete({
                   {popularDestinations.map((dest, i) => (
                     <button
                       key={`pop-${i}`}
-                      onClick={() => handleSelect(dest)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelect(dest);
+                      }}
                       className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
                     >
                       <div className="flex items-center gap-3">
@@ -317,7 +323,10 @@ export default function HotelAutocomplete({
                   {citySuggestions.slice(0, 4).map((s) => (
                     <button
                       key={`city-${s.id}`}
-                      onClick={() => handleSelect(s)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelect(s);
+                      }}
                       className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
                     >
                       <div className="flex items-center gap-3">
@@ -350,11 +359,14 @@ export default function HotelAutocomplete({
                     {popularAreas.map((area, i) => (
                       <button
                         key={`area-${i}`}
-                        onClick={() => handleAreaSelect(
-                          topCity.name.split(',')[0],
-                          area.name,
-                          topCity.destCode || topCity.id || '',
-                        )}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleAreaSelect(
+                            topCity.name.split(',')[0],
+                            area.name,
+                            topCity.destCode || topCity.id || '',
+                          );
+                        }}
                         className="w-full px-3 py-2.5 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
                       >
                         <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
@@ -362,11 +374,10 @@ export default function HotelAutocomplete({
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-gray-800 text-sm">{area.name}</span>
                             {area.tag && (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
-                                area.tag === 'POPULAR'
-                                  ? 'text-purple-600 border-purple-300 bg-purple-50'
-                                  : 'text-orange-600 border-orange-300 bg-orange-50'
-                              }`}>
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${area.tag === 'POPULAR'
+                                ? 'text-purple-600 border-purple-300 bg-purple-50'
+                                : 'text-orange-600 border-orange-300 bg-orange-50'
+                                }`}>
                                 {area.tag}
                               </span>
                             )}
@@ -388,7 +399,10 @@ export default function HotelAutocomplete({
                   {hotelSuggestions.slice(0, 5).map((s) => (
                     <button
                       key={`hotel-${s.id}`}
-                      onClick={() => handleSelect(s)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelect(s);
+                      }}
                       className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
                     >
                       <div className="flex items-center gap-3">
@@ -413,7 +427,10 @@ export default function HotelAutocomplete({
           {showEmpty && (
             <div className="py-1">
               <button
-                onClick={() => onChange(value, '', undefined)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(value, '', undefined);
+                }}
                 className="w-full px-5 py-4 text-left hover:bg-blue-50 transition-colors group flex items-center gap-4"
               >
                 <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors">

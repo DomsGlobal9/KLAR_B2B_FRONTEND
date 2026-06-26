@@ -123,7 +123,7 @@ const POPULAR_AREAS: Record<string, { name: string; description: string; tag?: '
   ],
 };
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 500;
 const MIN_CHARS = 2;
 
 export default function DestinationAutocomplete({

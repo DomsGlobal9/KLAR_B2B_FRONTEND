@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import {
   b2bLoginUser,
@@ -206,7 +207,7 @@ const authSlice = createSlice({
         state.loginResult = action.payload;
         state.message = action.payload.message || "Login successful";
         state.otpRequestId = null;
-        localStorage.setItem('token', action.payload.data.token);
+        setItemWithTTL('token', action.payload.data.token, 24 * 60 * 60 * 1000);
       })
       .addCase(verifyLoginOTP.rejected, (state, action) => {
         state.isLoading = false;

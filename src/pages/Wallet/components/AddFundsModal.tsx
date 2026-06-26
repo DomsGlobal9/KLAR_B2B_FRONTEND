@@ -1,3 +1,4 @@
+import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
 import React, { useState } from 'react';
 import { X, Landmark, CreditCard, 
     Smartphone, Loader2, 
@@ -87,7 +88,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
         setPaymentError(null);
 
         try {
-            const token = localStorage.getItem('token');
+            const token = getItemWithTTL('token');
             if (!token) {
                 throw new Error('No authentication token found');
             }
@@ -239,7 +240,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
     //     setPaymentError(null);
     //
     //     try {
-    //         const token = localStorage.getItem('token');
+    //         const token = getItemWithTTL('token');
     //         if (!token) {
     //             throw new Error('No authentication token found');
     //         }
@@ -941,7 +942,7 @@ export default AddFundsModal;
 //         setPaymentError(null);
 
 //         try {
-//             const token = localStorage.getItem('token');
+//             const token = getItemWithTTL('token');
 //             if (!token) {
 //                 throw new Error('No authentication token found');
 //             }

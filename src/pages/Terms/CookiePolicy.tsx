@@ -7,7 +7,7 @@ const CookiePolicy: React.FC = () => {
     const navigate = useNavigate();
     
     useEffect(() => {
-        document.title = 'Cookie Policy | Klar Travels';
+        document.title = 'KLAR B2B - Cookie Policy';
         window.scrollTo(0, 0);
     }, []);
 
