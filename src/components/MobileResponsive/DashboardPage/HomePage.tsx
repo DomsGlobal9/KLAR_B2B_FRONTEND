@@ -249,14 +249,14 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
       <Navbar />
       <main>
         <Hero />
-        <div className="px-4 mt-4">
+        {/* <div className="px-4 mt-4">
           <SearchForm
             tripType={tripType}
             setTripType={setTripType}
             onSearch={handleMobileSearch}
             isLoading={isSearching}
           />
-        </div>
+        </div> */}
       </main>
     </div>
   );
