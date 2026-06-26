@@ -14,7 +14,7 @@ interface BottomNavProps {
     className?: string;
     activeColor?: string;
     inactiveColor?: string;
-    mobileBreakpoint?: number; // in pixels, default is 768 (tablet breakpoint)
+    mobileBreakpoint?: number; 
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({
