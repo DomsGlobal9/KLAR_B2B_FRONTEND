@@ -9,6 +9,12 @@ interface VisaSearchSectionProps {
 
 export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSectionProps) {
     const navigate = useNavigate();
+    
+    // ─── DEBUG LOG ──────────────────────────────────────────────────────────────
+    console.log('🔴🔴🔴 VisaSearchSection - Component is rendering!');
+    console.log('🔴 Current URL:', window.location.pathname);
+    console.log('🔴 Active Tab:', activeTab);
+    
     const [departureCity, setDepartureCity] = useState('');
     const [destinationCity, setDestinationCity] = useState('');
     const [departDate, setDepartDate] = useState('');
@@ -18,6 +24,11 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     const [showReturnPicker, setShowReturnPicker] = useState(false);
 
     const handleSearch = () => {
+        console.log('🔴🔴🔴 handleSearch - Navigating to /visa/form');
+        console.log('🔴 Visa Type:', visaType);
+        console.log('🔴 Destination:', destinationCity);
+        console.log('🔴 Departure:', departureCity);
+        
         navigate('/visa/form', { 
             state: { 
                 visaType: visaType,
