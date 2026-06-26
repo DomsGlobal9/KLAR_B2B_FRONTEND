@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 import HotelCard from './HotelCard';
 import type { Hotel } from '../types/hotelTypes';
 
@@ -111,12 +111,18 @@ const HotelList = ({
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
   const lastFetchTimeRef = useRef<number>(0);
-  // Guard: don\'t trigger pagination on initial mount — only after user starts scrolling
+  const isFetchingMoreRef = useRef(isFetchingMore);
+
+  useEffect(() => {
+    isFetchingMoreRef.current = isFetchingMore;
+  }, [isFetchingMore]);
+
+  // Guard: don't trigger pagination on initial mount — only after user starts scrolling
   const hasScrolledRef = useRef<boolean>(false);
 
   const lastHotelElementRef = useCallback(
     (node: HTMLDivElement) => {
-      if (isLoading || isFetchingMore) return;
+      if (isLoading) return;
       if (observer.current) observer.current.disconnect();
 
       observer.current = new IntersectionObserver((entries) => {
@@ -131,7 +137,7 @@ const HotelList = ({
 
         // Throttling: only allow one trigger every 800ms
         const now = Date.now();
-        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 800)) {
+        if (entries[0]!.isIntersecting && !isFetchingMoreRef.current && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 800)) {
           lastFetchTimeRef.current = now;
           onPageChange?.(currentPage + 1);
         }
@@ -141,7 +147,7 @@ const HotelList = ({
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, isFetchingMore, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
+    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
   );
 
   if (isLoading && currentPage === 1) {

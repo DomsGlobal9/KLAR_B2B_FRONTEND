@@ -1,58 +1,131 @@
-// components/InflightMeals.tsx
-import React, { useState } from 'react';
+import React from 'react';
+import { CheckCircle } from 'lucide-react';
+
+interface SSRItem {
+  AirlineCode: string;
+  amount: number;
+  Description: string;
+  iswca: boolean;
+  isEmdResynced: boolean;
+}
+
+interface SelectedItem {
+  segmentId: string;
+  code: string;
+  price: number;
+  description?: string;
+}
 
 interface InflightMealsProps {
-  onAddMeal?: (mealName: string, price: string) => void;
-  onViewMenu?: () => void; // Add this prop
+  mealOptions?: SSRItem[];
+  selectedMeals?: { [key: string]: SelectedItem | null };
+  onSelect?: (passengerKey: string, mealCode: string, segmentId: string, price: number, description: string) => void;
+  onViewMenu?: () => void;
+  passengerKeys?: string[];
+  activePassenger?: number;
+  setActivePassenger?: (index: number) => void;
+  isPassengerComplete?: (index: number) => boolean;
   price?: string;
+  segmentIds?: string[];
 }
 
-interface MealOption {
-  id: string;
-  name: string;
-  price: string;
-}
-
-const MobileInflightMeals: React.FC<InflightMealsProps> = ({ 
-  onAddMeal,
+const MobileInflightMeals: React.FC<InflightMealsProps> = ({
+  mealOptions = [],
+  selectedMeals = {},
+  onSelect,
   onViewMenu,
-  price = '₹350'
+  passengerKeys = [],
+  activePassenger = 0,
+  setActivePassenger,
+  isPassengerComplete,
+  price = '₹350',
+  segmentIds = []
 }) => {
-  const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
+  const currentPassenger = passengerKeys[activePassenger] || 'P1';
+  const currentSelection = selectedMeals[currentPassenger] || null;
+  const currentSegmentId = segmentIds[0] || '';
 
-  const mealOptions: MealOption[] = [
-    { id: 'pizza', name: 'Pizza', price: '2730' },
-    { id: 'burger', name: 'Burger', price: '2730' },
-    { id: 'biryani', name: 'Biryani', price: '2730' },
-    { id: 'sandwich', name: 'Sandwich', price: '2730' }
-  ];
+  const handleAddClick = (e: React.MouseEvent, mealCode: string, mealPrice: number, description: string) => {
+    e.stopPropagation();
+    onSelect?.(currentPassenger, mealCode, currentSegmentId, mealPrice, description);
 
-  const handleAddMeal = (meal: MealOption) => {
-    if (selectedMeals.includes(meal.id)) {
-      setSelectedMeals(prev => prev.filter(id => id !== meal.id));
-    } else {
-      setSelectedMeals(prev => [...prev, meal.id]);
-      onAddMeal?.(meal.name, meal.price);
+    const nextIndex = activePassenger + 1;
+    if (nextIndex < passengerKeys.length) {
+      setActivePassenger?.(nextIndex);
     }
   };
 
-  const isMealSelected = (mealId: string) => {
-    return selectedMeals.includes(mealId);
+  const handleViewMenuClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onViewMenu?.();
   };
+
+  if (mealOptions.length === 0) {
+    return (
+      <div>
+        <h3 className="text-lg font-bold text-gray-800 mb-2">In-flight Meals</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Gourmet meals and snacks prepared by our curated kitchen.
+        </p>
+        <p className="text-sm text-gray-500 text-center py-4">No meal options available</p>
+      </div>
+    );
+  }
+
+  const selectedCount = Object.values(selectedMeals).filter(v => v !== null).length;
 
   return (
     <div>
-      <h3 className="text-lg font-bold text-gray-800 mb-2">In-flight Meals</h3>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-bold text-gray-800">In-flight Meals</h3>
+        <span className="text-sm text-gray-500">
+          {selectedCount}/{passengerKeys.length} selected
+        </span>
+      </div>
+
+      <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+        {passengerKeys.map((key, index) => {
+          const isActive = activePassenger === index;
+          const isComplete = isPassengerComplete?.(index) || false;
+
+          return (
+            <button
+              key={key}
+              onClick={() => setActivePassenger?.(index)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+            >
+              {key}
+              {isComplete && <CheckCircle className="w-3 h-3" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mb-3">
+        <p className="text-sm font-medium text-gray-700">
+          Selecting for: <span className="text-[#001B85] font-bold">{currentPassenger}</span>
+        </p>
+        {currentSelection && (
+          <p className="text-xs text-green-600 mt-1">
+            ✓ Selected: {currentSelection.description || currentSelection.code}
+          </p>
+        )}
+      </div>
+
       <p className="text-sm text-gray-600 mb-4">
         Gourmet meals and snacks prepared by our curated kitchen.
       </p>
 
-      {/* View Menu Button */}
       {onViewMenu && (
         <div className="flex items-center justify-between mb-4">
           <span className="text-2xl font-bold text-[#EF4444]">From {price}</span>
-          <button 
-            onClick={onViewMenu}
+          <button
+            onClick={handleViewMenuClick}
             className="bg-[#001B85] hover:bg-blue-900 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors"
           >
             View Menu
@@ -60,53 +133,65 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         </div>
       )}
 
-      {/* Meal Options List */}
       <div className="space-y-3">
-        {mealOptions.map((meal) => (
-          <div
-            key={meal.id}
-            className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${
-              isMealSelected(meal.id)
-                ? 'border-[#001B85] bg-blue-50'
-                : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
-            }`}
-          >
-            <span className="text-base font-semibold text-gray-800">
-              {meal.name}
-            </span>
-            <div className="flex items-center space-x-4">
-              <span className="text-sm font-bold text-gray-800">
-                INR {meal.price}
-              </span>
-              <button
-                onClick={() => handleAddMeal(meal)}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  isMealSelected(meal.id)
-                    ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
-                    : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+        {mealOptions.map((meal) => {
+          const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
+          const isDisabled = currentSelection !== null && !isSelected;
+
+          return (
+            <div
+              key={meal.AirlineCode}
+              className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${isSelected
+                  ? 'border-[#001B85] bg-blue-50'
+                  : isDisabled
+                    ? 'border-gray-200 bg-gray-50 opacity-60'
+                    : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
                 }`}
-              >
-                {isMealSelected(meal.id) ? 'ADDED ✓' : '+ ADD'}
-              </button>
+            >
+              <span className="text-base font-semibold text-gray-800">
+                {meal.Description}
+              </span>
+              <div className="flex items-center space-x-4">
+                <span className="text-sm font-bold text-gray-800">
+                  INR {meal.amount}
+                </span>
+                <button
+                  onClick={(e) => {
+                    if (isSelected) {
+                      e.stopPropagation();
+                      onSelect?.(currentPassenger, meal.AirlineCode, currentSegmentId, meal.amount, meal.Description);
+                    } else {
+                      handleAddClick(e, meal.AirlineCode, meal.amount, meal.Description);
+                    }
+                  }}
+                  disabled={isDisabled}
+                  className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${isSelected
+                      ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
+                      : isDisabled
+                        ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                        : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                    }`}
+                >
+                  {isSelected ? 'REMOVE' : '+ ADD'}
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Selected Meals Summary */}
-      {selectedMeals.length > 0 && (
+      {selectedMeals && Object.values(selectedMeals).some(v => v !== null) && (
         <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-          <p className="text-sm text-green-700">
-            ✓ {selectedMeals.length} meal{selectedMeals.length > 1 ? 's' : ''} selected
-          </p>
-          <div className="flex flex-wrap gap-2 mt-1">
-            {selectedMeals.map(id => {
-              const meal = mealOptions.find(m => m.id === id);
-              return meal ? (
-                <span key={id} className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                  {meal.name} (INR {meal.price})
-                </span>
-              ) : null;
+          <p className="text-sm font-medium text-green-700 mb-2">Selected Meals:</p>
+          <div className="space-y-1">
+            {Object.entries(selectedMeals).map(([key, value]) => {
+              if (!value) return null;
+              return (
+                <div key={key} className="flex justify-between text-xs">
+                  <span className="text-gray-700">{key}:</span>
+                  <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
+                </div>
+              );
             })}
           </div>
         </div>

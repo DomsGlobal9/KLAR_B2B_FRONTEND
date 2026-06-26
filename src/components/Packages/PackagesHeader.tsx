@@ -40,9 +40,8 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
 
   return (
     <header
-      className={`fixed top-[37px] left-0 right-0 z-50 flex justify-center pointer-events-none transition-transform duration-300 ${
-        isVisible ? 'translate-y-0' : '-translate-y-[200%]'
-      }`}
+      className={`fixed top-[37px] left-0 right-0 z-50 flex justify-center pointer-events-none transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-[200%]'
+        }`}
     >
       <div
         className="flex items-center pointer-events-auto"
@@ -70,11 +69,10 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
                 <button
                   key={item.id}
                   onClick={() => navigate(item.path)}
-                  className={`flex items-center gap-2 px-6 py-2.5 rounded-full transition-all duration-300 font-bold ${
-                    isActive
+                  className={`flex items-center gap-2 px-6 py-2.5 rounded-full transition-all duration-300 font-bold ${isActive
                       ? 'bg-white text-gray-900 shadow-lg scale-105'
                       : 'text-gray-200 hover:text-white hover:bg-white/10'
-                  }`}
+                    }`}
                 >
                   <Icon className={`w-5 h-5 ${isActive ? 'text-gray-900' : 'text-gray-200'}`} />
                   <span className="text-[14px]">{item.label}</span>

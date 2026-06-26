@@ -7,7 +7,7 @@ const HeroSection: React.FC = () => {
   const navigate = useNavigate();
 
   const handleArrowClick = () => {
-    navigate('/'); // Navigate to home page
+    navigate('/');
   };
 
   return (

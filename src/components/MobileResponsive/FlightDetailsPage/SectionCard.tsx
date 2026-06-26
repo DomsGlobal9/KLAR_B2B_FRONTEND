@@ -1,4 +1,3 @@
-// components/SectionCard.tsx
 import React from 'react';
 
 interface SectionCardProps {

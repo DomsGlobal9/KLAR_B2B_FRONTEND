@@ -9,7 +9,7 @@ import {
   FaCalendarAlt,
   FaInfoCircle,
 } from 'react-icons/fa';
-import Header from '../../components/Header';
+import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
@@ -213,7 +213,7 @@ const HotelBookingConfirmed = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
-        <Header />
+        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-[#2c3e91] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
@@ -227,7 +227,7 @@ const HotelBookingConfirmed = () => {
   if (error || (!location.state && !bookingData?.bookingDetails)) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
-        <Header />
+        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center p-4">
           <div className="text-center max-w-sm w-full bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -261,25 +261,11 @@ const HotelBookingConfirmed = () => {
       bookingData?.reservationId || // From hydration
       'SUP-' + (bookingId !== 'BK-' ? bookingId.split('-').pop() : Math.random().toString(36).substring(7).toUpperCase());
 
-  // Derived prices
-  const baseFare = selectedRoom?.price || 0;
-  const taxesDetails = {
-    included: 0,
-    excluded: selectedRoom?.taxes || 0
-  };
-
-  if (selectedRoom?.taxesInfo?.taxes) {
-    selectedRoom.taxesInfo.taxes.forEach((t: any) => {
-      const amt = convertToINR(Number(t.amount), t.currency || 'INR');
-      const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
-      if (isIncluded) taxesDetails.included += amt;
-      else taxesDetails.excluded += amt;
-    });
-  }
-
-  const taxesFees = taxesDetails.excluded;
-  const includedTaxes = taxesDetails.included;
-  const totalPaid = totalAmount || baseFare + includedTaxes;
+  // Derived prices — use backend enriched pricing if available, fallback to raw fields
+  const pricingData = pricingBreakdown || selectedRoom?.pricing || {};
+  const baseFare = pricingData.basePrice ?? pricingData.baseFare ?? selectedRoom?.price ?? 0;
+  const taxesFees = pricingData.taxesIncluded ? 0 : (pricingData.taxes ?? pricingData.taxesFees ?? selectedRoom?.taxes ?? 0);
+  const totalPaid = pricingData.finalTotalPrice ?? pricingData.totalAmount ?? totalAmount ?? baseFare;
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
@@ -315,7 +301,7 @@ const HotelBookingConfirmed = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
+      <MainNavbar activeService="hotels" />
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className={`rounded-lg p-6 mb-6 text-center border ${
           (bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'bg-gradient-to-r from-green-50 to-green-100 border-green-200' :
@@ -458,8 +444,9 @@ const HotelBookingConfirmed = () => {
             <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
               <h2 className="font-bold text-gray-900 mb-4">Payment Summary</h2>
               <div className="space-y-2 text-sm mb-4">
-                <div className="flex justify-between"><span className="text-gray-600">Base Room Rate</span><span className="font-medium">INR {pricingBreakdown?.baseFare?.toLocaleString() || baseFare?.toLocaleString() || '0'}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">Taxes & Fees</span><span className="font-medium">INR {pricingBreakdown?.taxesFees?.toLocaleString() || taxesFees?.toLocaleString() || '0'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Base Room Rate</span><span className="font-medium">INR {Number(baseFare).toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Taxes & Fees</span><span className="font-medium">{pricingData.taxesIncluded ? 'Included' : `INR ${Number(taxesFees).toLocaleString()}`}</span></div>
+                {pricingData.markupAmount > 0 && <div className="flex justify-between"><span className="text-gray-600">Markup</span><span className="font-medium text-green-600">INR {Number(pricingData.markupAmount).toLocaleString()}</span></div>}
                 {pricingBreakdown?.agentCommission > 0 && <div className="flex justify-between"><span className="text-gray-600">Agent Commission</span><span className="font-medium text-blue-600">INR {pricingBreakdown.agentCommission.toLocaleString()}</span></div>}
               </div>
               <div className="border-t border-gray-200 pt-3 flex flex-col gap-2">

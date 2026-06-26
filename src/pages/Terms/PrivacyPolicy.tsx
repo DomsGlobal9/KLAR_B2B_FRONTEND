@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 const PrivacyPolicy: React.FC = () => {
   const navigate = useNavigate();
   useEffect(() => {
-    document.title = 'Privacy Policy - Klar Travels';
+    document.title = 'KLAR B2B - Privacy Policy';
   }, []);
 
   const headerStyle: React.CSSProperties = {

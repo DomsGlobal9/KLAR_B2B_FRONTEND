@@ -10,7 +10,7 @@ const JoinSection: React.FC<JoinSectionProps> = ({
     backgroundImage,
 }) => {
     return (
-        <div className={`w-full ${className}`}>
+        <div className={`w-full ${className} mb-10 pb-6`}>
             <div 
                 className="relative p-8 sm:p-12 md:p-16 text-center overflow-hidden"
                 style={{
