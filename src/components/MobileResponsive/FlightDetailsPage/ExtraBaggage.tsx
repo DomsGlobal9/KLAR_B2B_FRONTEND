@@ -91,7 +91,10 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
               return (
                 <button
                   key={segId}
-                  onClick={() => onSegmentChange?.(index)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSegmentChange?.(index);
+                  }}
                   className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${isActive ? 'bg-[#001B85] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                 >
@@ -144,7 +147,8 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
       <div className="space-y-3">
         {currentBaggageOptions.map((option) => {
           const isSelected = currentSelection && currentSelection.code === option.AirlineCode;
-          const isDisabled = currentSelection !== null && !isSelected;
+          const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
+          const isDisabled = hasSelectionForCurrentSegment && !isSelected;
 
           return (
             <div

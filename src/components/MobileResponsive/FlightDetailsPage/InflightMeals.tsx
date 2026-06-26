@@ -91,6 +91,30 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         </span>
       </div>
 
+      {segmentIds.length > 1 && (
+        <div className="mb-4">
+          <p className="text-xs text-gray-500 mb-2">Selecting for segment:</p>
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {segmentIds.map((segId, index) => {
+              const isActive = currentSegmentId === segId;
+              return (
+                <button
+                  key={segId}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSegmentChange?.(index);
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${isActive ? 'bg-[#001B85] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                >
+                  Segment {index + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
         {passengerKeys.map((key, index) => {
           const isActive = activePassenger === index;
@@ -101,10 +125,10 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
               key={key}
               onClick={() => setActivePassenger?.(index)}
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                  ? 'bg-[#001B85] text-white shadow-md'
-                  : isComplete
-                    ? 'bg-green-100 text-green-700 border border-green-300'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-[#001B85] text-white shadow-md'
+                : isComplete
+                  ? 'bg-green-100 text-green-700 border border-green-300'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
             >
               {key}
@@ -144,16 +168,17 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
       <div className="space-y-3">
         {currentMealOptions.map((meal) => {
           const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
-          const isDisabled = currentSelection !== null && !isSelected;
+          const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
+          const isDisabled = hasSelectionForCurrentSegment && !isSelected;
 
           return (
             <div
               key={meal.AirlineCode}
               className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${isSelected
-                  ? 'border-[#001B85] bg-blue-50'
-                  : isDisabled
-                    ? 'border-gray-200 bg-gray-50 opacity-60'
-                    : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
+                ? 'border-[#001B85] bg-blue-50'
+                : isDisabled
+                  ? 'border-gray-200 bg-gray-50 opacity-60'
+                  : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
                 }`}
             >
               <span className="text-base font-semibold text-gray-800">
@@ -174,10 +199,10 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
                   }}
                   disabled={isDisabled}
                   className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${isSelected
-                      ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
-                      : isDisabled
-                        ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
-                        : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                    ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
+                    : isDisabled
+                      ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                      : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
                     }`}
                 >
                   {isSelected ? 'REMOVE' : '+ ADD'}
