@@ -183,6 +183,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
   const [mealOptions, setMealOptions] = useState<SSRItem[]>([]);
   const [baggageOptions, setBaggageOptions] = useState<SSRItem[]>([]);
   const [flightDetails, setFlightDetails] = useState<any>(null);
+  const [tripType, setTripType] = useState<'oneway' | 'roundtrip' | 'multicity'>('oneway');
+  const [flightSegments, setFlightSegments] = useState<any[]>([]);
   const [priceInfo, setPriceInfo] = useState<any>(null);
   const [adultCount, setAdultCount] = useState(1);
   const [openSections, setOpenSections] = useState<string[]>(['flight']);
@@ -235,57 +237,99 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
           console.log('🔑 Session ID:', sessionId);
           console.log('🎫 Booking ID:', bookingIdFromStorage);
 
-          const tripInfo = data?.data?.mappedData?.TripInformation?.[0];
+          // Get ALL TripInformation (not just first)
+          const tripInfoArray = data?.data?.mappedData?.TripInformation || [];
           const segmentIdsArray: string[] = [];
+          const allSegments: any[] = [];
 
-          if (tripInfo) {
-            const segmentInfoArray = tripInfo.SegmentInformation || [];
+          // Determine trip type
+          let tripTypeDetected: 'oneway' | 'roundtrip' | 'multicity' = 'oneway';
+
+          // Process all trips and their segments
+          tripInfoArray.forEach((trip: any, tripIndex: number) => {
+            const segmentInfoArray = trip.SegmentInformation || [];
+
+            // Detect trip type based on number of trips/segments
+            if (tripInfoArray.length > 1) {
+              tripTypeDetected = 'multicity';
+            } else if (segmentInfoArray.length > 1) {
+              // Check if it's a round trip (returning to origin)
+              const firstSeg = segmentInfoArray[0];
+              const lastSeg = segmentInfoArray[segmentInfoArray.length - 1];
+              const origin = firstSeg.DepartureAirport?.city;
+              const destination = lastSeg.ArrivalAirport?.city;
+              if (origin === destination && segmentInfoArray.length === 2) {
+                tripTypeDetected = 'roundtrip';
+              } else {
+                tripTypeDetected = 'multicity';
+              }
+            }
 
             segmentInfoArray.forEach((segmentInfo: SegmentInfo, index: number) => {
-              const segId = segmentInfo.SegmentID || `SEG${index + 1}`;
+              const segId = segmentInfo.SegmentID || `SEG${tripIndex}_${index + 1}`;
               segmentIdsArray.push(segId);
 
-              if (index === 0) {
-                setFlightDetails({
-                  fromCity: segmentInfo.DepartureAirport?.city || 'N/A',
-                  toCity: segmentInfo.ArrivalAirport?.city || 'N/A',
-                  date: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                  }) : 'N/A',
-                  departureTime: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  }) : 'N/A',
-                  departureDate: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
-                    weekday: 'short',
-                    month: '2-digit',
-                    day: '2-digit',
-                    year: 'numeric'
-                  }) : 'N/A',
-                  arrivalTime: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  }) : 'N/A',
-                  arrivalDate: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleDateString('en-US', {
-                    weekday: 'short',
-                    month: '2-digit',
-                    day: '2-digit',
-                    year: 'numeric'
-                  }) : 'N/A',
-                  airline: segmentInfo.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
-                  flightNumber: `${segmentInfo.FlightDetails?.AirlineInfo?.AirlineCode || ''}-${segmentInfo.FlightDetails?.FlightNumber || ''}`,
-                  cabin: segmentInfo.FlightDetails?.CabinClass || 'Economy',
-                  isRefundable: segmentInfo.IsRefundableSegment || false,
-                  baggage: '7 Kg',
-                  checkIn: '15 Kg'
-                });
+              // Create segment object
+              const segment = {
+                id: segId,
+                fromCity: segmentInfo.DepartureAirport?.city || 'N/A',
+                toCity: segmentInfo.ArrivalAirport?.city || 'N/A',
+                date: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric'
+                }) : 'N/A',
+                departureTime: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                }) : 'N/A',
+                departureDate: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  month: '2-digit',
+                  day: '2-digit',
+                  year: 'numeric'
+                }) : 'N/A',
+                arrivalTime: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                }) : 'N/A',
+                arrivalDate: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  month: '2-digit',
+                  day: '2-digit',
+                  year: 'numeric'
+                }) : 'N/A',
+                airline: segmentInfo.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
+                flightNumber: `${segmentInfo.FlightDetails?.AirlineInfo?.AirlineCode || ''}-${segmentInfo.FlightDetails?.FlightNumber || ''}`,
+                cabin: segmentInfo.FlightDetails?.CabinClass || 'Economy',
+                isRefundable: segmentInfo.IsRefundableSegment || false,
+                baggage: segmentInfo.TotalPriceList?.[0]?.FareDetails?.AdultFare?.BaggageInfo?.ClassCode || '7 Kg',
+                checkIn: segmentInfo.TotalPriceList?.[0]?.FareDetails?.AdultFare?.BaggageInfo?.CheckInBaggage || '15 Kg',
+                duration: segmentInfo.Duration || 0,
+                stops: segmentInfo.NumberOfStops || 0,
+                fromAirportCode: segmentInfo.DepartureAirport?.AirlineCode || '',
+                toAirportCode: segmentInfo.ArrivalAirport?.AirlineCode || '',
+                departureAirport: segmentInfo.DepartureAirport,
+                arrivalAirport: segmentInfo.ArrivalAirport,
+                segmentInfo: segmentInfo
+              };
+
+              allSegments.push(segment);
+
+              // Keep first segment for backward compatibility
+              if (tripIndex === 0 && index === 0) {
+                setFlightDetails(segment);
               }
             });
+          });
 
-            setSegmentIds(segmentIdsArray);
-          }
+          // Store all segments and trip type
+          setFlightSegments(allSegments);
+          setTripType(tripTypeDetected);
+          setSegmentIds(segmentIdsArray);
+
+          console.log('🛫 All Segments:', allSegments);
+          console.log('📊 Trip Type:', tripTypeDetected);
 
           const searchQuery = data?.data?.mappedData?.searchQuery;
           if (searchQuery?.paxInfo) {
@@ -848,7 +892,69 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             </svg>
           }
         >
-          <MobileFlightHeader {...flightDetails} />
+          {/* Display all segments */}
+          <div className="space-y-4">
+            {/* Trip Type Indicator */}
+            <div className="flex items-center space-x-2 mb-3">
+              <span className={`text-xs px-3 py-1 rounded-full font-medium ${tripType === 'oneway' ? 'bg-blue-100 text-blue-700' :
+                  tripType === 'roundtrip' ? 'bg-green-100 text-green-700' :
+                    'bg-purple-100 text-purple-700'
+                }`}>
+                {tripType === 'oneway' ? 'One Way' :
+                  tripType === 'roundtrip' ? 'Round Trip' :
+                    'Multi-City'}
+              </span>
+              {tripType === 'multicity' && (
+                <span className="text-xs text-gray-500">{flightSegments.length} Segments</span>
+              )}
+            </div>
+
+            {/* Show all segments */}
+            {flightSegments.map((segment, index) => (
+              <div key={segment.id}>
+                {/* Segment label for multi-city */}
+                {tripType === 'multicity' && (
+                  <div className="flex items-center mb-2">
+                    <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-3 py-1 rounded-full">
+                      Segment {index + 1}
+                    </span>
+                    {index < flightSegments.length - 1 && (
+                      <div className="flex-1 ml-3 text-xs text-gray-400 border-t border-gray-200"></div>
+                    )}
+                  </div>
+                )}
+
+                {/* Connection info between segments (for multi-city) */}
+                {tripType === 'multicity' && index > 0 && (
+                  <div className="mb-3 p-2 bg-gray-50 rounded-lg border border-gray-100">
+                    <div className="flex items-center text-xs text-gray-500">
+                      <span className="font-medium">Connection:</span>
+                      <span className="ml-2">
+                        {flightSegments[index - 1].toCity} → {segment.fromCity}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Round Trip labels */}
+                {tripType === 'roundtrip' && index === 0 && (
+                  <div className="mb-2 text-xs font-semibold text-blue-600">✈️ Departure</div>
+                )}
+                {tripType === 'roundtrip' && index === 1 && (
+                  <div className="mb-2 text-xs font-semibold text-green-600">🛬 Return</div>
+                )}
+
+                {/* Render the flight header for this segment */}
+                <MobileFlightHeader {...segment} />
+
+                {/* Separator between segments */}
+                {index < flightSegments.length - 1 && (
+                  <div className={`my-4 border-t-2 border-dashed ${tripType === 'multicity' ? 'border-purple-200' : 'border-gray-200'
+                    }`}></div>
+                )}
+              </div>
+            ))}
+          </div>
         </SectionCard>
 
         <SectionCard
