@@ -36,6 +36,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
 
+
   // Passenger states
   const [passengers, setPassengers] = useState({
     adults: 1,
@@ -67,6 +68,18 @@ const SearchForm: React.FC<SearchFormProps> = ({
     { id: 2, from: '', fromCode: '', fromAirportName: '', to: '', toCode: '', toAirportName: '', departureDate: '' }
   ]);
 
+  // ===== VALIDATION HOOK =====
+  const {
+    errors,
+    touched,
+    validateCities,
+    validateDates,
+    markTouched,
+    getFieldError,
+    getDateError,
+    getMinDate,
+  } = useSearchValidation();
+
   const totalPassengers = passengers.adults + passengers.children + passengers.infants;
 
   const tabs = [
@@ -90,12 +103,16 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setFrom(city);
     setFromCode(code);
     setFromAirportName(airportName);
+    validateCities(city, to, 'oneway');
+    markTouched('from');
   };
 
   const handleToChange = (city: string, code: string, airportName: string) => {
     setTo(city);
     setToCode(code);
     setToAirportName(airportName);
+    validateCities(from, city, 'oneway');
+    markTouched('to');
   };
 
   // Round trip handlers
@@ -103,6 +120,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
     setRoundFrom(city);
     setRoundFromCode(code);
     setRoundFromAirportName(airportName);
+    validateCities(city, roundTo, 'round');
+    markTouched('roundFrom');
   };
 
   const handleRoundToChange = (city: string, code: string, airportName: string) => {
@@ -134,6 +153,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
     }
   };
 
+  // ===== FIXED: updateCitySegment with past date blocking =====
   const updateCitySegment = (id: number, field: string, value: string) => {
     setMultiCitySegments(prev => prev.map(segment => {
       if (segment.id !== id) return segment;
@@ -368,6 +388,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
             onToChange={handleToChange}
             onToCodeChange={setToCode}
             onSwap={handleSwap}
+            errors={{ from: getFieldError('from'), to: getFieldError('to') }}
+            touched={{ from: touched.from, to: touched.to }}
           />
         );
       case 'round':
@@ -384,6 +406,8 @@ const SearchForm: React.FC<SearchFormProps> = ({
             onToChange={handleRoundToChange}
             onToCodeChange={setRoundToCode}
             onSwap={handleSwap}
+            errors={{ from: getFieldError('roundFrom'), to: getFieldError('roundTo') }}
+            touched={{ from: touched.roundFrom, to: touched.roundTo }}
           />
         );
       case 'multi':
@@ -393,6 +417,19 @@ const SearchForm: React.FC<SearchFormProps> = ({
             onUpdateSegment={updateCitySegment}
             onAddSegment={addCitySegment}
             onRemoveSegment={removeCitySegment}
+            errors={errors.multiCity || {}}
+            touched={touched}
+            dateErrors={Object.keys(errors)
+              .filter(key => key.startsWith('segment_') && key.endsWith('_date'))
+              .reduce((acc, key) => {
+                const id = parseInt(key.split('_')[1]);
+                acc[id] = errors[key] as string;
+                return acc;
+              }, {} as { [key: number]: string })}
+            minDates={multiCitySegments.reduce((acc, seg, index) => {
+              acc[seg.id] = getMinDate(multiCitySegments, index);
+              return acc;
+            }, {} as { [key: number]: string })}
           />
         );
       default:
@@ -406,8 +443,10 @@ const SearchForm: React.FC<SearchFormProps> = ({
       return null;
     }
 
+  // One Way - Show only Departure Date (full width)
+  if (tripType === 'oneway') {
     return (
-      <div className="grid grid-cols-2 gap-3 mt-4">
+      <div className="grid grid-cols-1 gap-3 mt-4">
         <DateField
           label="Departure Date"
           value={departDate}
